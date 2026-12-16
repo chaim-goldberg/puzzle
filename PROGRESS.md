@@ -5,10 +5,9 @@ Original brief: `docs/claude-code-build-prompt.md` (its Rules section is binding
 
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 
-Repo: https://github.com/chaim-goldberg/puzzle (private). `main` has the first prototype plus repo
-basics; branch `improve/weak-spots-and-skills` (PR #1) has round 2. CI is set up but GitHub
-won't start jobs on this account until billing is fixed (or the repo is public), so run
-`uv run ruff check src tests` and `uv run pytest -q` before every commit.
+Repo: https://github.com/chaim-goldberg/puzzle (public since Dec 16). `main` has the first
+prototype plus repo basics; branch `improve/weak-spots-and-skills` (PR #1) has round 2. CI runs
+lint and the offline tests on every push and pull request.
 
 | Round 2 | State |
 |---|---|
