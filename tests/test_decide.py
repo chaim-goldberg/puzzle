@@ -1,8 +1,22 @@
 from puzzle.decide import decide, install_hint
 from puzzle.manifests import package_names, parse_manifest
-from puzzle.models import (CandidateScore, Gate, LicenseClass, LicenseFinding, Manifest, Mode, Piece,
-                           PieceScores, PieceSet, QuerySet, ReadReport, ReadResult, ScorePart,
-                           ScoreResult, SizeClass)
+from puzzle.models import (
+    CandidateScore,
+    Gate,
+    LicenseClass,
+    LicenseFinding,
+    Manifest,
+    Mode,
+    Piece,
+    PieceScores,
+    PieceSet,
+    QuerySet,
+    ReadReport,
+    ReadResult,
+    ScorePart,
+    ScoreResult,
+    SizeClass,
+)
 
 _IDS: dict[str, int] = {}
 

@@ -24,9 +24,9 @@ only dents the score; it takes ghost accounts to raise the `star-burst` flag.
 from __future__ import annotations
 
 import statistics
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timedelta
-from typing import Callable
+from datetime import timedelta
 
 from .signals import parse_dt
 
@@ -81,7 +81,7 @@ def windows_from_pages(pages: dict[int, list[dict]], window: int) -> list[Window
     out: list[Window] = []
     for page in sorted(pages):
         rows = [(parse_dt(r.get("starred_at")), r.get("login")) for r in pages[page]]
-        rows = sorted((d, l) for d, l in rows if d is not None)
+        rows = sorted((d, who) for d, who in rows if d is not None)
         for i in range(0, len(rows), window):
             chunk = rows[i:i + window]
             if len(chunk) < max(5, window // 2):
@@ -89,7 +89,7 @@ def windows_from_pages(pages: dict[int, list[dict]], window: int) -> list[Window
             span = (chunk[-1][0] - chunk[0][0]).total_seconds() / 86400
             rate = (len(chunk) - 1) / max(span, MIN_SPAN_DAYS)
             out.append(Window(page, chunk[0][0].isoformat(), chunk[-1][0].isoformat(), len(chunk),
-                              round(rate, 3), [l for _, l in chunk if l]))
+                              round(rate, 3), [who for _, who in chunk if who]))
     return out
 
 
@@ -133,7 +133,7 @@ def check_ghosts(rep: BurstReport, lookup: Callable[[str], dict | None], n: int,
         logins = b.get("logins") or []
         # starred_at per login is approximated by the window midpoint (all within the burst)
         mid = b["start"]
-        pool += [(l, mid) for l in logins]
+        pool += [(login, mid) for login in logins]
     if not pool:
         return rep
     step = max(1, len(pool) // n)

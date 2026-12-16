@@ -14,12 +14,30 @@ import subprocess
 import pytest
 
 from puzzle import read as read_mod
-from puzzle.licenses import (copyright_lines, is_license_path, is_notice_path, license_from_name,
-                             license_from_readme, match_license_text, match_license_texts,
-                             resolve_license, spdx_headers)
+from puzzle.licenses import (
+    copyright_lines,
+    is_license_path,
+    is_notice_path,
+    license_from_name,
+    license_from_readme,
+    match_license_text,
+    match_license_texts,
+    resolve_license,
+    spdx_headers,
+)
 from puzzle.manifests import package_names, parse_manifest
-from puzzle.models import (CandidateScore, LicenseClass, LicenseFinding, Piece, PieceScores, PieceSet,
-                           QuerySet, ReadReport, ScoreResult, SizeClass)
+from puzzle.models import (
+    CandidateScore,
+    LicenseClass,
+    LicenseFinding,
+    Piece,
+    PieceScores,
+    PieceSet,
+    QuerySet,
+    ReadReport,
+    ScoreResult,
+    SizeClass,
+)
 from puzzle.net import Response
 from puzzle.read import clean_readme, read, read_repo
 from puzzle.repomap import classify_tree, file_symbols, focus_terms, is_source, rank_files, regex_symbols

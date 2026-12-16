@@ -6,7 +6,6 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -27,9 +26,9 @@ _STATE: dict = {}
 
 @app.callback()
 def main_opts(
-    config: Optional[Path] = typer.Option(None, "--config", help="Override YAML, deep-merged over config/puzzle.yaml"),
-    transport: Optional[str] = typer.Option(None, help="http | gh | recorded | record"),
-    llm: Optional[str] = typer.Option(None, help="claude-cli | fixture | record | none"),
+    config: Path | None = typer.Option(None, "--config", help="Override YAML, deep-merged over config/puzzle.yaml"),
+    transport: str | None = typer.Option(None, help="http | gh | recorded | record"),
+    llm: str | None = typer.Option(None, help="claude-cli | fixture | record | none"),
     offline: bool = typer.Option(False, "--offline", help="Use recorded fixtures only (no network)"),
     no_cache: bool = typer.Option(False, "--no-cache", help="Bypass the HTTP cache"),
 ):
@@ -42,7 +41,7 @@ def ctx_from_state(tag: str | None = None, llm: str | None = None) -> Context:
                         use_cache=not _STATE.get("no_cache"), tag=tag)
 
 
-def resolve_run(run: Optional[Path]) -> RunStore:
+def resolve_run(run: Path | None) -> RunStore:
     if run:
         p = run if run.is_absolute() else Path.cwd() / run
         if not p.exists():
@@ -62,13 +61,13 @@ def resolve_run(run: Optional[Path]) -> RunStore:
 
 @app.command()
 def run(
-    plan: Optional[Path] = typer.Argument(None, help="Markdown plan"),
-    pieces: Optional[Path] = typer.Option(None, help="Hand-written pieces YAML (skips the LLM decompose step)"),
-    title: Optional[str] = typer.Option(None, help="Run title (default: plan file name)"),
-    strategy: Optional[str] = typer.Option(None, help="Search strategy set (see `puzzle strategies`)"),
+    plan: Path | None = typer.Argument(None, help="Markdown plan"),
+    pieces: Path | None = typer.Option(None, help="Hand-written pieces YAML (skips the LLM decompose step)"),
+    title: str | None = typer.Option(None, help="Run title (default: plan file name)"),
+    strategy: str | None = typer.Option(None, help="Search strategy set (see `puzzle strategies`)"),
     no_llm: bool = typer.Option(False, "--no-llm", help="Rules only: no LLM anywhere (needs --pieces)"),
-    resume: Optional[Path] = typer.Option(None, help="Continue an existing run folder"),
-    runs_dir: Optional[Path] = typer.Option(None, help="Where to create the run folder (default: Puzzle's runs/)"),
+    resume: Path | None = typer.Option(None, help="Continue an existing run folder"),
+    runs_dir: Path | None = typer.Option(None, help="Where to create the run folder (default: Puzzle's runs/)"),
     start_at: str = typer.Option("pieces", help=f"Stage to start from: {', '.join(STAGE_ORDER)}"),
 ):
     """Run the whole pipeline: decompose, search, score, read, decide, report."""
@@ -100,10 +99,10 @@ def run(
 
 @app.command()
 def decompose(
-    plan: Optional[Path] = typer.Argument(None, help="Markdown plan"),
-    pieces: Optional[Path] = typer.Option(None, help="Load pieces from YAML instead of the LLM"),
-    run: Optional[Path] = typer.Option(None, help="Existing run folder to write into"),
-    title: Optional[str] = typer.Option(None),
+    plan: Path | None = typer.Argument(None, help="Markdown plan"),
+    pieces: Path | None = typer.Option(None, help="Load pieces from YAML instead of the LLM"),
+    run: Path | None = typer.Option(None, help="Existing run folder to write into"),
+    title: str | None = typer.Option(None),
 ):
     """Plan -> pieces.json (LLM), or load hand-written pieces YAML."""
     from .pipeline import stage_decompose
@@ -115,7 +114,7 @@ def decompose(
         ps = stage_decompose(ctx, store, plan, pieces)
     except (RuntimeError, ValueError) as e:  # LLMUnavailable, DecomposeError, PiecesFileError
         console.print(f"[red]{e}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
     finally:
         ctx.close()
     t = Table("id", "size", "short query", "alternates", "title")
@@ -126,8 +125,8 @@ def decompose(
 
 
 def _stage_cmd(name: str):
-    def cmd(run: Optional[Path] = typer.Option(None, help="Run folder (default: latest)"),
-            strategy: Optional[str] = typer.Option(None, help="search only: strategy set"),
+    def cmd(run: Path | None = typer.Option(None, help="Run folder (default: latest)"),
+            strategy: str | None = typer.Option(None, help="search only: strategy set"),
             no_llm: bool = typer.Option(False, "--no-llm")):
         from . import pipeline
 
@@ -157,7 +156,7 @@ for _name in ("search", "score", "read", "decide", "report"):
 
 @app.command()
 def explain(piece: str = typer.Argument(..., help="Piece id"),
-            run: Optional[Path] = typer.Option(None, help="Run folder (default: latest)")):
+            run: Path | None = typer.Option(None, help="Run folder (default: latest)")):
     """Show why a piece got its decision: candidates, gates, score parts, rule trace."""
     store = resolve_run(run)
     pieces = store.load("pieces")
@@ -186,7 +185,7 @@ def explain(piece: str = typer.Argument(..., help="Piece id"),
 
 
 @app.command(name="open")
-def open_board(run: Optional[Path] = typer.Option(None, help="Run folder (default: latest)")):
+def open_board(run: Path | None = typer.Option(None, help="Run folder (default: latest)")):
     """Open the run's board.html in the browser."""
     store = resolve_run(run)
     subprocess.run(["open", str(store.file("board.html"))], check=False)
@@ -210,9 +209,9 @@ def strategies():
 def eval_cmd(
     sets: str = typer.Option("A,B,C,D,E,DE,DE-scaled,puzzle", help="Comma-separated strategy sets"),
     fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML"),
-    plans: Optional[str] = typer.Option(None, help="Only these plan numbers, e.g. 1,2,3"),
+    plans: str | None = typer.Option(None, help="Only these plan numbers, e.g. 1,2,3"),
     blind: bool = typer.Option(False, "--blind", help="LLM writes the queries from piece text alone"),
-    label: Optional[str] = typer.Option(None, help="Label for the saved eval folder"),
+    label: str | None = typer.Option(None, help="Label for the saved eval folder"),
 ):
     """Score search strategies against the test set; saves evals/<timestamp>/."""
     from .evaluate import run_eval
@@ -230,7 +229,7 @@ def eval_cmd(
 
 
 @app.command(name="eval-run")
-def eval_run(run: Optional[Path] = typer.Option(None, help="Run folder (default: latest)"),
+def eval_run(run: Path | None = typer.Option(None, help="Run folder (default: latest)"),
              fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML")):
     """Check a run's final decisions against the test set; writes TESTSET_CHECK.md into the run."""
     from .runeval import check_run
@@ -306,7 +305,7 @@ def db_repos(limit: int = 30, order: str = typer.Option("stars", help="stars | f
 
 
 @db_app.command("calls")
-def db_calls(tag: Optional[str] = None):
+def db_calls(tag: str | None = None):
     """API call totals by resource (live vs cached)."""
     ctx = ctx_from_state()
     try:
@@ -322,7 +321,7 @@ def db_calls(tag: Optional[str] = None):
 
 @db_app.command("export")
 def db_export(table: str, fmt: str = typer.Option("csv", help="csv | json"),
-              out: Optional[Path] = typer.Option(None)):
+              out: Path | None = typer.Option(None)):
     """Export a table (repos, repo_names, documents, facts, api_calls) to CSV or JSON."""
     ctx = ctx_from_state()
     try:
@@ -334,7 +333,7 @@ def db_export(table: str, fmt: str = typer.Option("csv", help="csv | json"),
 
 
 @db_app.command("clear-cache")
-def db_clear_cache(url_like: Optional[str] = typer.Option(None, help="SQL LIKE pattern on URL")):
+def db_clear_cache(url_like: str | None = typer.Option(None, help="SQL LIKE pattern on URL")):
     """Clear the HTTP cache (repo facts are kept)."""
     ctx = ctx_from_state()
     try:

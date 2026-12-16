@@ -61,3 +61,10 @@ that folder to `~/.claude/skills/puzzle/` to use it anywhere; it drives this CLI
 uv run pytest -q                          # offline: recorded GitHub responses + LLM fixtures
 PUZZLE_LIVE=1 uv run pytest -q -m live    # opt-in live checks
 ```
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs lint and the offline test suite on every push and pull request.
+
+MIT, see [LICENSE](LICENSE). Puzzle's own source contains no third-party code; runs under `runs/`
+quote repository metadata (names, descriptions, license IDs) as evidence.

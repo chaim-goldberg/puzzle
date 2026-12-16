@@ -21,8 +21,7 @@ import html
 import json
 from typing import Any
 
-from .models import (CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta,
-                     ScoreResult, SearchResult)
+from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
 from .report import PART_ORDER, repo_facts, resolved_license
 
 MAX_CANDIDATES = 8

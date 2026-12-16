@@ -12,8 +12,9 @@ from __future__ import annotations
 import math
 import re
 import statistics
-from datetime import datetime, timezone
-from typing import Any, Iterable
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from typing import Any
 
 from .licenses import classify_spdx, license_modes
 from .models import LicenseClass, Mode, Piece, Repo, SizeClass
@@ -264,7 +265,7 @@ def parse_dt(s: str | None) -> datetime | None:
         d = datetime.fromisoformat(s.replace("Z", "+00:00"))
     except ValueError:
         return None
-    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    return d if d.tzinfo else d.replace(tzinfo=UTC)
 
 
 def days_since(s: str | None, now: datetime) -> float | None:
@@ -276,7 +277,7 @@ def _interp(x: float, pts: list[tuple[float, float]]) -> float:
     """Piecewise-linear interpolation through (x, y) points sorted by x."""
     if x <= pts[0][0]:
         return pts[0][1]
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:], strict=False):
         if x <= x1:
             return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
     return pts[-1][1]

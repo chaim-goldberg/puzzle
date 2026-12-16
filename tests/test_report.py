@@ -12,8 +12,7 @@ import pytest
 from puzzle import pipeline
 from puzzle.board import board_data, board_html
 from puzzle.ledger import build_ledger, notices_markdown
-from puzzle.models import (DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult,
-                           SearchResult)
+from puzzle.models import DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
 from puzzle.report import assembly_markdown, load_repos, report_markdown, topo_order
 from puzzle.runstore import RunStore
 

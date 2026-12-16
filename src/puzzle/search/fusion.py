@@ -10,8 +10,8 @@ Pure functions: the engine supplies fork parents, so this is testable offline.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from ..models import Candidate, Repo, StrategyHit
 

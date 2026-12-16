@@ -6,12 +6,11 @@ so `run_stage(store, "decide")` works on a run made yesterday.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from .context import Context
-from .models import (CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult,
-                     SearchResult)
+from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult
 from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
@@ -58,9 +57,8 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
 
 
 def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
-    from .score import score
-
     from .escalate import escalate
+    from .score import score
 
     pieces = store.load("pieces")
     # escalation rewrites search.json; score always starts from the original first pass so

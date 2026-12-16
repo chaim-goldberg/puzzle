@@ -1,10 +1,12 @@
 [project]
 name = "puzzle"
 version = "0.1.0"
-description = "Add your description here"
+description = "Find what to reuse before you build: plan → pieces → GitHub search → depend, copy, adapt, reference or build."
 authors = [
     { name = "Chaim Shneur Goldberg", email = "143545237+chaim-goldberg@users.noreply.github.com" }
 ]
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14.4",
@@ -30,9 +32,20 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.7",
 ]
 
 [tool.pytest.ini_options]
 # only our tests: sandbox/ holds cloned third-party repos whose tests must never be imported (= executed)
 testpaths = ["tests"]
 norecursedirs = ["sandbox", "runs", "evals", "data", ".venv", ".git", "node_modules"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["sandbox", "runs", "evals", "data"]
+
+[tool.ruff.lint]
+# correctness first: pyflakes, pycodestyle errors, bugbear, import order, pyupgrade
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E501", "B008"]  # long lines are fine; typer options are call defaults by design

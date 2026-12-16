@@ -77,7 +77,7 @@ class ClaudeCLI:
         ]
         t0 = time.time()
         last_err = ""
-        for attempt in range(2):
+        for _attempt in range(2):
             try:
                 p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=self.timeout)
             except subprocess.TimeoutExpired:

@@ -41,6 +41,16 @@ class Config(dict):
         return p if p.is_absolute() else PROJECT_ROOT / p
 
 
+def rel_path(p: str | Path) -> str:
+    """A path for output files: relative to the project root when inside it,
+    so run and eval files never record the machine's home directory."""
+    p = Path(p)
+    try:
+        return str(p.resolve().relative_to(PROJECT_ROOT.resolve()))
+    except ValueError:
+        return str(p)
+
+
 def load_config(override_path: str | Path | None = None, overrides: dict | None = None) -> Config:
     with open(DEFAULT_CONFIG) as f:
         data = yaml.safe_load(f) or {}

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .net import Fetcher
 from .signals import parse_dt
@@ -82,7 +82,7 @@ def dependents(f: Fetcher, system: str, name: str, mature_days: int = 180) -> tu
     versions = (pkg or {}).get("versions") or []
     if not versions:
         return None, None
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     default = next((v for v in versions if v.get("isDefault")), versions[-1])
     dated = sorted((v for v in versions if parse_dt(v.get("publishedAt"))),
                    key=lambda v: parse_dt(v["publishedAt"]))

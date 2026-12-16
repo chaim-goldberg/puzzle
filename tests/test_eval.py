@@ -5,8 +5,15 @@ from pathlib import Path
 
 import yaml
 
-from puzzle.evaluate import (aggregate, compare_evals, fixture_pieces, load_fixture, piece_metrics, run_eval,
-                             summary_markdown)
+from puzzle.evaluate import (
+    aggregate,
+    compare_evals,
+    fixture_pieces,
+    load_fixture,
+    piece_metrics,
+    run_eval,
+    summary_markdown,
+)
 from puzzle.models import Candidate, PieceSearch, SizeClass, StrategyHit
 
 FIX = Path(__file__).parent / "fixtures"

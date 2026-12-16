@@ -22,8 +22,7 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from .models import (CallStats, DecisionResult, Ledger, PieceSet, ReadResult, RunMeta,
-                     ScoreResult, SearchResult)
+from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, RunMeta, ScoreResult, SearchResult
 
 T = TypeVar("T", bound=BaseModel)
 

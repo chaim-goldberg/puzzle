@@ -25,15 +25,20 @@ import json
 import re
 
 from .context import Context
-from .licenses import (classify_spdx, copyright_lines, is_license_path, license_from_readme,
-                       match_license_texts, resolve_license, scancode_available, scancode_scan,
-                       spdx_headers)
-from .manifests import (OSV_ECOSYSTEM, manifest_license, package_json_private, package_names,
-                        parse_manifest)
-from .models import (LicenseClass, LicenseFinding, PieceSet, ReadReport, ReadResult, RepoMapEntry,
-                     ScoreResult)
-from .repomap import (classify_tree, file_symbols, focus_terms, is_source, language_of, rank_files,
-                      render_map)
+from .licenses import (
+    classify_spdx,
+    copyright_lines,
+    is_license_path,
+    license_from_readme,
+    match_license_texts,
+    resolve_license,
+    scancode_available,
+    scancode_scan,
+    spdx_headers,
+)
+from .manifests import OSV_ECOSYSTEM, manifest_license, package_json_private, package_names, parse_manifest
+from .models import LicenseClass, LicenseFinding, PieceSet, ReadReport, ReadResult, RepoMapEntry, ScoreResult
+from .repomap import classify_tree, file_symbols, focus_terms, is_source, language_of, rank_files, render_map
 from .sandbox import read_text, shallow_clone
 
 OSV_URL = "https://api.osv.dev/v1/query"

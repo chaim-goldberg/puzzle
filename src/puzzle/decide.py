@@ -23,10 +23,22 @@ from typing import Any
 
 from . import licenses
 from .context import Context
-from .manifests import invalid_package_names, repo_url, valid_full_name, valid_package_name
 from .llm import available
-from .models import (CandidateScore, Decision, DecisionResult, LicenseClass, Mode, Piece,
-                     PieceSet, ReadReport, ReadResult, RuleStep, ScoreResult, SizeClass)
+from .manifests import invalid_package_names, repo_url, valid_full_name, valid_package_name
+from .models import (
+    CandidateScore,
+    Decision,
+    DecisionResult,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceSet,
+    ReadReport,
+    ReadResult,
+    RuleStep,
+    ScoreResult,
+    SizeClass,
+)
 
 log = logging.getLogger(__name__)
 

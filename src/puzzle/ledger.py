@@ -17,8 +17,18 @@ import re
 from .context import Context
 from .licenses import classify_spdx, copyright_lines, obligations
 from .manifests import valid_package_name
-from .models import (Decision, DecisionResult, Ledger, LedgerEntry, LicenseClass, Mode, Piece,
-                     PieceSet, ReadReport, ReadResult)
+from .models import (
+    Decision,
+    DecisionResult,
+    Ledger,
+    LedgerEntry,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceSet,
+    ReadReport,
+    ReadResult,
+)
 
 ROLE = {
     Mode.DEPEND: "depends on",

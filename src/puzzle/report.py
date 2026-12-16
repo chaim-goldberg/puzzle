@@ -13,9 +13,23 @@ import re
 from collections import Counter
 from typing import Any
 
-from .models import (CallStats, CandidateScore, Decision, DecisionResult, Ledger, LedgerEntry,
-                     LicenseClass, Mode, Piece, PieceSet, ReadReport, ReadResult, Repo, RunMeta,
-                     ScoreResult, SearchResult)
+from .models import (
+    CallStats,
+    CandidateScore,
+    DecisionResult,
+    Ledger,
+    LedgerEntry,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceSet,
+    ReadReport,
+    ReadResult,
+    Repo,
+    RunMeta,
+    ScoreResult,
+    SearchResult,
+)
 
 MODE_ORDER = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE, Mode.BUILD]
 SIZE_LABEL = {

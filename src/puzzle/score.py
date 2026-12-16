@@ -25,16 +25,31 @@ Pure math lives in signals.py, fake-star logic in fakestars.py, deps.dev in deps
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Callable
+from datetime import UTC, datetime
+from typing import Any
 
 from . import depsdev, fakestars, signals
 from .context import Context
 from .llm import available as llm_available
-from .models import (Candidate, CandidateScore, Gate, LicenseClass, Mode, Piece, PieceScores,
-                     PieceSet, QuerySet, Repo, ScorePart, ScoreResult, SearchResult, SizeClass)
+from .models import (
+    Candidate,
+    CandidateScore,
+    Gate,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceScores,
+    PieceSet,
+    QuerySet,
+    Repo,
+    ScorePart,
+    ScoreResult,
+    SearchResult,
+    SizeClass,
+)
 
 DEFAULT_WEIGHTS = {"fit": 0.35, "health": 0.20, "popularity": 0.15, "adoption": 0.10,
                    "license": 0.10, "authenticity": 0.10}
@@ -74,7 +89,7 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
     scfg: dict = dict(ctx.cfg.get("score", {}))
     weights = {k: float(v) for k, v in (scfg.get("weights") or DEFAULT_WEIGHTS).items()}
     _COMBINE.update(mode=scfg.get("combine", "gated"), fit_power=float(scfg.get("fit_power", 1.5)))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     by_id = {p.id: p for p in pieces.pieces}
 
     with ctx.fetcher.track() as stats:
@@ -365,7 +380,7 @@ def _fresh_fact(ctx: Context, repo_id: int, key: str, ttl_hours: float) -> tuple
         return False, None
     if ttl_hours:
         when = signals.parse_dt(rows[0]["fetched_at"])
-        if when is None or (datetime.now(timezone.utc) - when).total_seconds() > ttl_hours * 3600:
+        if when is None or (datetime.now(UTC) - when).total_seconds() > ttl_hours * 3600:
             return False, None
     return True, json.loads(rows[0]["value"])
 
@@ -456,7 +471,7 @@ def _deep_checks(ctx: Context, finalists: list[_State], scfg: dict) -> dict[int,
         return {}
     workers = max(1, int(scfg.get("deep_check_parallel", 4)))
     with ThreadPoolExecutor(max_workers=workers, initializer=_inherit_trackers(ctx)) as ex:
-        return dict(zip(repos, ex.map(lambda r: deep_check_repo(ctx, r, scfg), repos.values())))
+        return dict(zip(repos, ex.map(lambda r: deep_check_repo(ctx, r, scfg), repos.values()), strict=True))
 
 
 # ---------------------------------------------------------------------------

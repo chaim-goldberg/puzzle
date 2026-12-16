@@ -3,8 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from puzzle.decompose import (PiecesFileError, clamp_query, decompose, load_pieces,
-                              normalize_language, normalize_size)
+from puzzle.decompose import PiecesFileError, clamp_query, decompose, load_pieces, normalize_language, normalize_size
 from puzzle.llm import LLMUnavailable, NoLLM
 from puzzle.models import SizeClass
 

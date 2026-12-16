@@ -29,6 +29,7 @@ from typing import Any
 
 import yaml
 
+from .config import rel_path
 from .context import Context
 from .models import Piece, PieceSearch, QuerySet, SizeClass, now_iso
 
@@ -264,7 +265,7 @@ def run_eval(ctx: Context, fixture: str | Path, strategy_sets: list[str], plans:
             new_items.append((piece.model_copy(update={"queries": qs}), e))
             log(f"  blind {piece.id}: short={qs.short!r} alts={qs.alternates} topics={qs.topics}")
         items = new_items
-    for pm, (piece, _) in zip(pieces_meta, items):
+    for pm, (piece, _) in zip(pieces_meta, items, strict=True):
         pm["queries"] = piece.queries.model_dump()
 
     rows: list[dict] = []
@@ -300,7 +301,7 @@ def run_eval(ctx: Context, fixture: str | Path, strategy_sets: list[str], plans:
         aggs[set_name] = {"overall": overall, "by_size": {k: v for k, v in by_size.items() if v["n"]}}
 
     results = {
-        "label": label, "created_at": now_iso(), "fixture": str(fixture), "blind": blind,
+        "label": label, "created_at": now_iso(), "fixture": rel_path(fixture), "blind": blind,
         "plans": plans, "sets": strategy_sets,
         "set_strategies": {s: resolve_set(ctx, s)[1] for s in strategy_sets},
         "config": {"search": ctx.cfg.get("search", {}), "per_page": ctx.cfg.get_path("github.per_page")},

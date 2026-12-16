@@ -15,8 +15,8 @@ from __future__ import annotations
 import logging
 import re
 import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from ..context import Context
 from ..models import Piece, Repo

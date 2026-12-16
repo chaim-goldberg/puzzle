@@ -4,7 +4,7 @@ HTTP fixtures for deep checks, recorded real responses for one repo, fixture LLM
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -12,12 +12,23 @@ from puzzle import fakestars, signals
 from puzzle.config import load_config
 from puzzle.context import make_context
 from puzzle.github import API, STAR_ACCEPT
-from puzzle.models import (Candidate, LicenseClass, Mode, Piece, PieceSearch, PieceSet, QuerySet, Repo,
-                           SearchResult, SizeClass, StrategyHit)
+from puzzle.models import (
+    Candidate,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceSearch,
+    PieceSet,
+    QuerySet,
+    Repo,
+    SearchResult,
+    SizeClass,
+    StrategyHit,
+)
 from puzzle.net import fixture_key, fixture_name
 from puzzle.score import deep_check_repo, fit_prompt, score
 
-NOW = datetime.now(timezone.utc)
+NOW = datetime.now(UTC)
 
 
 def iso(days_ago: float = 0, base: datetime = NOW) -> str:
@@ -153,8 +164,11 @@ def test_lexical_fit_prefers_matching_repo():
 
 
 def test_popularity_scales_with_floor():
-    small = lambda s: signals.popularity_part(s, 500)[0]
-    big = lambda s: signals.popularity_part(s, 5000)[0]
+    def small(s):
+        return signals.popularity_part(s, 500)[0]
+
+    def big(s):
+        return signals.popularity_part(s, 5000)[0]
     assert abs(small(500) - 0.5) < 0.01 and abs(big(5000) - 0.5) < 0.01
     assert 0.3 < small(300) < 0.5            # niche repo for a small piece is not zero
     assert big(300) < small(300)
