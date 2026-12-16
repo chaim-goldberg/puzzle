@@ -22,7 +22,17 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
-from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, RunMeta, ScoreResult, SearchResult
+from .models import (
+    CallStats,
+    DecisionResult,
+    Ledger,
+    PieceSet,
+    ReadResult,
+    RunMeta,
+    ScoreResult,
+    SearchResult,
+    VerifyResult,
+)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -32,10 +42,11 @@ STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "score": ("scores.json", ScoreResult),
     "read": ("reads.json", ReadResult),
     "decide": ("decisions.json", DecisionResult),
+    "verify": ("verify.json", VerifyResult),
     "ledger": ("puzzle-ledger.json", Ledger),
 }
 
-STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "ledger", "report"]
+STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "ledger", "report"]
 
 
 def slugify(text: str, maxlen: int = 40) -> str:

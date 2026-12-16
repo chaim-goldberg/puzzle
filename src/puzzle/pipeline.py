@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .context import Context
-from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult
+from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult, VerifyResult
 from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
@@ -109,6 +109,17 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     return result
 
 
+def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
+    from .verify import verify, verify_markdown
+
+    decisions = store.load("decide")
+    reads = store.load("read")
+    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+    store.save("verify", result, stats)
+    store.write_text("VERIFY.md", verify_markdown(result))
+    return result
+
+
 def stage_report(ctx: Context, store: RunStore) -> Ledger:
     from .board import board_html
     from .ledger import build_ledger, notices_markdown
@@ -136,7 +147,14 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     from .report import load_repos
 
     repos = load_repos(ctx.db, sr, scores, reads, decisions)  # stars/descriptions for report + board
-    store.write_text("REPORT.md", report_markdown(pieces, sr, scores, reads, decisions, ledger, meta, repos=repos))  # type: ignore[arg-type]
+    report_md = report_markdown(pieces, sr, scores, reads, decisions, ledger, meta, repos=repos)  # type: ignore[arg-type]
+    if store.has("verify"):
+        from .verify import verify_summary
+
+        lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
+        if lines:
+            report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
+    store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
     store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos))  # type: ignore[arg-type]
     return ledger
@@ -166,6 +184,12 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
             for d in dr.decisions:
                 counts[d.mode.value] = counts.get(d.mode.value, 0) + 1
             log(f"  decisions: {counts}")
+        elif stage == "verify":
+            vr = stage_verify(ctx, store)
+            flagged = sum(len(p.flagged) for p in vr.packages)
+            res = ", ".join(f"{r.ecosystem} {'ok' if r.ok else 'FAILS' if r.ok is False else 'skipped'}"
+                            for r in vr.resolves) or "no resolve"
+            log(f"  {res}; {len(vr.packages)} packages audited, {flagged} copyleft/source-available deps")
         elif stage == "ledger":
             continue  # written together with the report
         elif stage == "report":

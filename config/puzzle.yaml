@@ -151,6 +151,13 @@ decide:
   copy_min_fit: 0.7          # small piece small enough to copy: copy if fit >= this, else adapt
   strong_fit: 0.8            # big_unusual piece with a direct match this good: depend on it whole
 
+verify:                      # metadata-only assembly check after decide (verify.py)
+  resolve_python: true       # uv pip compile --only-binary :all: over every Python depend pick
+  python_version: "3.12"
+  timeout_seconds: 180
+  audit_licenses: true       # transitive licenses from deps.dev
+  max_nodes: 80              # dependencies checked per pick
+
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
   distribution: public       # public (shipping/publishing counts as distribution) | private
