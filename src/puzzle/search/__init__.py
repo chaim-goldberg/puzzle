@@ -1,16 +1,15 @@
-"""Stage 2: search. (stub: implemented by the search/eval agent)"""
+"""Stage 2: search.
+
+Per piece, run a named set of strategies (strategies.py), each returning ranked
+repos per query, then fuse them by reciprocal rank (fusion.py) with forks
+replaced by their parents. Named sets let the eval compare strategies side by
+side; `search.default_strategy_set` in config picks the pipeline default.
+"""
 from __future__ import annotations
 
-from ..context import Context
-from ..models import Piece, PieceSearch, PieceSet, SearchResult
+from .engine import resolve_set, search, search_piece, search_piece_full
+from .fusion import fuse
+from .strategies import STRATEGIES, STRATEGY_SETS, QueryRun
 
-STRATEGY_SETS: dict[str, list[str]] = {}
-
-
-def search(ctx: Context, pieces: PieceSet, strategy_set: str | None = None,
-           only: list[str] | None = None) -> SearchResult:
-    raise NotImplementedError
-
-
-def search_piece(ctx: Context, piece: Piece, strategy_set: str) -> PieceSearch:
-    raise NotImplementedError
+__all__ = ["STRATEGY_SETS", "STRATEGIES", "QueryRun", "search", "search_piece", "search_piece_full",
+           "fuse", "resolve_set"]

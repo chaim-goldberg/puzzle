@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/weyoss/redis-smq",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 96329711, \"full_name\": \"weyoss/redis-smq\", \"html_url\": \"https://github.com/weyoss/redis-smq\", \"description\": \"RedisSMQ: A high-performance Redis message queue for Node.js\", \"fork\": false, \"created_at\": \"2017-07-05T14:42:32Z\", \"pushed_at\": \"2026-12-03T22:21:44Z\", \"homepage\": \"\", \"stargazers_count\": 673, \"language\": \"TypeScript\", \"forks_count\": 65, \"archived\": false, \"open_issues_count\": 4, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [\"background-jobs\", \"brokers\", \"dead-letter-queue\", \"delayed-jobs\", \"distributed-systems\", \"high-performance\", \"message-brokers\", \"message-queues\", \"microservices\", \"node-js\", \"priority-queues\", \"queue-system\", \"queue-workers\", \"redis\", \"redis-queue\", \"redis-server\", \"scalable\", \"scheduled-jobs\", \"scheduled-tasks\", \"task-queue\"], \"default_branch\": \"next\"}"
+}

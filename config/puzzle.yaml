@@ -14,6 +14,9 @@ github:
     search: 27               # keep a little under 30/min
     code_search: 9
     core: 300
+    deps_dev: 120            # free keyless services: be polite
+    osv: 120
+    npm: 60
   retries: 4
   backoff_seconds: 5
   cache_ttl_hours:           # 0 = never expire
@@ -46,6 +49,12 @@ search:
     awesome: 0.9
     npm: 0.7
     long: 0.8
+    code: 0.5
+  max_topics: 2              # topic strategy: topic slugs searched per piece
+  awesome_max_resolve: 8     # awesome strategy: repos resolved per piece (each a cached core call)
+  awesome_min_score: 2.0     # awesome strategy: minimum line-match score to consider a line
+  awesome_max_sublists: 2    # awesome strategy: list-of-lists hop (e.g. sindresorhus/awesome)
+  npm_max_resolve: 5         # npm strategy: packages resolved to GitHub repos per piece
   drop_forks: true
   drop_archived: false       # archived is a scoring gate, not a search drop
   keep_top: 10               # candidates kept per piece after fusion
@@ -79,8 +88,24 @@ score:
     sample_pages: 4          # stargazer pages sampled (100 stars each)
     burst_ratio: 8.0         # a window starring this many times faster than the median is a burst
     min_stars: 300           # skip the check below this
+    max_page: 400            # GitHub caps stargazer pagination around here; newer stars are unreachable
+    window: 25               # stars per window when measuring arrival rate inside a page
+    ghost_sample: 5          # stargazer accounts looked up from burst windows (0 disables)
+    ghost_ratio: 0.5         # share of ghost accounts in a burst that makes it suspicious (flag star-burst)
+    unchecked_value: 0.8     # authenticity when not checked (small repo / not a finalist)
   finalists_for_deep_checks: 3   # per piece: expensive checks (stargazers, contributors, deps.dev)
   llm_fit: true              # ask the LLM to rate fit per piece (one call per piece) if a backend is set
+  # --- stage 4 tunables (score.py / signals.py) ---
+  llm_fit_top: 8             # candidates per piece sent to the LLM fit judge
+  llm_fit_weight: 0.65       # fit = (1-w) * lexical/rank blend + w * LLM rating/3
+  fit_blend: {lexical: 0.6, rank: 0.4}   # lexical match vs fused search rank, before the LLM
+  fit_lexical_power: 0.6     # lexical = weighted term coverage ** power (spreads low coverage)
+  floor_mode_ratio: 0.25     # under this fraction of the size floor: no "depend" mode
+  neutral: 0.5               # value used for missing data (adoption, health sub-signals)
+  health_parts: {recency: 0.4, contributors: 0.25, issues: 0.2, release: 0.15}
+  facts_ttl_hours: 72        # stored deep-check facts younger than this are reused without a call
+  deep_check_parallel: 4     # threads for finalist deep checks (rate limiter still applies)
+  dependents_mature_days: 180  # deps.dev dependents: also ask for the newest version at least this old
 
 read:
   top_n: 3                   # candidates read per piece
@@ -89,12 +114,18 @@ read:
   max_clone_mb: 200
   repo_map_max_files: 60
   repo_map_max_symbols_per_file: 25
+  repo_map_report_chars: 5000   # repo map text kept in the ReadReport (full map is in the DB)
+  header_scan_max_files: 400    # deep read: source files whose first 3 KB are scanned for SPDX/copyright
 
 decide:
   llm: true                  # rules first; LLM chooses among allowed modes and writes the reason
   min_fit_to_reuse: 0.35     # below this best fit, the piece is "build"
   min_total_to_reuse: 0.40
   copy_max_source_kb: 60     # bigger than this is too big to copy; prefer depend/adapt
+  trivial_source_kb: 8       # commodity piece with no package and source this small: just write it
+  close_score_margin: 0.08   # a permissive runner-up this close to a copyleft/no-license top pick wins
+  copy_min_fit: 0.7          # small piece small enough to copy: copy if fit >= this, else adapt
+  strong_fit: 0.8            # big_unusual piece with a direct match this good: depend on it whole
 
 policy:                      # describes the target project; drives license consequences
   project_license: MIT

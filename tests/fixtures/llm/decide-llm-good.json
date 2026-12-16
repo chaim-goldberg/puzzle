@@ -1,0 +1,3 @@
+{"mode": "adapt", "pick": "perm/second", "runner_up": "perm/top",
+ "reason": "perm/second is smaller and closer to our data model; adapt its matcher.",
+ "risks": ["Needs a port of the scoring table."], "confidence": 0.72}

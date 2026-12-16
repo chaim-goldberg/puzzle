@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/sindresorhus/KeyboardShortcuts/commits/main application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "772133d9dbe800fdac0473226822994c5c162c58"
+}

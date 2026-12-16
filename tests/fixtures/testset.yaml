@@ -1,0 +1,402 @@
+# Puzzle test set v1 as data (from docs/test-set.md, Dec 14 2026).
+#
+# Fields per piece:
+#   title       what the agent is told (verbatim from test-set.md)
+#   size        big_standard | big_unusual | small_focused | commodity
+#   answers     known-good repos (owner/name as listed; the eval resolves each to a
+#               numeric id via the GitHub API, so renames like prisma/prisma -> prisma/orm
+#               are followed and matching is by id only)
+#   acceptable  reasonable alternatives search-run-1 reported, scored separately
+#   queries.long / queries.short
+#               EXACTLY search-run-1's appendix queries (qualifiers kept verbatim), so
+#               sets A-E reproduce that run.
+#   queries.alternates / queries.topics
+#               written for this fixture FROM THE PIECE TITLE ALONE, without looking at
+#               the answer repos' names, descriptions or topics. search-run-1 noted its
+#               own queries were written knowing the answers; these were not tuned on the
+#               eval either (written once, before the first live eval). `puzzle eval
+#               --blind` goes further and has the LLM write every query from the title.
+#   language / language_strict
+#               plan language; strict where search-run-1's short query carried
+#               `language:` (alternates/topics then get the same qualifier).
+#
+# Acceptable alternatives (my choices, from search-run-1's "Seven pieces were missed"):
+#   1c ScreenToGif, Kap (recorders without auto-zoom); 1d Remotion; 6a pdfminer.six,
+#   MinerU; 6c Milvus. Also 4d bee-queue: search-run-1 listed it among results without
+#   endorsing it, but it is a maintained Redis-backed job queue for Node, so it clearly
+#   does the piece's job. Not added: color-thief ports (3a), sigma.js/G6 (3b), thefuzz (2e).
+
+plans:
+  "1": {title: "Music Mapper demo video", language: null}
+  "2": {title: "Music Mapper engine (Python)", language: python}
+  "3": {title: "Music Mapper Mac app (Swift)", language: swift}
+  "4": {title: "SaaS web app (TypeScript)", language: typescript}
+  "5": {title: "Python command-line data tool", language: python}
+  "6": {title: "Document Q&A app (RAG)", language: python}
+
+baseline_search_run_1:      # union top-5 hits out of 30, from search-run-1.md
+  A: 12
+  B: 10
+  C: 12
+  D: 20
+  E: 14
+  DE: 21
+  ABCDE: 23   # "all methods together" included web; GitHub-only union is not reported there
+
+pieces:
+  # ---------------- Plan 1: Music Mapper demo video ----------------
+  - id: 1a
+    plan: "1"
+    title: Turn a codebase into a captioned diagram walkthrough video
+    size: big_unusual
+    picked_by: chaim
+    answers: [tt-a1i/archify]
+    queries:
+      long: codebase diagram walkthrough video
+      short: codebase diagram
+      alternates: [architecture diagram, code visualization, codebase explainer video]
+      topics: [code-visualization, architecture-diagram]
+  - id: 1b
+    plan: "1"
+    title: Let a coding agent click through and control a desktop app
+    size: big_standard
+    picked_by: research
+    answers: [vercel-labs/agent-desktop]
+    queries:
+      long: agent control desktop app clicks
+      short: computer use
+      alternates: [desktop automation agent, gui automation, desktop control]
+      topics: [computer-use, desktop-automation]
+  - id: 1c
+    plan: "1"
+    title: Record the screen with auto-zoom and export a polished demo video
+    size: big_standard
+    picked_by: research
+    answers: [webadderallorg/recordly]
+    acceptable: [NickeManarin/ScreenToGif, wulkano/Kap]
+    queries:
+      long: screen recorder auto zoom demo video
+      short: screen recorder
+      alternates: [screen recording zoom, demo video recorder, screen capture]
+      topics: [screen-recorder, screen-recording]
+  - id: 1d
+    plan: "1"
+    title: Join video clips and a title card into one video from code
+    size: big_standard
+    picked_by: research
+    answers: [heygen-com/hyperframes]
+    acceptable: [remotion-dev/remotion]
+    queries:
+      long: combine video clips code
+      short: programmatic video
+      alternates: [video editing library, video composition, concatenate video clips]
+      topics: [video-editing, video-generation]
+
+  # ---------------- Plan 2: Music Mapper engine (Python) ----------------
+  - id: 2a
+    plan: "2"
+    title: Query the MusicBrainz API from Python
+    size: small_focused
+    picked_by: claude
+    answers: [alastair/python-musicbrainzngs]
+    queries:
+      long: musicbrainz api client language:python
+      short: musicbrainz language:python
+      alternates: [musicbrainz client, music metadata api, musicbrainz api]
+      topics: [musicbrainz, music-metadata]
+  - id: 2b
+    plan: "2"
+    title: Read and write audio file tags (ID3, MP4, FLAC)
+    size: small_focused
+    picked_by: claude
+    answers: [quodlibet/mutagen]
+    queries:
+      long: audio metadata tags id3 flac language:python
+      short: audio metadata language:python
+      alternates: [id3 tags, audio tags, flac metadata]
+      topics: [id3, audio-tags]
+  - id: 2c
+    plan: "2"
+    title: Detect a song's tempo (BPM) from audio
+    size: big_standard
+    picked_by: claude
+    answers: [librosa/librosa, aubio/aubio, MTG/essentia]
+    queries:
+      long: audio tempo bpm detection language:python
+      short: bpm language:python
+      alternates: [tempo detection, beat tracking, audio analysis]
+      topics: [bpm-detection, beat-tracking]
+  - id: 2d
+    plan: "2"
+    title: Fingerprint audio to find where one song samples another
+    size: big_unusual
+    picked_by: claude
+    answers: [worldveil/dejavu, acoustid/chromaprint]
+    queries:
+      long: audio fingerprinting recognition
+      short: audio fingerprinting
+      alternates: [audio fingerprint, song recognition, sample detection]
+      topics: [audio-fingerprinting, music-recognition]
+  - id: 2e
+    plan: "2"
+    title: Fuzzy-match artist and track names across sources
+    size: small_focused
+    picked_by: claude
+    answers: [rapidfuzz/RapidFuzz]
+    queries:
+      long: fuzzy string matching language:python
+      short: fuzzy matching language:python
+      alternates: [string similarity, fuzzy string matching, name matching]
+      topics: [fuzzy-matching, string-similarity]
+  - id: 2f
+    plan: "2"
+    title: "Reference design: a music library manager that tags from MusicBrainz"
+    size: big_standard
+    picked_by: claude
+    answers: [beetbox/beets]
+    queries:
+      long: music library manager musicbrainz tagger
+      short: music tagger
+      alternates: [music library manager, music organizer, audio tagger]
+      topics: [music-library, music-tagger]
+
+  # ---------------- Plan 3: Music Mapper Mac app (Swift) ----------------
+  - id: 3a
+    plan: "3"
+    title: Pull accent colors from album artwork
+    size: small_focused
+    picked_by: claude
+    answers: [lokesh/color-thief, jathu/UIImageColors, indragiek/DominantColor]
+    queries:
+      long: dominant color palette from image
+      short: color extraction
+      alternates: [dominant color, image color palette, accent color]
+      topics: [color-extraction, color-palette]
+  - id: 3b
+    plan: "3"
+    title: Interactive graph view of artist and sample relationships
+    size: big_standard
+    picked_by: claude
+    answers: [d3/d3, cytoscape/cytoscape.js, vasturiano/force-graph]
+    queries:
+      long: force directed graph visualization
+      short: graph visualization
+      alternates: [network graph, force directed graph, graph rendering]
+      topics: [graph-visualization, network-visualization]
+  - id: 3c
+    plan: "3"
+    title: Auto-update a Mac app shipped outside the App Store
+    size: big_standard
+    picked_by: claude
+    answers: [sparkle-project/Sparkle]
+    queries:
+      long: macos app software update framework
+      short: macos updater
+      alternates: [auto update macos, software update framework, app updater]
+      topics: [auto-update, software-update]
+  - id: 3d
+    plan: "3"
+    title: User-set global keyboard shortcuts in a Mac app
+    size: small_focused
+    picked_by: claude
+    answers: [sindresorhus/KeyboardShortcuts]
+    language_strict: true
+    queries:
+      long: global keyboard shortcuts macos language:swift
+      short: keyboard shortcuts language:swift
+      alternates: [global hotkey, hotkeys, shortcut recorder]
+      topics: [hotkeys, keyboard-shortcuts]
+  - id: 3e
+    plan: "3"
+    title: Read what's playing in Apple Music on macOS
+    size: small_focused
+    picked_by: claude
+    answers: [ungive/media-control, kirtan-shah/nowplaying-cli]
+    queries:
+      long: macos now playing media info
+      short: now playing macos
+      alternates: [apple music track info, currently playing song, music player status]
+      topics: [now-playing, apple-music]
+
+  # ---------------- Plan 4: SaaS web app (TypeScript) ----------------
+  - id: 4a
+    plan: "4"
+    title: Sign-in with email and Google for a Next.js app
+    size: big_standard
+    picked_by: claude
+    answers: [better-auth/better-auth, nextauthjs/next-auth]
+    language_strict: true
+    queries:
+      long: authentication nextjs oauth language:typescript
+      short: authentication language:typescript
+      alternates: [nextjs auth, oauth login, google sign in]
+      topics: [authentication, oauth]
+  - id: 4b
+    plan: "4"
+    title: Type-safe database layer for TypeScript
+    size: big_standard
+    picked_by: claude
+    answers: [prisma/prisma, drizzle-team/drizzle-orm]
+    language_strict: true
+    queries:
+      long: typescript orm database language:typescript
+      short: orm language:typescript
+      alternates: [database toolkit, query builder, typesafe database]
+      topics: [orm, query-builder]
+  - id: 4c
+    plan: "4"
+    title: Rich text editor component
+    size: big_standard
+    picked_by: claude
+    answers: [ueberdosis/tiptap]
+    queries:
+      long: rich text editor framework
+      short: rich text editor
+      alternates: [wysiwyg editor, text editor component, rich text]
+      topics: [rich-text-editor, wysiwyg]
+  - id: 4d
+    plan: "4"
+    title: Background job queue on Redis for Node
+    size: big_standard
+    picked_by: claude
+    answers: [taskforcesh/bullmq]
+    acceptable: [bee-queue/bee-queue]
+    queries:
+      long: nodejs redis job queue
+      short: job queue redis
+      alternates: [background jobs node, task queue, redis queue]
+      topics: [job-queue, redis-queue]
+  - id: 4e
+    plan: "4"
+    title: Accessible copy-paste UI components for React
+    size: big_standard
+    picked_by: claude
+    answers: [shadcn-ui/ui]
+    queries:
+      long: react ui components accessible tailwind
+      short: ui components react
+      alternates: [react components, accessible components, component library]
+      topics: [ui-components, react-components]
+
+  # ---------------- Plan 5: Python command-line data tool ----------------
+  - id: 5a
+    plan: "5"
+    title: Build a CLI from Python type hints
+    size: small_focused
+    picked_by: claude
+    answers: [fastapi/typer]
+    language_strict: true
+    queries:
+      long: cli python type hints language:python
+      short: cli framework language:python
+      alternates: [command line interface, type hints cli, argument parsing]
+      topics: [cli, command-line]
+  - id: 5b
+    plan: "5"
+    title: Progress bars for loops
+    size: commodity
+    picked_by: claude
+    answers: [tqdm/tqdm]
+    language_strict: true
+    queries:
+      long: progress bar language:python
+      short: progress bar language:python
+      alternates: [progress meter, progressbar, loop progress]
+      topics: [progress-bar, progressbar]
+  - id: 5c
+    plan: "5"
+    title: Retry failed calls with backoff
+    size: commodity
+    picked_by: claude
+    answers: [jd/tenacity]
+    language_strict: true
+    queries:
+      long: retry backoff library language:python
+      short: retry language:python
+      alternates: [retry backoff, retrying, exponential backoff]
+      topics: [retry, backoff]
+  - id: 5d
+    plan: "5"
+    title: Pretty tables and colored output in the terminal
+    size: commodity
+    picked_by: claude
+    answers: [Textualize/rich]
+    language_strict: true
+    queries:
+      long: terminal formatting tables color language:python
+      short: terminal formatting language:python
+      alternates: [terminal colors, pretty print tables, colored output]
+      topics: [terminal, ansi-colors]
+  - id: 5e
+    plan: "5"
+    title: Parse human dates like 'next Tuesday'
+    size: small_focused
+    picked_by: claude
+    answers: [scrapinghub/dateparser]
+    language_strict: true
+    queries:
+      long: parse natural language dates language:python
+      short: date parser language:python
+      alternates: [natural language dates, date parsing, relative dates]
+      topics: [date-parser, date-parsing]
+
+  # ---------------- Plan 6: Document Q&A app (RAG) ----------------
+  - id: 6a
+    plan: "6"
+    title: Extract text from PDF files
+    size: small_focused
+    picked_by: claude
+    answers: [py-pdf/pypdf, pymupdf/PyMuPDF]
+    acceptable: [pdfminer/pdfminer.six, opendatalab/MinerU]
+    language_strict: true
+    queries:
+      long: pdf text extraction language:python
+      short: pdf parser language:python
+      alternates: [pdf text extraction, pdf reader, extract pdf text]
+      topics: [pdf, pdf-parser]
+  - id: 6b
+    plan: "6"
+    title: Split long text into chunks for embeddings
+    size: small_focused
+    picked_by: claude
+    answers: [benbrandt/text-splitter, langchain-ai/langchain]
+    queries:
+      long: text splitter chunking embeddings
+      short: text splitter
+      alternates: [text chunking, chunking embeddings, document splitter]
+      topics: [text-splitter, chunking]
+  - id: 6c
+    plan: "6"
+    title: Local vector database for embeddings
+    size: big_standard
+    picked_by: claude
+    answers: [chroma-core/chroma, qdrant/qdrant]
+    acceptable: [milvus-io/milvus]
+    queries:
+      long: vector database embeddings
+      short: vector database
+      alternates: [vector search, embeddings database, similarity search]
+      topics: [vector-database, vector-search]
+  - id: 6d
+    plan: "6"
+    title: Turn sentences into embeddings
+    size: big_standard
+    picked_by: claude
+    answers: [huggingface/sentence-transformers]
+    language_strict: true
+    queries:
+      long: sentence embeddings language:python
+      short: sentence embeddings language:python
+      alternates: [text embeddings, sentence similarity, embedding model]
+      topics: [sentence-embeddings, text-embeddings]
+  - id: 6e
+    plan: "6"
+    title: Convert PDF, Word and slides to Markdown
+    size: big_standard
+    picked_by: claude
+    answers: [microsoft/markitdown, docling-project/docling]
+    queries:
+      long: convert documents to markdown
+      short: document markdown
+      alternates: [document conversion, pdf to markdown, docx to markdown]
+      topics: [document-conversion, pdf-to-markdown]

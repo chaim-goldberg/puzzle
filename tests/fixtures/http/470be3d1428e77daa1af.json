@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/bbeesley/p-queue-compat",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 387471437, \"full_name\": \"bbeesley/p-queue-compat\", \"html_url\": \"https://github.com/bbeesley/p-queue-compat\", \"description\": \"Compatible version of p-queue\", \"fork\": false, \"created_at\": \"2021-07-19T13:20:00Z\", \"pushed_at\": \"2026-10-14T12:43:31Z\", \"homepage\": null, \"stargazers_count\": 4, \"language\": \"JavaScript\", \"forks_count\": 0, \"archived\": false, \"open_issues_count\": 11, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [], \"default_branch\": \"main\"}"
+}

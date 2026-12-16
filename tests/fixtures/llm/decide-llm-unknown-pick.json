@@ -1,0 +1,2 @@
+{"mode": "depend", "pick": "someone/else", "runner_up": null,
+ "reason": "Use a repo that was never a candidate.", "risks": [], "confidence": 0.9}

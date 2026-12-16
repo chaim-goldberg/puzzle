@@ -1,0 +1,258 @@
+{
+  "plan_title": "doc-qa",
+  "plan_path": "examples/plans/doc-qa.md",
+  "pieces": [
+    {
+      "id": "document-to-markdown",
+      "title": "Convert PDF, docx and pptx files to Markdown with headings kept",
+      "description": "Extract text from a folder of PDFs, .docx and .pptx files as Markdown, preserving headings and page numbers for citations.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "document to markdown",
+        "alternates": [
+          "pdf to markdown",
+          "document parser",
+          "docx pptx markdown"
+        ],
+        "long": "convert pdf docx pptx to markdown",
+        "topics": [
+          "pdf-to-markdown",
+          "document-parsing",
+          "markdown"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without clean text extraction with headings, chunking and answers get worse.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "text-chunking",
+      "title": "Split documents into overlapping chunks respecting headings and paragraphs",
+      "description": "Split Markdown into chunks of a few hundred tokens with overlap, honoring heading and paragraph boundaries.",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "markdown chunking",
+        "alternates": [
+          "text splitter",
+          "semantic chunking",
+          "document chunking"
+        ],
+        "long": "split markdown into chunks by headings",
+        "topics": [
+          "chunking",
+          "text-splitter",
+          "rag"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Poor chunk boundaries hurt retrieval quality.",
+      "depends_on": [
+        "document-to-markdown"
+      ],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "local-embeddings",
+      "title": "Generate text embeddings locally with a small model, no API calls",
+      "description": "Turn each chunk and each question into a vector using a small local model.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "text embeddings",
+        "alternates": [
+          "sentence embeddings",
+          "embedding model",
+          "local embeddings"
+        ],
+        "long": "local sentence embeddings small model",
+        "topics": [
+          "embeddings",
+          "sentence-embeddings",
+          "sentence-transformers"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Semantic search needs vectors, and nothing may leave the machine.",
+      "depends_on": [
+        "text-chunking"
+      ],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "vector-store",
+      "title": "On-disk local vector store with metadata filtering",
+      "description": "Store vectors with file and page metadata on disk, persist across restarts, and filter by folder.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "vector database",
+        "alternates": [
+          "embedded vector store",
+          "vector search",
+          "similarity search"
+        ],
+        "long": "embedded local vector database persistent",
+        "topics": [
+          "vector-database",
+          "vector-search",
+          "embeddings"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "Without persistent storage and folder filters, the index would be lost on restart and search can't be scoped.",
+      "depends_on": [
+        "local-embeddings"
+      ],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "rag-qa-citations",
+      "title": "Retrieval-augmented answers with file and page citations",
+      "description": "Retrieve nearest chunks for a question and have a local or hosted LLM answer with citations to file and page; study existing local document Q&A projects as a reference design.",
+      "size": "big_unusual",
+      "language": "python",
+      "queries": {
+        "short": "rag citations",
+        "alternates": [
+          "document question answering",
+          "chat with documents",
+          "rag"
+        ],
+        "long": "local document question answering with citations",
+        "topics": [
+          "rag",
+          "question-answering",
+          "retrieval-augmented-generation"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "This is the core of the app: answering questions grounded in the documents with sources.",
+      "depends_on": [
+        "vector-store"
+      ],
+      "central": true,
+      "notes": ""
+    },
+    {
+      "id": "llm-client",
+      "title": "Call local or hosted language models through one interface",
+      "description": "A Python client that talks to local models and hosted providers with a common interface.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "llm gateway",
+        "alternates": [
+          "llm client",
+          "ollama",
+          "unified llm api"
+        ],
+        "long": "unified api for local and hosted",
+        "topics": [
+          "llm",
+          "ollama",
+          "llm-api"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "The answer step needs to call either a local or hosted model without custom code for each.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "folder-watcher",
+      "title": "Watch a folder and detect changed files to re-index",
+      "description": "Monitor a directory for created, modified and deleted files and trigger re-ingestion.",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "file watcher",
+        "alternates": [
+          "filesystem events",
+          "directory watcher",
+          "file monitoring"
+        ],
+        "long": "watch folder for file changes",
+        "topics": [
+          "file-watcher",
+          "filesystem-events",
+          "watchdog"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without it, the index goes stale when documents change.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "progress-bar",
+      "title": "Progress bar during ingest",
+      "description": "Show progress while ingesting files.",
+      "size": "commodity",
+      "language": "python",
+      "queries": {
+        "short": "progress bar",
+        "alternates": [
+          "progress meter"
+        ],
+        "long": "progress bar during ingest",
+        "topics": [
+          "progress-bar"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Ingest of many files gives no feedback otherwise.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "retry-backoff",
+      "title": "Retry failed model calls with backoff",
+      "description": "Retry failing LLM calls with exponential backoff.",
+      "size": "commodity",
+      "language": "python",
+      "queries": {
+        "short": "retry backoff",
+        "alternates": [
+          "retry decorator",
+          "retrying"
+        ],
+        "long": "python retry with exponential backoff",
+        "topics": [
+          "retry",
+          "backoff"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Model calls fail transiently and would break answers.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    }
+  ],
+  "source": "llm:claude-cli",
+  "created_at": "2026-12-16T03:03:16+00:00",
+  "skipped": [
+    "Simple web page front end: UI layout, not a capability-sized piece",
+    "Prompt and citation format: The user's own business logic, to be written by them",
+    "Python backend web server: Generic glue; any standard web framework works"
+  ]
+}

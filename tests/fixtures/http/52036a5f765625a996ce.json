@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/diamondio/better-queue",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 49420805, \"full_name\": \"diamondio/better-queue\", \"html_url\": \"https://github.com/diamondio/better-queue\", \"description\": \"Better Queue for NodeJS\", \"fork\": false, \"created_at\": \"2016-01-11T11:11:28Z\", \"pushed_at\": \"2024-06-22T07:26:25Z\", \"homepage\": null, \"stargazers_count\": 551, \"language\": \"JavaScript\", \"forks_count\": 43, \"archived\": false, \"open_issues_count\": 28, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [], \"default_branch\": \"master\"}"
+}

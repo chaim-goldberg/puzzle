@@ -1,10 +1,681 @@
-"""Stage 6: decide per piece. (stub: implemented by the decompose/decide agent)"""
+"""Stage 6: decide per piece: depend / copy / adapt / reference / build.
+
+Rules first, each step recorded as a RuleStep so a verdict can be explained:
+  1. reuse threshold: no eligible candidate, or best fit / total too low -> build
+  2. license class x policy -> allowed modes per candidate (licenses.license_modes,
+     intersected with the scoring stage's soft-gate restrictions)
+  3. size class (+ read evidence) -> preferred mode order
+  4. a copyleft / no-license top pick whose license blocks the preferred mode ->
+     a close permissive runner-up wins, else reference the top pick
+Then (optionally) the LLM, once per piece in parallel, chooses mode + pick from the
+options the rules allow and writes the reason. An answer outside the allowed set is
+discarded and the override is logged in the rule trace.
+
+License consequence, install hint and risks are always computed here, never by the LLM.
+"""
+
 from __future__ import annotations
 
+import logging
+import re
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+from . import licenses
 from .context import Context
-from .models import DecisionResult, PieceSet, ReadResult, ScoreResult
+from .llm import available
+from .models import (CandidateScore, Decision, DecisionResult, LicenseClass, Mode, Piece,
+                     PieceSet, ReadReport, ReadResult, RuleStep, ScoreResult, SizeClass)
+
+log = logging.getLogger(__name__)
+
+ALL_REUSE = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
+COPYLEFT_OR_NONE = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.NONE}
+
+_SIZE_WORDS = {
+    SizeClass.BIG_STANDARD: "a big, standard piece (an obvious leader usually exists)",
+    SizeClass.BIG_UNUSUAL: "a big, unusual piece (few direct matches)",
+    SizeClass.SMALL_FOCUSED: "a small, focused piece (one job, readable in full)",
+    SizeClass.COMMODITY: "a commodity helper",
+}
+_LANG_ECOSYSTEM = {
+    "python": "pypi", "javascript": "npm", "typescript": "npm", "swift": "swiftpm",
+    "objective-c": "swiftpm", "rust": "cargo", "go": "go", "ruby": "rubygems",
+    "java": "maven", "kotlin": "maven",
+}
+
+
+# ---------------------------------------------------------------------------
+# Small evidence helpers
+# ---------------------------------------------------------------------------
+
+
+def _part(s: CandidateScore, name: str) -> float | None:
+    for p in s.parts:
+        if p.name == name:
+            return p.value
+    return None
+
+
+def fit_of(s: CandidateScore) -> float:
+    f = _part(s, "fit")
+    return s.total if f is None else f
+
+
+def license_class_of(s: CandidateScore, read: ReadReport | None) -> LicenseClass:
+    """The read stage's resolved license (tools: license file, SPDX headers) beats the
+    scoring stage's class, which usually comes from GitHub's license field alone."""
+    if read and read.license is not None:
+        return read.license.license_class
+    return s.license_class
+
+
+def spdx_of(s: CandidateScore, read: ReadReport | None, ctx: Context | None = None) -> str | None:
+    if read and read.license is not None:
+        return read.license.spdx
+    if ctx is not None:
+        try:
+            repo = ctx.db.get_repo(s.repo_id)
+            if repo:
+                return repo.license_spdx
+        except Exception:  # noqa: BLE001 - evidence is optional here
+            pass
+    return None
+
+
+def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict) -> tuple[list[Mode], str]:
+    """License modes for the final license class, intersected with the scoring stage's
+    non-license restrictions. Modes the scorer removed only because of *its* license view
+    are not held against the candidate when the read stage resolved the license better."""
+    lc = license_class_of(s, read)
+    lic_modes, why = licenses.license_modes(lc, policy)
+    if s.allowed_modes:
+        score_lic_modes, _ = licenses.license_modes(s.license_class, policy)
+        removed_for_license = set(ALL_REUSE) - set(score_lic_modes)
+        score_ok = set(s.allowed_modes) | removed_for_license
+        allowed = [m for m in lic_modes if m in score_ok]
+    else:
+        allowed = list(lic_modes)
+    if Mode.REFERENCE not in allowed:
+        allowed.append(Mode.REFERENCE)  # learning the approach is always allowed
+    return allowed, why
+
+
+def has_package(read: ReadReport | None) -> bool:
+    if not read:
+        return False
+    return bool(read.package_names) or any(m.package_name for m in read.manifests)
+
+
+def source_kb(read: ReadReport | None) -> int | None:
+    if read and read.approx_source_kb and read.approx_source_kb > 0:
+        return read.approx_source_kb
+    return None
+
+
+def _is_stale(s: CandidateScore) -> bool:
+    return any(k in f.lower() for f in s.flags for k in ("stale", "dead", "archived", "unmaintained"))
+
+
+def _cfg(ctx: Context, key: str, default: Any) -> Any:
+    return ctx.cfg.get_path(f"decide.{key}", default)
+
+
+# ---------------------------------------------------------------------------
+# Rules
+# ---------------------------------------------------------------------------
+
+
+def size_preferences(piece: Piece, best: CandidateScore, read: ReadReport | None,
+                     n_candidates: int, ctx: Context) -> tuple[list[Mode], str]:
+    """Rule 3: preferred mode order for this size class, using read evidence."""
+    size = piece.size
+    fit = fit_of(best)
+    kb = source_kb(read)
+    pkg = has_package(read)
+    copy_max = _cfg(ctx, "copy_max_source_kb", 60)
+    if size == SizeClass.BIG_STANDARD:
+        prefs = [Mode.DEPEND, Mode.ADAPT, Mode.REFERENCE]
+        why = "big standard -> depend on the leader whole; copying parts out drags tied-together code"
+    elif size == SizeClass.COMMODITY:
+        trivial = _cfg(ctx, "trivial_source_kb", 8)
+        if read is not None and not pkg and kb is not None and kb <= trivial:
+            prefs = [Mode.BUILD]
+            why = (f"commodity with no published package and only ~{kb} KB of source -> "
+                   "trivial, write it (a dependency costs more than the code)")
+        else:
+            prefs = [Mode.DEPEND, Mode.REFERENCE]
+            why = "commodity -> depend on the standard package"
+    elif size == SizeClass.SMALL_FOCUSED:
+        copy_min_fit = _cfg(ctx, "copy_min_fit", 0.7)
+        if pkg and not _is_stale(best):
+            prefs = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
+            why = "small focused and a maintained package exists -> depend"
+        elif kb is not None and kb <= copy_max:
+            first = Mode.COPY if fit >= copy_min_fit else Mode.ADAPT
+            second = Mode.ADAPT if first == Mode.COPY else Mode.COPY
+            prefs = [first, second, Mode.DEPEND, Mode.REFERENCE]
+            stale = " (package looks unmaintained)" if pkg else ""
+            why = (f"small focused, ~{kb} KB of source <= {copy_max} KB{stale} -> readable in full, "
+                   f"{first.value} (fit {fit:.2f} {'>=' if first == Mode.COPY else '<'} {copy_min_fit})")
+        elif kb is not None:
+            prefs = [Mode.DEPEND, Mode.REFERENCE] if pkg else [Mode.REFERENCE, Mode.DEPEND]
+            why = (f"small focused but ~{kb} KB of source > {copy_max} KB -> too big to copy; "
+                   + ("depend on the package" if pkg else "no package found, reference it"))
+        else:
+            prefs = [Mode.DEPEND, Mode.ADAPT, Mode.REFERENCE]
+            why = "small focused, source size unknown (not read) -> depend"
+    else:  # BIG_UNUSUAL
+        strong = _cfg(ctx, "strong_fit", 0.8)
+        if fit >= strong and not piece.central:
+            prefs = [Mode.DEPEND, Mode.ADAPT, Mode.REFERENCE]
+            why = f"big unusual, but a direct match fits well (fit {fit:.2f} >= {strong}) -> depend on it whole"
+        elif n_candidates >= 2:
+            prefs = [Mode.REFERENCE, Mode.ADAPT, Mode.BUILD]
+            why = "big unusual -> reference: study the top 2+ repos, then build our own"
+        else:
+            prefs = [Mode.ADAPT, Mode.REFERENCE, Mode.BUILD]
+            why = "big unusual with a single candidate -> adapt it, or reference it"
+    if piece.central and size != SizeClass.BIG_STANDARD:
+        prefs = [Mode.REFERENCE] + [m for m in prefs if m != Mode.REFERENCE]
+        why += "; central/novel piece -> lean reference: own the core, learn from others"
+    return prefs, why
+
+
+class _Plan:
+    """The rules' answer for one piece, plus what the LLM may choose from."""
+
+    def __init__(self) -> None:
+        self.mode: Mode = Mode.BUILD
+        self.pick: CandidateScore | None = None
+        self.runner_up: CandidateScore | None = None
+        self.trace: list[RuleStep] = []
+        self.allowed: dict[int, list[Mode]] = {}  # repo_id -> allowed modes
+        self.license_why: dict[int, str] = {}
+        self.cands: list[CandidateScore] = []
+        self.below_threshold = False
+        self.notes: list[str] = []  # sentences for the templated reason
+        self.prefs: list[Mode] = []
+
+
+def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
+                reads: dict[int, ReadReport], policy: dict) -> _Plan:
+    plan = _Plan()
+    min_fit = _cfg(ctx, "min_fit_to_reuse", 0.35)
+    min_total = _cfg(ctx, "min_total_to_reuse", 0.40)
+    cands = sorted([s for s in scores if s.eligible], key=lambda s: s.total, reverse=True)
+    plan.cands = cands
+    for s in cands:
+        plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(s, reads.get(s.repo_id), policy)
+
+    # Rule 1: reuse threshold
+    if not cands:
+        n_all = len(scores)
+        plan.trace.append(RuleStep(rule="1 reuse threshold",
+                                   effect=f"no eligible candidate ({n_all} found, all failed hard gates) -> build"
+                                   if n_all else "no candidates found -> build"))
+        plan.notes.append("No eligible candidate was found" + (f" ({n_all} failed hard gates)" if n_all else "") + ".")
+        return plan
+    best = cands[0]
+    bfit = fit_of(best)
+    if bfit < min_fit or best.total < min_total:
+        plan.below_threshold = True
+        plan.runner_up = best
+        why = []
+        if bfit < min_fit:
+            why.append(f"best fit {bfit:.2f} < {min_fit}")
+        if best.total < min_total:
+            why.append(f"best total {best.total:.2f} < {min_total}")
+        plan.trace.append(RuleStep(rule="1 reuse threshold",
+                                   effect=f"{best.full_name}: {' and '.join(why)} -> build"))
+        plan.notes.append(f"The closest candidate, {best.full_name}, falls short ({', '.join(why)}), "
+                          "so nothing fits well enough to reuse; at most read it for ideas.")
+        # The LLM may still point at a candidate, but only to reference it.
+        plan.allowed = {s.repo_id: [Mode.REFERENCE] for s in cands}
+        return plan
+    plan.trace.append(RuleStep(rule="1 reuse threshold",
+                               effect=f"{best.full_name}: fit {bfit:.2f} >= {min_fit}, total {best.total:.2f} >= {min_total} -> reuse possible"))
+
+    # Rule 2: license x policy
+    top_allowed = plan.allowed[best.repo_id]
+    lc = license_class_of(best, reads.get(best.repo_id))
+    plan.trace.append(RuleStep(rule="2 license x policy",
+                               effect=f"{best.full_name} is {lc.value} -> allowed: "
+                                      f"{', '.join(m.value for m in top_allowed)}"))
+
+    # Rule 3: size class
+    prefs, why = size_preferences(piece, best, reads.get(best.repo_id), len(cands), ctx)
+    plan.prefs = prefs
+    plan.trace.append(RuleStep(rule="3 size class", effect=f"{why}; order: {', '.join(m.value for m in prefs)}"))
+    preferred = prefs[0]
+
+    if preferred == Mode.BUILD:
+        plan.mode, plan.pick, plan.runner_up = Mode.BUILD, None, best
+        plan.notes.append(f"It is {_SIZE_WORDS[piece.size]} small enough to write directly; "
+                          f"{best.full_name} shows the shape.")
+        return plan
+
+    # Rule 4: copyleft / no-license top pick that blocks the preferred mode
+    if preferred not in top_allowed and preferred != Mode.REFERENCE and lc in COPYLEFT_OR_NONE:
+        margin = _cfg(ctx, "close_score_margin", 0.08)
+        alt, alt_mode = None, preferred
+        for s in cands[1:]:
+            if s.total < best.total - margin:
+                break
+            # the runner-up's own evidence (size of its source, package or not) sets its mode
+            s_prefs, _ = size_preferences(piece, s, reads.get(s.repo_id), len(cands), ctx)
+            s_mode = next((m for m in s_prefs if m in plan.allowed[s.repo_id]), Mode.REFERENCE)
+            if s_mode not in (Mode.REFERENCE, Mode.BUILD):
+                alt, alt_mode = s, s_mode
+                break
+        if alt is not None:
+            blocked = preferred
+            plan.mode, plan.pick, plan.runner_up = alt_mode, alt, best
+            alc = license_class_of(alt, reads.get(alt.repo_id))
+            plan.trace.append(RuleStep(
+                rule="4 copyleft top pick",
+                effect=f"{best.full_name} ({lc.value}) blocks {blocked.value}; runner-up {alt.full_name} "
+                       f"({alc.value}) is within {margin:g} ({alt.total:.2f} vs {best.total:.2f}) -> "
+                       f"{alt_mode.value} {alt.full_name}"))
+            plan.notes.append(f"The top-scoring repo, {best.full_name}, is {lc.value.replace('_', ' ')}, which "
+                              f"rules out {blocked.value} for this project; {alt.full_name} scores almost as "
+                              f"well ({alt.total:.2f} vs {best.total:.2f}) under a {alc.value.replace('_', ' ')} "
+                              "license, so it wins.")
+            return plan
+        plan.mode, plan.pick = Mode.REFERENCE, best
+        plan.runner_up = cands[1] if len(cands) > 1 else None
+        plan.trace.append(RuleStep(
+            rule="4 copyleft top pick",
+            effect=f"{best.full_name} ({lc.value}) blocks {preferred.value} and no permissive runner-up "
+                   f"within {margin:g} -> reference {best.full_name}"))
+        plan.notes.append(f"{best.full_name} is the best fit but its license "
+                          f"({lc.value.replace('_', ' ')}) rules out {preferred.value} for a "
+                          f"{policy.get('distribution', 'public')} project, and no permissively licensed "
+                          "candidate comes close, so learn its approach and write our own.")
+        return plan
+
+    # Otherwise: first preferred mode the top pick allows
+    plan.pick = best
+    plan.runner_up = cands[1] if len(cands) > 1 else None
+    chosen = next((m for m in prefs if m in top_allowed or m == Mode.BUILD), Mode.REFERENCE)
+    plan.mode = chosen
+    if chosen != preferred:
+        plan.trace.append(RuleStep(rule="fallback",
+                                   effect=f"{preferred.value} not allowed for {best.full_name} -> {chosen.value}"))
+    if chosen == Mode.BUILD:
+        plan.pick, plan.runner_up = None, best
+    return plan
+
+
+# ---------------------------------------------------------------------------
+# Deterministic fields
+# ---------------------------------------------------------------------------
+
+
+def license_consequence(mode: Mode, s: CandidateScore | None, read: ReadReport | None,
+                        policy: dict, ctx: Context | None = None) -> str:
+    if mode == Mode.BUILD or s is None:
+        return "Nothing borrowed: no third-party license obligations."
+    lc = license_class_of(s, read)
+    spdx = spdx_of(s, read, ctx)
+    _, why = licenses.license_modes(lc, policy)
+    obl = licenses.obligations(spdx, mode)
+    proj = f"project license {policy.get('project_license', '?')}, {policy.get('distribution', 'public')}"
+    label = spdx or lc.value
+    return f"{label} ({lc.value}; {proj}). {why} If we {mode.value}: " + " ".join(obl)
+
+
+def install_hint(mode: Mode, piece: Piece, s: CandidateScore | None, read: ReadReport | None) -> str | None:
+    if mode != Mode.DEPEND or s is None:
+        return None
+    url = f"https://github.com/{s.full_name}"
+    pkgs: dict[str, str] = dict(read.package_names) if read else {}
+    if read:
+        for m in read.manifests:
+            if m.package_name and m.ecosystem not in pkgs:
+                pkgs[m.ecosystem] = m.package_name
+    want = _LANG_ECOSYSTEM.get((piece.language or "").lower())
+    order = ([want] if want else []) + [e for e in pkgs if e != want]
+    version = None
+    if read:
+        version = next((m.version for m in read.manifests if m.ecosystem == "swiftpm" and m.version), None)
+    for eco in order:
+        name = pkgs.get(eco)
+        if eco == "swiftpm" and (name or want == "swiftpm"):
+            return f'.package(url: "{url}", from: "{version or "<latest release tag>"}")'
+        if not name:
+            continue
+        if eco == "pypi":
+            return f"uv add {name}"
+        if eco == "npm":
+            return f"npm i {name}"
+        if eco == "cargo":
+            return f"cargo add {name}"
+        if eco == "go":
+            return f"go get {name}"
+        if eco == "rubygems":
+            return f"gem install {name}"
+        if eco == "maven":
+            return f"add Maven dependency {name}"
+        return f"{eco}: {name}"
+    if want == "go":
+        return f"go get github.com/{s.full_name}"
+    if want == "swiftpm":
+        return f'.package(url: "{url}", from: "<latest release tag>")'
+    return f"no published package found; install or vendor from {url}"
+
+
+_FLAG_TEXT = [
+    ("burst", "Star burst in the stargazer sample: popularity may be inflated (fake-star campaigns skew toward spam and malware)."),
+    ("ghost", "Many stargazers look like empty accounts: star count may be inflated."),
+    ("stale", "No recent pushes: may be unmaintained; check open issues before relying on it."),
+    ("dead", "No activity for years: treat as unmaintained."),
+    ("archived", "Archived by its owner: read-only, no fixes coming."),
+    ("superseded", "Superseded by a newer project: check whether the successor fits better."),
+    ("floor", "Below the star floor for its size class: niche, verify quality by reading it."),
+]
+
+
+_LICENSE_FLAGS = {"no-license", "license-unclear", "gpl", "agpl", "copyleft", "noassertion"}
+
+
+def _norm_name(n: str) -> str:
+    n = n.lower().split("/")[-1]
+    n = re.sub(r"^(python-|py-|node-|swift-|go-|rust-|js-)", "", n)
+    n = re.sub(r"(-python|-py|\.js|-js|\.swift|-swift|-rs|-go)$", "", n)
+    return re.sub(r"[^a-z0-9]", "", n)
+
+
+def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, policy: dict) -> list[str]:
+    if s is None:
+        return []
+    out: list[str] = []
+    for f in s.flags:
+        if f.lower() in _LICENSE_FLAGS:
+            continue  # license risks are recomputed below from the best license evidence
+        text = next((t for k, t in _FLAG_TEXT if k in f.lower()), None)
+        out.append(text or f"Flag from scoring: {f}.")
+    lc = license_class_of(s, read)
+    if lc in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT):
+        out.append(f"Copyleft license ({lc.value.replace('_', ' ')}): copying or adapting would make a published "
+                   "project carry the same license.")
+    elif lc == LicenseClass.NONE:
+        out.append("No license: all rights reserved; do not copy code, reference only.")
+    elif lc == LicenseClass.UNKNOWN:
+        out.append("License not identified by tools (NOASSERTION): confirm it by hand before distributing.")
+    if read:
+        found = {f.spdx for f in read.licenses if f.spdx}
+        if len(found) > 1:
+            out.append(f"License findings disagree ({', '.join(sorted(found))}): check per-file headers.")
+        vulns = getattr(read, "vulns", None)
+        if vulns:
+            ids = []
+            for v in list(vulns)[:5]:
+                if isinstance(v, dict):
+                    ids.append(str(v.get("id") or v.get("summary") or v))
+                else:
+                    ids.append(str(getattr(v, "id", v))[:90])
+            out.append(f"Known vulnerabilities (OSV): {', '.join(ids)}" + (" ..." if len(vulns) > 5 else ""))
+        if mode == Mode.DEPEND:
+            for eco, name in (read.package_names or {}).items():
+                if eco in ("swiftpm", "go"):
+                    continue  # installed by repo URL / module path
+                a, b = _norm_name(name), _norm_name(s.full_name)
+                if a and b and a not in b and b not in a:
+                    out.append(f"Install name '{name}' ({eco}) differs from the repo name '{s.full_name}': "
+                               "check the registry page links back to this repo (look-alike packages).")
+        if read.errors:
+            out.append(f"Reading the repo was incomplete ({len(read.errors)} error(s)); evidence is partial.")
+    return list(dict.fromkeys(out))
+
+
+def rules_confidence(plan: _Plan) -> float:
+    if plan.pick is None:
+        return 0.7 if not plan.cands else 0.55
+    total = plan.pick.total
+    margin = total - plan.runner_up.total if plan.runner_up and plan.runner_up is not plan.pick else 0.15
+    c = 0.35 + 0.45 * total + min(max(margin, 0), 0.2)
+    return round(min(c, 0.9), 2)
+
+
+def templated_reason(piece: Piece, plan: _Plan, mode: Mode, pick: CandidateScore | None,
+                     runner_up: CandidateScore | None, reads: dict[int, ReadReport],
+                     hint: str | None) -> str:
+    bits: list[str] = []
+    verb = {Mode.DEPEND: "Depend on", Mode.COPY: "Copy from", Mode.ADAPT: "Adapt",
+            Mode.REFERENCE: "Reference", Mode.BUILD: "Build"}[mode]
+    if pick is None:
+        bits.append(f"Build this ourselves: {piece.title.rstrip('.')}.")
+    else:
+        bits.append(f"{verb} {pick.full_name} (score {pick.total:.2f}, fit {fit_of(pick):.2f}) for "
+                    f"{_SIZE_WORDS[piece.size]}.")
+    bits.extend(plan.notes)
+    size_step = next((t for t in plan.trace if t.rule.startswith("3")), None)
+    if size_step and pick is not None and not plan.notes:
+        bits.append("Rule: " + size_step.effect.split("; order:")[0] + ".")
+    if pick is not None:
+        rd = reads.get(pick.repo_id)
+        lic = plan.license_why.get(pick.repo_id)
+        if lic:
+            bits.append(lic)
+        kb = source_kb(rd)
+        if mode in (Mode.COPY, Mode.ADAPT) and kb:
+            bits.append(f"About {kb} KB of source{f' at {rd.head_sha[:7]}' if rd and rd.head_sha else ''}.")
+        if mode == Mode.REFERENCE and piece.size == SizeClass.BIG_UNUSUAL and runner_up is not None:
+            bits.append(f"Study {pick.full_name} and {runner_up.full_name} side by side before designing ours.")
+    if hint and mode == Mode.DEPEND:
+        bits.append(f"Install: {hint}.")
+    if runner_up is not None and pick is not None:
+        bits.append(f"Runner-up: {runner_up.full_name} ({runner_up.total:.2f}).")
+    return " ".join(bits)
+
+
+# ---------------------------------------------------------------------------
+# LLM step
+# ---------------------------------------------------------------------------
+
+DECIDE_SYSTEM = """\
+You are the decision step of Puzzle, a tool that recommends how to get each piece of a \
+software plan: depend (install the package), copy (code in unchanged, keep notices), adapt \
+(copy then change to fit, mark changes), reference (learn the approach, write our own code) \
+or build (nothing fits). Deterministic rules have already computed which modes each candidate \
+allows (license x project policy, size class); you must choose a mode from the candidate's \
+allowed list, or build with pick null. Prefer the cheapest trustworthy option. Adapted pieces \
+beat code shown only as context and code copied unchanged (LEGO, arXiv 2610.09079), but \
+depending on a maintained package beats both when it does the whole job. Weigh fit to the \
+piece first, then health, license and risk flags. The reason is one paragraph of 2-4 \
+sentences that names the evidence. Answer only with JSON matching the schema.\
+"""
+
+DECIDE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["mode", "pick", "runner_up", "reason", "risks", "confidence"],
+    "properties": {
+        "mode": {"type": "string", "enum": [m.value for m in Mode]},
+        "pick": {"type": ["string", "null"]},
+        "runner_up": {"type": ["string", "null"]},
+        "reason": {"type": "string"},
+        "risks": {"type": "array", "items": {"type": "string"}},
+        "confidence": {"type": "number"},
+    },
+}
+
+
+def _read_summary(read: ReadReport | None, readme_chars: int = 900) -> dict:
+    if read is None:
+        return {"read": "not read"}
+    lic = read.license
+    return {
+        "readme_excerpt": (read.readme_excerpt or "")[:readme_chars],
+        "license": ({"spdx": lic.spdx, "class": lic.license_class.value, "source": lic.source,
+                     "confidence": lic.confidence} if lic else None),
+        "packages": read.package_names,
+        "approx_source_kb": read.approx_source_kb,
+        "source_files": read.source_file_count,
+        "top_level": read.tree_summary[:15],
+        "entry_points": read.entry_points[:8],
+        "repo_map": [f"{e.path}: {', '.join(e.symbols[:6])}" for e in read.repo_map[:8]],
+        "vulns": [str(v) for v in (getattr(read, "vulns", None) or [])][:5],
+    }
+
+
+def llm_prompt(piece: Piece, plan: _Plan, shown: list[CandidateScore], reads: dict[int, ReadReport],
+               policy: dict) -> str:
+    import json
+
+    cands = []
+    for s in shown:
+        cands.append({
+            "full_name": s.full_name,
+            "total": round(s.total, 3),
+            "parts": {p.name: {"value": round(p.value, 2), "detail": p.detail[:160]} for p in s.parts},
+            "flags": s.flags,
+            "license_class": license_class_of(s, reads.get(s.repo_id)).value,
+            "allowed_modes": [m.value for m in plan.allowed.get(s.repo_id, [Mode.REFERENCE])],
+            "read": _read_summary(reads.get(s.repo_id)),
+        })
+    payload = {
+        "piece": {"id": piece.id, "title": piece.title, "description": piece.description,
+                  "size": piece.size.value, "language": piece.language, "central": piece.central,
+                  "why": piece.why},
+        "project_policy": policy,
+        "rules_answer": {"mode": plan.mode.value, "pick": plan.pick.full_name if plan.pick else None,
+                         "runner_up": plan.runner_up.full_name if plan.runner_up else None,
+                         "trace": [f"{t.rule}: {t.effect}" for t in plan.trace]},
+        "candidates": cands,
+    }
+    return ("Decide how to get this piece. Choose `pick` from the candidates' full_name values (or null "
+            "with mode build) and `mode` from that candidate's allowed_modes. Agree with the rules' answer "
+            "unless the evidence clearly says otherwise.\n\n" + json.dumps(payload, indent=1))
+
+
+def _validate_llm(ans: Any, plan: _Plan, shown: list[CandidateScore]) -> tuple[bool, str]:
+    if not isinstance(ans, dict):
+        return False, "answer was not an object"
+    try:
+        mode = Mode(str(ans.get("mode", "")).lower())
+    except ValueError:
+        return False, f"unknown mode '{ans.get('mode')}'"
+    pick = ans.get("pick")
+    if pick in (None, "", "null", "none"):
+        if mode != Mode.BUILD:
+            return False, f"mode {mode.value} with no pick"
+        return True, ""
+    by_name = {s.full_name.lower(): s for s in shown}
+    s = by_name.get(str(pick).lower())
+    if s is None:
+        return False, f"pick '{pick}' is not one of the candidates"
+    if mode == Mode.BUILD:
+        return True, ""  # "build, inspired by X" is acceptable; pick is dropped
+    if mode not in plan.allowed.get(s.repo_id, []):
+        allowed = ", ".join(m.value for m in plan.allowed.get(s.repo_id, []))
+        return False, f"{mode.value} is not allowed for {s.full_name} (allowed: {allowed})"
+    return True, ""
+
+
+def _ask_llm(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport],
+             policy: dict) -> tuple[dict | None, list[CandidateScore], str]:
+    shown = list(plan.cands[:3])
+    for extra in (plan.pick, plan.runner_up):
+        if extra is not None and extra not in shown:
+            shown.append(extra)
+    try:
+        ans = ctx.llm.complete_json(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
+                                    system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
+        return ans, shown, ""
+    except Exception as e:  # noqa: BLE001 - LLM is optional; rules stand
+        return None, shown, f"{type(e).__name__}: {e}"[:200]
+
+
+# ---------------------------------------------------------------------------
+# Entry point
+# ---------------------------------------------------------------------------
+
+
+def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport], policy: dict,
+            llm_ans: dict | None, shown: list[CandidateScore], llm_err: str) -> Decision:
+    mode, pick, runner = plan.mode, plan.pick, plan.runner_up
+    trace = list(plan.trace)
+    decided_by = "rules"
+    reason: str | None = None
+    extra_risks: list[str] = []
+    confidence = rules_confidence(plan)
+    if llm_err:
+        trace.append(RuleStep(rule="llm", effect=f"LLM call failed ({llm_err}); rules' answer stands"))
+    elif llm_ans is not None:
+        ok, why = _validate_llm(llm_ans, plan, shown)
+        if not ok:
+            trace.append(RuleStep(rule="llm override",
+                                  effect=f"LLM answered {llm_ans.get('mode') if isinstance(llm_ans, dict) else '?'} "
+                                         f"{llm_ans.get('pick') if isinstance(llm_ans, dict) else ''}: {why}; "
+                                         "rules' answer wins"))
+        else:
+            by_name = {s.full_name.lower(): s for s in shown}
+            mode = Mode(str(llm_ans["mode"]).lower())
+            pk = llm_ans.get("pick")
+            new_pick = by_name.get(str(pk).lower()) if pk else None
+            if mode == Mode.BUILD:
+                new_runner = new_pick or plan.runner_up or (plan.cands[0] if plan.cands else None)
+                new_pick = None
+            else:
+                ru = llm_ans.get("runner_up")
+                new_runner = by_name.get(str(ru).lower()) if ru else None
+                if new_runner is None or new_runner is new_pick:
+                    new_runner = next((s for s in plan.cands if s is not new_pick), None)
+            if mode != plan.mode or (new_pick and plan.pick and new_pick.repo_id != plan.pick.repo_id) \
+                    or (new_pick is None) != (plan.pick is None):
+                trace.append(RuleStep(rule="llm",
+                                      effect=f"LLM chose {mode.value} {new_pick.full_name if new_pick else ''}".rstrip()
+                                             + f" (rules said {plan.mode.value} "
+                                             f"{plan.pick.full_name if plan.pick else ''})".replace(" )", ")")
+                                             + "; within allowed modes, accepted"))
+            else:
+                trace.append(RuleStep(rule="llm", effect="LLM agreed with the rules"))
+            pick, runner = new_pick, new_runner
+            reason = str(llm_ans.get("reason") or "").strip() or None
+            extra_risks = [str(r) for r in (llm_ans.get("risks") or []) if str(r).strip()]
+            try:
+                confidence = round(min(max(float(llm_ans.get("confidence", confidence)), 0.0), 1.0), 2)
+            except (TypeError, ValueError):
+                pass
+            decided_by = f"rules+llm:{ctx.llm.name}"
+    read = reads.get(pick.repo_id) if pick else None
+    hint = install_hint(mode, piece, pick, read)
+    if reason is None:
+        reason = templated_reason(piece, plan, mode, pick, runner, reads, hint)
+    risks = risks_for(pick, read, mode, policy) + extra_risks
+    allowed = plan.allowed.get(pick.repo_id, []) if pick else [Mode.BUILD]
+    return Decision(
+        piece_id=piece.id, mode=mode,
+        pick=pick.full_name if pick else None, pick_repo_id=pick.repo_id if pick else None,
+        runner_up=runner.full_name if runner else None, runner_up_repo_id=runner.repo_id if runner else None,
+        reason=reason, license_consequence=license_consequence(mode, pick, read, policy, ctx),
+        risks=list(dict.fromkeys(risks)), install_hint=hint, confidence=confidence,
+        rule_trace=trace, allowed_modes=list(allowed) + ([Mode.BUILD] if Mode.BUILD not in allowed else []),
+        decided_by=decided_by)
 
 
 def decide(ctx: Context, pieces: PieceSet, scores: ScoreResult, reads: ReadResult,
            use_llm: bool | None = None) -> DecisionResult:
-    raise NotImplementedError
+    policy = dict(ctx.cfg.get("policy") or {})
+    read_by_id = {r.repo_id: r for r in reads.reports}
+    score_by_piece = {ps.piece_id: ps.scores for ps in scores.pieces}
+    if use_llm is None:
+        use_llm = bool(ctx.cfg.get_path("decide.llm", True))
+    use_llm = bool(use_llm) and available(ctx.llm)
+
+    plans = [(p, apply_rules(ctx, p, score_by_piece.get(p.id, []), read_by_id, policy)) for p in pieces.pieces]
+    answers: dict[str, tuple[dict | None, list[CandidateScore], str]] = {}
+    if use_llm:
+        todo = [(p, pl) for p, pl in plans if pl.cands]
+        workers = max(1, int(ctx.cfg.get_path("llm.max_parallel", 4)))
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {p.id: ex.submit(_ask_llm, ctx, p, pl, read_by_id, policy) for p, pl in todo}
+            for pid, f in futs.items():
+                answers[pid] = f.result()
+    decisions = []
+    for p, pl in plans:
+        ans, shown, err = answers.get(p.id, (None, list(pl.cands[:3]), ""))
+        decisions.append(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err))
+    return DecisionResult(decisions=decisions, policy=policy)

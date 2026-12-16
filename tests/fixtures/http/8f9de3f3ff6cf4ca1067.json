@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/OptimalBits/bull",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 10999165, \"full_name\": \"OptimalBits/bull\", \"html_url\": \"https://github.com/OptimalBits/bull\", \"description\": \"Premium Queue package for handling distributed jobs and messages in NodeJS.\", \"fork\": false, \"created_at\": \"2013-06-27T14:35:35Z\", \"pushed_at\": \"2026-12-05T05:09:09Z\", \"homepage\": \"\", \"stargazers_count\": 16265, \"language\": \"JavaScript\", \"forks_count\": 1388, \"archived\": false, \"open_issues_count\": 149, \"license\": {\"key\": \"other\", \"spdx_id\": \"NOASSERTION\", \"name\": \"Other\"}, \"is_template\": false, \"topics\": [\"job\", \"job-queue\", \"message\", \"message-queue\", \"nodejs\", \"priority\", \"queue\", \"rate-limiter\", \"scheduler\"], \"default_branch\": \"develop\"}"
+}

@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/worldveil/dejavu",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 14512299, \"full_name\": \"worldveil/dejavu\", \"html_url\": \"https://github.com/worldveil/dejavu\", \"description\": \"Audio fingerprinting and recognition in Python\", \"fork\": false, \"created_at\": \"2013-11-19T02:50:35Z\", \"pushed_at\": \"2024-04-22T19:23:00Z\", \"homepage\": null, \"stargazers_count\": 6795, \"language\": \"Python\", \"forks_count\": 1462, \"archived\": false, \"open_issues_count\": 133, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [], \"default_branch\": \"master\"}"
+}

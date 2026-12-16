@@ -1,0 +1,178 @@
+{
+  "plan_title": "Music Mapper engine (Python)",
+  "plan_path": "plans/music-mapper-engine.md",
+  "pieces": [
+    {
+      "id": "musicbrainz",
+      "title": "Query the MusicBrainz API from Python",
+      "description": "",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "musicbrainz python",
+        "alternates": [
+          "musicbrainz client"
+        ],
+        "long": null,
+        "topics": [
+          "musicbrainz"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Artist, release and recording ids anchor every other lookup.",
+      "depends_on": [
+        "http"
+      ],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "tags",
+      "title": "Read audio file tags (ID3, MP4, FLAC)",
+      "description": "",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "audio tags",
+        "alternates": [
+          "id3 metadata",
+          "audio metadata"
+        ],
+        "long": null,
+        "topics": [
+          "id3"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Local files are matched to MusicBrainz by their tags.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "tempo",
+      "title": "Detect a song's tempo (BPM) from audio",
+      "description": "",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "tempo detection",
+        "alternates": [
+          "beat tracking"
+        ],
+        "long": null,
+        "topics": [
+          "beat-tracking"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "Tempo narrows sample candidates and drives the visual rhythm of the map.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "fingerprint",
+      "title": "Fingerprint audio to find where one song samples another",
+      "description": "",
+      "size": "big_unusual",
+      "language": "python",
+      "queries": {
+        "short": "audio fingerprinting",
+        "alternates": [
+          "shazam python",
+          "acoustic fingerprint",
+          "audio recognition"
+        ],
+        "long": null,
+        "topics": [
+          "audio-fingerprinting"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "Sample detection is the heart of the map; fingerprints are its raw signal.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "sample-scoring",
+      "title": "Score how likely one track samples another from fingerprint matches",
+      "description": "",
+      "size": "big_unusual",
+      "language": "python",
+      "queries": {
+        "short": "sample detection",
+        "alternates": [
+          "sample identification",
+          "cover song similarity",
+          "music sampling"
+        ],
+        "long": null,
+        "topics": [],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "The novel part of Music Mapper: turning raw matches into a confident sample relation.",
+      "depends_on": [
+        "fingerprint",
+        "tempo",
+        "musicbrainz"
+      ],
+      "central": true,
+      "notes": ""
+    },
+    {
+      "id": "library-design",
+      "title": "Reference design: a music library manager that tags from MusicBrainz",
+      "description": "",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "music library manager",
+        "alternates": [
+          "musicbrainz tagger"
+        ],
+        "long": null,
+        "topics": [
+          "music-library"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "How mature tools match files to releases (distance weighting, candidate ranking).",
+      "depends_on": [
+        "musicbrainz",
+        "tags"
+      ],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "http",
+      "title": "HTTP client with retries and a user agent",
+      "description": "",
+      "size": "commodity",
+      "language": "python",
+      "queries": {
+        "short": "http client",
+        "alternates": [],
+        "long": null,
+        "topics": [],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "MusicBrainz and cover-art calls need polite, retried HTTP.",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    }
+  ],
+  "source": "yaml",
+  "created_at": "2026-12-15T12:00:00+00:00",
+  "skipped": []
+}

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="puzzle">
+<title>Music Mapper engine (Python) · Puzzle board</title>
+<style>
+:root{
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --bg:#f5f2eb; --surface:#fffdf9; --surface-2:#f0ece3; --table:#e6e0d3; --line:#d9d2c3;
+  --ink:#1f1c17; --ink-2:#4d483e; --muted:#6b6558; --focus:#1a56db; --link:#1d4fbf;
+  --shadow: 0 1px 2px rgba(40,30,10,.06), 0 8px 24px rgba(40,30,10,.08);
+  --depend:#257de0; --depend-bg:#dfeafb; --depend-ink:#123a73;
+  --copy:#008a17;   --copy-bg:#dcf1df;   --copy-ink:#0c4417;
+  --adapt:#6a4ce2;  --adapt-bg:#e9e3fb;  --adapt-ink:#33207a;
+  --reference:#f47230; --reference-bg:#fde6d8; --reference-ink:#6b2a07;
+  --build:#857d6e;  --build-bg:#efebe2;  --build-ink:#3f3a31; --hatch:#d3cbbb;
+  --ok:#17733a; --ok-bg:#e1f3e7; --warn:#8a5a00; --warn-bg:#fbf0d6; --bad:#b42318; --bad-bg:#fde7e4;
+  --neutral-bg:#ece8df; --bar:#3f6fd1; --bar-track:#e7e2d7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#131519; --surface:#1b1e23; --surface-2:#22262c; --table:#0d0f12; --line:#30353d;
+    --ink:#ece9e2; --ink-2:#c9c4ba; --muted:#a19b90; --focus:#7aa7ff; --link:#8db4ff;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.35);
+    --depend:#338ced; --depend-bg:#1a2e4d; --depend-ink:#dce8ff;
+    --copy:#0aac23;   --copy-bg:#14361d;   --copy-ink:#d3f5da;
+    --adapt:#9887ef;  --adapt-bg:#2c2452;  --adapt-ink:#e9e3ff;
+    --reference:#e76624; --reference-bg:#47250f; --reference-ink:#ffe3d1;
+    --build:#8d8679;  --build-bg:#1c1f24;  --build-ink:#d8d3c8; --hatch:#2f343c;
+    --ok:#5fd08a; --ok-bg:#16301f; --warn:#f0b955; --warn-bg:#3a2c10; --bad:#ff8a7a; --bad-bg:#3d1714;
+    --neutral-bg:#2a2e35; --bar:#6f9cf5; --bar-track:#2c3138;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);font-feature-settings:"tnum" 1}
+a{color:var(--link)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--surface);padding:8px 12px;z-index:50}
+.skip:focus{left:8px}
+.defs{position:absolute}
+.hatch-bg{fill:var(--build-bg)} .hatch-line{stroke:var(--hatch);stroke-width:3}
+
+.masthead{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-end;justify-content:space-between;
+  max-width:1360px;margin:0 auto;padding:36px 32px 20px}
+.eyebrow{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{margin:0;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.runmeta{margin:10px 0 0;color:var(--muted);font-size:13.5px}
+.runmeta code{color:var(--ink-2)}
+.summary{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2)}
+.summary b{color:var(--ink);font-size:15px}
+.cost{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:280px;box-shadow:var(--shadow)}
+.cost h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cost dl{display:grid;grid-template-columns:repeat(3,auto);gap:8px 22px;margin:0}
+.cost dt{font-size:12px;color:var(--muted)} .cost dd{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.cost details{margin-top:10px;font-size:13px} .cost summary{cursor:pointer;color:var(--link)}
+.cost table{border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.cost th,.cost td{padding:3px 8px;text-align:right;border-bottom:1px solid var(--line)} .cost th:first-child,.cost td:first-child{text-align:left}
+
+.toolbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;
+  max-width:1360px;margin:0 auto;padding:12px 32px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;transition:opacity .15s, background .15s}
+.chip[aria-pressed="false"]{opacity:.5;background:transparent}
+.chip[aria-pressed="false"] .swatch{filter:grayscale(1)}
+.chip .n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+.chip .hint{color:var(--muted);font-size:12px}
+.swatch{width:18px;height:18px;flex:none}
+.toolbar-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field select,.field input{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;min-height:34px}
+.field.search input{width:200px}
+.linkish{background:none;border:0;color:var(--link);font:inherit;font-size:13.5px;cursor:pointer;padding:6px}
+
+main{max-width:1360px;margin:0 auto;padding:8px 32px 60px}
+.showing{color:var(--muted);font-size:13px;margin:10px 0 14px}
+.board{display:grid;justify-content:center;background:var(--table);border-radius:18px;padding:34px;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.08);min-height:120px;outline:none}
+.empty{text-align:center;color:var(--muted);padding:30px}
+
+.tile{position:relative;display:block;width:var(--w);height:var(--h);padding:0;margin:0;border:0;background:none;
+  color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:1}
+.tile:hover,.tile:focus-visible,.tile.selected{z-index:5}
+.tile:focus-visible{outline:none}
+.shape{filter:drop-shadow(0 1px 1.5px rgba(40,30,10,.14));position:absolute;left:calc(-1 * var(--k));top:calc(-1 * var(--k));width:calc(var(--w) + 2 * var(--k));
+  height:calc(var(--h) + 2 * var(--k));overflow:visible;pointer-events:none;transition:transform .18s ease, filter .18s ease}
+.shape .fill{stroke:var(--table);stroke-width:3.5;stroke-linejoin:round}
+.shape .ring{fill:none;stroke:transparent;stroke-width:3.5;stroke-linejoin:round}
+.tile:hover .shape,.tile:focus-visible .shape,.tile.selected .shape{transform:translateY(-3px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.18))}
+.tile:focus-visible .ring,.tile.selected .ring{stroke:var(--focus)}
+.tile .dash{fill:none;stroke:var(--build);stroke-width:1.6;stroke-dasharray:6 5;stroke-linejoin:round}
+.m-depend .fill{fill:var(--depend-bg)} .m-copy .fill{fill:var(--copy-bg)} .m-adapt .fill{fill:var(--adapt-bg)}
+.m-reference .fill{fill:var(--reference-bg)} .m-build .fill{fill:url(#hatch)} .m-none .fill{fill:var(--neutral-bg)}
+.m-depend{--ink-m:var(--depend-ink);--solid:var(--depend)} .m-copy{--ink-m:var(--copy-ink);--solid:var(--copy)}
+.m-adapt{--ink-m:var(--adapt-ink);--solid:var(--adapt)} .m-reference{--ink-m:var(--reference-ink);--solid:var(--reference)}
+.m-build{--ink-m:var(--build-ink);--solid:var(--build)} .m-none{--ink-m:var(--ink);--solid:var(--muted)}
+.tile-body{position:absolute;inset:var(--pad);display:flex;flex-direction:column;gap:6px;color:var(--ink-m);
+  transition:transform .18s ease;pointer-events:none}
+.tile:hover .tile-body,.tile:focus-visible .tile-body,.tile.selected .tile-body{transform:translateY(-3px)}
+.tile-top{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.05em;white-space:nowrap;flex:none;text-transform:uppercase;font-weight:700}
+.mode-pill{display:inline-flex;align-items:center;gap:6px}
+.mode-pill::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--solid)}
+.m-build .mode-pill::before{background:none;border:1.5px dashed var(--solid)}
+.tile-size{font-weight:600;opacity:.78;letter-spacing:.04em}
+.core{margin-left:auto;font-size:10.5px;padding:1px 6px;border-radius:6px;border:1px solid currentColor;opacity:.85}
+.tile-title{font-size:15px;line-height:1.28;font-weight:650;letter-spacing:-.005em;min-height:0;flex:0 1 auto;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile-foot{margin-top:auto;flex:none;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile-pick{font-family:var(--mono);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tile-meta > span:first-child{overflow:hidden;text-overflow:ellipsis}
+.m-build .tile-pick{font-family:var(--font);font-style:italic;opacity:.85}
+
+.lic{display:inline-block;font-size:11.5px;font-weight:650;padding:1px 7px;border-radius:6px;border:1px solid;line-height:1.5;white-space:nowrap;
+  max-width:150px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.lc-permissive{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.lc-weak_copyleft,.lc-unknown{color:var(--warn);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.lc-strong_copyleft,.lc-network_copyleft,.lc-none{color:var(--bad);background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.stars{font-variant-numeric:tabular-nums}
+
+.tableview{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.tableview summary{cursor:pointer;font-weight:600}
+.tablewrap{overflow-x:auto}
+.tableview table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13.5px}
+.tableview th,.tableview td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tableview th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.howto{margin-top:28px;color:var(--ink-2);max-width:820px}
+.howto h2{font-size:15px;margin:0 0 6px;color:var(--ink)} .howto p{margin:0;font-size:14px}
+
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--surface);border-left:1px solid var(--line);
+  box-shadow:-20px 0 50px rgba(0,0,0,.18);z-index:40;overflow-y:auto;overscroll-behavior:contain;transform:translateX(0);animation:slidein .2s ease}
+@keyframes slidein{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.panel-inner{padding:22px 26px 40px}
+.panel-head{display:flex;align-items:flex-start;gap:12px}
+.panel-head .tile-top{color:var(--ink-m)}
+.close{margin-left:auto;flex:none;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);
+  color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.panel h2{margin:8px 0 6px;font-size:22px;line-height:1.2;letter-spacing:-.015em}
+.panel h3{margin:26px 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.panel p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.why{color:var(--ink-2)}
+.deps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.dep{font:inherit;font-family:var(--mono);font-size:12.5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.verdict{border-radius:14px;padding:14px 16px;background:color-mix(in srgb,var(--solid) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--solid) 35%,transparent)}
+.verdict-line{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:8px;font-size:14px}
+.verdict-line .mode-pill{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:750;color:var(--ink)}
+.verdict .reason{font-size:14.5px;margin:0}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.install{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.install code{background:var(--surface-2);border:1px solid var(--line);padding:3px 8px;border-radius:6px}
+.callout{border-left:3px solid var(--line);padding:4px 0 4px 12px;color:var(--ink-2);font-size:14px}
+.risks{margin:0;padding:0;list-style:none}
+.risks li{position:relative;padding:6px 10px 6px 30px;margin-bottom:6px;border-radius:8px;background:var(--warn-bg);font-size:13.5px}
+.risks li::before{content:"!";position:absolute;left:10px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--warn);color:var(--surface);
+  font-size:10px;font-weight:800;text-align:center;line-height:14px}
+.trace{margin:0;padding:0;list-style:none;counter-reset:t}
+.trace li{counter-increment:t;display:grid;grid-template-columns:22px 1fr;gap:2px 8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.trace li::before{content:counter(t);grid-row:span 2;width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);
+  font-size:11px;text-align:center;line-height:18px;color:var(--muted)}
+.trace .eff{color:var(--muted)} .trace .eff::before{content:"→ "}
+.cand{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--surface)}
+.cand[open]{box-shadow:var(--shadow)}
+.cand summary{list-style:none;cursor:pointer;padding:11px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.cand summary::-webkit-details-marker{display:none}
+.cand-name{font-family:var(--mono);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.cand-total{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:right}
+.cand-total small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.cand-sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--muted)}
+.role{font-size:10.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;padding:1px 7px;border-radius:6px;background:var(--ink);color:var(--surface)}
+.role.runner{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.cand-body{padding:0 14px 14px}
+.cand-desc{font-size:13px;color:var(--ink-2);margin:0 0 12px}
+.parts{display:grid;grid-template-columns:92px 1fr 74px;gap:7px 10px;align-items:center;font-size:12.5px}
+.part-name{color:var(--ink-2)}
+.bar{height:8px;border-radius:4px;background:var(--bar-track);overflow:hidden}
+.bar > span{display:block;height:100%;border-radius:4px;background:var(--bar)}
+.part-val{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.part-val small{color:var(--muted)}
+.part-detail{grid-column:2 / 4;margin-top:-5px;font-size:11.5px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:12px}
+.tag{padding:2px 8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2)}
+.tag.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.tag.warn{background:var(--warn-bg);color:var(--warn);border-color:transparent}
+.tag.hit{font-family:var(--mono);font-size:11.5px}
+.sublabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:12px 0 0;font-weight:650}
+.readinfo{font-size:12px;color:var(--muted);margin-top:10px}
+.noscript{max-width:600px;margin:40px auto;padding:16px;background:var(--surface);border-radius:10px}
+@media (min-width:1100px){body.panel-open .masthead,body.panel-open .toolbar,body.panel-open main{margin-right:min(520px,100vw)}}
+@media (max-width:720px){
+  .masthead,.toolbar,main{padding-left:16px;padding-right:16px}
+  .toolbar{position:static}
+  .board{padding:18px;border-radius:12px}
+  .field.search input{width:150px}
+  .chip .hint{display:none}
+}
+@media (forced-colors: active){
+  .shape .fill{stroke:CanvasText} .tile:focus-visible .ring,.tile.selected .ring{stroke:Highlight}
+}
+@media print{.toolbar,.panel{display:none}.board{box-shadow:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="masthead">
+  <div class="masthead-main">
+    <p class="eyebrow">Puzzle <span aria-hidden="true">·</span> run board</p>
+    <h1 id="plan-title"></h1>
+    <p class="runmeta" id="runmeta"></p>
+    <p class="summary" id="summary"></p>
+  </div>
+  <section class="cost" id="cost" aria-label="Cost of this run"></section>
+</header>
+<nav class="toolbar" aria-label="Filters">
+  <div class="chips" id="mode-filters" role="group" aria-label="Show decisions"></div>
+  <div class="toolbar-right">
+    <label class="field"><span class="sr">Size class</span>
+      <select id="size-filter"></select></label>
+    <label class="field search"><span class="sr">Filter pieces by text</span>
+      <input id="text-filter" type="search" placeholder="Filter pieces…" autocomplete="off"></label>
+    <button type="button" class="linkish" id="reset">Reset</button>
+  </div>
+</nav>
+<main>
+  <p class="showing" id="showing" aria-live="polite"></p>
+  <section id="board" class="board" aria-label="Puzzle board: one piece per part of the plan" tabindex="-1"></section>
+  <p class="empty" id="empty" hidden>No pieces match these filters.</p>
+  <details class="tableview">
+    <summary>Table view</summary>
+    <div class="tablewrap"><table id="table"><thead><tr><th scope="col">Piece</th><th scope="col">Size</th>
+    <th scope="col">Decision</th><th scope="col">Pick</th><th scope="col">License</th><th scope="col">Runner-up</th></tr></thead>
+    <tbody></tbody></table></div>
+  </details>
+  <section class="howto" aria-label="How to read this board">
+    <h2>How to read this</h2>
+    <p>Each tile is one piece of the plan, cut like a jigsaw piece and colored by what Puzzle recommends.
+    <strong>Hatched holes</strong> are pieces nothing on GitHub fits: we build them. Click a tile (or focus it and press
+    Enter) to see the reason, the license consequence, the rule trace and every candidate with its score parts.
+    Scores are weighted sums of parts between 0 and 1; licenses come from tools, never from a model's guess. Not legal advice.</p>
+  </section>
+</main>
+<aside id="panel" class="panel" aria-labelledby="panel-title" hidden>
+  <div class="panel-inner" id="panel-inner"></div>
+</aside>
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="hatch-bg" width="9" height="9"></rect>
+      <line class="hatch-line" x1="0" y1="0" x2="0" y2="9"></line>
+    </pattern>
+  </defs>
+</svg>
+<noscript><p class="noscript">This board needs JavaScript to render. REPORT.md has the same content as text.</p></noscript>
+<script type="application/json" id="puzzle-data">{"v":1,"plan":{"title":"Music Mapper engine (Python)","run":"20261215-120000-music-mapper-engine","date":"2026-12-15","path":"plans/music-mapper-engine.md","strategy":"puzzle","policy":{"project_license":"MIT","distribution":"public","allow_gpl_dependencies":false,"allow_agpl":false},"weights":{"fit":0.35,"health":0.2,"popularity":0.15,"adoption":0.1,"license":0.1,"authenticity":0.1}},"cost":{"search":24,"core":103,"other":12,"cached":13,"llm":14,"tin":55600,"tout":7100,"sec":270.0,"stages":[{"name":"search","search":24,"core":0,"other":0,"cached":3,"llm":0,"tin":0,"tout":0,"sec":58.2},{"name":"score","search":0,"core":41,"other":12,"cached":6,"llm":7,"tin":24100,"tout":2900,"sec":71.5},{"name":"read","search":0,"core":62,"other":0,"cached":4,"llm":0,"tin":0,"tout":0,"sec":44.0},{"name":"decide","search":0,"core":0,"other":0,"cached":0,"llm":7,"tin":31500,"tout":4200,"sec":96.3},{"name":"report","search":0,"core":0,"other":0,"cached":0,"llm":0,"tin":0,"tout":0,"sec":0.0}]},"pieces":[{"id":"musicbrainz","title":"Query the MusicBrainz API from Python","desc":"","why":"Artist, release and recording ids anchor every other lookup.","size":"small_focused","lang":"python","central":false,"deps":["http"],"query":"musicbrainz python","d":{"mode":"depend","pick":"alastair/python-musicbrainzngs","runner":"metabrainz/picard","reason":"musicbrainzngs is the standard Python binding for the MusicBrainz web service and already handles rate limiting and the XML schema. It sits below the 500-star floor for small pieces, but the floor is soft and nothing else is a library. Picard is an application, GPL, and only useful as a reference for which endpoints it calls.","lic":"GitHub reports NOASSERTION; the COPYING file matches BSD-2-Clause and one file carries an ISC header. Both are permissive, so depending on it is fine; record both.","risks":["GitHub could not identify the license (NOASSERTION); resolved from the COPYING text at 0.9 confidence.","305 stars, below the 500 floor for small pieces."],"install":"uv add musicbrainzngs","conf":0.75,"by":"rules+llm:claude-cli","trace":[["license: NOASSERTION on GitHub (unknown)","depend or reference"],["size: small_focused","prefer copy/adapt"],["source 120 KB \u003e copy_max_source_kb 60","copy off"],["allowed ∩ preferred is empty","fall back to depend"]],"allowed":["depend","reference"]},"pick":{"name":"alastair/python-musicbrainzngs","stars":305,"license":"BSD-2-Clause","lc":"unknown"},"cands":[{"id":6418418,"name":"beetbox/beets","role":null,"stars":16100,"license":"MIT","lc":"permissive","desc":"music library manager and MusicBrainz tagger","total":0.758,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.44,0.35,0],["health",0.93,0.2,1],["popularity",0.95,0.15,2],["adoption",0.8,0.1,3],["license",1.0,0.1,4],["authenticity",0.95,0.1,5]],"gates":[],"flags":[],"hits":[["E",6,2],["topic",7,2]],"read":{"sha":"44203455becc834d231335f779075873134147de","depth":"deep","entry":["beets/autotag/match.py","beets/autotag/distance.py","beets/importer.py"],"lic_src":"license-file-match"}},{"id":1543223,"name":"alastair/python-musicbrainzngs","role":"pick","stars":305,"license":"BSD-2-Clause","lc":"unknown","desc":"Python bindings for the MusicBrainz NGS webservice interface","total":0.722,"eligible":true,"modes":["depend","reference"],"parts":[["fit",0.91,0.35,8],["health",0.55,0.2,9],["popularity",0.42,0.15,10],["adoption",0.7,0.1,3],["license",0.7,0.1,11],["authenticity",0.9,0.1,5]],"gates":[["star_floor",false,12]],"flags":["below-floor"],"hits":[["D",13,1],["alt",14,1],["topic",7,4]],"read":{"sha":"bc64cdbe0380cd47ade2dd32d29c5819b5923630","depth":"shallow","entry":["musicbrainzngs/musicbrainz.py"],"lic_src":"license-file-match"}},{"id":811294,"name":"metabrainz/picard","role":"runner","stars":4300,"license":"GPL-2.0","lc":"strong_copyleft","desc":"MusicBrainz Picard audio file tagger","total":0.673,"eligible":true,"modes":["reference"],"parts":[["fit",0.52,0.35,15],["health",0.92,0.2,1],["popularity",0.88,0.15,16],["adoption",0.6,0.1,3],["license",0.2,0.1,17],["authenticity",0.95,0.1,5]],"gates":[["license_for_copy",false,18]],"flags":["app-not-library"],"hits":[["D",13,3],["E",6,1],["topic",7,1]],"read":{"sha":"dca9f1c01d2dd8cdb4980a59198f94f34cdbe52a","depth":"shallow","entry":[],"lic_src":"github-api"}}],"more":0,"dropped":[]},{"id":"tags","title":"Read audio file tags (ID3, MP4, FLAC)","desc":"","why":"Local files are matched to MusicBrainz by their tags.","size":"small_focused","lang":"python","central":false,"deps":[],"query":"audio tags","d":{"mode":"copy","pick":"tinytag/tinytag","runner":"quodlibet/mutagen","reason":"We only need to read tags. tinytag is pure Python, has no dependencies and its reader fits in one 48 KB module, small enough to read in full and vendor unchanged. mutagen is the more complete library and also writes tags, but it is GPL-2.0, which a public MIT project cannot copy or link without becoming GPL.","lic":"MIT: copying is fine as long as tinytag's copyright line and license text travel with the copied file.","risks":["Read-only: if writing tags becomes a requirement, revisit (mutagen is GPL; mediafile wraps mutagen)."],"install":"uv add tinytag","conf":0.7,"by":"rules+llm:claude-cli","trace":[["license: MIT (permissive)","all modes allowed"],["size: small_focused","prefer copy/adapt"],["source 48 KB ≤ 60 KB","copy allowed"]],"allowed":["depend","copy","adapt","reference"]},"pick":{"name":"tinytag/tinytag","stars":800,"license":"MIT","lc":"permissive"},"cands":[{"id":1072366,"name":"quodlibet/mutagen","role":"runner","stars":2000,"license":"GPL-2.0","lc":"strong_copyleft","desc":"Python module for handling audio metadata","total":0.804,"eligible":true,"modes":["reference"],"parts":[["fit",0.86,0.35,15],["health",0.88,0.2,19],["popularity",0.78,0.15,20],["adoption",0.95,0.1,3],["license",0.2,0.1,17],["authenticity",0.95,0.1,5]],"gates":[["license_for_copy",false,18]],"flags":[],"hits":[["D",21,1],["alt",22,1],["E",23,1]],"read":{"sha":"b7b37ce2f80e44560f0b0744e40c99937e0fa65e","depth":"shallow","entry":[],"lic_src":"license-file-match"}},{"id":2134701,"name":"tinytag/tinytag","role":"pick","stars":800,"license":"MIT","lc":"permissive","desc":"Read audio file metadata in Python","total":0.803,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.8,0.35,8],["health",0.85,0.2,24],["popularity",0.62,0.15,25],["adoption",0.65,0.1,3],["license",1.0,0.1,4],["authenticity",0.95,0.1,5]],"gates":[],"flags":[],"hits":[["D",21,2],["alt",26,1],["E",23,3]],"read":{"sha":"09fbcf072598a76b1f843f8d0fa71b6acdcc91ab","depth":"deep","entry":["tinytag/tinytag.py","tinytag/__main__.py"],"lic_src":"license-file-match"}},{"id":68271139,"name":"beetbox/mediafile","role":null,"stars":120,"license":"MIT","lc":"permissive","desc":"A simple interface to the metadata tags for many audio file formats","total":0.691,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.74,0.35,0],["health",0.8,0.2,27],["popularity",0.18,0.15,28],["adoption",0.55,0.1,3],["license",1.0,0.1,4],["authenticity",0.9,0.1,5]],"gates":[["star_floor",false,29]],"flags":["wraps-mutagen"],"hits":[["alt",26,2]],"read":null}],"more":0,"dropped":[]},{"id":"tempo","title":"Detect a song's tempo (BPM) from audio","desc":"","why":"Tempo narrows sample candidates and drives the visual rhythm of the map.","size":"big_standard","lang":"python","central":false,"deps":[],"query":"tempo detection","d":{"mode":"depend","pick":"librosa/librosa","runner":"aubio/aubio","reason":"Tempo estimation is a solved problem with an obvious leader. librosa.beat.beat_track and librosa.feature.tempo are well documented, ISC licensed and widely used. aubio is faster and its onset detector is excellent, but it is GPL-3.0, so in a public MIT project it is reference only.","lic":"ISC (permissive) as a dependency: list it in THIRD_PARTY_NOTICES.","risks":["Heavy dependency tree (numpy, scipy, numba, soundfile).","Runner-up aubio is GPL-3.0: do not copy from it."],"install":"uv add librosa","conf":0.88,"by":"rules+llm:claude-cli","trace":[["license: ISC (permissive)","all modes allowed"],["size: big_standard","prefer depend"]],"allowed":["depend","copy","adapt","reference"]},"pick":{"name":"librosa/librosa","stars":10100,"license":"ISC","lc":"permissive"},"cands":[{"id":6141236,"name":"librosa/librosa","role":"pick","stars":10100,"license":"ISC","lc":"permissive","desc":"Python library for audio and music analysis","total":0.895,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.84,0.35,8],["health",0.91,0.2,1],["popularity",0.86,0.15,30],["adoption",0.95,0.1,3],["license",1.0,0.1,31],["authenticity",0.95,0.1,5]],"gates":[],"flags":[],"hits":[["D",32,2],["E",33,1],["alt",34,2]],"read":{"sha":"a80d88e77e745fe59d15760f68951726b4e3ed7a","depth":"shallow","entry":["librosa/beat.py","librosa/feature/rhythm.py"],"lic_src":"license-file-match"}},{"id":396553,"name":"aubio/aubio","role":"runner","stars":3800,"license":"GPL-3.0","lc":"strong_copyleft","desc":"a library for audio and music analysis","total":0.716,"eligible":true,"modes":["reference"],"parts":[["fit",0.88,0.35,15],["health",0.7,0.2,35],["popularity",0.55,0.15,36],["adoption",0.7,0.1,37],["license",0.2,0.1,38],["authenticity",0.95,0.1,5]],"gates":[["license_for_copy",false,39],["star_floor",false,40]],"flags":[],"hits":[["D",32,1],["alt",34,1],["topic",41,1]],"read":{"sha":"2dd528fadaad2b24cf0121bd6caee5f047ef29a4","depth":"shallow","entry":[],"lic_src":"license-file-match"}},{"id":3233478,"name":"MTG/essentia","role":null,"stars":3800,"license":"AGPL-3.0","lc":"network_copyleft","desc":"C++ library for audio and music analysis, description and synthesis, including Python bindings","total":0.677,"eligible":true,"modes":["reference"],"parts":[["fit",0.7,0.35,0],["health",0.9,0.2,1],["popularity",0.55,0.15,36],["adoption",0.75,0.1,37],["license",0.0,0.1,42],["authenticity",0.95,0.1,5]],"gates":[["license_for_copy",false,43],["star_floor",false,40]],"flags":[],"hits":[["D",32,4],["topic",41,3]],"read":null},{"id":35620045,"name":"CPJKU/madmom","role":null,"stars":1500,"license":"NOASSERTION","lc":"unknown","desc":"Python audio and music signal processing library","total":0.616,"eligible":true,"modes":["depend","reference"],"parts":[["fit",0.78,0.35,44],["health",0.48,0.2,45],["popularity",0.35,0.15,46],["adoption",0.5,0.1,3],["license",0.5,0.1,11],["authenticity",0.95,0.1,5]],"gates":[["star_floor",false,47]],"flags":["stale"],"hits":[["alt",34,3],["topic",41,2]],"read":null}],"more":0,"dropped":[]},{"id":"fingerprint","title":"Fingerprint audio to find where one song samples another","desc":"","why":"Sample detection is the heart of the map; fingerprints are its raw signal.","size":"big_unusual","lang":"python","central":false,"deps":[],"query":"audio fingerprinting","d":{"mode":"adapt","pick":"worldveil/dejavu","runner":"acoustid/chromaprint","reason":"dejavu's spectrogram peak finding and hash generation (dejavu/logic/fingerprint.py, about 200 lines) are exactly the Shazam-style landmark fingerprints sample detection needs. The rest of the repo does not fit: it is tied to MySQL/Postgres and has not been pushed since 2020. Adapt the fingerprint module to our SQLite store and current numpy/scipy; keep the matching logic. chromaprint is maintained but produces whole-track fingerprints that cannot localise a sample inside a song.","lic":"MIT: adapted files keep Will Drevo's copyright line and the MIT text, plus a header saying what we changed.","risks":["Stale: last push June 2020; scipy and numpy APIs have moved.","Hashing parameters are tuned for full-song lookup; samples are short and may be pitched or time-stretched."],"install":null,"conf":0.62,"by":"rules+llm:claude-cli","trace":[["license: MIT (permissive)","all modes allowed"],["size: big_unusual","prefer reference/adapt"],["flag: stale","depend off (unmaintained)"]],"allowed":["depend","copy","adapt","reference"]},"pick":{"name":"worldveil/dejavu","stars":6800,"license":"MIT","lc":"permissive"},"cands":[{"id":2016372,"name":"acoustid/chromaprint","role":"runner","stars":1400,"license":"LGPL-2.1","lc":"weak_copyleft","desc":"C library for generating audio fingerprints used by AcoustID","total":0.73,"eligible":true,"modes":["depend","reference"],"parts":[["fit",0.76,0.35,15],["health",0.82,0.2,48],["popularity",0.4,0.15,49],["adoption",0.85,0.1,37],["license",0.6,0.1,50],["authenticity",0.95,0.1,5]],"gates":[["star_floor",false,51],["license_for_copy",false,52]],"flags":[],"hits":[["D",53,2],["alt",54,1]],"read":{"sha":"6cef70e8874835ba1f48d3e3aab1d339fca74ad2","depth":"shallow","entry":[],"lic_src":"license-file-match"}},{"id":13813467,"name":"worldveil/dejavu","role":"pick","stars":6800,"license":"MIT","lc":"permissive","desc":"Audio fingerprinting and recognition in Python","total":0.723,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.9,0.35,8],["health",0.25,0.2,55],["popularity",0.72,0.15,56],["adoption",0.6,0.1,3],["license",1.0,0.1,4],["authenticity",0.9,0.1,5]],"gates":[],"flags":["stale"],"hits":[["D",53,1],["E",57,1],["alt",58,1],["topic",59,1]],"read":{"sha":"0b06ac34ff82d8de19875e037bdd78dfd2e8e4f0","depth":"deep","entry":["dejavu/__init__.py","dejavu/logic/fingerprint.py","example_script.py"],"lic_src":"license-file-match"}},{"id":59914442,"name":"itspoma/audio-fingerprint-identifying-python","role":null,"stars":900,"license":null,"lc":"none","desc":"Audio fingerprinting and identification in Python (Shazam-like)","total":0.457,"eligible":true,"modes":["reference"],"parts":[["fit",0.72,0.35,0],["health",0.3,0.2,60],["popularity",0.3,0.15,61],["adoption",0.2,0.1,3],["license",0.0,0.1,62],["authenticity",0.8,0.1,5]],"gates":[["license_for_copy",false,63],["star_floor",false,64]],"flags":["no-license","stale"],"hits":[["D",53,3],["alt",58,2]],"read":null}],"more":0,"dropped":[["someone/dejavu","fork of worldveil/dejavu (replaced by parent)"]]},{"id":"sample-scoring","title":"Score how likely one track samples another from fingerprint matches","desc":"","why":"The novel part of Music Mapper: turning raw matches into a confident sample relation.","size":"big_unusual","lang":"python","central":true,"deps":["fingerprint","tempo","musicbrainz"],"query":"sample detection","d":{"mode":"build","pick":null,"runner":"sample-hunter/whosampled-ml","reason":"Nothing found does this. The best match (fit 0.31, under the 0.35 threshold) has no license, a suspicious one-week star burst and no scoring code in it; acoss is AGPL and benchmarks cover songs rather than samples. This is the novel core of Music Mapper, so we write it: combine fingerprint offset agreement, tempo ratio and MusicBrainz release dates into a calibrated score.","lic":"Our own code under the project license (MIT).","risks":["Top candidate shows a star burst (14x the median weekly rate): treat its claims with suspicion.","No ground truth yet: needs a small labelled set of known samples."],"install":null,"conf":0.8,"by":"rules","trace":[["best fit 0.31 \u003c min_fit_to_reuse 0.35","build"]],"allowed":[]},"pick":null,"cands":[{"id":88123401,"name":"sample-hunter/whosampled-ml","role":"runner","stars":2100,"license":null,"lc":"none","desc":"Find samples fast\u003c/script\u003e\u003cscript\u003ealert('pwned')\u003c/script\u003e \u003cimg src=x onerror=alert(1)\u003e | ML sample detection","total":0.339,"eligible":true,"modes":["reference"],"parts":[["fit",0.31,0.35,8],["health",0.75,0.2,19],["popularity",0.4,0.15,65],["adoption",0.05,0.1,3],["license",0.0,0.1,62],["authenticity",0.15,0.1,66]],"gates":[["license_for_copy",false,63],["star_floor",false,67]],"flags":["no-license","star-burst"],"hits":[["D",68,1],["alt",69,1]],"read":{"sha":"0218efc7a1245b797509cdb7c37bdd7896751347","depth":"shallow","entry":[],"lic_src":"github-api"}},{"id":123456789,"name":"furkanyesiler/acoss","role":null,"stars":110,"license":"AGPL-3.0","lc":"network_copyleft","desc":"Audio cover song similarity benchmark and feature extraction","total":0.283,"eligible":true,"modes":["reference"],"parts":[["fit",0.28,0.35,15],["health",0.3,0.2,70],["popularity",0.1,0.15,71],["adoption",0.2,0.1,3],["license",0.0,0.1,42],["authenticity",0.9,0.1,5]],"gates":[["license_for_copy",false,43],["star_floor",false,72]],"flags":["stale"],"hits":[["alt",73,1]],"read":null}],"more":0,"dropped":[]},{"id":"library-design","title":"Reference design: a music library manager that tags from MusicBrainz","desc":"","why":"How mature tools match files to releases (distance weighting, candidate ranking).","size":"big_standard","lang":"python","central":false,"deps":["musicbrainz","tags"],"query":"music library manager","d":{"mode":"reference","pick":"beetbox/beets","runner":"metabrainz/picard","reason":"We want beets' approach, not beets: its autotagger ranks MusicBrainz candidates by a weighted distance over title, artist, track count and duration, and recommends only above a confidence gap. The application itself (importer, plugin system, its own database) is far larger than what Music Mapper needs. Study beets/autotag/ and write a small matcher of our own.","lic":"Reference only: no code is copied, so no notice is required. MIT would allow copying later if we change our minds.","risks":["Clean-room: do not paste or closely paraphrase beets' distance code."],"install":null,"conf":0.7,"by":"rules+llm:claude-cli","trace":[["license: MIT (permissive)","all modes allowed"],["flag: app-not-library","depend off"],["source 5,200 KB \u003e 60 KB","copy off"],["piece is a reference design","reference"]],"allowed":["depend","copy","adapt","reference"]},"pick":{"name":"beetbox/beets","stars":16100,"license":"MIT","lc":"permissive"},"cands":[{"id":6418418,"name":"beetbox/beets","role":"pick","stars":16100,"license":"MIT","lc":"permissive","desc":"music library manager and MusicBrainz tagger","total":0.911,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.88,0.35,8],["health",0.93,0.2,1],["popularity",0.95,0.15,74],["adoption",0.8,0.1,3],["license",1.0,0.1,4],["authenticity",0.95,0.1,5]],"gates":[],"flags":["app-not-library"],"hits":[["D",75,1],["E",76,1],["alt",77,2],["topic",78,1]],"read":{"sha":"44203455becc834d231335f779075873134147de","depth":"deep","entry":["beets/autotag/match.py","beets/autotag/distance.py","beets/importer.py"],"lic_src":"license-file-match"}},{"id":811294,"name":"metabrainz/picard","role":"runner","stars":4300,"license":"GPL-2.0","lc":"strong_copyleft","desc":"MusicBrainz Picard audio file tagger","total":0.722,"eligible":true,"modes":["reference"],"parts":[["fit",0.8,0.35,15],["health",0.92,0.2,1],["popularity",0.55,0.15,79],["adoption",0.6,0.1,3],["license",0.2,0.1,17],["authenticity",0.95,0.1,5]],"gates":[["license_for_copy",false,18],["star_floor",false,80]],"flags":["app-not-library"],"hits":[["D",75,2],["alt",77,1]],"read":{"sha":"dca9f1c01d2dd8cdb4980a59198f94f34cdbe52a","depth":"shallow","entry":[],"lic_src":"github-api"}}],"more":0,"dropped":[]},{"id":"http","title":"HTTP client with retries and a user agent","desc":"","why":"MusicBrainz and cover-art calls need polite, retried HTTP.","size":"commodity","lang":"python","central":false,"deps":[],"query":"http client","d":{"mode":"depend","pick":"psf/requests","runner":"encode/httpx","reason":"A commodity helper: the obvious library does it. requests is the most adopted Python HTTP client and supports retries through urllib3's Retry adapter, which is all MusicBrainz's one-request-per-second etiquette needs. httpx is a close second and would matter only if we go async.","lic":"Apache-2.0 as a dependency: list it in THIRD_PARTY_NOTICES and carry its NOTICE file if we ship a bundled build.","risks":[],"install":"uv add requests","conf":0.9,"by":"rules+llm:claude-cli","trace":[["license: Apache-2.0 (permissive)","all modes allowed"],["size: commodity","prefer depend"]],"allowed":["depend","copy","adapt","reference"]},"pick":{"name":"psf/requests","stars":53200,"license":"Apache-2.0","lc":"permissive"},"cands":[{"id":10305990,"name":"psf/requests","role":"pick","stars":53200,"license":"Apache-2.0","lc":"permissive","desc":"A simple, yet elegant, HTTP library.","total":0.904,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.82,0.35,8],["health",0.86,0.2,1],["popularity",1.0,0.15,81],["adoption",1.0,0.1,3],["license",1.0,0.1,82],["authenticity",0.95,0.1,5]],"gates":[],"flags":[],"hits":[["D",83,1],["E",84,1]],"read":{"sha":"54faec366d11efdac0f9d2da560e273f92288c2a","depth":"shallow","entry":["src/requests/api.py","src/requests/sessions.py"],"lic_src":"license-file-match"}},{"id":17009845,"name":"encode/httpx","role":"runner","stars":14100,"license":"BSD-3-Clause","lc":"permissive","desc":"A next generation HTTP client for Python.","total":0.878,"eligible":true,"modes":["depend","copy","adapt","reference"],"parts":[["fit",0.8,0.35,15],["health",0.9,0.2,19],["popularity",0.92,0.15,85],["adoption",0.85,0.1,3],["license",1.0,0.1,86],["authenticity",0.95,0.1,5]],"gates":[],"flags":[],"hits":[["D",83,2],["E",84,3]],"read":{"sha":"f79177b03c0842a87b9d4a1ff4344b294c2dc849","depth":"shallow","entry":[],"lic_src":"github-api"}}],"more":0,"dropped":[]}],"strings":["query words in name/description/topics; fused rank 3","last push 14 days ago","16,100 stars vs floor 500","deps.dev dependents","MIT (permissive) vs MIT/public policy","no star bursts in sampled stargazers","musicbrainz python stars:\u003e500","topic:musicbrainz","query words in name/description/topics; fused rank 1","last push 43 days ago","305 stars vs floor 500","NOASSERTION (unknown) vs MIT/public policy","305 stars \u003c 500 floor for small_focused","musicbrainz python","musicbrainz client","query words in name/description/topics; fused rank 2","4,300 stars vs floor 500","GPL-2.0 (strong_copyleft) vs MIT/public policy","GPL-2.0 with a public project: reference only","last push 42 days ago","2,000 stars vs floor 500","audio tags","id3 metadata","audio tags stars:\u003e500","last push 70 days ago","800 stars vs floor 500","audio metadata","last push 98 days ago","120 stars vs floor 500","120 stars \u003c 500 floor for small_focused","10,100 stars vs floor 5,000","ISC (permissive) vs MIT/public policy","tempo detection","tempo detection stars:\u003e5000","beat tracking","last push 266 days ago","3,800 stars vs floor 5,000","no registry data","GPL-3.0 (strong_copyleft) vs MIT/public policy","GPL-3.0 with a public project: reference only","3,800 stars \u003c 5,000 floor for big_standard","topic:beat-tracking","AGPL-3.0 (network_copyleft) vs MIT/public policy","AGPL-3.0 with a public project: reference only","query words in name/description/topics; fused rank 4","last push 501 days ago","1,500 stars vs floor 5,000","1,500 stars \u003c 5,000 floor for big_standard","last push 154 days ago","1,400 stars vs floor 5,000","LGPL-2.1 (weak_copyleft) vs MIT/public policy","1,400 stars \u003c 5,000 floor for big_unusual","LGPL-2.1: depend or reference","audio fingerprinting","acoustic fingerprint","last push 2003 days ago","6,800 stars vs floor 5,000","audio fingerprinting stars:\u003e5000","shazam python","topic:audio-fingerprinting","last push 1403 days ago","900 stars vs floor 5,000","no license (none) vs MIT/public policy","no license: all rights reserved","900 stars \u003c 5,000 floor for big_unusual","2,100 stars vs floor 5,000","stargazer burst 14x median in one week","2,100 stars \u003c 5,000 floor for big_unusual","sample detection","music sampling","last push 986 days ago","110 stars vs floor 5,000","110 stars \u003c 5,000 floor for big_unusual","cover song similarity","16,100 stars vs floor 5,000","music library manager","music library manager stars:\u003e5000","musicbrainz tagger","topic:music-library","4,300 stars vs floor 5,000","4,300 stars \u003c 5,000 floor for big_standard","53,200 stars vs floor 500","Apache-2.0 (permissive) vs MIT/public policy","http client","http client stars:\u003e500","14,100 stars vs floor 500","BSD-3-Clause (permissive) vs MIT/public policy"]}</script>
+<script>
+(function(){
+'use strict';
+var DATA = JSON.parse(document.getElementById('puzzle-data').textContent);
+var STR = DATA.strings || [];
+var MODES = ['depend','copy','adapt','reference','build'];
+var MODE_LABEL = {depend:'Depend', copy:'Copy', adapt:'Adapt', reference:'Reference', build:'Build', none:'Undecided'};
+var MODE_HINT = {depend:'install it', copy:'vendor unchanged', adapt:'copy, then change', reference:'learn, write our own', build:'a hole: we write it'};
+var SIZE_LABEL = {big_standard:'Big · standard', big_unusual:'Big · unusual', small_focused:'Small · focused', commodity:'Commodity'};
+var SIZE_SHORT = {big_standard:'Big', big_unusual:'Big · unusual', small_focused:'Small', commodity:'Commodity'};
+var LC_LABEL = {permissive:'permissive', weak_copyleft:'weak copyleft', strong_copyleft:'copyleft', network_copyleft:'network copyleft', none:'no license', unknown:'not identified'};
+var PART_LABEL = {fit:'Fit', health:'Health', popularity:'Popularity', adoption:'Adoption', license:'License', authenticity:'Authenticity'};
+var STRAT_LABEL = {D:'best match', E:'by stars, floored', alt:'alternate phrasing', topic:'topic', readme:'in README', awesome:'awesome list', npm:'npm registry', long:'long query'};
+var REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+var TW = 260, TH = 196, K = 34, PAD = 30, KNOB = 112;
+var state = {modes: new Set(MODES.concat(['none'])), size: 'all', q: '', selected: null};
+var lastFocus = null;
+
+function h(tag, attrs){
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs){
+    var v = attrs[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.slice(0,2) === 'on') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c){
+  if (c === null || c === undefined || c === false) return;
+  if (Array.isArray(c)) { c.forEach(function(x){ add(el, x); }); return; }
+  el.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+}
+var SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs){
+  var el = document.createElementNS(SVGNS, tag);
+  for (var k in attrs || {}) el.setAttribute(k, attrs[k]);
+  return el;
+}
+function str(i){ return typeof i === 'number' ? (STR[i] || '') : (i || ''); }
+function fmtStars(n){ if (n === null || n === undefined) return '?'; if (n >= 10000) return Math.round(n/1000) + 'k'; if (n >= 1000) return (n/1000).toFixed(1) + 'k'; return String(n); }
+function fmtNum(n){ return (n || 0).toLocaleString('en-US'); }
+function fmtSec(sec){ sec = Math.round(sec || 0); if (sec < 90) return sec + 's'; var m = Math.floor(sec/60); return m + 'm ' + (sec % 60) + 's'; }
+function fmtTok(n){ n = n || 0; return n >= 1000 ? (n/1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : String(n); }
+function modeOf(p){ return p.d ? p.d.mode : 'none'; }
+function lcClass(lc, lic){ if (lc) return 'lc-' + lc; return lic ? 'lc-unknown' : 'lc-none'; }
+function licBadge(lic, lc){
+  var label = lic || 'no license';
+  return h('span', {class: 'lic ' + lcClass(lc, lic), title: (LC_LABEL[lc] || '') ? label + ' (' + LC_LABEL[lc] + ')' : label}, label);
+}
+function repoLink(name){
+  if (name && REPO_RE.test(name)) return h('a', {href: 'https://github.com/' + name, target: '_blank', rel: 'noopener noreferrer'}, name);
+  return h('span', null, name || '');
+}
+
+/* ---- jigsaw geometry ------------------------------------------------- */
+function pt(x, y){ return x.toFixed(1) + ' ' + y.toFixed(1); }
+function edge(x0, y0, x1, y1, sign){
+  if (!sign) return ' L' + pt(x1, y1);
+  var L = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0)/L, dy = (y1 - y0)/L, nx = dy, ny = -dx;
+  var mx = (x0 + x1)/2, my = (y0 + y1)/2;
+  function P(u, v){ return pt(mx + dx*(u - .5)*KNOB + nx*v*KNOB*sign, my + dy*(u - .5)*KNOB + ny*v*KNOB*sign); }
+  return ' L' + P(.38, 0) + ' C' + P(.43, 0) + ' ' + P(.45, .04) + ' ' + P(.41, .085) +
+         ' C' + P(.35, .15) + ' ' + P(.39, .235) + ' ' + P(.5, .235) +
+         ' C' + P(.61, .235) + ' ' + P(.65, .15) + ' ' + P(.59, .085) +
+         ' C' + P(.55, .04) + ' ' + P(.57, 0) + ' ' + P(.62, 0) + ' L' + pt(x1, y1);
+}
+function piecePath(w, h, e){
+  return 'M0 0' + edge(0, 0, w, 0, e.t) + edge(w, 0, w, h, e.r) + edge(w, h, 0, h, e.b) + edge(0, h, 0, 0, e.l) + ' Z';
+}
+function sgn(r, c, dir){ return ((r * 3 + c * 5 + (dir === 'h' ? 1 : 2)) % 2) ? 1 : -1; }
+function edgesFor(i, n, cols){
+  var r = Math.floor(i / cols), c = i % cols;
+  return {
+    t: r > 0 ? -sgn(r - 1, c, 'v') : 0,
+    l: c > 0 ? -sgn(r, c - 1, 'h') : 0,
+    r: (c < cols - 1 && i + 1 < n) ? sgn(r, c, 'h') : 0,
+    b: (i + cols < n) ? sgn(r, c, 'v') : 0
+  };
+}
+
+/* ---- header ----------------------------------------------------------- */
+function renderHeader(){
+  var P = DATA.plan;
+  document.getElementById('plan-title').textContent = P.title || 'Untitled plan';
+  var meta = document.getElementById('runmeta');
+  add(meta, ['Run ', h('code', null, P.run || '?'), ' · ', P.date || '']);
+  if (P.strategy) add(meta, [' · strategy set ', h('code', null, P.strategy)]);
+  if (P.policy && P.policy.project_license) add(meta, [' · policy: ', P.policy.project_license + ', ' + (P.policy.distribution || '?')]);
+  var counts = {}; DATA.pieces.forEach(function(p){ var m = modeOf(p); counts[m] = (counts[m] || 0) + 1; });
+  var sum = document.getElementById('summary');
+  add(sum, h('span', null, h('b', null, String(DATA.pieces.length)), ' pieces'));
+  MODES.forEach(function(m){ if (counts[m]) add(sum, h('span', null, h('b', null, String(counts[m])), ' ' + m)); });
+
+  var C = DATA.cost, cost = document.getElementById('cost');
+  add(cost, h('h2', null, 'Cost of this run'));
+  add(cost, h('dl', null,
+    h('div', null, h('dt', null, 'Searches'), h('dd', null, fmtNum(C.search))),
+    h('div', null, h('dt', null, 'API calls'), h('dd', null, fmtNum(C.core + C.other))),
+    h('div', null, h('dt', null, 'Cached'), h('dd', null, fmtNum(C.cached))),
+    h('div', null, h('dt', null, 'LLM calls'), h('dd', null, fmtNum(C.llm))),
+    h('div', null, h('dt', null, 'LLM tokens'), h('dd', {title: fmtNum(C.tin) + ' in / ' + fmtNum(C.tout) + ' out'}, fmtTok(C.tin + C.tout))),
+    h('div', null, h('dt', null, 'Time'), h('dd', null, fmtSec(C.sec)))));
+  if (C.stages && C.stages.length){
+    var tb = h('tbody');
+    C.stages.forEach(function(st){
+      add(tb, h('tr', null, h('td', null, st.name), h('td', null, fmtNum(st.search)), h('td', null, fmtNum(st.core + st.other)),
+        h('td', null, fmtNum(st.cached)), h('td', null, fmtNum(st.llm)), h('td', null, fmtTok(st.tin + st.tout)), h('td', null, fmtSec(st.sec))));
+    });
+    add(cost, h('details', null, h('summary', null, 'By stage'),
+      h('table', null, h('thead', null, h('tr', null, h('th', null, 'Stage'), h('th', null, 'Search'), h('th', null, 'API'),
+        h('th', null, 'Cached'), h('th', null, 'LLM'), h('th', null, 'Tokens'), h('th', null, 'Time'))), tb)));
+  }
+}
+
+function swatch(mode){
+  var svg = s('svg', {viewBox: '-4 -4 32 32', class: 'swatch', 'aria-hidden': 'true'});
+  var g = s('g', {class: 'm-' + mode});
+  var p = s('path', {d: piecePathSmall(), class: 'fill'});
+  p.setAttribute('style', 'stroke:var(--solid);stroke-width:1.6' + (mode === 'build' ? ';stroke-dasharray:3 2' : ''));
+  g.appendChild(p); svg.appendChild(g); return svg;
+}
+function piecePathSmall(){ var save = KNOB; KNOB = 20; var d = piecePath(22, 22, {t: 0, l: 0, r: 1, b: 1}); KNOB = save; return d; }
+
+function renderFilters(){
+  var box = document.getElementById('mode-filters');
+  var counts = {}; DATA.pieces.forEach(function(p){ var m = modeOf(p); counts[m] = (counts[m] || 0) + 1; });
+  MODES.forEach(function(m){
+    var b = h('button', {type: 'button', class: 'chip m-' + m, 'aria-pressed': 'true', 'data-mode': m,
+      title: MODE_LABEL[m] + ': ' + MODE_HINT[m] + ' (click to toggle)'},
+      swatch(m), h('span', null, MODE_LABEL[m]), h('span', {class: 'n'}, String(counts[m] || 0)), h('span', {class: 'hint'}, MODE_HINT[m]));
+    b.addEventListener('click', function(){
+      if (state.modes.has(m)) state.modes.delete(m); else state.modes.add(m);
+      b.setAttribute('aria-pressed', state.modes.has(m) ? 'true' : 'false');
+      renderBoard();
+    });
+    box.appendChild(b);
+  });
+  var sel = document.getElementById('size-filter');
+  add(sel, h('option', {value: 'all'}, 'All sizes'));
+  Object.keys(SIZE_LABEL).forEach(function(k){
+    var n = DATA.pieces.filter(function(p){ return p.size === k; }).length;
+    if (n) add(sel, h('option', {value: k}, SIZE_LABEL[k] + ' (' + n + ')'));
+  });
+  sel.addEventListener('change', function(){ state.size = sel.value; renderBoard(); });
+  var q = document.getElementById('text-filter');
+  q.addEventListener('input', function(){ state.q = q.value.trim().toLowerCase(); renderBoard(); });
+  document.getElementById('reset').addEventListener('click', function(){
+    state.modes = new Set(MODES.concat(['none'])); state.size = 'all'; state.q = '';
+    sel.value = 'all'; q.value = '';
+    box.querySelectorAll('.chip').forEach(function(c){ c.setAttribute('aria-pressed', 'true'); });
+    renderBoard();
+  });
+}
+
+function visible(){
+  return DATA.pieces.filter(function(p){
+    if (!state.modes.has(modeOf(p))) return false;
+    if (state.size !== 'all' && p.size !== state.size) return false;
+    if (state.q){
+      var hay = [p.id, p.title, p.why, p.d && p.d.pick, p.d && p.d.reason, p.pick && p.pick.license].join(' ').toLowerCase();
+      if (hay.indexOf(state.q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+/* ---- board ------------------------------------------------------------ */
+var boardEl = document.getElementById('board');
+function columns(){
+  var cs = getComputedStyle(boardEl);
+  var avail = boardEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  return Math.max(1, Math.floor(avail / TW));
+}
+function tile(p, i, n, cols){
+  var mode = modeOf(p);
+  var e = edgesFor(i, n, cols);
+  var d = piecePath(TW, TH, e);
+  var svg = s('svg', {class: 'shape', viewBox: (-K) + ' ' + (-K) + ' ' + (TW + 2*K) + ' ' + (TH + 2*K), 'aria-hidden': 'true', focusable: 'false'});
+  svg.appendChild(s('path', {d: d, class: 'fill'}));
+  if (mode === 'build') svg.appendChild(s('path', {d: d, class: 'dash', transform: 'translate(5 5) scale(' + ((TW - 10)/TW).toFixed(4) + ' ' + ((TH - 10)/TH).toFixed(4) + ')'}));
+  svg.appendChild(s('path', {d: d, class: 'ring'}));
+  var foot;
+  if (mode === 'build'){
+    foot = h('span', {class: 'tile-foot'}, h('span', {class: 'tile-pick'}, 'Nothing fit: build it'),
+      h('span', {class: 'tile-meta'}, p.d && p.d.runner ? 'closest: ' + p.d.runner : ''));
+  } else if (p.pick){
+    foot = h('span', {class: 'tile-foot'}, h('span', {class: 'tile-pick', title: p.pick.name}, p.pick.name),
+      h('span', {class: 'tile-meta'}, h('span', {class: 'stars'}, '★ ' + fmtStars(p.pick.stars)), licBadge(p.pick.license, p.pick.lc)));
+  } else {
+    foot = h('span', {class: 'tile-foot'}, h('span', {class: 'tile-pick'}, 'No decision yet'));
+  }
+  var label = p.title + '. ' + MODE_LABEL[mode] + (p.pick && mode !== 'build' ? ' ' + p.pick.name + ', ' + (p.pick.license || 'no license') : '') + '. ' + (SIZE_LABEL[p.size] || p.size);
+  var b = h('button', {type: 'button', class: 'tile m-' + mode + (state.selected === p.id ? ' selected' : ''), 'data-id': p.id,
+      'aria-label': label, 'aria-controls': 'panel', 'aria-expanded': state.selected === p.id ? 'true' : 'false'},
+    svg,
+    h('span', {class: 'tile-body'},
+      h('span', {class: 'tile-top'}, h('span', {class: 'mode-pill'}, MODE_LABEL[mode]), h('span', {class: 'tile-size', title: SIZE_LABEL[p.size] || p.size}, SIZE_SHORT[p.size] || p.size),
+        p.central ? h('span', {class: 'core', title: 'Central piece: the novel part of the plan'}, 'core') : null),
+      h('span', {class: 'tile-title'}, p.title),
+      foot));
+  b.addEventListener('click', function(){ openPanel(p.id, b); });
+  return b;
+}
+function renderBoard(){
+  var list = visible();
+  var cols = Math.min(columns(), Math.max(1, list.length));
+  boardEl.style.gridTemplateColumns = 'repeat(' + cols + ', ' + TW + 'px)';
+  boardEl.style.setProperty('--w', TW + 'px'); boardEl.style.setProperty('--h', TH + 'px');
+  boardEl.style.setProperty('--k', K + 'px'); boardEl.style.setProperty('--pad', PAD + 'px');
+  boardEl.textContent = '';
+  list.forEach(function(p, i){ boardEl.appendChild(tile(p, i, list.length, cols)); });
+  document.getElementById('empty').hidden = list.length > 0;
+  boardEl.hidden = list.length === 0;
+  document.getElementById('showing').textContent = list.length === DATA.pieces.length
+    ? 'Showing all ' + list.length + ' pieces. Select a piece for its decision and candidates.'
+    : 'Showing ' + list.length + ' of ' + DATA.pieces.length + ' pieces.';
+  renderTable(list);
+}
+function renderTable(list){
+  var tb = document.querySelector('#table tbody'); tb.textContent = '';
+  list.forEach(function(p){
+    var mode = modeOf(p);
+    var openBtn = h('button', {type: 'button', class: 'linkish', onclick: function(){ openPanel(p.id, openBtn); }}, p.title);
+    add(tb, h('tr', null, h('td', null, openBtn), h('td', null, SIZE_LABEL[p.size] || p.size), h('td', null, MODE_LABEL[mode]),
+      h('td', {class: 'mono'}, mode === 'build' ? '—' : (p.pick ? p.pick.name + ' ★' + fmtStars(p.pick.stars) : '—')),
+      h('td', null, mode === 'build' || !p.pick ? '—' : (p.pick.license || 'no license')),
+      h('td', {class: 'mono'}, (p.d && p.d.runner) || '—')));
+  });
+}
+
+/* ---- side panel ------------------------------------------------------- */
+var panel = document.getElementById('panel'), inner = document.getElementById('panel-inner');
+function byId(id){ for (var i = 0; i < DATA.pieces.length; i++) if (DATA.pieces[i].id === id) return DATA.pieces[i]; return null; }
+function candidate(c, open){
+  var sum = h('summary', null,
+    h('span', null, h('span', {class: 'cand-name'}, c.name)),
+    h('span', {class: 'cand-total'}, c.total.toFixed(2), h('small', null, 'score')),
+    h('span', {class: 'cand-sub'},
+      c.role === 'pick' ? h('span', {class: 'role'}, 'Pick') : (c.role === 'runner' ? h('span', {class: 'role runner'}, 'Runner-up') : null),
+      h('span', {class: 'stars'}, '★ ' + fmtStars(c.stars)), licBadge(c.license, c.lc),
+      c.eligible ? null : h('span', {class: 'tag bad'}, 'ineligible')));
+  var body = h('div', {class: 'cand-body'});
+  if (c.desc) add(body, h('p', {class: 'cand-desc'}, c.desc));
+  add(body, h('p', {class: 'cand-desc'}, repoLink(c.name)));
+  var parts = h('div', {class: 'parts', role: 'list', 'aria-label': 'Score parts'});
+  c.parts.forEach(function(pp){
+    var v = Math.max(0, Math.min(1, pp[1]));
+    var detail = str(pp[3]);
+    add(parts, [
+      h('span', {class: 'part-name', role: 'listitem'}, PART_LABEL[pp[0]] || pp[0]),
+      h('span', {class: 'bar', 'aria-hidden': 'true', title: detail}, h('span', {style: 'width:' + (v * 100).toFixed(1) + '%'})),
+      h('span', {class: 'part-val'}, v.toFixed(2), h('small', null, ' ×' + pp[2])),
+      detail ? h('span', {class: 'part-detail'}, detail) : null
+    ]);
+  });
+  add(body, parts);
+  if (c.gates.length || c.flags.length){
+    add(body, h('p', {class: 'sublabel'}, 'Gates failed and flags'));
+    add(body, h('div', {class: 'tags'},
+      c.gates.map(function(g){ return h('span', {class: 'tag ' + (g[1] ? 'bad' : 'warn'), title: g[1] ? 'hard gate: removes the candidate' : 'soft gate: restricts modes'},
+        '✕ ' + g[0] + (str(g[2]) ? ': ' + str(g[2]) : '')); }),
+      c.flags.map(function(f){ return h('span', {class: 'tag warn'}, '⚑ ' + f); })));
+  }
+  if (c.hits.length){
+    add(body, h('p', {class: 'sublabel'}, 'Found by'));
+    add(body, h('div', {class: 'tags'}, c.hits.map(function(x){
+      return h('span', {class: 'tag hit', title: (STRAT_LABEL[x[0]] || x[0]) + ' search, rank ' + x[2]}, x[0] + ' #' + x[2] + ' · ' + str(x[1]));
+    })));
+  }
+  if (c.modes && c.modes.length) add(body, h('p', {class: 'readinfo'}, 'Allowed modes for this license: ' + c.modes.join(', ') + '.'));
+  if (c.read){
+    var bits = ['Read ' + (c.read.depth || 'shallow')];
+    if (c.read.sha) bits.push('at ' + c.read.sha.slice(0, 12));
+    if (c.read.lic_src) bits.push('license via ' + c.read.lic_src);
+    add(body, h('p', {class: 'readinfo'}, bits.join(' · ') + '.', c.read.entry && c.read.entry.length ? [' Entry points: ', c.read.entry.map(function(x, i){ return [i ? ', ' : '', h('code', null, x)]; })] : null));
+  }
+  return h('details', {class: 'cand', open: open ? true : null}, sum, body);
+}
+function openPanel(id, from){
+  var p = byId(id); if (!p) return;
+  if (from) lastFocus = from;
+  state.selected = id;
+  document.querySelectorAll('.tile').forEach(function(t){
+    var on = t.getAttribute('data-id') === id;
+    t.classList.toggle('selected', on); t.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+  var mode = modeOf(p), D = p.d;
+  inner.textContent = '';
+  inner.className = 'panel-inner m-' + mode;
+  var close = h('button', {type: 'button', class: 'close', 'aria-label': 'Close details', onclick: closePanel}, '×');
+  add(inner, h('div', {class: 'panel-head'},
+    h('div', {class: 'tile-top'}, h('span', {class: 'mode-pill'}, MODE_LABEL[mode]), h('span', {class: 'tile-size'}, SIZE_LABEL[p.size] || p.size),
+      h('span', {class: 'tile-size mono'}, p.id), p.central ? h('span', {class: 'core'}, 'core') : null),
+    close));
+  add(inner, h('h2', {id: 'panel-title', tabindex: '-1'}, p.title));
+  if (p.why) add(inner, h('p', {class: 'why'}, p.why));
+  if (p.desc && p.desc !== p.why) add(inner, h('p', {class: 'muted'}, p.desc));
+  if (p.deps && p.deps.length){
+    add(inner, h('div', {class: 'deps'}, 'Needs ', p.deps.map(function(dep){
+      var known = byId(dep);
+      return known ? h('button', {type: 'button', class: 'dep', title: known.title, onclick: function(){ openPanel(dep); }}, dep) : h('span', {class: 'dep'}, dep);
+    })));
+  }
+  add(inner, h('h3', null, 'Decision'));
+  if (!D){ add(inner, h('p', {class: 'muted'}, 'No decision was recorded for this piece.')); }
+  else {
+    var line = h('div', {class: 'verdict-line'}, h('span', {class: 'mode-pill'}, MODE_LABEL[mode]));
+    if (D.pick && mode !== 'build'){
+      add(line, [repoLink(D.pick), p.pick ? h('span', {class: 'stars muted'}, '★ ' + fmtStars(p.pick.stars)) : null, p.pick ? licBadge(p.pick.license, p.pick.lc) : null]);
+    }
+    var v = h('div', {class: 'verdict'}, line, h('p', {class: 'reason'}, D.reason || 'No reason recorded.'));
+    if (D.install && mode === 'depend') add(v, h('div', {class: 'install'}, 'Install', h('code', null, D.install)));
+    add(v, h('div', {class: 'kv'}, h('span', null, 'confidence ' + (D.conf || 0).toFixed(2)), h('span', null, 'decided by ' + (D.by || '?')),
+      D.runner ? h('span', null, 'runner-up ', h('span', {class: 'mono'}, D.runner)) : null));
+    add(inner, v);
+    if (D.lic){ add(inner, h('h3', null, 'License consequence')); add(inner, h('p', {class: 'callout'}, D.lic)); }
+    if (D.risks && D.risks.length){ add(inner, h('h3', null, 'Risks')); add(inner, h('ul', {class: 'risks'}, D.risks.map(function(r){ return h('li', null, r); }))); }
+    if (D.trace && D.trace.length){
+      add(inner, h('h3', null, 'Rule trace'));
+      add(inner, h('ol', {class: 'trace'}, D.trace.map(function(t){ return h('li', null, h('span', null, t[0]), h('span', {class: 'eff'}, t[1])); })));
+      if (D.allowed && D.allowed.length) add(inner, h('p', {class: 'readinfo'}, 'Modes the rules allowed: ' + D.allowed.join(', ') + '.'));
+    }
+  }
+  add(inner, h('h3', null, 'Candidates (' + p.cands.length + (p.more ? ' of ' + (p.cands.length + p.more) : '') + ')'));
+  if (!p.cands.length) add(inner, h('p', {class: 'muted'}, 'Search found no candidates for "' + (p.query || '') + '".'));
+  p.cands.forEach(function(c){ add(inner, candidate(c, c.role === 'pick' || (c.role === 'runner' && mode === 'build'))); });
+  if (p.more) add(inner, h('p', {class: 'muted'}, p.more + ' more in scores.json.'));
+  if (p.dropped && p.dropped.length){
+    add(inner, h('p', {class: 'sublabel'}, 'Dropped before scoring'));
+    add(inner, h('div', {class: 'tags'}, p.dropped.map(function(x){ return h('span', {class: 'tag'}, x[0] + ': ' + x[1]); })));
+  }
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  reflow(true);
+  document.getElementById('panel-title').focus({preventScroll: true});
+  if (history.replaceState) history.replaceState(null, '', '#' + encodeURIComponent(id));
+}
+function reflow(open){
+  var was = document.body.classList.contains('panel-open');
+  document.body.classList.toggle('panel-open', open);
+  if (was !== open && window.innerWidth >= 1100) renderBoard();
+}
+function closePanel(){
+  var sel = state.selected;
+  panel.hidden = true; state.selected = null;
+  reflow(false);
+  document.querySelectorAll('.tile.selected').forEach(function(t){ t.classList.remove('selected'); t.setAttribute('aria-expanded', 'false'); });
+  if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+  if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+  else if (sel){ var t = boardEl.querySelector('.tile[data-id="' + CSS.escape(sel) + '"]'); if (t) t.focus(); }
+}
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && !panel.hidden){ closePanel(); return; }
+  var t = ev.target;
+  if (!t.classList || !t.classList.contains('tile')) return;
+  var tiles = Array.prototype.slice.call(boardEl.querySelectorAll('.tile'));
+  var i = tiles.indexOf(t), cols = Math.max(1, getComputedStyle(boardEl).gridTemplateColumns.split(' ').length), j = -1;
+  if (ev.key === 'ArrowRight') j = i + 1; else if (ev.key === 'ArrowLeft') j = i - 1;
+  else if (ev.key === 'ArrowDown') j = i + cols; else if (ev.key === 'ArrowUp') j = i - cols;
+  if (j >= 0 && j < tiles.length){ ev.preventDefault(); tiles[j].focus(); }
+});
+document.addEventListener('click', function(ev){
+  if (panel.hidden) return;
+  if (panel.contains(ev.target) || (ev.target.closest && (ev.target.closest('.tile') || ev.target.closest('#table')))) return;
+  closePanel();
+});
+var rt;
+window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(renderBoard, 80); });
+
+renderHeader();
+renderFilters();
+renderBoard();
+if (location.hash){ var id = decodeURIComponent(location.hash.slice(1)); if (byId(id)) openPanel(id); }
+})();
+</script>
+</body>
+</html>

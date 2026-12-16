@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/aiortc/aiortc",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 122677553, \"full_name\": \"aiortc/aiortc\", \"html_url\": \"https://github.com/aiortc/aiortc\", \"description\": \"WebRTC and ORTC implementation for Python using asyncio\", \"fork\": false, \"created_at\": \"2018-02-23T22:05:16Z\", \"pushed_at\": \"2026-12-16T01:44:37Z\", \"homepage\": \"\", \"stargazers_count\": 5136, \"language\": \"Python\", \"forks_count\": 894, \"archived\": false, \"open_issues_count\": 10, \"license\": {\"key\": \"bsd-3-clause\", \"spdx_id\": \"BSD-3-Clause\", \"name\": \"BSD 3-Clause \\\"New\\\" or \\\"Revised\\\" License\"}, \"is_template\": false, \"topics\": [\"asyncio\", \"data-channel\", \"ortc\", \"python\", \"webrtc\", \"webrtc-libraries\"], \"default_branch\": \"main\"}"
+}

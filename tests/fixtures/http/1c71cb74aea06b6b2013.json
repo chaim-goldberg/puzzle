@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/quodlibet/mutagen",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 55713112, \"full_name\": \"quodlibet/mutagen\", \"html_url\": \"https://github.com/quodlibet/mutagen\", \"description\": \"Python module for handling audio metadata\", \"fork\": false, \"created_at\": \"2016-04-07T17:10:15Z\", \"pushed_at\": \"2026-11-03T08:45:53Z\", \"homepage\": \"https://mutagen.readthedocs.io\", \"stargazers_count\": 2001, \"language\": \"Python\", \"forks_count\": 242, \"archived\": false, \"open_issues_count\": 189, \"license\": {\"key\": \"gpl-2.0\", \"spdx_id\": \"GPL-2.0\", \"name\": \"GNU General Public License v2.0\"}, \"is_template\": false, \"topics\": [\"apev2\", \"flac\", \"id3\", \"id3v1\", \"id3v2\", \"mp3\", \"mp4\", \"music\", \"ogg\", \"opus\", \"python\", \"tagging\"], \"default_branch\": \"main\"}"
+}

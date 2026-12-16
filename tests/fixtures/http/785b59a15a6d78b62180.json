@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/bastibe/python-soundfile",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 12406971, \"full_name\": \"bastibe/python-soundfile\", \"html_url\": \"https://github.com/bastibe/python-soundfile\", \"description\": \"SoundFile is an audio library based on libsndfile, CFFI, and NumPy\", \"fork\": false, \"created_at\": \"2013-08-27T13:36:52Z\", \"pushed_at\": \"2026-10-24T10:53:24Z\", \"homepage\": \"\", \"stargazers_count\": 879, \"language\": \"Python\", \"forks_count\": 143, \"archived\": false, \"open_issues_count\": 151, \"license\": {\"key\": \"bsd-3-clause\", \"spdx_id\": \"BSD-3-Clause\", \"name\": \"BSD 3-Clause \\\"New\\\" or \\\"Revised\\\" License\"}, \"is_template\": false, \"topics\": [], \"default_branch\": \"master\"}"
+}

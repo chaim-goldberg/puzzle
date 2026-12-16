@@ -1,0 +1,20 @@
+{
+  "plan_title": "Bad Plan",
+  "pieces": [
+    {"id": "Name Matching", "title": "Fuzzy-match artist names", "size": "Small",
+     "short": "python library for fuzzy string matching of names language:python",
+     "alternates": ["string similarity", "string similarity", "fuzzy matching library python tool"],
+     "topics": ["Fuzzy Matching", "topic:string-matching", "a", "b"], "long": "",
+     "language": "Python", "language_strict": false, "central": false,
+     "why": "line up names", "depends_on": ["tags", "nonexistent", "name-matching"]},
+    {"id": "name-matching", "title": "Second piece with a duplicate id", "size": "big standard",
+     "short": "audio metadata", "alternates": [], "topics": [], "long": "read and write audio tags id3 flac mp4 files",
+     "language": "any", "language_strict": true, "central": false, "why": "", "depends_on": []},
+    {"id": "tags", "title": "Read audio tags", "size": "medium-ish",
+     "short": "", "alternates": ["id3 tags"], "topics": [], "long": "audio tag reader writer",
+     "language": "py", "language_strict": true, "central": true, "why": "", "depends_on": []},
+    {"id": "", "title": "", "size": "commodity", "short": "x", "alternates": [], "topics": [],
+     "long": "", "language": "", "language_strict": false, "central": false, "why": "", "depends_on": []}
+  ],
+  "skipped": [{"item": "settings screen", "reason": "plain UI"}]
+}

@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/ninemindai/agentback",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 1266590423, \"full_name\": \"ninemindai/agentback\", \"html_url\": \"https://github.com/ninemindai/agentback\", \"description\": \"AI native API/MCP framework for the agent era. Built with agents, for agents.\", \"fork\": false, \"created_at\": \"2026-06-11T19:06:02Z\", \"pushed_at\": \"2026-11-11T21:59:40Z\", \"homepage\": \"https://agentback.dev/\", \"stargazers_count\": 36, \"language\": \"TypeScript\", \"forks_count\": 5, \"archived\": false, \"open_issues_count\": 2, \"license\": {\"key\": \"other\", \"spdx_id\": \"NOASSERTION\", \"name\": \"Other\"}, \"is_template\": false, \"topics\": [\"agent\", \"ai\", \"api\", \"loopback\", \"mcp\", \"rest\"], \"default_branch\": \"main\"}"
+}

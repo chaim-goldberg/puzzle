@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/dtolnay/itoa",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 61962375, \"full_name\": \"dtolnay/itoa\", \"html_url\": \"https://github.com/dtolnay/itoa\", \"description\": \"Fast function for printing integer primitives to a decimal string\", \"fork\": false, \"created_at\": \"2016-06-25T21:33:07Z\", \"pushed_at\": \"2026-11-09T01:42:33Z\", \"homepage\": \"\", \"stargazers_count\": 389, \"language\": \"Rust\", \"forks_count\": 50, \"archived\": false, \"open_issues_count\": 4, \"license\": {\"key\": \"apache-2.0\", \"spdx_id\": \"Apache-2.0\", \"name\": \"Apache License 2.0\"}, \"is_template\": false, \"topics\": [\"performance\", \"rust\"], \"default_branch\": \"master\"}"
+}

@@ -112,6 +112,9 @@ def decompose(
     ctx = ctx_from_state(tag=store.run_id)
     try:
         ps = stage_decompose(ctx, store, plan, pieces)
+    except (RuntimeError, ValueError) as e:  # LLMUnavailable, DecomposeError, PiecesFileError
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
     finally:
         ctx.close()
     t = Table("id", "size", "short query", "alternates", "title")

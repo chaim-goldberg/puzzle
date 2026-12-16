@@ -1,0 +1,1763 @@
+{
+  "pieces": [
+    {
+      "piece_id": "musicbrainz",
+      "scores": [
+        {
+          "piece_id": "musicbrainz",
+          "repo_id": 6418418,
+          "full_name": "beetbox/beets",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.44,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 3",
+              "evidence": {
+                "fused_score": 0.1667,
+                "description": "music library manager and MusicBrainz tagger"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.93,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-12T21:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.95,
+              "weight": 0.15,
+              "detail": "16,100 stars vs floor 500",
+              "evidence": {
+                "stars": 16100,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "MIT"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.758,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        },
+        {
+          "piece_id": "musicbrainz",
+          "repo_id": 1543223,
+          "full_name": "alastair/python-musicbrainzngs",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "305 stars < 500 floor for small_focused"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.91,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.2532,
+                "description": "Python bindings for the MusicBrainz NGS webservice interface"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.55,
+              "weight": 0.2,
+              "detail": "last push 43 days ago",
+              "evidence": {
+                "days_since_push": 43,
+                "pushed_at": "2025-11-02T18:30:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.42,
+              "weight": 0.15,
+              "detail": "305 stars vs floor 500",
+              "evidence": {
+                "stars": 305,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.7,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.7,
+              "weight": 0.1,
+              "detail": "NOASSERTION (unknown) vs MIT/public policy",
+              "evidence": {
+                "spdx": "NOASSERTION"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.9,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.722,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "reference"
+          ],
+          "license_class": "unknown",
+          "flags": [
+            "below-floor"
+          ]
+        },
+        {
+          "piece_id": "musicbrainz",
+          "repo_id": 811294,
+          "full_name": "metabrainz/picard",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "GPL-2.0 with a public project: reference only"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.52,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.2587,
+                "description": "MusicBrainz Picard audio file tagger"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.92,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-10T07:41:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.88,
+              "weight": 0.15,
+              "detail": "4,300 stars vs floor 500",
+              "evidence": {
+                "stars": 4300,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.6,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "GPL-2.0 (strong_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "GPL-2.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.673,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "strong_copyleft",
+          "flags": [
+            "app-not-library"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "tags",
+      "scores": [
+        {
+          "piece_id": "tags",
+          "repo_id": 1072366,
+          "full_name": "quodlibet/mutagen",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "GPL-2.0 with a public project: reference only"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.86,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.2727,
+                "description": "Python module for handling audio metadata"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.88,
+              "weight": 0.2,
+              "detail": "last push 42 days ago",
+              "evidence": {
+                "days_since_push": 42,
+                "pushed_at": "2026-11-30T16:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.78,
+              "weight": 0.15,
+              "detail": "2,000 stars vs floor 500",
+              "evidence": {
+                "stars": 2000,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "GPL-2.0 (strong_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "GPL-2.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.804,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "strong_copyleft",
+          "flags": []
+        },
+        {
+          "piece_id": "tags",
+          "repo_id": 2134701,
+          "full_name": "tinytag/tinytag",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.8,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.2512,
+                "description": "Read audio file metadata in Python"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.85,
+              "weight": 0.2,
+              "detail": "last push 70 days ago",
+              "evidence": {
+                "days_since_push": 70,
+                "pushed_at": "2026-10-28T20:15:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.62,
+              "weight": 0.15,
+              "detail": "800 stars vs floor 500",
+              "evidence": {
+                "stars": 800,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.65,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "MIT"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.803,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        },
+        {
+          "piece_id": "tags",
+          "repo_id": 68271139,
+          "full_name": "beetbox/mediafile",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "120 stars < 500 floor for small_focused"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.74,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 3",
+              "evidence": {
+                "fused_score": 0.0833,
+                "description": "A simple interface to the metadata tags for many audio file formats"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.8,
+              "weight": 0.2,
+              "detail": "last push 98 days ago",
+              "evidence": {
+                "days_since_push": 98,
+                "pushed_at": "2026-09-02T08:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.18,
+              "weight": 0.15,
+              "detail": "120 stars vs floor 500",
+              "evidence": {
+                "stars": 120,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.55,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "MIT"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.9,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.691,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": [
+            "wraps-mutagen"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "tempo",
+      "scores": [
+        {
+          "piece_id": "tempo",
+          "repo_id": 6141236,
+          "full_name": "librosa/librosa",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.84,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.2576,
+                "description": "Python library for audio and music analysis"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.91,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-04T15:20:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.86,
+              "weight": 0.15,
+              "detail": "10,100 stars vs floor 5,000",
+              "evidence": {
+                "stars": 10100,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "ISC (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "ISC"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.895,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        },
+        {
+          "piece_id": "tempo",
+          "repo_id": 396553,
+          "full_name": "aubio/aubio",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "GPL-3.0 with a public project: reference only"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "3,800 stars < 5,000 floor for big_standard"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.88,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.2727,
+                "description": "a library for audio and music analysis"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.7,
+              "weight": 0.2,
+              "detail": "last push 266 days ago",
+              "evidence": {
+                "days_since_push": 266,
+                "pushed_at": "2026-03-19T11:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.55,
+              "weight": 0.15,
+              "detail": "3,800 stars vs floor 5,000",
+              "evidence": {
+                "stars": 3800,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.7,
+              "weight": 0.1,
+              "detail": "no registry data",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "GPL-3.0 (strong_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "GPL-3.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.716,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "strong_copyleft",
+          "flags": []
+        },
+        {
+          "piece_id": "tempo",
+          "repo_id": 3233478,
+          "full_name": "MTG/essentia",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "AGPL-3.0 with a public project: reference only"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "3,800 stars < 5,000 floor for big_standard"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.7,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 3",
+              "evidence": {
+                "fused_score": 0.1484,
+                "description": "C++ library for audio and music analysis, description and synthesis, including Python bindings"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.9,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-08T13:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.55,
+              "weight": 0.15,
+              "detail": "3,800 stars vs floor 5,000",
+              "evidence": {
+                "stars": 3800,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.75,
+              "weight": 0.1,
+              "detail": "no registry data",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.0,
+              "weight": 0.1,
+              "detail": "AGPL-3.0 (network_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "AGPL-3.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.677,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "network_copyleft",
+          "flags": []
+        },
+        {
+          "piece_id": "tempo",
+          "repo_id": 35620045,
+          "full_name": "CPJKU/madmom",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "1,500 stars < 5,000 floor for big_standard"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.78,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 4",
+              "evidence": {
+                "fused_score": 0.1603,
+                "description": "Python audio and music signal processing library"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.48,
+              "weight": 0.2,
+              "detail": "last push 501 days ago",
+              "evidence": {
+                "days_since_push": 501,
+                "pushed_at": "2024-08-01T09:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.35,
+              "weight": 0.15,
+              "detail": "1,500 stars vs floor 5,000",
+              "evidence": {
+                "stars": 1500,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "NOASSERTION (unknown) vs MIT/public policy",
+              "evidence": {
+                "spdx": "NOASSERTION"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.616,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "reference"
+          ],
+          "license_class": "unknown",
+          "flags": [
+            "stale"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "fingerprint",
+      "scores": [
+        {
+          "piece_id": "fingerprint",
+          "repo_id": 2016372,
+          "full_name": "acoustid/chromaprint",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "1,400 stars < 5,000 floor for big_unusual"
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "LGPL-2.1: depend or reference"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.76,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.1742,
+                "description": "C library for generating audio fingerprints used by AcoustID"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.82,
+              "weight": 0.2,
+              "detail": "last push 154 days ago",
+              "evidence": {
+                "days_since_push": 154,
+                "pushed_at": "2026-07-14T12:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.4,
+              "weight": 0.15,
+              "detail": "1,400 stars vs floor 5,000",
+              "evidence": {
+                "stars": 1400,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.85,
+              "weight": 0.1,
+              "detail": "no registry data",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.6,
+              "weight": 0.1,
+              "detail": "LGPL-2.1 (weak_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "LGPL-2.1"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.73,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "reference"
+          ],
+          "license_class": "weak_copyleft",
+          "flags": []
+        },
+        {
+          "piece_id": "fingerprint",
+          "repo_id": 13813467,
+          "full_name": "worldveil/dejavu",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.9,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.3636,
+                "description": "Audio fingerprinting and recognition in Python"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.25,
+              "weight": 0.2,
+              "detail": "last push 2003 days ago",
+              "evidence": {
+                "days_since_push": 2003,
+                "pushed_at": "2020-06-21T17:03:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.72,
+              "weight": 0.15,
+              "detail": "6,800 stars vs floor 5,000",
+              "evidence": {
+                "stars": 6800,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.6,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "MIT"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.9,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.723,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": [
+            "stale"
+          ]
+        },
+        {
+          "piece_id": "fingerprint",
+          "repo_id": 59914442,
+          "full_name": "itspoma/audio-fingerprint-identifying-python",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "no license: all rights reserved"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "900 stars < 5,000 floor for big_unusual"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.72,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 3",
+              "evidence": {
+                "fused_score": 0.1603,
+                "description": "Audio fingerprinting and identification in Python (Shazam-like)"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.3,
+              "weight": 0.2,
+              "detail": "last push 1403 days ago",
+              "evidence": {
+                "days_since_push": 1403,
+                "pushed_at": "2022-02-11T10:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.3,
+              "weight": 0.15,
+              "detail": "900 stars vs floor 5,000",
+              "evidence": {
+                "stars": 900,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.0,
+              "weight": 0.1,
+              "detail": "no license (none) vs MIT/public policy",
+              "evidence": {
+                "spdx": null
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.457,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "none",
+          "flags": [
+            "no-license",
+            "stale"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "sample-scoring",
+      "scores": [
+        {
+          "piece_id": "sample-scoring",
+          "repo_id": 88123401,
+          "full_name": "sample-hunter/whosampled-ml",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "no license: all rights reserved"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "2,100 stars < 5,000 floor for big_unusual"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.31,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.1818,
+                "description": "Find samples fast</script><script>alert('pwned')</script> <img src=x onerror=alert(1)> | ML sample detection"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.75,
+              "weight": 0.2,
+              "detail": "last push 42 days ago",
+              "evidence": {
+                "days_since_push": 42,
+                "pushed_at": "2026-11-29T03:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.4,
+              "weight": 0.15,
+              "detail": "2,100 stars vs floor 5,000",
+              "evidence": {
+                "stars": 2100,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.05,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.0,
+              "weight": 0.1,
+              "detail": "no license (none) vs MIT/public policy",
+              "evidence": {
+                "spdx": null
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.15,
+              "weight": 0.1,
+              "detail": "stargazer burst 14x median in one week",
+              "evidence": {}
+            }
+          ],
+          "total": 0.339,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "none",
+          "flags": [
+            "no-license",
+            "star-burst"
+          ]
+        },
+        {
+          "piece_id": "sample-scoring",
+          "repo_id": 123456789,
+          "full_name": "furkanyesiler/acoss",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "AGPL-3.0 with a public project: reference only"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "110 stars < 5,000 floor for big_unusual"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.28,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.0909,
+                "description": "Audio cover song similarity benchmark and feature extraction"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.3,
+              "weight": 0.2,
+              "detail": "last push 986 days ago",
+              "evidence": {
+                "days_since_push": 986,
+                "pushed_at": "2023-04-04T00:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.1,
+              "weight": 0.15,
+              "detail": "110 stars vs floor 5,000",
+              "evidence": {
+                "stars": 110,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.0,
+              "weight": 0.1,
+              "detail": "AGPL-3.0 (network_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "AGPL-3.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.9,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.283,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "network_copyleft",
+          "flags": [
+            "stale"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "library-design",
+      "scores": [
+        {
+          "piece_id": "library-design",
+          "repo_id": 6418418,
+          "full_name": "beetbox/beets",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.88,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.3561,
+                "description": "music library manager and MusicBrainz tagger"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.93,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-12T21:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.95,
+              "weight": 0.15,
+              "detail": "16,100 stars vs floor 5,000",
+              "evidence": {
+                "stars": 16100,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "MIT"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.911,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": [
+            "app-not-library"
+          ]
+        },
+        {
+          "piece_id": "library-design",
+          "repo_id": 811294,
+          "full_name": "metabrainz/picard",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "license_for_copy",
+              "passed": false,
+              "hard": false,
+              "detail": "GPL-2.0 with a public project: reference only"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "4,300 stars < 5,000 floor for big_standard"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.8,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.1742,
+                "description": "MusicBrainz Picard audio file tagger"
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.92,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-10T07:41:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.55,
+              "weight": 0.15,
+              "detail": "4,300 stars vs floor 5,000",
+              "evidence": {
+                "stars": 4300,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.6,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.2,
+              "weight": 0.1,
+              "detail": "GPL-2.0 (strong_copyleft) vs MIT/public policy",
+              "evidence": {
+                "spdx": "GPL-2.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.722,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "strong_copyleft",
+          "flags": [
+            "app-not-library"
+          ]
+        }
+      ]
+    },
+    {
+      "piece_id": "http",
+      "scores": [
+        {
+          "piece_id": "http",
+          "repo_id": 10305990,
+          "full_name": "psf/requests",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.82,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 1",
+              "evidence": {
+                "fused_score": 0.1818,
+                "description": "A simple, yet elegant, HTTP library."
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.86,
+              "weight": 0.2,
+              "detail": "last push 14 days ago",
+              "evidence": {
+                "days_since_push": 14,
+                "pushed_at": "2026-12-01T09:12:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 1.0,
+              "weight": 0.15,
+              "detail": "53,200 stars vs floor 500",
+              "evidence": {
+                "stars": 53200,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "Apache-2.0 (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "Apache-2.0"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.904,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        },
+        {
+          "piece_id": "http",
+          "repo_id": 17009845,
+          "full_name": "encode/httpx",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": ""
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.8,
+              "weight": 0.35,
+              "detail": "query words in name/description/topics; fused rank 2",
+              "evidence": {
+                "fused_score": 0.1603,
+                "description": "A next generation HTTP client for Python."
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.9,
+              "weight": 0.2,
+              "detail": "last push 42 days ago",
+              "evidence": {
+                "days_since_push": 42,
+                "pushed_at": "2026-11-20T10:00:00Z"
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.92,
+              "weight": 0.15,
+              "detail": "14,100 stars vs floor 500",
+              "evidence": {
+                "stars": 14100,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.85,
+              "weight": 0.1,
+              "detail": "deps.dev dependents",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "BSD-3-Clause (permissive) vs MIT/public policy",
+              "evidence": {
+                "spdx": "BSD-3-Clause"
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.95,
+              "weight": 0.1,
+              "detail": "no star bursts in sampled stargazers",
+              "evidence": {}
+            }
+          ],
+          "total": 0.878,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        }
+      ]
+    }
+  ],
+  "weights": {
+    "fit": 0.35,
+    "health": 0.2,
+    "popularity": 0.15,
+    "adoption": 0.1,
+    "license": 0.1,
+    "authenticity": 0.1
+  },
+  "created_at": "2026-12-15T12:00:00+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 41,
+    "other_calls": 12,
+    "cached_calls": 6,
+    "raw_bytes": 950000,
+    "trimmed_bytes": 21000,
+    "llm_calls": 7,
+    "llm_input_tokens": 24100,
+    "llm_output_tokens": 2900,
+    "seconds": 71.5
+  }
+}

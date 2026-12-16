@@ -1,0 +1,831 @@
+{
+  "reports": [
+    {
+      "repo_id": 10305990,
+      "full_name": "psf/requests",
+      "head_sha": "54faec366d11efdac0f9d2da560e273f92288c2a",
+      "default_branch": "main",
+      "readme_excerpt": "Requests is a simple, yet elegant, HTTP library.",
+      "licenses": [
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright 2019 Kenneth Reitz"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "Apache-2.0",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright 2019 Kenneth Reitz"
+        ],
+        "file_path": "LICENSE",
+        "notes": ""
+      },
+      "manifests": [
+        {
+          "path": "pyproject.toml",
+          "ecosystem": "pypi",
+          "package_name": "requests",
+          "version": "2.33.1",
+          "dependencies": [],
+          "license_field": "Apache-2.0"
+        }
+      ],
+      "package_names": {
+        "pypi": "requests"
+      },
+      "file_count": 180,
+      "source_file_count": 36,
+      "approx_source_kb": 240,
+      "tree_summary": [
+        "src/",
+        "tests/",
+        "docs/",
+        "pyproject.toml",
+        "LICENSE",
+        "NOTICE"
+      ],
+      "entry_points": [
+        "src/requests/api.py",
+        "src/requests/sessions.py"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 17009845,
+      "full_name": "encode/httpx",
+      "head_sha": "f79177b03c0842a87b9d4a1ff4344b294c2dc849",
+      "default_branch": "master",
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": "BSD-3-Clause",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "BSD-3-Clause",
+        "license_class": "permissive",
+        "source": "github-api",
+        "confidence": 1.0,
+        "copyright_lines": [
+          "Copyright © 2019, Encode OSS Ltd."
+        ],
+        "file_path": "LICENSE.md",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {
+        "pypi": "httpx"
+      },
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 310,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 1543223,
+      "full_name": "alastair/python-musicbrainzngs",
+      "head_sha": "bc64cdbe0380cd47ade2dd32d29c5819b5923630",
+      "default_branch": "master",
+      "readme_excerpt": "musicbrainzngs implements Python bindings of the MusicBrainz Web Service (WS/2, NGS).",
+      "licenses": [
+        {
+          "spdx": "NOASSERTION",
+          "license_class": "unknown",
+          "source": "github-api",
+          "confidence": 0.5,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub could not read the license"
+        },
+        {
+          "spdx": "BSD-2-Clause",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright 2011-2026 Alastair Porter, Adrian Sampson, and others"
+          ],
+          "file_path": "COPYING",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "spdx-header",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": "musicbrainzngs/compat.py",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "BSD-2-Clause",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright 2011-2026 Alastair Porter, Adrian Sampson, and others"
+        ],
+        "file_path": "COPYING",
+        "notes": ""
+      },
+      "manifests": [
+        {
+          "path": "setup.py",
+          "ecosystem": "pypi",
+          "package_name": "musicbrainzngs",
+          "version": "0.7.1",
+          "dependencies": [],
+          "license_field": null
+        }
+      ],
+      "package_names": {
+        "pypi": "musicbrainzngs"
+      },
+      "file_count": 64,
+      "source_file_count": 9,
+      "approx_source_kb": 120,
+      "tree_summary": [
+        "musicbrainzngs/",
+        "test/",
+        "docs/",
+        "setup.py",
+        "COPYING"
+      ],
+      "entry_points": [
+        "musicbrainzngs/musicbrainz.py"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 811294,
+      "full_name": "metabrainz/picard",
+      "head_sha": "dca9f1c01d2dd8cdb4980a59198f94f34cdbe52a",
+      "default_branch": null,
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": "GPL-2.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "GPL-2.0",
+        "license_class": "strong_copyleft",
+        "source": "github-api",
+        "confidence": 1.0,
+        "copyright_lines": [
+          "Copyright (C) 2004 Robert Kaye",
+          "Copyright (C) 2006-2026 Lukáš Lalinský and contributors"
+        ],
+        "file_path": "COPYING.txt",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {},
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 4200,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 6141236,
+      "full_name": "librosa/librosa",
+      "head_sha": "a80d88e77e745fe59d15760f68951726b4e3ed7a",
+      "default_branch": "main",
+      "readme_excerpt": "librosa is a python package for music and audio analysis.",
+      "licenses": [
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2013--2023, librosa development team."
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "ISC",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (c) 2013--2023, librosa development team."
+        ],
+        "file_path": "LICENSE.md",
+        "notes": ""
+      },
+      "manifests": [
+        {
+          "path": "pyproject.toml",
+          "ecosystem": "pypi",
+          "package_name": "librosa",
+          "version": "0.11.0",
+          "dependencies": [
+            "numpy",
+            "scipy",
+            "numba",
+            "soundfile",
+            "audioread"
+          ],
+          "license_field": "ISC"
+        }
+      ],
+      "package_names": {
+        "pypi": "librosa"
+      },
+      "file_count": 420,
+      "source_file_count": 60,
+      "approx_source_kb": 1900,
+      "tree_summary": [],
+      "entry_points": [
+        "librosa/beat.py",
+        "librosa/feature/rhythm.py"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 396553,
+      "full_name": "aubio/aubio",
+      "head_sha": "2dd528fadaad2b24cf0121bd6caee5f047ef29a4",
+      "default_branch": null,
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "license_class": "strong_copyleft",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (C) 2003-2026 Paul Brossier <piem@aubio.org>"
+        ],
+        "file_path": "COPYING",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {
+        "pypi": "aubio"
+      },
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 1100,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 2134701,
+      "full_name": "tinytag/tinytag",
+      "head_sha": "09fbcf072598a76b1f843f8d0fa71b6acdcc91ab",
+      "default_branch": "main",
+      "readme_excerpt": "tinytag is a Python library for reading audio file metadata. Pure Python, no dependencies.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode)"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode)"
+        ],
+        "file_path": "LICENSE",
+        "notes": ""
+      },
+      "manifests": [
+        {
+          "path": "pyproject.toml",
+          "ecosystem": "pypi",
+          "package_name": "tinytag",
+          "version": "2.1.0",
+          "dependencies": [],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "pypi": "tinytag"
+      },
+      "file_count": 210,
+      "source_file_count": 3,
+      "approx_source_kb": 48,
+      "tree_summary": [
+        "tinytag/",
+        "tinytag/tests/",
+        "pyproject.toml",
+        "LICENSE"
+      ],
+      "entry_points": [
+        "tinytag/tinytag.py",
+        "tinytag/__main__.py"
+      ],
+      "repo_map": [
+        {
+          "path": "tinytag/tinytag.py",
+          "symbols": [
+            "class TinyTag",
+            "def get(filename, tags=True, duration=True, image=False)",
+            "class _ID3(TinyTag)",
+            "class _MP4(TinyTag)",
+            "class _Flac(TinyTag)",
+            "class _Ogg(TinyTag)",
+            "class _Wave(TinyTag)"
+          ]
+        },
+        {
+          "path": "tinytag/__main__.py",
+          "symbols": [
+            "def _usage()",
+            "def _run()"
+          ]
+        }
+      ],
+      "repo_map_method": "regex",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "pyproject.toml",
+        "tinytag/tinytag.py"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 9800,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 1072366,
+      "full_name": "quodlibet/mutagen",
+      "head_sha": "b7b37ce2f80e44560f0b0744e40c99937e0fa65e",
+      "default_branch": null,
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": "GPL-2.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "GPL-2.0-or-later",
+          "license_class": "strong_copyleft",
+          "source": "spdx-header",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": "mutagen/id3/_tags.py",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "GPL-2.0",
+        "license_class": "strong_copyleft",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (C) 2005 Michael Urman",
+          "Copyright 2006 Joe Wreschnig"
+        ],
+        "file_path": "COPYING",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {
+        "pypi": "mutagen"
+      },
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 820,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 13813467,
+      "full_name": "worldveil/dejavu",
+      "head_sha": "0b06ac34ff82d8de19875e037bdd78dfd2e8e4f0",
+      "default_branch": "master",
+      "readme_excerpt": "Audio fingerprinting and recognition algorithm implemented in Python.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2013 Will Drevo"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (c) 2013 Will Drevo"
+        ],
+        "file_path": "LICENSE",
+        "notes": ""
+      },
+      "manifests": [
+        {
+          "path": "requirements.txt",
+          "ecosystem": "pypi",
+          "package_name": null,
+          "version": null,
+          "dependencies": [
+            "pydub",
+            "PyAudio",
+            "numpy",
+            "scipy",
+            "matplotlib",
+            "mysql-connector-python",
+            "psycopg2"
+          ],
+          "license_field": null
+        }
+      ],
+      "package_names": {},
+      "file_count": 58,
+      "source_file_count": 17,
+      "approx_source_kb": 72,
+      "tree_summary": [
+        "dejavu/",
+        "dejavu/logic/",
+        "dejavu/database_handler/",
+        "example_script.py",
+        "LICENSE"
+      ],
+      "entry_points": [
+        "dejavu/__init__.py",
+        "dejavu/logic/fingerprint.py",
+        "example_script.py"
+      ],
+      "repo_map": [
+        {
+          "path": "dejavu/logic/fingerprint.py",
+          "symbols": [
+            "def fingerprint(channel_samples, Fs=DEFAULT_FS, ...)",
+            "def get_2D_peaks(arr2D, plot=False, amp_min=DEFAULT_AMP_MIN)",
+            "def generate_hashes(peaks, fan_value=DEFAULT_FAN_VALUE)"
+          ]
+        },
+        {
+          "path": "dejavu/logic/recognizer/file_recognizer.py",
+          "symbols": [
+            "class FileRecognizer(BaseRecognizer)",
+            "def recognize_file(self, filename)"
+          ]
+        },
+        {
+          "path": "dejavu/__init__.py",
+          "symbols": [
+            "class Dejavu",
+            "def fingerprint_directory(self, path, extensions, nprocesses=None)",
+            "def find_matches(self, samples, Fs=DEFAULT_FS)",
+            "def align_matches(self, matches, dedup_hashes, queried_hashes, topn=TOPN)"
+          ]
+        },
+        {
+          "path": "dejavu/database_handler/mysql_database.py",
+          "symbols": [
+            "class MySQLDatabase(CommonDatabase)",
+            "def insert_hashes(self, sid, hashes, batch_size=1000)"
+          ]
+        }
+      ],
+      "repo_map_method": "regex",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "requirements.txt",
+        "dejavu/logic/fingerprint.py",
+        "dejavu/__init__.py"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 14200,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 2016372,
+      "full_name": "acoustid/chromaprint",
+      "head_sha": "6cef70e8874835ba1f48d3e3aab1d339fca74ad2",
+      "default_branch": null,
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": "LGPL-2.1",
+          "license_class": "weak_copyleft",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (C) 2010-2016 Lukas Lalinsky"
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "spdx-header",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": "src/3rdparty/kissfft/kiss_fft.c",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "LGPL-2.1",
+        "license_class": "weak_copyleft",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (C) 2010-2016 Lukas Lalinsky"
+        ],
+        "file_path": "LICENSE.md",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {
+        "pypi": "pyacoustid"
+      },
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 380,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 6418418,
+      "full_name": "beetbox/beets",
+      "head_sha": "44203455becc834d231335f779075873134147de",
+      "default_branch": "master",
+      "readme_excerpt": "Beets is the media library management system for obsessive music geeks.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2010-2026 Adrian Sampson"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "license-file-match",
+        "confidence": 0.9,
+        "copyright_lines": [
+          "Copyright (c) 2010-2026 Adrian Sampson"
+        ],
+        "file_path": "LICENSE",
+        "notes": ""
+      },
+      "manifests": [],
+      "package_names": {
+        "pypi": "beets"
+      },
+      "file_count": 900,
+      "source_file_count": 240,
+      "approx_source_kb": 5200,
+      "tree_summary": [],
+      "entry_points": [
+        "beets/autotag/match.py",
+        "beets/autotag/distance.py",
+        "beets/importer.py"
+      ],
+      "repo_map": [
+        {
+          "path": "beets/autotag/match.py",
+          "symbols": [
+            "def tag_album(items, search_artist=None, ...)",
+            "def assign_items(items, tracks)",
+            "class Recommendation(OrderedEnum)"
+          ]
+        },
+        {
+          "path": "beets/autotag/distance.py",
+          "symbols": [
+            "class Distance",
+            "def track_distance(item, track_info, incl_artist=False)",
+            "def distance(items, album_info, mapping)"
+          ]
+        }
+      ],
+      "repo_map_method": "regex",
+      "files_read": [],
+      "depth": "deep",
+      "tokens_estimate": 11000,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 88123401,
+      "full_name": "sample-hunter/whosampled-ml",
+      "head_sha": "0218efc7a1245b797509cdb7c37bdd7896751347",
+      "default_branch": null,
+      "readme_excerpt": "",
+      "licenses": [
+        {
+          "spdx": null,
+          "license_class": "none",
+          "source": "github-api",
+          "confidence": 1.0,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "no LICENSE file"
+        }
+      ],
+      "license": {
+        "spdx": null,
+        "license_class": "none",
+        "source": "github-api",
+        "confidence": 1.0,
+        "copyright_lines": [],
+        "file_path": null,
+        "notes": "no LICENSE file"
+      },
+      "manifests": [],
+      "package_names": {},
+      "file_count": 0,
+      "source_file_count": 0,
+      "approx_source_kb": 30,
+      "tree_summary": [],
+      "entry_points": [],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [],
+      "depth": "shallow",
+      "tokens_estimate": 0,
+      "fetched_at": "2026-12-16T02:57:36+00:00",
+      "errors": [
+        "README is mostly marketing copy; no code for scoring found"
+      ]
+    }
+  ],
+  "created_at": "2026-12-15T12:00:00+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 62,
+    "other_calls": 0,
+    "cached_calls": 4,
+    "raw_bytes": 1310000,
+    "trimmed_bytes": 88000,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 44.0
+  }
+}

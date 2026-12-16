@@ -110,9 +110,12 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     if "report" not in meta.stages_done:
         meta.stages_done.append("report")
     store.save_meta(meta)
-    store.write_text("REPORT.md", report_markdown(pieces, sr, scores, reads, decisions, ledger, meta))  # type: ignore[arg-type]
+    from .report import load_repos
+
+    repos = load_repos(ctx.db, sr, scores, reads, decisions)  # stars/descriptions for report + board
+    store.write_text("REPORT.md", report_markdown(pieces, sr, scores, reads, decisions, ledger, meta, repos=repos))  # type: ignore[arg-type]
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
-    store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta))  # type: ignore[arg-type]
+    store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos))  # type: ignore[arg-type]
     return ledger
 
 

@@ -1,0 +1,8 @@
+{
+ "key": "POST https://api.osv.dev/v1/query  648949c2b7",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{}"
+}

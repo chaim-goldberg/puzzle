@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/jiaaro/pydub",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 1692604, \"full_name\": \"jiaaro/pydub\", \"html_url\": \"https://github.com/jiaaro/pydub\", \"description\": \"Manipulate audio with a simple and easy high level interface\", \"fork\": false, \"created_at\": \"2011-05-02T18:42:38Z\", \"pushed_at\": \"2026-12-09T22:31:20Z\", \"homepage\": \"http://pydub.com\", \"stargazers_count\": 9812, \"language\": \"Python\", \"forks_count\": 1154, \"archived\": false, \"open_issues_count\": 443, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [], \"default_branch\": \"master\"}"
+}

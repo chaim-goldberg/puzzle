@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .models import LicenseClass, Mode
+from .models import LicenseClass, LicenseFinding, Mode
 
 PERMISSIVE = {
     "MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "BSD-3-Clause-Clear", "0BSD", "ISC",
@@ -115,62 +115,403 @@ def obligations(spdx: str | None, mode: Mode) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Text detection (used by read.py)
+# Text detection (used by read.py). Deterministic fingerprints, no model.
 # ---------------------------------------------------------------------------
 
-SPDX_HEADER = re.compile(r"SPDX-License-Identifier:\s*([A-Za-z0-9.\-+ ()]+?)\s*(?:\*/|-->|$)", re.M)
-COPYRIGHT_LINE = re.compile(r"^\s*(?:[#*/;-]+\s*)?(Copyright\s*(?:\(c\)|©)?\s*.{3,120})$", re.I | re.M)
+SPDX_HEADER = re.compile(
+    r"SPDX-License-Identifier:\s*([A-Za-z0-9.\-+ ()]+?)\s*(?:\*/|-->|\"|'|;|$)", re.M)
+COPYRIGHT_LINE = re.compile(r"^\s*(?:[#*/;!\-]+\s*|<!--\s*|\"\s*)?(Copyright\b.{3,160})$", re.I | re.M)
 
-# Fingerprints: distinctive phrases -> SPDX id. Order matters (most specific first).
-FINGERPRINTS: list[tuple[str, list[str]]] = [
-    ("AGPL-3.0", ["gnu affero general public license", "version 3"]),
-    ("LGPL-3.0", ["gnu lesser general public license", "version 3"]),
-    ("LGPL-2.1", ["gnu lesser general public license", "version 2.1"]),
-    ("LGPL-2.0", ["gnu library general public license", "version 2"]),
-    ("GPL-3.0", ["gnu general public license", "version 3"]),
-    ("GPL-2.0", ["gnu general public license", "version 2"]),
-    ("MPL-2.0", ["mozilla public license", "2.0"]),
-    ("EPL-2.0", ["eclipse public license", "2.0"]),
-    ("Apache-2.0", ["apache license", "version 2.0"]),
-    ("BSD-3-Clause", ["redistribution and use in source and binary forms",
-                      "neither the name"]),
-    ("BSD-2-Clause", ["redistribution and use in source and binary forms",
-                      "this list of conditions and the following disclaimer"]),
-    ("ISC", ["permission to use, copy, modify, and/or distribute this software for any purpose"]),
-    ("MIT", ["permission is hereby granted, free of charge", "the above copyright notice"]),
-    ("Unlicense", ["this is free and unencumbered software released into the public domain"]),
-    ("0BSD", ["permission to use, copy, modify, and/or distribute this software", "without fee"]),
-    ("Zlib", ["this software is provided 'as-is'", "altered source versions must be plainly marked"]),
-    ("BSL-1.0", ["boost software license"]),
-    ("CC0-1.0", ["creative commons", "cc0"]),
-    ("PSF-2.0", ["python software foundation license"]),
+# Fingerprints: (spdx, required regexes over lowercased, whitespace-collapsed text,
+# forbidden regexes, confidence). Order matters: most specific first. Title lines
+# ("gnu general public license version 3, 29 june 2007") are the strongest signal.
+_FP: list[tuple[str, list[str], list[str], float]] = [
+    ("AGPL-3.0", [r"gnu affero general public license\s*version 3"], [], 0.95),
+    ("LGPL-3.0", [r"gnu lesser general public license\s*version 3"], [], 0.95),
+    ("LGPL-2.1", [r"gnu lesser general public license\s*version 2\.1"], [], 0.95),
+    ("LGPL-2.0", [r"gnu library general public license\s*version 2"], [], 0.95),
+    ("GPL-3.0", [r"gnu general public license\s*version 3, 29 june 2007"], [], 0.95),
+    ("GPL-2.0", [r"gnu general public license\s*version 2, june 1991"], [], 0.95),
+    ("SSPL-1.0", [r"server side public license"], [], 0.9),
+    ("MPL-2.0", [r"mozilla public license,? (?:version )?2\.0"], [], 0.95),
+    ("MPL-1.1", [r"mozilla public license,? (?:version )?1\.1"], [], 0.9),
+    ("EPL-2.0", [r"eclipse public license\s*-?\s*v(?:ersion)?\s*2\.0"], [], 0.95),
+    ("EPL-1.0", [r"eclipse public license\s*-?\s*v(?:ersion)?\s*1\.0"], [], 0.95),
+    ("EUPL-1.2", [r"european union public licen[cs]e\s*v(?:ersion|\.)?\s*1\.2"], [], 0.9),
+    ("CDDL-1.0", [r"common development and distribution license"], [], 0.85),
+    ("BUSL-1.1", [r"business source license"], [], 0.9),
+    ("Elastic-2.0", [r"elastic license 2\.0"], [], 0.9),
+    ("Apache-2.0", [r"apache license,?\s*version 2\.0"], [], 0.95),
+    ("BSL-1.0", [r"boost software license"], [], 0.95),
+    ("Artistic-2.0", [r"the artistic license 2\.0"], [], 0.9),
+    ("PSF-2.0", [r"python software foundation license"], [], 0.85),
+    ("Unlicense", [r"this is free and unencumbered software released into the public domain"], [], 0.95),
+    ("CC0-1.0", [r"cc0 1\.0 universal"], [], 0.95),
+    ("WTFPL", [r"do what the fuck you want to public license"], [], 0.95),
+    ("BSD-3-Clause", [r"redistribution and use in source and binary forms",
+                      r"(?:neither the name|the names? of (?:its|the) contributors may not be used)"], [], 0.9),
+    ("BSD-2-Clause", [r"redistribution and use in source and binary forms",
+                      r"this list of conditions and the following disclaimer"], [], 0.85),
+    ("0BSD", [r"permission to use, copy, modify, and/?or distribute this software for any purpose with or without fee is hereby granted"],
+     [r"provided that the above copyright notice"], 0.9),
+    ("ISC", [r"permission to use, copy, modify, and/?or distribute this software for any purpose",
+             r"provided that the above copyright notice"], [], 0.9),
+    ("MIT", [r"permission is hereby granted, free of charge", r"the above copyright notice"], [], 0.9),
+    ("MIT-0", [r"permission is hereby granted, free of charge"], [r"the above copyright notice"], 0.85),
+    ("Zlib", [r"this software is provided ['‘’]as-is['‘’]", r"altered source versions must be plainly marked"], [], 0.9),
+    ("CC-BY-SA-4.0", [r"attribution-sharealike 4\.0 international"], [], 0.9),
+    ("CC-BY-4.0", [r"attribution 4\.0 international"], [], 0.85),
 ]
+# Families whose plain-title text appears inside other family texts: skip the weaker
+# match when a stronger one already matched (LGPL texts mention the GPL, etc.).
+_SUBSUMES = {"AGPL-3.0": {"GPL-3.0"}, "LGPL-3.0": {"GPL-3.0"}, "LGPL-2.1": {"GPL-2.0"},
+             "LGPL-2.0": {"GPL-2.0"}, "BSD-3-Clause": {"BSD-2-Clause"}, "ISC": {"0BSD"}}
+
+_FP_RE = [(s, [re.compile(r) for r in req], [re.compile(r) for r in forb], c) for s, req, forb, c in _FP]
+
+
+def _norm(text: str) -> str:
+    t = text.lower().replace(" ", " ")
+    t = re.sub(r"[*#>]+", " ", t)  # markdown decoration in LICENSE.md
+    return re.sub(r"\s+", " ", t)
+
+
+def match_license_texts(text: str) -> list[tuple[str, float]]:
+    """Every license whose fingerprint appears in the text (a file can hold several)."""
+    if not text:
+        return []
+    t = _norm(text)
+    found: list[tuple[str, float]] = []
+    for spdx, req, forb, conf in _FP_RE:
+        if all(r.search(t) for r in req) and not any(f.search(t) for f in forb):
+            found.append((spdx, conf))
+    names = {s for s, _ in found}
+    drop = set().union(*(_SUBSUMES.get(s, set()) for s in names)) if names else set()
+    return [(s, c) for s, c in found if s not in drop]
 
 
 def match_license_text(text: str) -> tuple[str | None, float]:
-    """Identify a license from its text by fingerprint phrases. Returns (spdx, confidence)."""
-    if not text:
+    """Identify a license from its text by fingerprint phrases. Returns (spdx, confidence).
+
+    If several distinct licenses appear (one file carrying MIT and Apache texts), the
+    relationship is unknowable from text alone, so the first (most specific) wins and
+    the confidence drops; use match_license_texts to see them all.
+    """
+    found = match_license_texts(text)
+    if not found:
         return None, 0.0
-    t = re.sub(r"\s+", " ", text.lower())
-    for spdx, phrases in FINGERPRINTS:
-        if all(p in t for p in phrases):
-            # BSD-3 vs BSD-2: "neither the name" distinguishes; checked first
-            return spdx, 0.9 if len(phrases) > 1 else 0.75
-    return None, 0.0
+    spdx, conf = found[0]
+    if len(found) > 1:
+        conf = min(conf, 0.6)
+    return spdx, conf
 
 
 def spdx_headers(text: str) -> list[str]:
-    return sorted({m.group(1).strip() for m in SPDX_HEADER.finditer(text or "")})
+    out = set()
+    for m in SPDX_HEADER.finditer(text or ""):
+        v = m.group(1).strip().strip("()").strip()
+        if v and not v.lower().startswith(("the ", "a ")):
+            out.add(v)
+    return sorted(out)
+
+
+_PLACEHOLDER = re.compile(r"<[^>]*(?:year|name|author|owner|copyright holder)[^>]*>|\[(?:yyyy|year|name)[^\]]*\]|\{(?:yyyy|year)\}", re.I)
+_LICENSE_DOC_OWNERS = ("free software foundation", "fsf.org", "franklin st", "temple place",
+                       "mozilla foundation", "apache software foundation <", "creative commons")
 
 
 def copyright_lines(text: str, limit: int = 5) -> list[str]:
-    out = []
+    """Real copyright statements: needs (c), the copyright sign or a year; skips license
+    boilerplate ("copyright notice", "copyright holders") and template placeholders."""
+    out: list[str] = []
     for m in COPYRIGHT_LINE.finditer(text or ""):
-        line = m.group(1).strip()
-        if "copyright notice" in line.lower() or "copyright holders" in line.lower():
+        line = re.sub(r"\s*(?:\*/|-->|\"|\\n)\s*$", "", m.group(1).strip()).strip()
+        low = line.lower()
+        if any(w in low for w in ("copyright notice", "copyright holder", "copyright owner",
+                                  "copyright law", "copyright license", "copyright and license",
+                                  "copyright statement", "copyright (c) <", "copyright [")):
+            continue
+        if _PLACEHOLDER.search(line) or any(w in low for w in _LICENSE_DOC_OWNERS):
+            continue
+        if not re.search(r"\(c\)|©|\b(?:19|20)\d\d\b", low):
             continue
         if line not in out:
             out.append(line)
         if len(out) >= limit:
             break
     return out
+
+
+# ---------------------------------------------------------------------------
+# License names in prose and manifests -> SPDX
+# ---------------------------------------------------------------------------
+
+# (regex over lowercased text, spdx). Checked in order; first match per position wins.
+_NAME_PATTERNS: list[tuple[str, str]] = [
+    (r"\bagpl[- ]?v?3(?:\.0)?(?:[- ]only)?\b|affero general public license,? (?:version )?3|\bagpl-3\.0", "AGPL-3.0"),
+    (r"\blgpl[- ]?v?3(?:\.0)?(?:[- ](?:only|or[- ]later))?\b|lesser general public license,? (?:version |v)?3", "LGPL-3.0"),
+    (r"\blgpl[- ]?v?2\.1(?:[- ](?:only|or[- ]later))?\b|lesser general public license,? (?:version |v)?2\.1", "LGPL-2.1"),
+    (r"\blgpl[- ]?v?2(?:\.0)?(?:\+|[- ](?:only|or[- ]later))?(?![.\d])|(?:lesser|library) general public license,? (?:version |v)?2(?!\.1)", "LGPL-2.0"),
+    (r"\bgpl[- ]?v?3(?:\.0)?(?:[- ](?:only|or[- ]later)|\+)?\b|(?<!lesser )(?<!affero )general public license,? (?:version |v)?3", "GPL-3.0"),
+    (r"\bgpl[- ]?v?2(?:\.0)?(?:[- ](?:only|or[- ]later)|\+)?\b|(?<!lesser )(?<!library )general public license,? (?:version |v)?2(?!\.1)", "GPL-2.0"),
+    (r"\bmpl[- ]?v?2(?:\.0)?\b|mozilla public license,? (?:version |v)?2", "MPL-2.0"),
+    (r"\bepl[- ]?v?2(?:\.0)?\b|eclipse public license,? (?:version |v)?2", "EPL-2.0"),
+    (r"\bapache(?: software)?(?: license)?,?[- ]?(?:version |v)?2(?:\.0)?\b|\bapache software license\b|\bapache license\b", "Apache-2.0"),
+    (r"\bbsd[- ]?3[- ]?clause\b|\b3[- ]clause bsd\b|\bnew bsd\b|\bmodified bsd\b|\brevised bsd\b", "BSD-3-Clause"),
+    (r"\bbsd[- ]?2[- ]?clause\b|\b2[- ]clause bsd\b|\bsimplified bsd\b|\bfreebsd license\b", "BSD-2-Clause"),
+    (r"\b0bsd\b|\bzero[- ]clause bsd\b", "0BSD"),
+    (r"\bmit[- ]0\b|\bmit no attribution\b", "MIT-0"),
+    (r"\bmit\b(?! no attribution)", "MIT"),
+    (r"\bisc\b", "ISC"),
+    (r"\bunlicense\b", "Unlicense"),
+    (r"\bcc0\b", "CC0-1.0"),
+    (r"\bzlib\b(?: license)?", "Zlib"),
+    (r"\bboost software license\b|\bbsl-1\.0\b", "BSL-1.0"),
+    (r"\bpsf\b|python software foundation", "PSF-2.0"),
+    (r"\bwtfpl\b", "WTFPL"),
+]
+_NAME_RE = [(re.compile(p), s) for p, s in _NAME_PATTERNS]
+_SPDX_ID = re.compile(r"^[A-Za-z0-9.\-+]+$")
+_KNOWN_IDS = None
+
+
+def _known_ids() -> set[str]:
+    global _KNOWN_IDS
+    if _KNOWN_IDS is None:
+        _KNOWN_IDS = (PERMISSIVE | WEAK_COPYLEFT | STRONG_COPYLEFT | NETWORK_COPYLEFT
+                      | {"BUSL-1.1", "Elastic-2.0", "Unicode-DFS-2016", "Unicode-3.0", "MIT-CMU"})
+    return _KNOWN_IDS
+
+
+def license_from_name(s: str | None) -> str | None:
+    """Turn a manifest license field or a prose statement into an SPDX id or expression.
+
+    "MIT License" -> MIT; "Apache Software License" -> Apache-2.0; "MIT/Apache-2.0"
+    (old Cargo style) -> "MIT OR Apache-2.0"; "dual-licensed under MIT or Apache 2.0"
+    -> "MIT OR Apache-2.0"; already-valid SPDX expressions pass through. Plain "BSD"
+    and "GPL" without a version are too vague and return None.
+    """
+    if not s:
+        return None
+    raw = s.strip().strip("\"'").strip()
+    if not raw or raw.upper() in ("UNKNOWN", "NONE", "UNLICENSED", "SEE LICENSE IN LICENSE", "PROPRIETARY"):
+        return None
+    if raw.lower().startswith("see license"):
+        return None
+    # valid SPDX expression already?
+    parts = re.split(r"\s+(?:OR|AND|WITH)\s+|[()]", raw)
+    parts = [p.strip() for p in parts if p.strip()]
+    if parts and all(p in _known_ids() or p.endswith("-exception") or p.startswith("LicenseRef-") for p in parts):
+        return re.sub(r"\s+", " ", raw)
+    if "/" in raw and all(p.strip() in _known_ids() for p in raw.split("/")):
+        return " OR ".join(p.strip() for p in raw.split("/"))
+    low = raw.lower()
+    hits: list[tuple[int, str]] = []
+    taken: list[tuple[int, int]] = []
+    for rx, spdx in _NAME_RE:
+        for m in rx.finditer(low):
+            if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            taken.append((m.start(), m.end()))
+            hits.append((m.start(), spdx))
+    ids: list[str] = []
+    for _, spdx in sorted(hits):
+        if spdx not in ids:
+            ids.append(spdx)
+    if not ids:
+        return None
+    if len(ids) == 1:
+        return ids[0]
+    joiner = " AND " if re.search(r"\band\b", low) and not re.search(r"\b(?:or|either|dual|choice|option)\b", low) else " OR "
+    return joiner.join(ids)
+
+
+_README_LICENSE_SECTION = re.compile(r"^#{1,4}\s*(?:license|licence|licensing|copyright)\b[^\n]*\n(.*?)(?=^#{1,4}\s|\Z)",
+                                     re.I | re.M | re.S)
+
+
+def license_from_readme(readme: str | None) -> tuple[str | None, str]:
+    """Look for a License section (or a "licensed under" sentence) in a README.
+
+    Returns (spdx expression or None, the sentence it came from)."""
+    if not readme:
+        return None, ""
+    m = _README_LICENSE_SECTION.search(readme)
+    candidates = []
+    if m:
+        candidates.append(m.group(1)[:800])
+    for s in re.finditer(r"[^.\n]*\b(?:licen[cs]ed under|released under|distributed under|available under|dual[- ]licen[cs]ed)\b[^.\n]*", readme, re.I):
+        candidates.append(s.group(0)[:400])
+    for c in candidates:
+        c = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", c)  # markdown links -> text
+        c = re.sub(r"<[^>]+>", " ", c)
+        sentence = " ".join(c.split())[:300]
+        spdx = license_from_name(sentence)
+        if spdx:
+            return spdx, sentence
+    return None, ""
+
+
+# ---------------------------------------------------------------------------
+# Files that carry license terms or notices
+# ---------------------------------------------------------------------------
+
+_LICENSE_FILE = re.compile(r"^(?:un)?licen[cs]e(?:[-_.][\w.-]+)?$|^copying(?:[-_.][\w.-]+)?$|^copyright(?:\.\w+)?$", re.I)
+_NOTICE_FILE = re.compile(r"^(?:notice|notices|third[-_]?party[-_]?notices?|thirdpartynotices|third[-_]party[-_]licen[cs]es?|acknowledg(?:e)?ments?)(?:\.\w+)?$", re.I)
+
+
+def is_license_path(path: str) -> bool:
+    return bool(_LICENSE_FILE.match(path.rsplit("/", 1)[-1]))
+
+
+def is_notice_path(path: str) -> bool:
+    """NOTICE (Apache-2.0 section 4d), THIRD_PARTY_NOTICES and similar attribution files."""
+    return bool(_NOTICE_FILE.match(path.rsplit("/", 1)[-1]))
+
+
+# ---------------------------------------------------------------------------
+# Resolving many findings into one verdict
+# ---------------------------------------------------------------------------
+
+# How much each source is trusted for the *root* license. A LICENSE file legally
+# governs; GitHub's detection reads that same file; manifests and READMEs are
+# claims by the author that sometimes lag; per-file headers describe one file.
+SOURCE_WEIGHT = {"scancode": 1.0, "github-api": 0.9, "license-file-match": 0.9, "manifest": 0.6,
+                 "readme": 0.5, "spdx-header": 0.3}
+_FILE_SOURCES = ("scancode", "github-api", "license-file-match")
+# sources that speak for the repo root; "spdx-header" (one file) only adds support,
+# "vendored-license" (a bundled third-party dir) never decides the root verdict
+ROOT_SOURCES = {"scancode", "github-api", "license-file-match", "manifest", "readme"}
+
+
+def _family(spdx: str) -> str:
+    """GPL-3.0-only / GPL-3.0-or-later / GPL-3.0 agree with each other."""
+    return re.sub(r"-(?:only|or-later)$|\+$", "", spdx.strip())
+
+
+def _ids(expr: str) -> set[str]:
+    return {_family(p) for p in re.split(r"\s+(?:OR|AND|WITH)\s+|[()]", expr) if p.strip()}
+
+
+def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
+    """Combine every finding into one verdict.
+
+    - two or more independent sources agree -> high confidence
+    - GitHub says NOASSERTION but the file text matches -> the text wins
+    - an expression ("MIT OR Apache-2.0") that contains the other findings' ids wins
+      over them (dual-licensed repos often show one id in one place, both in another)
+    - disagreement -> the most trusted source wins, confidence drops, notes say why
+    - nothing anywhere -> spdx=None, class NONE (all rights reserved)
+    """
+    usable = [f for f in findings if f.spdx and f.spdx not in ("NOASSERTION", "OTHER", "NONE")
+              and (f.source in ROOT_SOURCES or f.source == "spdx-header")]
+    copyrights: list[str] = []
+    for f in findings:
+        if f.source not in ROOT_SOURCES:
+            continue
+        for c in f.copyright_lines:
+            if c not in copyrights:
+                copyrights.append(c)
+    root = [f for f in usable if f.source in ROOT_SOURCES]
+    if not root and usable:
+        # only per-file headers: the most common one hints at the project license
+        counts: dict[str, int] = {}
+        for f in usable:
+            counts[f.spdx] = counts.get(f.spdx, 0) + 1  # type: ignore[index]
+        best = max(counts, key=counts.get)  # type: ignore[arg-type]
+        return LicenseFinding(spdx=best, license_class=classify_spdx(best), source="spdx-header",
+                              confidence=0.4, copyright_lines=copyrights[:5],
+                              notes="no root license; inferred from per-file SPDX headers")
+    if not root:
+        noassert = [f for f in findings if f.spdx in ("NOASSERTION", "OTHER") and f.source in ROOT_SOURCES]
+        if noassert:
+            f = noassert[0]
+            return LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source=f.source,
+                                  confidence=0.5, copyright_lines=copyrights[:5], file_path=f.file_path,
+                                  notes="a license file exists but no tool identified it; check by hand")
+        return LicenseFinding(spdx=None, license_class=LicenseClass.NONE, source="none", confidence=0.8,
+                              copyright_lines=copyrights[:5],
+                              notes="no license file, manifest field or README statement found: all rights reserved")
+
+    # score each candidate verdict by the trust of every finding it agrees with
+    def supports(cand: str, f: LicenseFinding) -> bool:
+        ci, fi = _ids(cand), _ids(f.spdx or "")
+        return ci == fi or (len(ci) > 1 and fi <= ci)
+
+    cands = {f.spdx for f in root}  # type: ignore[misc]
+    scored = []
+    for c in cands:
+        sup = [f for f in usable if supports(c, f)]
+        w = sum(SOURCE_WEIGHT.get(f.source, 0.4) * f.confidence for f in sup)
+        # ties (same ids, different spelling/order): prefer the most trusted source's wording
+        stated = max(SOURCE_WEIGHT.get(f.source, 0.4) for f in root if f.spdx == c)
+        scored.append((round(w, 6), len(_ids(c)), stated, c, sup))
+    scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
+    w, _, _, best, sup = scored[0]
+    sources = sorted({f.source for f in sup})
+    against = [f for f in root if not supports(best, f)]
+    file_path = next((f.file_path for f in sup if f.file_path and f.source in _FILE_SOURCES), None)
+    if len(sources) >= 2 and not against:
+        conf = min(0.99, 0.85 + 0.05 * len(sources))
+        notes = "agreed by " + ", ".join(sources)
+    elif not against:
+        conf = min(0.85, max(f.confidence for f in sup) * SOURCE_WEIGHT.get(sources[0], 0.5) / 0.9)
+        notes = "single source: " + sources[0]
+    else:
+        conf = 0.55
+        notes = ("conflict: " + ", ".join(sources) + f" say {best}; "
+                 + "; ".join(f"{f.source} says {f.spdx}" for f in against))
+    # same family, more specific spelling stated somewhere (GPL-2.0 vs GPL-2.0-or-later): use it
+    specific = [f.spdx for f in sup if f.spdx and f.spdx != best and _ids(f.spdx) == _ids(best)
+                and re.search(r"-(?:only|or-later)\b|\+", f.spdx)]
+    if specific and not re.search(r"-(?:only|or-later)\b", best):
+        best = specific[0]
+    if not copyrights:  # e.g. a GPL COPYING file carries no project copyright; use source headers
+        for f in findings:
+            if f.source in ("spdx-header", "source-copyright"):
+                copyrights += [c for c in f.copyright_lines if c not in copyrights]
+    gh = [f for f in findings if f.source == "github-api"]
+    if gh and gh[0].spdx in ("NOASSERTION", "OTHER") and any(f.source == "license-file-match" for f in sup):
+        notes += "; GitHub said NOASSERTION, the license text matched"
+    return LicenseFinding(spdx=best, license_class=classify_spdx(best), source="+".join(sources),
+                          confidence=round(conf, 2), copyright_lines=copyrights[:5], file_path=file_path,
+                          notes=notes)
+
+
+# ---------------------------------------------------------------------------
+# scancode hook (optional; never installed by Puzzle)
+# ---------------------------------------------------------------------------
+
+
+def scancode_available() -> bool:
+    import shutil
+    return shutil.which("scancode") is not None
+
+
+def scancode_scan(path: str, timeout: int = 600) -> list[LicenseFinding]:
+    """Run scancode-toolkit on a local checkout if the user has it on PATH.
+
+    Puzzle never installs it. Returns [] when it is missing or fails, so callers can
+    always call it. Only the license-detection plugins run (no package scanning)."""
+    import json
+    import subprocess
+    import tempfile
+
+    if not scancode_available():
+        return []
+    with tempfile.NamedTemporaryFile(suffix=".json") as out:
+        try:
+            subprocess.run(["scancode", "--license", "--copyright", "--quiet", "--json", out.name, path],
+                           capture_output=True, timeout=timeout, check=True)
+            data = json.loads(open(out.name).read() or "{}")
+        except Exception:
+            return []
+    expr = None
+    for key in ("license_detections", "summary"):
+        v = data.get(key)
+        if isinstance(v, dict) and v.get("declared_license_expression"):
+            expr = v["declared_license_expression"]
+    if not expr:
+        return []
+    spdx = license_from_name(expr) or expr
+    return [LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="scancode", confidence=0.95)]

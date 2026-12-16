@@ -1,0 +1,196 @@
+{
+  "project": "Music Mapper engine (Python)",
+  "generated_at": "2026-12-16T03:08:02+00:00",
+  "generator": "puzzle",
+  "entries": [
+    {
+      "component": "Query the MusicBrainz API from Python",
+      "piece_id": "musicbrainz",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/alastair/python-musicbrainzngs",
+      "source_repo_id": 1543223,
+      "commit_sha": "bc64cdbe0380cd47ade2dd32d29c5819b5923630",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "BSD-2-Clause",
+      "spdx_files": {
+        "COPYING": "BSD-2-Clause",
+        "musicbrainzngs/compat.py": "ISC"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright 2011-2026 Alastair Porter, Adrian Sampson, and others"
+      ],
+      "modified": false,
+      "package": "pypi:musicbrainzngs",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Read audio file tags (ID3, MP4, FLAC)",
+      "piece_id": "tags",
+      "mode": "copy",
+      "source_repo_url": "https://github.com/tinytag/tinytag",
+      "source_repo_id": 2134701,
+      "commit_sha": "09fbcf072598a76b1f843f8d0fa71b6acdcc91ab",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode)"
+      ],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Keep the original copyright line and license text with the copied files."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "copied from",
+      "notes": [
+        "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
+      ]
+    },
+    {
+      "component": "Detect a song's tempo (BPM) from audio",
+      "piece_id": "tempo",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/librosa/librosa",
+      "source_repo_id": 6141236,
+      "commit_sha": "a80d88e77e745fe59d15760f68951726b4e3ed7a",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "ISC",
+      "spdx_files": {
+        "LICENSE.md": "ISC"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright (c) 2013--2023, librosa development team."
+      ],
+      "modified": false,
+      "package": "pypi:librosa",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Fingerprint audio to find where one song samples another",
+      "piece_id": "fingerprint",
+      "mode": "adapt",
+      "source_repo_url": "https://github.com/worldveil/dejavu",
+      "source_repo_id": 13813467,
+      "commit_sha": "0b06ac34ff82d8de19875e037bdd78dfd2e8e4f0",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright (c) 2013 Will Drevo"
+      ],
+      "modified": true,
+      "package": null,
+      "obligations": [
+        "Keep the original copyright line and license text with the copied files.",
+        "Mark the files as modified (header comment with date and what changed)."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "adapted from",
+      "notes": [
+        "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
+      ]
+    },
+    {
+      "component": "Score how likely one track samples another from fingerprint matches",
+      "piece_id": "sample-scoring",
+      "mode": "build",
+      "source_repo_url": null,
+      "source_repo_id": null,
+      "commit_sha": null,
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": null,
+      "spdx_files": {},
+      "license_source": null,
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Write our own code; do not paste or closely paraphrase the source."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": null,
+      "notes": [
+        "Built ourselves: no third-party source."
+      ]
+    },
+    {
+      "component": "Reference design: a music library manager that tags from MusicBrainz",
+      "piece_id": "library-design",
+      "mode": "reference",
+      "source_repo_url": "https://github.com/beetbox/beets",
+      "source_repo_id": 6418418,
+      "commit_sha": "44203455becc834d231335f779075873134147de",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright (c) 2010-2026 Adrian Sampson"
+      ],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
+    },
+    {
+      "component": "HTTP client with retries and a user agent",
+      "piece_id": "http",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/psf/requests",
+      "source_repo_id": 10305990,
+      "commit_sha": "54faec366d11efdac0f9d2da560e273f92288c2a",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "Apache-2.0",
+      "spdx_files": {
+        "LICENSE": "Apache-2.0"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright 2019 Kenneth Reitz"
+      ],
+      "modified": false,
+      "package": "pypi:requests",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
+      ],
+      "date": "2026-12-16T03:08:02+00:00",
+      "source_role": "depends on",
+      "notes": []
+    }
+  ]
+}

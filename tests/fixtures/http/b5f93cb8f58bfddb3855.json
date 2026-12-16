@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/acoustid/chromaprint",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 1625818, \"full_name\": \"acoustid/chromaprint\", \"html_url\": \"https://github.com/acoustid/chromaprint\", \"description\": \"C library for generating audio fingerprints used by AcoustID\", \"fork\": false, \"created_at\": \"2011-04-17T09:23:10Z\", \"pushed_at\": \"2026-10-15T09:57:13Z\", \"homepage\": \"\", \"stargazers_count\": 1452, \"language\": \"C++\", \"forks_count\": 180, \"archived\": false, \"open_issues_count\": 32, \"license\": {\"key\": \"other\", \"spdx_id\": \"NOASSERTION\", \"name\": \"Other\"}, \"is_template\": false, \"topics\": [\"acoustid\", \"audio\", \"audio-analysis\", \"audio-fingerprinting\", \"audio-processing\", \"chromaprint\"], \"default_branch\": \"master\"}"
+}

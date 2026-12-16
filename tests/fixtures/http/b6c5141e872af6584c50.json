@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/smrchy/rsmq",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 10435502, \"full_name\": \"smrchy/rsmq\", \"html_url\": \"https://github.com/smrchy/rsmq\", \"description\": \"Redis Simple Message Queue\", \"fork\": false, \"created_at\": \"2013-06-02T10:36:20Z\", \"pushed_at\": \"2026-07-29T17:03:30Z\", \"homepage\": \"\", \"stargazers_count\": 1825, \"language\": \"JavaScript\", \"forks_count\": 120, \"archived\": false, \"open_issues_count\": 25, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [\"fifo\", \"message-queue\", \"nodejs\", \"npm\", \"queue\", \"redis\", \"rsmq\"], \"default_branch\": \"master\"}"
+}

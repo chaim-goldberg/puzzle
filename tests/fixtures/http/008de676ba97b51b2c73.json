@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/breejs/bree",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 278104943, \"full_name\": \"breejs/bree\", \"html_url\": \"https://github.com/breejs/bree\", \"description\": \"Bree is a Node.js and JavaScript job task scheduler with worker threads, cron, Date, and human syntax. Built for @ladjs, @forwardemail, @spamscanner, @cabinjs.\", \"fork\": false, \"created_at\": \"2020-07-08T14:01:45Z\", \"pushed_at\": \"2026-02-17T22:09:07Z\", \"homepage\": \"https://jobscheduler.net\", \"stargazers_count\": 3302, \"language\": \"JavaScript\", \"forks_count\": 95, \"archived\": false, \"open_issues_count\": 32, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [\"cancelable\", \"concurrency\", \"cron\", \"cronjob\", \"crontab\", \"human\", \"job\", \"jobs\", \"ms\", \"node\", \"processes\", \"retries\", \"sandboxed\", \"scheduler\", \"simple\", \"throttling\", \"workers\"], \"default_branch\": \"master\"}"
+}

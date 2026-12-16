@@ -1,0 +1,3 @@
+{"mode": "build", "pick": null, "runner_up": null,
+ "reason": "Both candidates are apps, not libraries; write the 40 lines ourselves.",
+ "risks": [], "confidence": 0.6}

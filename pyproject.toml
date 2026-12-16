@@ -10,6 +10,13 @@ dependencies = [
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
     "rich>=15.0.0",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-go>=0.25.0",
+    "tree-sitter-java>=0.23.5",
+    "tree-sitter-javascript>=0.25.0",
+    "tree-sitter-python>=0.25.0",
+    "tree-sitter-rust>=0.24.2",
+    "tree-sitter-typescript>=0.23.2",
     "typer>=0.29.3",
 ]
 
@@ -24,3 +31,8 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+# only our tests: sandbox/ holds cloned third-party repos whose tests must never be imported (= executed)
+testpaths = ["tests"]
+norecursedirs = ["sandbox", "runs", "evals", "data", ".venv", ".git", "node_modules"]

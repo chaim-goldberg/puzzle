@@ -1,0 +1,649 @@
+{
+  "pieces": [
+    {
+      "piece_id": "musicbrainz",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 1543223,
+          "full_name": "alastair/python-musicbrainzngs",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "musicbrainz client",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2532,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 811294,
+          "full_name": "metabrainz/picard",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "musicbrainz python stars:>500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2587,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 6418418,
+          "full_name": "beetbox/beets",
+          "hits": [
+            {
+              "strategy": "E",
+              "query": "musicbrainz python stars:>500",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1667,
+          "rank": 3,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 4,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "tags",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 2134701,
+          "full_name": "tinytag/tinytag",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio tags",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio metadata",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "audio tags stars:>500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2512,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 1072366,
+          "full_name": "quodlibet/mutagen",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio tags",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "id3 metadata",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "audio tags stars:>500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2727,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 68271139,
+          "full_name": "beetbox/mediafile",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "audio metadata",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.0833,
+          "rank": 3,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 5,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "tempo",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 6141236,
+          "full_name": "librosa/librosa",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "tempo detection",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "tempo detection stars:>5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "beat tracking",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2576,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 396553,
+          "full_name": "aubio/aubio",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "tempo detection",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "beat tracking",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:beat-tracking",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.2727,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 3233478,
+          "full_name": "MTG/essentia",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "tempo detection",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:beat-tracking",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1484,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 35620045,
+          "full_name": "CPJKU/madmom",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "beat tracking",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:beat-tracking",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1603,
+          "rank": 4,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 4,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "fingerprint",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 13813467,
+          "full_name": "worldveil/dejavu",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "audio fingerprinting stars:>5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "shazam python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:audio-fingerprinting",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.3636,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2016372,
+          "full_name": "acoustid/chromaprint",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "acoustic fingerprint",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1742,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 59914442,
+          "full_name": "itspoma/audio-fingerprint-identifying-python",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "shazam python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1603,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 99000001,
+          "full_name": "someone/dejavu",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.0714,
+          "rank": 0,
+          "dropped": "fork of worldveil/dejavu (replaced by parent)"
+        }
+      ],
+      "stats": {
+        "search_calls": 6,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "sample-scoring",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 88123401,
+          "full_name": "sample-hunter/whosampled-ml",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "sample detection",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "music sampling",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1818,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 123456789,
+          "full_name": "furkanyesiler/acoss",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "cover song similarity",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.0909,
+          "rank": 2,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 6,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "library-design",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 6418418,
+          "full_name": "beetbox/beets",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music library manager",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "music library manager stars:>5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "musicbrainz tagger",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:music-library",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.3561,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 811294,
+          "full_name": "metabrainz/picard",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music library manager",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "musicbrainz tagger",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1742,
+          "rank": 2,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 4,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    },
+    {
+      "piece_id": "http",
+      "strategies": [
+        "D",
+        "E",
+        "alt",
+        "topic"
+      ],
+      "candidates": [
+        {
+          "repo_id": 10305990,
+          "full_name": "psf/requests",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http client",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "http client stars:>500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1818,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 17009845,
+          "full_name": "encode/httpx",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http client",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E",
+              "query": "http client stars:>500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1603,
+          "rank": 2,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 3,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 1,
+        "raw_bytes": 58000,
+        "trimmed_bytes": 4100,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0
+      }
+    }
+  ],
+  "strategy_set": "puzzle",
+  "created_at": "2026-12-15T12:00:00+00:00",
+  "stats": {
+    "search_calls": 24,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 3,
+    "raw_bytes": 402000,
+    "trimmed_bytes": 28700,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 58.2
+  }
+}

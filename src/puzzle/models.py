@@ -95,6 +95,7 @@ class PieceSet(BaseModel):
     pieces: list[Piece]
     source: str = "yaml"  # "yaml" | "llm:<backend>"
     created_at: str = Field(default_factory=now_iso)
+    skipped: list[str] = Field(default_factory=list)  # plan parts not worth searching, with why
 
 
 # ---------------------------------------------------------------------------
@@ -143,6 +144,7 @@ class StrategyHit(BaseModel):
     strategy: str  # e.g. "D", "E", "topic", "readme", "awesome", "npm"
     query: str
     rank: int  # 1-based rank inside that strategy's results
+    via: int | None = None  # repo id of the fork this hit was found through (fork -> parent merge)
 
 
 class Candidate(BaseModel):
@@ -284,6 +286,7 @@ class ReadReport(BaseModel):
     files_read: list[str] = Field(default_factory=list)
     depth: str = "shallow"  # "shallow" (API only) | "deep" (sparse clone in sandbox/)
     tokens_estimate: int = 0  # rough tokens of everything we pulled into context
+    vulns: list[str] = Field(default_factory=list)  # OSV advisories for the package: "ID: summary"
     fetched_at: str = Field(default_factory=now_iso)
     errors: list[str] = Field(default_factory=list)
 
@@ -352,6 +355,9 @@ class LedgerEntry(BaseModel):
     package: str | None = None  # for depend: ecosystem:name
     obligations: list[str] = Field(default_factory=list)  # keep notice, NOTICE file, mark changes...
     date: str = Field(default_factory=now_iso)
+    # added by the report stage (additive): how the source relates to our code, and caveats
+    source_role: str | None = None  # "depends on" | "copied from" | "adapted from" | "learned from"
+    notes: list[str] = Field(default_factory=list)  # e.g. "file paths empty until assembly"
 
 
 class Ledger(BaseModel):

@@ -1,0 +1,421 @@
+{
+  "plan_title": "music-mapper",
+  "plan_path": "examples/plans/music-mapper.md",
+  "pieces": [
+    {
+      "id": "audio-tags",
+      "title": "Read and write MP3, M4A and FLAC tags including artwork and MusicBrainz ID",
+      "description": "Unified reading and writing of title, artist, album, year, artwork across MP3, M4A and FLAC, plus a MusicBrainz ID field.",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "audio tags",
+        "alternates": [
+          "music metadata",
+          "id3 tagging",
+          "audio metadata"
+        ],
+        "long": "read write mp3 flac m4a tags",
+        "topics": [
+          "audio-metadata",
+          "id3",
+          "tagging"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without it the engine cannot read existing tags or write back corrected tags and MusicBrainz IDs.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: engine"
+    },
+    {
+      "id": "musicbrainz-client",
+      "title": "MusicBrainz API client with rate limiting and user agent handling",
+      "description": "Look up recordings, releases, artist credits and relationships (producer, samples, covers) while respecting rate limits and the required user agent.",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "musicbrainz",
+        "alternates": [
+          "musicbrainz api",
+          "musicbrainz client",
+          "music metadata api"
+        ],
+        "long": "musicbrainz api client rate limit",
+        "topics": [
+          "musicbrainz",
+          "musicbrainz-api"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without it the engine can't fetch recordings, artist credits and producer/sample relationships.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: engine"
+    },
+    {
+      "id": "tempo-detection",
+      "title": "Estimate BPM of a track from its audio",
+      "description": "Compute each track's BPM from the audio, within a couple BPM accuracy.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "tempo estimation",
+        "alternates": [
+          "bpm detection",
+          "beat tracking",
+          "audio analysis"
+        ],
+        "long": "estimate tempo from audio file",
+        "topics": [
+          "bpm-detection",
+          "beat-tracking",
+          "audio-analysis"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without it the same-tempo edges can't be built when tags are missing or wrong.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: engine"
+    },
+    {
+      "id": "sample-detection",
+      "title": "Detect whether one track contains a segment of another, with timestamps",
+      "description": "Audio-fingerprint-style matching run pairwise across a local library to find reused segments and where they occur in each track.",
+      "size": "big_unusual",
+      "language": "python",
+      "queries": {
+        "short": "sample detection",
+        "alternates": [
+          "audio fingerprinting",
+          "audio matching",
+          "audio sample identification"
+        ],
+        "long": "detect samples between songs audio",
+        "topics": [
+          "audio-fingerprinting",
+          "sample-detection",
+          "music-information-retrieval"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "This is the core idea: finding who sampled whom from audio, since most samples aren't in MusicBrainz.",
+      "depends_on": [],
+      "central": true,
+      "notes": "group: engine"
+    },
+    {
+      "id": "fuzzy-name-matching",
+      "title": "Fast fuzzy matching of artist and track names",
+      "description": "Match names despite accents, feat./ft. variants and remaster suffixes.",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "fuzzy matching",
+        "alternates": [
+          "fuzzy string matching",
+          "string similarity",
+          "approximate string matching"
+        ],
+        "long": "fast fuzzy string matching names",
+        "topics": [
+          "fuzzy-matching",
+          "string-matching",
+          "levenshtein"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "Without it tags and MusicBrainz names wouldn't line up reliably.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: engine"
+    },
+    {
+      "id": "library-manager-reference",
+      "title": "Mature music library manager that tags from MusicBrainz, as a design reference",
+      "description": "Reference for how a mature tool handles imports, match confidence and plugins.",
+      "size": "big_standard",
+      "language": "python",
+      "queries": {
+        "short": "music tagger",
+        "alternates": [
+          "music library manager",
+          "musicbrainz tagger",
+          "music organizer"
+        ],
+        "long": "music library manager musicbrainz tagging",
+        "topics": [
+          "music-library",
+          "musicbrainz",
+          "tagger"
+        ],
+        "language": "python",
+        "language_strict": false
+      },
+      "why": "Informs import, matching confidence and plugin design before building.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: engine"
+    },
+    {
+      "id": "graph-view",
+      "title": "Interactive draggable, zoomable graph of thousands of nodes",
+      "description": "Draggable, zoomable nodes with typed edges; can be a JavaScript library embedded in a web view.",
+      "size": "big_standard",
+      "language": "javascript",
+      "queries": {
+        "short": "graph visualization",
+        "alternates": [
+          "network graph",
+          "force directed graph",
+          "graph viewer"
+        ],
+        "long": "interactive graph visualization thousands nodes",
+        "topics": [
+          "graph-visualization",
+          "force-directed-graph",
+          "network-visualization"
+        ],
+        "language": "javascript",
+        "language_strict": false
+      },
+      "why": "The graph is the app's main screen.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: mac app"
+    },
+    {
+      "id": "artwork-colors",
+      "title": "Extract dominant accent colors from album artwork",
+      "description": "Get accent colors from album artwork images for artist nodes and the detail panel.",
+      "size": "small_focused",
+      "language": "swift",
+      "queries": {
+        "short": "dominant colors",
+        "alternates": [
+          "color palette",
+          "image colors",
+          "color extraction"
+        ],
+        "long": "dominant colors from image",
+        "topics": [
+          "dominant-colors",
+          "color-palette",
+          "swiftui"
+        ],
+        "language": "swift",
+        "language_strict": true
+      },
+      "why": "Without it nodes and detail panel lack artwork-derived styling.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: mac app"
+    },
+    {
+      "id": "now-playing",
+      "title": "Detect the currently playing song in Apple Music",
+      "description": "Observe Apple Music's current track on macOS so the graph can jump to it.",
+      "size": "small_focused",
+      "language": "swift",
+      "queries": {
+        "short": "apple music now",
+        "alternates": [
+          "music scripting bridge",
+          "apple music macos",
+          "now playing"
+        ],
+        "long": "current track apple music macos",
+        "topics": [
+          "apple-music",
+          "macos",
+          "now-playing"
+        ],
+        "language": "swift",
+        "language_strict": true
+      },
+      "why": "Without it the app can't highlight and jump to the playing song.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: mac app; short query clamped from 'apple music now playing'"
+    },
+    {
+      "id": "global-shortcuts",
+      "title": "User-configurable global keyboard shortcut with recorder in preferences",
+      "description": "Let the user record a global shortcut that brings up the app and search.",
+      "size": "small_focused",
+      "language": "swift",
+      "queries": {
+        "short": "global shortcuts",
+        "alternates": [
+          "keyboard shortcuts",
+          "hotkey recorder",
+          "global hotkey"
+        ],
+        "long": "global keyboard shortcut recorder macos",
+        "topics": [
+          "keyboard-shortcuts",
+          "hotkey",
+          "macos"
+        ],
+        "language": "swift",
+        "language_strict": true
+      },
+      "why": "Users couldn't set their own shortcut to summon the app.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: mac app"
+    },
+    {
+      "id": "app-updater",
+      "title": "Check for and install updates for a signed non-App-Store Mac app",
+      "description": "In-app update checking and installation for signed downloads.",
+      "size": "big_standard",
+      "language": "swift",
+      "queries": {
+        "short": "app updater",
+        "alternates": [
+          "macos updater",
+          "auto update",
+          "software update"
+        ],
+        "long": "macos app auto update framework",
+        "topics": [
+          "sparkle",
+          "auto-update",
+          "macos"
+        ],
+        "language": "swift",
+        "language_strict": true
+      },
+      "why": "Direct-distributed app needs a standard update mechanism.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: mac app"
+    },
+    {
+      "id": "architecture-animation",
+      "title": "Animated architecture walk-through generated from code with captions",
+      "description": "Generate modules and data-flow visuals from the codebase and animate them with captions.",
+      "size": "big_unusual",
+      "language": null,
+      "queries": {
+        "short": "code architecture diagram",
+        "alternates": [
+          "codebase visualization",
+          "code to diagram",
+          "architecture animation"
+        ],
+        "long": "generate animated architecture diagram from code",
+        "topics": [
+          "architecture-diagram",
+          "code-visualization",
+          "diagram-generator"
+        ],
+        "language": null,
+        "language_strict": false
+      },
+      "why": "Avoids hand-drawing the engine diagrams for the video.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: demo video"
+    },
+    {
+      "id": "mac-app-automation",
+      "title": "Let a coding agent click through a native Mac app",
+      "description": "Click, type and navigate the Mac app (open library, search artist, follow edge) driven by an agent.",
+      "size": "small_focused",
+      "language": null,
+      "queries": {
+        "short": "macos automation",
+        "alternates": [
+          "mac ui automation",
+          "computer use",
+          "accessibility automation"
+        ],
+        "long": "agent control macos app ui",
+        "topics": [
+          "macos-automation",
+          "ui-automation",
+          "mcp"
+        ],
+        "language": null,
+        "language_strict": false
+      },
+      "why": "Makes the demo recording repeatable.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: demo video"
+    },
+    {
+      "id": "screen-recorder",
+      "title": "Screen recording with smooth auto-zoom and MP4 export",
+      "description": "Capture screen with zoom into the action and export MP4.",
+      "size": "big_standard",
+      "language": null,
+      "queries": {
+        "short": "screen recorder",
+        "alternates": [
+          "screen recording",
+          "auto zoom",
+          "screencast"
+        ],
+        "long": "screen recorder automatic zoom mp4",
+        "topics": [
+          "screen-recorder",
+          "screen-recording",
+          "screencast"
+        ],
+        "language": null,
+        "language_strict": false
+      },
+      "why": "Needed to capture the app clicks cleanly.",
+      "depends_on": [],
+      "central": false,
+      "notes": "group: demo video"
+    },
+    {
+      "id": "programmatic-video",
+      "title": "Assemble clips and title card into one video from a script",
+      "description": "Join architecture clip, app recording and title card via a script.",
+      "size": "big_standard",
+      "language": null,
+      "queries": {
+        "short": "programmatic video",
+        "alternates": [
+          "video generation",
+          "video editing",
+          "video composition"
+        ],
+        "long": "create video from code script",
+        "topics": [
+          "programmatic-video",
+          "video-editing",
+          "ffmpeg"
+        ],
+        "language": null,
+        "language_strict": false
+      },
+      "why": "Lets the video be regenerated when the app changes.",
+      "depends_on": [
+        "architecture-animation",
+        "screen-recorder"
+      ],
+      "central": false,
+      "notes": "group: demo video"
+    }
+  ],
+  "source": "llm:claude-cli",
+  "created_at": "2026-12-16T03:01:03+00:00",
+  "skipped": [
+    "Progress output: Plan calls it plumbing; standard commodity.",
+    "Retry network calls: Plumbing, standard package.",
+    "JSON writer: Standard library.",
+    "Preferences window, about box, menu bar: Standard SwiftUI, user writes."
+  ]
+}

@@ -1,0 +1,75 @@
+"""Reciprocal rank fusion with fork replacement.
+
+score(repo) = sum over hits of weight[strategy] / (k + rank)
+
+Repos are keyed by numeric id (names change). A fork is replaced by its parent
+(or root source): the fork's hits move to the parent, marked `via=<fork id>`,
+and the fork itself stays at the end of the list with `dropped="fork of ..."`.
+Pure functions: the engine supplies fork parents, so this is testable offline.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+from ..models import Candidate, Repo, StrategyHit
+
+
+@dataclass
+class RunHits:
+    strategy: str
+    query: str
+    repos: list[Repo]
+
+
+ParentLookup = Callable[[Repo], tuple[int, str] | None]
+
+
+def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
+         drop_forks: bool = True, drop_archived: bool = False,
+         parent_of: ParentLookup | None = None, keep_top: int | None = None) -> list[Candidate]:
+    """Fuse ranked runs into one candidate list: ranked first, dropped at the end."""
+    names: dict[int, str] = {}
+    hits: dict[int, list[StrategyHit]] = {}
+    first_seen: dict[int, int] = {}
+    dropped: dict[int, str] = {}
+    order = 0
+
+    def add(rid: int, name: str, hit: StrategyHit) -> None:
+        nonlocal order
+        names.setdefault(rid, name)
+        hits.setdefault(rid, []).append(hit)
+        if rid not in first_seen:
+            first_seen[rid] = order
+            order += 1
+
+    for run in runs:
+        for i, repo in enumerate(run.repos, 1):
+            hit = StrategyHit(strategy=run.strategy, query=run.query, rank=i)
+            add(repo.id, repo.full_name, hit)
+            if drop_archived and repo.archived and repo.id not in dropped:
+                dropped[repo.id] = "archived"
+            if drop_forks and repo.is_fork:
+                parent = parent_of(repo) if parent_of else None
+                if parent and parent[0] != repo.id:
+                    pid, pname = parent
+                    dropped[repo.id] = f"fork of {pname}"
+                    add(pid, pname, hit.model_copy(update={"via": repo.id}))
+                else:
+                    dropped.setdefault(repo.id, "fork (parent unknown)")
+
+    def score(rid: int) -> float:
+        return sum(weights.get(h.strategy, 1.0) / (k + h.rank) for h in hits[rid])
+
+    cands = [Candidate(repo_id=rid, full_name=names[rid], hits=hits[rid], fused_score=round(score(rid), 6),
+                       dropped=dropped.get(rid)) for rid in hits]
+    live = [c for c in cands if not c.dropped]
+    dead = [c for c in cands if c.dropped]
+    live.sort(key=lambda c: (-c.fused_score, min(h.rank for h in c.hits), first_seen[c.repo_id]))
+    dead.sort(key=lambda c: (-c.fused_score, first_seen[c.repo_id]))
+    if keep_top is not None:
+        live = live[:keep_top]
+    for i, c in enumerate(live, 1):
+        c.rank = i
+    return live + dead

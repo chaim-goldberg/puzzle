@@ -1,0 +1,263 @@
+{
+  "decisions": [
+    {
+      "piece_id": "http",
+      "mode": "depend",
+      "pick": "psf/requests",
+      "pick_repo_id": 10305990,
+      "runner_up": "encode/httpx",
+      "runner_up_repo_id": 17009845,
+      "reason": "A commodity helper: the obvious library does it. requests is the most adopted Python HTTP client and supports retries through urllib3's Retry adapter, which is all MusicBrainz's one-request-per-second etiquette needs. httpx is a close second and would matter only if we go async.",
+      "license_consequence": "Apache-2.0 as a dependency: list it in THIRD_PARTY_NOTICES and carry its NOTICE file if we ship a bundled build.",
+      "risks": [],
+      "install_hint": "uv add requests",
+      "confidence": 0.9,
+      "rule_trace": [
+        {
+          "rule": "license: Apache-2.0 (permissive)",
+          "effect": "all modes allowed"
+        },
+        {
+          "rule": "size: commodity",
+          "effect": "prefer depend"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "musicbrainz",
+      "mode": "depend",
+      "pick": "alastair/python-musicbrainzngs",
+      "pick_repo_id": 1543223,
+      "runner_up": "metabrainz/picard",
+      "runner_up_repo_id": 811294,
+      "reason": "musicbrainzngs is the standard Python binding for the MusicBrainz web service and already handles rate limiting and the XML schema. It sits below the 500-star floor for small pieces, but the floor is soft and nothing else is a library. Picard is an application, GPL, and only useful as a reference for which endpoints it calls.",
+      "license_consequence": "GitHub reports NOASSERTION; the COPYING file matches BSD-2-Clause and one file carries an ISC header. Both are permissive, so depending on it is fine; record both.",
+      "risks": [
+        "GitHub could not identify the license (NOASSERTION); resolved from the COPYING text at 0.9 confidence.",
+        "305 stars, below the 500 floor for small pieces."
+      ],
+      "install_hint": "uv add musicbrainzngs",
+      "confidence": 0.75,
+      "rule_trace": [
+        {
+          "rule": "license: NOASSERTION on GitHub (unknown)",
+          "effect": "depend or reference"
+        },
+        {
+          "rule": "size: small_focused",
+          "effect": "prefer copy/adapt"
+        },
+        {
+          "rule": "source 120 KB > copy_max_source_kb 60",
+          "effect": "copy off"
+        },
+        {
+          "rule": "allowed ∩ preferred is empty",
+          "effect": "fall back to depend"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "tempo",
+      "mode": "depend",
+      "pick": "librosa/librosa",
+      "pick_repo_id": 6141236,
+      "runner_up": "aubio/aubio",
+      "runner_up_repo_id": 396553,
+      "reason": "Tempo estimation is a solved problem with an obvious leader. librosa.beat.beat_track and librosa.feature.tempo are well documented, ISC licensed and widely used. aubio is faster and its onset detector is excellent, but it is GPL-3.0, so in a public MIT project it is reference only.",
+      "license_consequence": "ISC (permissive) as a dependency: list it in THIRD_PARTY_NOTICES.",
+      "risks": [
+        "Heavy dependency tree (numpy, scipy, numba, soundfile).",
+        "Runner-up aubio is GPL-3.0: do not copy from it."
+      ],
+      "install_hint": "uv add librosa",
+      "confidence": 0.88,
+      "rule_trace": [
+        {
+          "rule": "license: ISC (permissive)",
+          "effect": "all modes allowed"
+        },
+        {
+          "rule": "size: big_standard",
+          "effect": "prefer depend"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "tags",
+      "mode": "copy",
+      "pick": "tinytag/tinytag",
+      "pick_repo_id": 2134701,
+      "runner_up": "quodlibet/mutagen",
+      "runner_up_repo_id": 1072366,
+      "reason": "We only need to read tags. tinytag is pure Python, has no dependencies and its reader fits in one 48 KB module, small enough to read in full and vendor unchanged. mutagen is the more complete library and also writes tags, but it is GPL-2.0, which a public MIT project cannot copy or link without becoming GPL.",
+      "license_consequence": "MIT: copying is fine as long as tinytag's copyright line and license text travel with the copied file.",
+      "risks": [
+        "Read-only: if writing tags becomes a requirement, revisit (mutagen is GPL; mediafile wraps mutagen)."
+      ],
+      "install_hint": "uv add tinytag",
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "license: MIT (permissive)",
+          "effect": "all modes allowed"
+        },
+        {
+          "rule": "size: small_focused",
+          "effect": "prefer copy/adapt"
+        },
+        {
+          "rule": "source 48 KB ≤ 60 KB",
+          "effect": "copy allowed"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "fingerprint",
+      "mode": "adapt",
+      "pick": "worldveil/dejavu",
+      "pick_repo_id": 13813467,
+      "runner_up": "acoustid/chromaprint",
+      "runner_up_repo_id": 2016372,
+      "reason": "dejavu's spectrogram peak finding and hash generation (dejavu/logic/fingerprint.py, about 200 lines) are exactly the Shazam-style landmark fingerprints sample detection needs. The rest of the repo does not fit: it is tied to MySQL/Postgres and has not been pushed since 2020. Adapt the fingerprint module to our SQLite store and current numpy/scipy; keep the matching logic. chromaprint is maintained but produces whole-track fingerprints that cannot localise a sample inside a song.",
+      "license_consequence": "MIT: adapted files keep Will Drevo's copyright line and the MIT text, plus a header saying what we changed.",
+      "risks": [
+        "Stale: last push June 2020; scipy and numpy APIs have moved.",
+        "Hashing parameters are tuned for full-song lookup; samples are short and may be pitched or time-stretched."
+      ],
+      "install_hint": null,
+      "confidence": 0.62,
+      "rule_trace": [
+        {
+          "rule": "license: MIT (permissive)",
+          "effect": "all modes allowed"
+        },
+        {
+          "rule": "size: big_unusual",
+          "effect": "prefer reference/adapt"
+        },
+        {
+          "rule": "flag: stale",
+          "effect": "depend off (unmaintained)"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "sample-scoring",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "sample-hunter/whosampled-ml",
+      "runner_up_repo_id": 88123401,
+      "reason": "Nothing found does this. The best match (fit 0.31, under the 0.35 threshold) has no license, a suspicious one-week star burst and no scoring code in it; acoss is AGPL and benchmarks cover songs rather than samples. This is the novel core of Music Mapper, so we write it: combine fingerprint offset agreement, tempo ratio and MusicBrainz release dates into a calibrated score.",
+      "license_consequence": "Our own code under the project license (MIT).",
+      "risks": [
+        "Top candidate shows a star burst (14x the median weekly rate): treat its claims with suspicion.",
+        "No ground truth yet: needs a small labelled set of known samples."
+      ],
+      "install_hint": null,
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "best fit 0.31 < min_fit_to_reuse 0.35",
+          "effect": "build"
+        }
+      ],
+      "allowed_modes": [],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "library-design",
+      "mode": "reference",
+      "pick": "beetbox/beets",
+      "pick_repo_id": 6418418,
+      "runner_up": "metabrainz/picard",
+      "runner_up_repo_id": 811294,
+      "reason": "We want beets' approach, not beets: its autotagger ranks MusicBrainz candidates by a weighted distance over title, artist, track count and duration, and recommends only above a confidence gap. The application itself (importer, plugin system, its own database) is far larger than what Music Mapper needs. Study beets/autotag/ and write a small matcher of our own.",
+      "license_consequence": "Reference only: no code is copied, so no notice is required. MIT would allow copying later if we change our minds.",
+      "risks": [
+        "Clean-room: do not paste or closely paraphrase beets' distance code."
+      ],
+      "install_hint": null,
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "license: MIT (permissive)",
+          "effect": "all modes allowed"
+        },
+        {
+          "rule": "flag: app-not-library",
+          "effect": "depend off"
+        },
+        {
+          "rule": "source 5,200 KB > 60 KB",
+          "effect": "copy off"
+        },
+        {
+          "rule": "piece is a reference design",
+          "effect": "reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    }
+  ],
+  "policy": {
+    "project_license": "MIT",
+    "distribution": "public",
+    "allow_gpl_dependencies": false,
+    "allow_agpl": false
+  },
+  "created_at": "2026-12-15T12:00:00+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 7,
+    "llm_input_tokens": 31500,
+    "llm_output_tokens": 4200,
+    "seconds": 96.3
+  }
+}

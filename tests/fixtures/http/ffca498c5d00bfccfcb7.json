@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/taskforcesh/bullmq",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"id\": 162494199, \"full_name\": \"taskforcesh/bullmq\", \"html_url\": \"https://github.com/taskforcesh/bullmq\", \"description\": \"BullMQ - Message Queue and Batch processing for NodeJS, Python, .NET, Elixir, Rust, PHP and Golang based on Redis or PostgreSQL\", \"fork\": false, \"created_at\": \"2018-12-19T21:46:28Z\", \"pushed_at\": \"2026-12-15T15:02:57Z\", \"homepage\": \"https://bullmq.io\", \"stargazers_count\": 9677, \"language\": \"TypeScript\", \"forks_count\": 810, \"archived\": false, \"open_issues_count\": 506, \"license\": {\"key\": \"mit\", \"spdx_id\": \"MIT\", \"name\": \"MIT License\"}, \"is_template\": false, \"topics\": [\"background-jobs\", \"elixir\", \"golang\", \"nodejs\", \"php\", \"python\", \"queue\", \"redis\", \"rust\", \"typescript\"], \"default_branch\": \"master\"}"
+}
