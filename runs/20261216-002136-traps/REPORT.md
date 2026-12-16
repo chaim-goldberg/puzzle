@@ -316,14 +316,14 @@ Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `N
 | pieces | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | search | 20 | 0 | 0 | 104 | 0 | 0 / 0 | 42.9 |
 | score | 0 | 85 | 47 | 0 | 21 | 75,065 / 24,770 | 111.2 |
-| read | 0 | 64 | 12 | 49 | 0 | 0 / 0 | 50.8 |
-| decide | 0 | 0 | 0 | 0 | 7 | 56,732 / 3,394 | 9.4 |
+| read | 0 | 0 | 10 | 135 | 0 | 0 / 0 | 9.5 |
+| decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **20** | **149** | **59** | **153** | **28** | **131,797 / 28,164** | **214.3** |
+| **total** | **20** | **85** | **57** | **239** | **21** | **75,065 / 24,770** | **163.5** |
 
-GitHub responses: 8.3 MB raw, trimmed to 40 KB before anything reached a model.
+GitHub responses: 6.5 MB raw, trimmed to 40 KB before anything reached a model.
 
-Repo reading pulled about 34,558 tokens of README/LICENSE/manifest/code into context.
+Repo reading pulled about 34,630 tokens of README/LICENSE/manifest/code into context.
 
 ## How to read this
 

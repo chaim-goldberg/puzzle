@@ -289,6 +289,7 @@ class ReadReport(BaseModel):
     depth: str = "shallow"  # "shallow" (API only) | "deep" (sparse clone in sandbox/)
     tokens_estimate: int = 0  # rough tokens of everything we pulled into context
     vulns: list[str] = Field(default_factory=list)  # OSV advisories for the package: "ID: summary"
+    registry: dict[str, str] = Field(default_factory=dict)  # "npm:request" -> "deprecated: ..." (registry says so)
     fetched_at: str = Field(default_factory=now_iso)
     errors: list[str] = Field(default_factory=list)
 

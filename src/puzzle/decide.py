@@ -302,6 +302,26 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
             s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
 
+    # Rule 0: the package registry says the package is deprecated -> no new dependency on it,
+    # and a healthy candidate that clears the reuse bar goes first
+    deprecated = {s.repo_id: "; ".join(f"{k} {v}" for k, v in reads[s.repo_id].registry.items())
+                  for s in cands if reads.get(s.repo_id) is not None and reads[s.repo_id].registry}
+    for rid in deprecated:
+        if Mode.DEPEND in plan.allowed[rid]:
+            plan.allowed[rid].remove(Mode.DEPEND)
+    if cands and cands[0].repo_id in deprecated:
+        top = cands[0]
+        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and fit_of(s) >= min_fit
+                    and s.total >= min_total), None)
+        effect = f"{top.full_name}: {deprecated[top.repo_id]} -> no depend"
+        if alt is not None:
+            cands.remove(alt)
+            cands.insert(0, alt)
+            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, not deprecated) goes first"
+            plan.notes.append(f"{top.full_name} scored highest, but its package registry marks it "
+                              f"deprecated ({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
+        plan.trace.append(RuleStep(rule="0 registry status", effect=effect))
+
     # Rule 1: reuse threshold
     if not cands:
         n_all = len(scores)

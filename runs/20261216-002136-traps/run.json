@@ -56,15 +56,15 @@
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
-      "core_calls": 64,
-      "other_calls": 12,
-      "cached_calls": 49,
-      "raw_bytes": 1857222,
+      "core_calls": 0,
+      "other_calls": 10,
+      "cached_calls": 135,
+      "raw_bytes": 33152,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 50.8274712562561
+      "seconds": 9.467907667160034
     },
     "decide": {
       "search_calls": 0,
@@ -74,10 +74,10 @@
       "cached_calls": 0,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
-      "llm_calls": 7,
-      "llm_input_tokens": 56732,
-      "llm_output_tokens": 3394,
-      "seconds": 9.427895784378052
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.004232883453369141
     },
     "report": {
       "search_calls": 0,
@@ -90,7 +90,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0012059211730957031
+      "seconds": 0.0011882781982421875
     }
   },
   "notes": []

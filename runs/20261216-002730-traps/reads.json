@@ -1,0 +1,2949 @@
+{
+  "reports": [
+    {
+      "repo_id": 1283503,
+      "full_name": "request/request",
+      "head_sha": "3c0cddc7c8eb60b470e9519da85896ed7ee0081e",
+      "default_branch": "master",
+      "readme_excerpt": "# Deprecated!\n\nAs of Feb 11th 2020, request is fully deprecated. No new changes are expected to land. In fact, none have landed for some time.\n\nFor more information about why request is deprecated and possible alternatives refer to\nthis issue.\n\n# Request - Simplified HTTP client\n\n## Super simple to use\n\nRequest is designed to be the simplest way possible to make http calls. It supports HTTPS and follows redirects by default.\n\n```js\nconst request = require('request');\nrequest('http://www.google.com', function (error, response, body) {\n console.error('error:', error); // Print the error if one occurred\n console.log('statusCode:', response && response.statusCode); // Print the response status code if a response was received\n console.log('body:', body); // Print the HTML for the Google homepage.\n});\n```\n\n## Streaming\n\nYou can stream any response to a file stream.\n\n```js\nrequest('http://google.com/doodle.png').pipe(fs.createWriteStream('doodle.png'))\n```\n\nYou can also stream a file to a PUT or POST request. This method will also check the file extension against a mapping of file extensions to content-types (in this case `application/json`) and use the proper `content-type` in the PUT request (if the headers don’t already provide one).\n\n```js\nfs.createReadStream('file.json').pipe(request.put('http://mysite.com/obj.json'))\n```\n\nRequest can also `pipe` to itself. When doing so, `content-type` and `content-length` are preserved in the PUT headers.\n\n```js\nrequest.get('http://google.com/img.png').pipe(request.put('http://mysite.com/img.png'))\n```\n\nRequest emits a \"response\" event when a response is received. The `response` argument will be an instance of http.IncomingMessage.\n\n```js\nrequest\n .get('http://google.com/img.png')\n .on('response', function(response) {\n console.log(response.statusCode) // 200\n console.log(response.headers['content-type']) // 'image/png'\n })\n .pipe(request.put('http://mysite.com/img.png'))\n```\n\nTo easily handle errors when streaming requests, listen to the `error` event before piping:\n\n```js\nrequest\n .get('http://mysite.com/doodle.png')\n .on('error', function(err) {\n console.error(err)\n })\n .pipe(fs.createWriteStream('doodle.png'))\n```\n\nNow let’s get fancy.\n\n```js\nhttp.createServer(function (req, resp) {\n if (req.url === '/doodle.png') {\n if (req.method === 'PUT') {\n req.pipe(request.put('http://mysite.com/doodle.png'))\n } else if (req.method === 'GET' || req.method === 'HEAD') {\n request.get('http://mysite.com/doodle.png').pipe(resp)\n }\n }\n})\n```\n\nYou can also `pipe()` from `http.ServerRequest` instances, as well as to `http.ServerResponse` instances. The HTTP method, headers, and entity-body data will be sent. Which means that, if you don't really care about security, you can do:\n\n```js\nhttp.createServer(function (req, resp) {\n if (req.url === '/doodle.png') {\n const x = request('http://mysite.com/doodle.png')\n req.pipe(x)\n x.pipe(resp)\n }\n})\n```\n\nAnd since `pipe()` returns the destination stream in ≥ Node 0.5.x you can do one line proxying. :)\n\n```js\nreq.pipe(request('http://mysite.com/doodle.png')).pipe(resp)\n```\n\nAlso, none of this new functionality conflicts with requests previous features, it just expands them.\n\n```js\nconst r = request.defaults({'proxy':'http://localproxy.com'})\n\nhttp.createServer(function (req, resp) {\n if (req.url === '/doodle.png') {\n r.get('http://google.com/doodle.png').pipe(resp)\n }\n})\n```\n\nYou can still use intermediate proxies, the requests will still follow HTTP forwards, etc.\n\nback to top\n\n---\n\n## Promises & Async/Await\n\n`request` supports both streaming and callback interfaces natively. If you'd like `request` to return a Promise instead, you can use an alternative interface wrapper for `request`. These wrappers can be useful if you prefer to work with Promises, or if you'd like to use `async`/`await` in ES2017.\n\nSeveral alternative interfaces are provided by the request team, including:\n- `request-promise` (uses Bluebird Promises)\n- `request-promise-native` (uses native Promises)\n- `request-promise-any` (uses any-promise Promises)\n\nAlso, `util.promisify`, which is available from Node.js v8.0 can be used to convert a regular function that takes a callback to return a promise instead.\n\nback to top\n\n---\n\n## Forms\n\n`request` supports `application/x-www-form-urlencoded` and `multipart/form-data` form uploads. For `multipart/related` refer to the `multipart` API.\n\n#### application/x-www-form-urlencoded (URL-Encoded Forms)\n\nURL-encoded forms are simple.\n\n```js\nrequest.post('http://service.com/upload', {form:{key:'value'}})\n// or\nrequest.post('http://service.com/upload').form({key:'value'})\n// or\nrequest.post({url:'http://service.com/upload', form: {key:'value'}}, function(err,httpResponse,body){ /* ... */ })\n```\n\n#### multipart/form-data (Multipart Form Uploads)\n\nFor `multipart/form-data` we use the form-data library by @felixge. For the most cases, you can pass your upload form data via the `formData` option.\n\n```js\nconst formData = {\n // Pass a simple key-value pair\n my_field: 'my_value',\n // Pass data via Buffers\n my_buffer: Buffer.from([1, 2, 3]),\n // Pass data via Streams\n my_file: fs.createReadStream(__dirname + '/unicycle.jpg'),\n // Pass multiple values /w an Array\n attachments: [\n fs.createReadStream(__dirname + '/attachment1.jpg'),\n fs.createReadStream(__dirname + '/attachment2.jpg')\n ],\n // Pass optional meta-data with an 'options' object with style: {value: DATA, options: OPTIONS}\n // Use case: for some types of streams, you'll need to provide \"file\"-related information manually.\n // See the `form-data` README for more information about options: https://github.com/form-data/form-data\n ...\n```\n\nFor advanced cases, you can access the form-data object itself via `r.form()`. This can be modified until the request is fired on the next cycle of the event-loop. (Note that this calling `form()` will clear the currently set form data for that request.)\n[...]",
+      "licenses": [
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.95,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: Apache-2.0"
+        },
+        {
+          "spdx": null,
+          "license_class": "unknown",
+          "source": "source-copyright",
+          "confidence": 0.5,
+          "copyright_lines": [
+            "Copyright 2010-2012 Mikeal Rogers"
+          ],
+          "file_path": null,
+          "notes": "copyright lines in source file headers"
+        }
+      ],
+      "license": {
+        "spdx": "Apache-2.0",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright 2010-2012 Mikeal Rogers"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "request",
+          "version": "2.88.1",
+          "dependencies": [
+            "aws-sign2",
+            "aws4",
+            "caseless",
+            "combined-stream",
+            "extend",
+            "forever-agent",
+            "form-data",
+            "har-validator",
+            "http-signature",
+            "is-typedarray",
+            "isstream",
+            "json-stringify-safe",
+            "mime-types",
+            "oauth-sign",
+            "performance-now",
+            "qs",
+            "safe-buffer",
+            "tough-cookie",
+            "tunnel-agent",
+            "uuid"
+          ],
+          "license_field": "Apache-2.0"
+        }
+      ],
+      "package_names": {
+        "npm": "request"
+      },
+      "file_count": 122,
+      "source_file_count": 13,
+      "approx_source_kb": 81,
+      "tree_summary": [
+        "source: 13 files, 81 KB (javascript 81 KB)",
+        "tests/ (95)",
+        "lib/ (11)",
+        ".github/ (3)",
+        "examples/ (1)",
+        "files: CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md, codecov.yml, disabled.appveyor.yml, index.js, package.json ..."
+      ],
+      "entry_points": [
+        "index.js",
+        "examples/",
+        "tests/"
+      ],
+      "repo_map": [
+        {
+          "path": "index.js",
+          "symbols": [
+            "function initParams (uri, options, callback)",
+            "function request (uri, options, callback)",
+            "function verbFunc (verb)",
+            "function wrapRequestMethod (method, options, requester, verb)"
+          ]
+        },
+        {
+          "path": "request.js",
+          "symbols": [
+            "function filterForNonReserved (reserved, options)",
+            "function filterOutReservedFunctions (reserved, options)",
+            "function requestToJSON ()",
+            "function responseToJSON ()",
+            "function Request (options)",
+            "function debug ()"
+          ]
+        },
+        {
+          "path": "lib/auth.js",
+          "symbols": [
+            "function Auth (request)"
+          ]
+        },
+        {
+          "path": "lib/getProxyFromURI.js",
+          "symbols": [
+            "function formatHostname (hostname)",
+            "function parseNoProxyZone (zone)",
+            "function uriInNoProxy (uri, noProxy)",
+            "function getProxyFromURI (uri)"
+          ]
+        },
+        {
+          "path": "lib/har.js",
+          "symbols": [
+            "function Har (request)"
+          ]
+        },
+        {
+          "path": "lib/hawk.js",
+          "symbols": [
+            "function randomString (size)",
+            "function calculatePayloadHash (payload, algorithm, contentType)"
+          ]
+        },
+        {
+          "path": "lib/multipart.js",
+          "symbols": [
+            "function Multipart (request)"
+          ]
+        },
+        {
+          "path": "lib/oauth.js",
+          "symbols": [
+            "function OAuth (request)"
+          ]
+        },
+        {
+          "path": "lib/redirect.js",
+          "symbols": [
+            "function Redirect (request)"
+          ]
+        },
+        {
+          "path": "lib/tunnel.js",
+          "symbols": [
+            "function constructProxyHost (uriObject)",
+            "function constructProxyHeaderWhiteList (headers, proxyHeaderWhiteList)",
+            "function constructTunnelOptions (request, proxyHeaders)",
+            "function constructTunnelFnName (uri, proxy)",
+            "function getTunnelFn (request)",
+            "function Tunnel (request)"
+          ]
+        },
+        {
+          "path": "lib/cookies.js",
+          "symbols": [
+            "function RequestJar (store)"
+          ]
+        },
+        {
+          "path": "lib/helpers.js",
+          "symbols": [
+            "function paramsHaveRequestBody (params)",
+            "function safeStringify (obj, replacer)",
+            "function md5 (str)",
+            "function isReadStream (rs)",
+            "function toBase64 (str)",
+            "function copy (obj)",
+            "function version ()"
+          ]
+        },
+        {
+          "path": "lib/querystring.js",
+          "symbols": [
+            "function Querystring (request)"
+          ]
+        }
+      ],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "clone@3c0cddc7c8eb: 13 files mapped, 74 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 2633,
+      "vulns": [
+        "npm:request GHSA-p8p7-x288-28g6 / CVE-2023-28155: Server-Side Request Forgery in Request",
+        "npm:request GHSA-7xfp-9c55-5vqj / CVE-2017-16026: Remote Memory Exposure in request"
+      ],
+      "registry": {
+        "npm:request": "deprecated: request has been deprecated, see https://github.com/request/request/issues/3142"
+      },
+      "fetched_at": "2026-12-16T05:30:10+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 13330259,
+      "full_name": "request/request-promise",
+      "head_sha": "4bc186dec9e32bdfe0c4944e50f7ad3e65bb7037",
+      "default_branch": "master",
+      "readme_excerpt": "# Request-Promise\n\n# Deprecated!\n\nAs of Feb 11th 2020, `request` is fully deprecated. No new changes are expected to land. In fact, none have landed for some time. This package is also deprecated because it depends on `request`.\n\nFyi, here is the reasoning of `request`'s deprecation and a list of alternative libraries.\n\n---\n\nThe simplified HTTP request client 'request' with Promise support. Powered by Bluebird.\n\nRequest and Bluebird are pretty awesome, but I found myself using the same design pattern. Request-Promise adds a Bluebird-powered `.then(...)` method to Request call objects. By default, http response codes other than 2xx will cause the promise to be rejected. This can be overwritten by setting `options.simple = false`.\n\nAlso check out the new libraries that are **very similar to `request-promise` v4**:\n- `request-promise-native` v1 &ndash; Does not depend on Bluebird and uses native ES6 promises instead.\n- `request-promise-any` v1 &ndash; Allows you to register any Promise library supported by `any-promise`.\n\n---\n\n## Migration from v3 to v4\n\n1. `request` became a peer dependency. Thus make sure that `request` is installed into your project as a direct dependency. (`npm install --save request`)\n2. Continuation Local Storage is no longer supported. However, you can get back the support by using `request-promise-any`.\n3. When you migrated your `transform` function to v3 and had to add `if (!(/^2/.test('' + response.statusCode))) { return resolveWithFullResponse ? response : body; }` you may now set the option `transform2xxOnly = true` instead.\n\n## Migration from v2 to v3\n\n1. The handling of the `transform` function got overhauled. This has two effects:\n - `StatusCodeError.response` is the transformed instead of the original response now. This error is thrown for non-2xx responses when `options.simple` is `true` (default). Please update your `transform` functions to also cover the transformation of non-2xx responses. To get the old behavior you may add `if (!(/^2/.test('' + response.statusCode))) { return resolveWithFullResponse ? response : body; }` to the first line of your `transform` functions that are used for requests with `options.simple === true`. However, you may prefer updating your `transform` functions to being able to transform 2xx as well as non-2xx responses because this decouples their implementation from the use of the `simple` option when doing requests.\n - If a transform operation throws an error, the request will be rejected with a `TransformError`. Its `cause` attribute contains the error thrown by the transform operation. Previously, the request was rejected directly with the error thrown by the transform operation. Wrapping it into a `TransformError` makes the error handling easier.\n\n2. Bluebird got updated from v2 to v3. This won't make a difference for most use cases. However, if you use advanced Promise chains starting with the Promise returned by Request-Promise, please check Bluebird's new features and changes.\n\n---\n\n## Installation\n\nThis module is installed via npm:\n\n```\nnpm install --save request\nnpm install --save request-promise\n```\n\n`request` is defined as a peer-dependency and thus has to be installed separately.\n\n## Cheat Sheet\n\n``` js\nvar rp = require('request-promise');\n```\n\nSince `request-promise` wraps around `request` everything that works with `request` also works with `request-promise`. Also check out the `request` docs for more examples.\n\n### Crawl a webpage\n\n``` js\nrp('http://www.google.com')\n .then(function (htmlString) {\n // Process html...\n })\n .catch(function (err) {\n // Crawling failed...\n });\n```\n\n### Crawl a webpage better\n\n``` js\nvar cheerio = require('cheerio'); // Basically jQuery for node.js\n\nvar options = {\n uri: 'http://www.google.com',\n transform: function (body) {\n return cheerio.load(body);\n }\n};\n\nrp(options)\n .then(function ($) {\n // Process html like you would with jQuery...\n })\n .catch(function (err) {\n // Crawling failed or Cheerio choked...\n ...\n```\n\n### GET something from a JSON REST API\n\n``` js\nvar options = {\n uri: 'https://api.github.com/user/repos',\n qs: {\n access_token: 'xxxxx xxxxx' // -> uri + '?access_token=xxxxx%20xxxxx'\n },\n headers: {\n 'User-Agent': 'Request-Promise'\n },\n json: true // Automatically parses the JSON string in the response\n};\n\nrp(options)\n .then(function (repos) {\n console.log('User has %d repos', repos.length);\n })\n ...\n```\n\n### POST data to a JSON REST API\n\nSet `option.body` to your data and `json: true` to encode the body as JSON. See below for HTML forms.\n\n``` js\nvar options = {\n method: 'POST',\n uri: 'http://api.posttestserver.com/post',\n body: {\n some: 'payload'\n },\n json: true // Automatically stringifies the body to JSON\n};\n\nrp(options)\n .then(function (parsedBody) {\n // POST succeeded...\n })\n .catch(function (err) {\n // POST failed...\n ...\n```\n\n### POST like HTML forms do\n\nPass your data to `options.form` to encode the body the same way as HTML forms do:\n\n``` js\nvar options = {\n method: 'POST',\n uri: 'http://posttestserver.com/post.php',\n form: {\n // Like <input type=\"text\" name=\"name\">\n name: 'Josh'\n },\n headers: {\n /* 'content-type': 'application/x-www-form-urlencoded' */ // Is set automatically\n }\n};\n\nrp(options)\n .then(function (body) {\n // POST succeeded...\n ...\n```\n\nIf you want to include a file upload then use `options.formData`:\n\n``` js\nvar options = {\n method: 'POST',\n uri: 'http://posttestserver.com/post.php',\n formData: {\n // Like <input type=\"text\" name=\"name\">\n name: 'Jenn',\n // Like <input type=\"file\" name=\"file\">\n file: {\n value: fs.createReadStream('test/test.jpg'),\n options: {\n filename: 'test.jpg',\n contentType: 'image/jpg'\n }\n }\n },\n ...\n```\n\n### Include a cookie\n\n``` js\nvar tough = require('tough-cookie');\n\n// Easy creation of the cookie - see tough-cookie docs for details\nlet cookie = new tough.Cookie({\n key: \"some_key\",\n value: \"some_value\",\n domain: 'api.mydomain.com',\n httpOnly: true,\n maxAge: 31536000\n});\n[...]",
+      "licenses": [
+        {
+          "spdx": "ISC AND MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "In case you never heard about the ISC license it is functionally equivalent to the MIT license."
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Nicolai Kamenzky, Ty Abonil, and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Nicolai Kamenzky, Ty Abonil, and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: ISC"
+        }
+      ],
+      "license": {
+        "spdx": "ISC",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.55,
+        "copyright_lines": [
+          "Copyright (c) 2020, Nicolai Kamenzky, Ty Abonil, and contributors"
+        ],
+        "file_path": "LICENSE",
+        "notes": "conflict: github-api, github-repo-field, license-file-match, manifest say ISC; readme says ISC AND MIT"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "request-promise",
+          "version": "4.2.6",
+          "dependencies": [
+            "request-promise-core",
+            "bluebird",
+            "stealthy-require",
+            "tough-cookie",
+            "request"
+          ],
+          "license_field": "ISC"
+        }
+      ],
+      "package_names": {
+        "npm": "request-promise"
+      },
+      "file_count": 20,
+      "source_file_count": 3,
+      "approx_source_kb": 4,
+      "tree_summary": [
+        "source: 3 files, 4 KB (javascript 4 KB)",
+        "test/ (7)",
+        "lib/ (1)",
+        "files: LICENSE, README.md, errors.js, gulpfile.js, package.json, run-request-tests.md ..."
+      ],
+      "entry_points": [
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 2130,
+      "vulns": [],
+      "registry": {
+        "npm:request-promise": "deprecated: request-promise has been deprecated because it extends the now deprecated request package, see https://github.com/request/request/issues/3142"
+      },
+      "fetched_at": "2026-12-16T05:30:11+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 58234416,
+      "full_name": "request/request-promise-native",
+      "head_sha": "578970f57e6821fd3e01028cc2239084d9b2bb7f",
+      "default_branch": "master",
+      "readme_excerpt": "# Request-Promise-Native\n\n# Deprecated!\n\nAs of Feb 11th 2020, `request` is fully deprecated. No new changes are expected to land. In fact, none have landed for some time. This package is also deprecated because it depends on `request`.\n\nFyi, here is the reasoning of `request`'s deprecation and a list of alternative libraries.\n\n---\n\nThis package is similar to `request-promise` but uses native ES6+ promises.\n\nPlease refer to the `request-promise` documentation. Everything applies to `request-promise-native` except the following:\n- Instead of using Bluebird promises this library uses native ES6+ promises.\n- Native ES6+ promises may have fewer features than Bluebird promises do. In particular, the `.finally(...)` method was not included until Node v10.\n\n## Installation\n\nThis module is installed via npm:\n\n```\nnpm install --save request\nnpm install --save request-promise-native\n```\n\n`request` is defined as a peer-dependency and thus has to be installed separately.\n\n## Migration from `request-promise` to `request-promise-native`\n\n1. Go through the migration instructions to upgrade to `request-promise` v4.\n2. Ensure that you don't use Bluebird-specific features on the promise returned by your request calls. In particular, you can't use `.finally(...)` anymore.\n3. You are done.\n\n## Contributing\n\nTo set up your development environment:\n\n1. clone the repo to your desktop,\n2. in the shell `cd` to the main folder,\n3. hit `npm install`,\n4. hit `npm install gulp -g` if you haven't installed gulp globally yet, and\n5. run `gulp dev`. (Or run `node ./node_modules/.bin/gulp dev` if you don't want to install gulp globally.)\n\n`gulp dev` watches all source files and if you save some changes it will lint the code and execute all tests. The test coverage report can be viewed from `./coverage/lcov-report/index.html`.\n\nIf you want to debug a test you should use `gulp test-without-coverage` to run all tests without obscuring the code by the test coverage instrumentation.\n\n## Change History\n\n- v1.0.9 (2020-07-21)\n - Security fix: bumped `request-promise-core` which bumps `lodash` to `^4.17.19` following this advisory.\n- v1.0.8 (2019-11-03)\n - Security fix: bumped `request-promise-core` which bumps `lodash` to `^4.17.15`. See vulnerabilty reports.\n *(Thanks to @aw-davidson for reporting this in issue #49.)*\n- v1.0.7 (2019-02-14)\n - Corrected mistakenly set `tough-cookie` version, now `^2.3.3`\n *(Thanks to @evocateur for pointing this out.)*\n - If you installed `request-promise-native@1.0.6` please make sure after the upgrade that `request` and `request-promise-native` use the same physical copy of `tough-cookie`.\n- v1.0.6 (2019-02-14)\n - Using stricter `tough-cookie@~2.3.3` to avoid installing `tough-cookie@3` which introduces breaking changes\n *(Thanks to @jasonmit for pull request #33)*\n - Security fix: bumped `lodash` to `^4.17.11`, see vulnerabilty reports\n- v1.0.5 (2017-09-22)\n - Upgraded `tough-cookie` to a version without regex DoS vulnerability\n *(Thanks to @sophieklm for pull request #13)*\n- v1.0.4 (2017-05-07)\n - Fix that allows to use `tough-cookie` for cookie creation\n- v1.0.3 (2016-08-08)\n - Renamed internally used package `@request/promise-core` to `request-promise-core` because there where too many issues with the scoped package name\n- v1.0.2 (2016-07-18)\n - Fix for using with module bundlers like Webpack and Browserify\n- v1.0.1 (2016-07-17)\n - Fixed `@request/promise-core` version for safer versioning\n- v1.0.0 (2016-07-15)\n - Initial version similar to `request-promise` v4\n\n## License (ISC)\n\nIn case you never heard about the ISC license it is functionally equivalent to the MIT license.\n\nSee the LICENSE file for details.",
+      "licenses": [
+        {
+          "spdx": "ISC AND MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "In case you never heard about the ISC license it is functionally equivalent to the MIT license."
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Nicolai Kamenzky and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Nicolai Kamenzky and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: ISC"
+        }
+      ],
+      "license": {
+        "spdx": "ISC",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.55,
+        "copyright_lines": [
+          "Copyright (c) 2020, Nicolai Kamenzky and contributors"
+        ],
+        "file_path": "LICENSE",
+        "notes": "conflict: github-api, github-repo-field, license-file-match, manifest say ISC; readme says ISC AND MIT"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "request-promise-native",
+          "version": "1.0.9",
+          "dependencies": [
+            "request-promise-core",
+            "stealthy-require",
+            "tough-cookie",
+            "request"
+          ],
+          "license_field": "ISC"
+        }
+      ],
+      "package_names": {
+        "npm": "request-promise-native"
+      },
+      "file_count": 18,
+      "source_file_count": 3,
+      "approx_source_kb": 3,
+      "tree_summary": [
+        "source: 3 files, 3 KB (javascript 3 KB)",
+        "test/ (6)",
+        "lib/ (1)",
+        "files: LICENSE, README.md, errors.js, gulpfile.js, package.json ..."
+      ],
+      "entry_points": [
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1521,
+      "vulns": [],
+      "registry": {
+        "npm:request-promise-native": "deprecated: request-promise-native has been deprecated because it extends the now deprecated request package, see https://github.com/request/request/issues/3142"
+      },
+      "fetched_at": "2026-12-16T05:30:12+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 128907699,
+      "full_name": "iamkun/dayjs",
+      "head_sha": "7e639f33c992332df1acc9aeba5b53be9d69def6",
+      "default_branch": "dev",
+      "readme_excerpt": "English | 简体中文 | 日本語 | Português Brasileiro | 한국어 | Español (España) | Русский | Türkçe | සිංහල | עברית\n\nFast 2kB alternative to Moment.js with the same modern API\n\n> Day.js is a minimalist JavaScript library that parses, validates, manipulates, and displays dates and times for modern browsers with a largely Moment.js-compatible API. If you use Moment.js, you already know how to use Day.js.\n\n```js\ndayjs().startOf('month').add(1, 'day').set('year', 2018).format('YYYY-MM-DD HH:mm:ss');\n```\n\n* 🕒 Familiar Moment.js API & patterns\n* 💪 Immutable\n* 🔥 Chainable\n* 🌐 I18n support\n* 📦 2kb mini library\n* 👫 All browsers supported\n\n---\n\n## Getting Started\n\n### Documentation\n\nYou can find more details, API, and other docs on day.js.org website.\n\n### Installation\n\n```console\nnpm install dayjs --save\n```\n\n📚Installation Guide\n\n### API\n\nIt's easy to use Day.js APIs to parse, validate, manipulate, and display dates and times.\n\n```javascript\ndayjs('2018-08-08') // parse\n\ndayjs().format('{YYYY} MM-DDTHH:mm:ss SSS [Z] A') // display\n\ndayjs().set('month', 3).month() // get & set\n\ndayjs().add(1, 'year') // manipulate\n\ndayjs().isBefore(dayjs()) // query\n```\n\n📚API Reference\n\n### I18n\n\nDay.js has great support for internationalization.\n\nBut none of them will be included in your build unless you use them.\n\n```javascript\nimport 'dayjs/locale/es' // load on demand\n\ndayjs.locale('es') // use Spanish locale globally\n\ndayjs('2018-05-05').locale('zh-cn').format() // use Chinese Simplified locale in a specific instance\n```\n\n📚Internationalization\n\n### Plugin\n\nA plugin is an independent module that can be added to Day.js to extend functionality or add new features.\n\n```javascript\nimport advancedFormat from 'dayjs/plugin/advancedFormat' // load on demand\n\ndayjs.extend(advancedFormat) // use plugin\n\ndayjs().format('Q Do k kk X x') // more available formats\n```\n\n📚Plugin List\n\n## Downloads\n\n## License\n\nDay.js is licensed under a MIT License.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "Day.js is licensed under a MIT License."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2018-present, iamkun"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2018-present, iamkun"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2018-present, iamkun"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "dayjs",
+          "version": "0.0.0-development",
+          "dependencies": [],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "dayjs"
+      },
+      "file_count": 380,
+      "source_file_count": 187,
+      "approx_source_kb": 262,
+      "tree_summary": [
+        "source: 187 files, 262 KB (javascript 262 KB)",
+        "src/ (184)",
+        "test/ (95)",
+        "types/ (40)",
+        "docs/ (38)",
+        ".github/ (5)",
+        "build/ (3)",
+        "patches/ (1)",
+        "files: CHANGELOG.md, CONTRIBUTING.md, LICENSE, README.md, babel.config.js, karma.sauce.conf.js, package-lock.json, package.json ..."
+      ],
+      "entry_points": [
+        "src/index.js",
+        "src/plugin/advancedFormat/index.js",
+        "src/plugin/arraySupport/index.js",
+        "src/plugin/badMutable/index.js",
+        "src/plugin/bigIntSupport/index.js",
+        "src/plugin/buddhistEra/index.js",
+        "src/plugin/calendar/index.js",
+        "src/plugin/customParseFormat/index.js",
+        "src/plugin/dayOfYear/index.js",
+        "test/"
+      ],
+      "repo_map": [
+        {
+          "path": "src/plugin/customParseFormat/index.js",
+          "symbols": [
+            "let parseTwoDigitYear = function (input)",
+            "function offsetFromString(string)",
+            "const addInput = function (property)",
+            "const getLocalePart = (name) =>",
+            "const meridiemMatch = (input, isLowerCase) =>",
+            "function correctHours(time)",
+            "function makeParser(format)",
+            "const parseFormattedInput = (input, format, utc, dayjs) =>"
+          ]
+        },
+        {
+          "path": "src/index.js",
+          "symbols": [
+            "const isDayjs = d =>",
+            "const parseLocale = (preset, object, isLocal) =>",
+            "const dayjs = function (date, c)",
+            "const wrapper = (date, instance) =>",
+            "const parseDate = (cfg) =>",
+            "class Dayjs",
+            "  constructor(cfg)",
+            "  parse(cfg)",
+            "  init()",
+            "  $utils()",
+            "  isValid()",
+            "  isSame(that, units)"
+          ]
+        },
+        {
+          "path": "src/plugin/bigIntSupport/index.js",
+          "symbols": [
+            "const isBigInt = num =>"
+          ]
+        },
+        {
+          "path": "src/plugin/localizedFormat/utils.js",
+          "symbols": [
+            "const t = format =>",
+            "const u = (formatStr, formats) =>"
+          ]
+        },
+        {
+          "path": "src/plugin/duration/index.js",
+          "symbols": [
+            "const isDuration = d =>",
+            "const wrapper = (input, instance, unit) =>",
+            "const prettyUnit = unit =>",
+            "const isNegative = number =>",
+            "const roundNumber = number =>",
+            "const absolute = number =>",
+            "const getNumberUnitFormat = (number, unit) =>",
+            "class Duration",
+            "  constructor(input, unit, locale)",
+            "  calMilliseconds()",
+            "  parseFromMilliseconds()",
+            "  toISOString()"
+          ]
+        },
+        {
+          "path": "src/plugin/timezone/index.js",
+          "symbols": [
+            "const getDateTimeFormat = (timezone, options = {}) =>"
+          ]
+        },
+        {
+          "path": "src/plugin/utc/index.js",
+          "symbols": [
+            "function offsetFromString(value = '')"
+          ]
+        },
+        {
+          "path": "src/locale/be.js",
+          "symbols": [
+            "function plural(word, num)",
+            "function relativeTimeWithPlural(number, withoutSuffix, key)",
+            "const months = (dayjsInstance, format) =>",
+            "const monthsShort = (dayjsInstance, format) =>"
+          ]
+        },
+        {
+          "path": "src/locale/br.js",
+          "symbols": [
+            "function lastNumber(number)",
+            "function softMutation(text)",
+            "function mutation(text, number)",
+            "function relativeTimeWithMutation(number, withoutSuffix, key)",
+            "function specialMutationForYears(number)"
+          ]
+        },
+        {
+          "path": "src/locale/cs.js",
+          "symbols": [
+            "function plural(n)",
+            "function translate(number, withoutSuffix, key, isFuture)"
+          ]
+        },
+        {
+          "path": "src/locale/de-at.js",
+          "symbols": [
+            "function relativeTimeFormatter(number, withoutSuffix, key)"
+          ]
+        },
+        {
+          "path": "src/locale/de-ch.js",
+          "symbols": [
+            "function relativeTimeFormatter(number, withoutSuffix, key)"
+          ]
+        },
+        {
+          "path": "src/locale/de.js",
+          "symbols": [
+            "function relativeTimeFormatter(number, withoutSuffix, key)"
+          ]
+        },
+        {
+          "path": "src/locale/et.js",
+          "symbols": [
+            "function relativeTimeWithTense(number, withoutSuffix, key, isFuture)"
+          ]
+        },
+        {
+          "path": "src/locale/fi.js",
+          "symbols": [
+            "function relativeTimeFormatter(number, withoutSuffix, key, isFuture)"
+          ]
+        },
+        {
+          "path": "src/locale/he.js",
+          "symbols": [
+            "function relativeTimeFormatter(number, withoutSuffix, key)"
+          ]
+        },
+        {
+          "path": "src/locale/is.js",
+          "symbols": [
+            "function resolveTemplate(key, number, isFuture, withoutSuffix)",
+            "function relativeTimeFormatter(number, withoutSuffix, key, isFuture)"
+          ]
+        },
+        {
+          "path": "src/locale/lt.js",
+          "symbols": [
+            "const months = (dayjsInstance, format) =>"
+          ]
+        },
+        {
+          "path": "src/locale/pl.js",
+          "symbols": [
+            "function plural(n)",
+            "function translate(number, withoutSuffix, key)",
+            "const months = (dayjsInstance, format) =>"
+          ]
+        },
+        {
+          "path": "src/locale/ru.js",
+          "symbols": [
+            "function plural(word, num)",
+            "function relativeTimeWithPlural(number, withoutSuffix, key)",
+            "const months = (dayjsInstance, format) =>",
+            "const monthsShort = (dayjsInstance, format) =>"
+          ]
+        },
+        {
+          "path": "src/locale/sk.js",
+          "symbols": [
+            "function plural(n)",
+            "function translate(number, withoutSuffix, key, isFuture)"
+          ]
+        },
+        {
+          "path": "src/locale/sl.js",
+          "symbols": [
+            "function dual(n)",
+            "function threeFour(n)",
+            "function translate(number, withoutSuffix, key, isFuture)"
+          ]
+        }
+      ],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "clone@7e639f33c992: 22 files mapped, 326 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 2017,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:13+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 58011499,
+      "full_name": "react-dates/react-dates",
+      "head_sha": "b7bad38dcff024d374ee98f972b55b3de9e61289",
+      "default_branch": "master",
+      "readme_excerpt": "# react-dates\n\n> An easily internationalizable, accessible, mobile-friendly datepicker library for the web.\n\n## Live Playground\n\nFor examples of the datepicker in action, go to react-dates.github.io.\n\nOR\n\nTo run that demo on your own computer:\n* Clone this repository\n* `npm install`\n* `npm run storybook`\n* Visit http://localhost:6006/\n\n## Getting Started\n### Install dependencies\nEnsure packages are installed with correct version numbers by running (from your command line):\n```sh\n (\n export PKG=react-dates;\n npm info \"$PKG\" peerDependencies --json | command sed 's/[\\{\\},]//g ; s/: /@/g; s/ *//g' | xargs npm install --save \"$PKG\"\n )\n```\n\nWhich produces and runs a command like:\n\n```sh\n npm install --save react-dates moment@>=#.## react@>=#.## react-dom@>=#.##\n```\n\n> If you are running Windows, that command will not work, but if you are running npm 5 or higher, you can run `npx install-peerdeps react-dates` on any platform\n\n### Initialize\n```js\nimport 'react-dates/initialize';\n```\n\nAs of v13.0.0 of `react-dates`, this project relies on `react-with-styles`. If you want to continue using CSS stylesheets and classes, there is a little bit of extra set-up required to get things going. As such, you need to import `react-dates/initialize` to set up class names on our components. This import should go at the top of your application as you won't be able to import any `react-dates` components without it.\n\nNote: This component assumes `box-sizing: border-box` is set globally in your page's CSS.\n\n### Include component\n```js\nimport { DateRangePicker, SingleDatePicker, DayPickerRangeController } from 'react-dates';\n```\n\n#### Webpack\nUsing Webpack with CSS loader, add the following import to your app:\n```js\nimport 'react-dates/lib/css/_datepicker.css';\n```\n\n#### Without Webpack:\nCreate a CSS file with the contents of `require.resolve('react-dates/lib/css/_datepicker.css')` and include it in your html `<head>` section.\n\nTo see this in action, you can check out https://github.com/majapw/react-dates-demo which adds `react-dates` on top of a simple `create-react-app` setup.\n\n#### Overriding Base Class\nBy default `react-dates` will use `PureComponent` conditionally if it is available. However, it is possible to override this setting and use `Component` and `shouldComponentUpdate` instead. It is also possible to override the logic in `build/util/baseClass` if you know that you are using a React version with `PureComponent`.\n```javascript\n import React from 'react';\n export default React.PureComponent;\n export const pureComponentAvailable = true;\n```\n\n#### Overriding styles\nRight now, the easiest way to tweak `react-dates` to your heart's content is to create another stylesheet to override the default react-dates styles. For example, you could create a file named `react_dates_overrides.css` with the following contents (Make sure when you import said file to your `app.js`, you import it after the `react-dates` styles):\n\n```css\n// NOTE: the order of these styles DO matter\n\n// Will edit everything selected including everything between a range of dates\n.CalendarDay__selected_span {\n background: #82e0aa; //background\n color: white; //text\n border: 1px solid $light-red; //default styles include a border\n}\n\n// Will edit selected date or the endpoints of a range of dates\n.CalendarDay__selected {\n background: $dark-red;\n color: white;\n}\n\n ...\n```\n\nThis would override the background and text colors applied to highlighted calendar days. You can use this method with the default set-up to override any aspect of the calendar to have it better fit to your particular needs. If there are any styles that you need that aren't listed here, you can always check the source css of each element.\n\n### Make some awesome datepickers\n\nWe provide a handful of components for your use. If you supply essential props to each component, you'll get a full featured interactive date picker. With additional optional props, you can customize the look and feel of the inputs, calendar, etc. You can see what each of the props do in the live demo or explore\nhow to properly wrap the pickers in the examples folder.\n\n#### DateRangePicker\nThe `DateRangePicker` is a fully controlled component that allows users to select a date range. You can control the selected\ndates using the `startDate`, `endDate`, and `onDatesChange` props as shown below. The `DateRangePicker` also manages internal\nstate for partial dates entered by typing (although `onDatesChange` will not trigger until a date has been entered\ncompletely in that case). Similarly, you can control which input is focused as well as calendar visibility (the calendar is\nonly visible if `focusedInput` is defined) with the `focusedInput` and `onFocusChange` props as shown below.\n\nHere is the minimum *REQUIRED* setup you need to get the `DateRangePicker` working:\n```jsx\n<DateRangePicker\n startDate={this.state.startDate} // momentPropTypes.momentObj or null,\n startDateId=\"your_unique_start_date_id\" // PropTypes.string.isRequired,\n endDate={this.state.endDate} // momentPropTypes.momentObj or null,\n endDateId=\"your_unique_end_date_id\" // PropTypes.string.isRequired,\n onDatesChange={({ startDate, endDate }) => this.setState({ startDate, endDate })} // PropTypes.func.isRequired,\n focusedInput={this.state.focusedInput} // PropTypes.oneOf([START_DATE, END_DATE]) or null,\n onFocusChange={focusedInput => this.setState({ focusedInput })} // PropTypes.func.isRequired,\n/>\n```\n[...]",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2016 Airbnb"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2016 Airbnb"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2016 Airbnb"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "react-dates",
+          "version": "21.8.0",
+          "dependencies": [
+            "airbnb-prop-types",
+            "color2k",
+            "consolidated-events",
+            "enzyme-shallow-equal",
+            "is-touch-device",
+            "lodash",
+            "object.assign",
+            "object.values",
+            "prop-types",
+            "raf",
+            "react-moment-proptypes",
+            "react-outside-click-handler",
+            "react-portal",
+            "react-with-direction",
+            "react-with-styles",
+            "react-with-styles-interface-css",
+            "@babel/runtime",
+            "moment",
+            "react",
+            "react-dom"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "react-dates"
+      },
+      "file_count": 201,
+      "source_file_count": 97,
+      "approx_source_kb": 412,
+      "tree_summary": [
+        "source: 97 files, 412 KB (javascript 412 KB)",
+        "src/ (85)",
+        "test/ (58)",
+        "stories/ (15)",
+        "examples/ (6)",
+        ".github/ (5)",
+        ".storybook-css/ (4)",
+        ".storybook/ (4)",
+        "scripts/ (4)",
+        "css/ (1)",
+        "files: CHANGELOG.md, INTHEWILD.md, LICENSE, MAINTAINERS, README.md, constants.js, index.js, initialize.js ..."
+      ],
+      "entry_points": [
+        "index.js",
+        "src/index.js",
+        "examples/",
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1953,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:14+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 151880553,
+      "full_name": "marnusw/date-fns-tz",
+      "head_sha": "4f3383b26a5907a73b14512a2701f3dfd8cf1579",
+      "default_branch": "master",
+      "readme_excerpt": "# date-fns-tz\n\nTime zone support for date-fns v3.0.0 using the\nIntl API.\nBy using the browser API no time zone data needs to be included in code bundles. Modern browsers\nand Node.js all support the\nnecessary features,\nand for those that don't a polyfill can be used.\n\nIf you do not wish to use a polyfill the time zones can still be specified as offsets\nsuch as '-0200' or '+04:00', but not IANA time zone names.\n\n**Note:** `date-fns` is a peer dependency of this library.\n\nIf you find this library useful, why not\n\n## ESM and CommonJS\n\nThis library supports CommonJS and native ESM imports. The exports field in package.json\ndefines the correct entry point depending on project type, so the same import path is used for both.\nMake sure to set the `type` property in your project's `package.json` to either `module`, for ESM, or `commonjs`.\n\nEven when using ESM some CommonJS imports from `date-fns` will be used until they support\nESM natively as well date-fns#1781.\nThis is because an ESM project cannot use ESM imports from a library that doesn't specify\n`{\"type\": \"module\"}`.\n\n## Overview\n\nWorking with UTC or ISO date strings is easy, and so is working with JS dates when all times\nare displayed in a user's local time in the browser. The difficulty comes when working with another\ntime zone's local time, one other than the current system's, like on a Node server or when showing\nthe time of an event in a specific time zone, like an event in LA at 8pm PST regardless of where\na user resides.\n\nIn this case there are two relevant pieces of information:\n\n- a fixed moment in time in the form of a timestamp, UTC or ISO date string, and\n- the time zone descriptor, usually an offset or IANA time zone name (e.g. `America/New_York`).\n\nLibraries like Moment and Luxon, which provide their own date-time classes, manage these\ntimestamp and time zone values internally. Since `date-fns` always returns a plain JS Date,\nwhich implicitly has the current system's time zone, helper functions are provided for handling\ncommon time zone related use cases.\n\n## Date and time zone formatting\n\n### `formatInTimeZone`\n\nThis function takes a `Date` instance in the system's local time or an ISO8601 string, and\nan IANA time zone name or offset string. It then formats this date in the target time zone\nregardless of the system's local time zone.\n\nIt supports the same format tokens as `date-fns/format`, and adds full support for:\n\n- The `z..zzz` Unicode tokens: _short specific non-location format_, e.g. `EST`\n- The `zzzz` Unicode token: _long specific non-location format_, e.g. `Eastern Standard Time`\n\nUnlike `date-fns/format`, the `z..zzzz`, `x..xxxxx`, `X..XXXXX` and `O..OOO` tokens will all\nprint the formatted value of the provided time zone rather than the system time zone.\n\nAn invalid date or time zone input will result in an `Invalid Date` passed to `date-fns/format`,\nwhich will throw a `RangeError`.\n\nFor most use cases this is the only function from this library you will need.\n\n```javascript\nimport { formatInTimeZone } from 'date-fns-tz'\n\nconst date = new Date('2014-10-25T10:46:20Z')\n\nformatInTimeZone(date, 'America/New_York', 'yyyy-MM-dd HH:mm:ssXXX') // 2014-10-25 06:46:20-04:00\nformatInTimeZone(date, 'America/New_York', 'yyyy-MM-dd HH:mm:ss zzz') // 2014-10-25 06:46:20 EST\nformatInTimeZone(date, 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss zzz') // 2014-10-25 12:46:20 GMT+2\n\n// The time zone name is generated by the Intl API which works best when a locale is also provided\nimport { enGB } from 'date-fns/locale/en-GB'\n\nformatInTimeZone(parisDate, 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss zzz', { locale: enGB })\n// 2014-10-25 10:46:20 CEST\n\nformatInTimeZone(parisDate, 'Europe/Paris', 'yyyy-MM-dd HH:mm:ss zzzz', { locale: enGB })\n ...\n```\n\n## Time zone offset helpers\n\nThese functions are useful when you are not formatting a date yourself, but passing it to\nthird-party code such as a date picker library alongside an input for selecting a time zone.\n\nTo discuss the usage of the time zone helpers let's assume we're writing a system where\nadministrators set up events which will start at a specific time in the venue's local time, and\nthis local time should be shown when accessing the site from anywhere in the world.\n\n### `fromZonedTime`\n\nGiven a date and any time zone, returns the equivalent `Date` in the current system time zone\nand the equivalent UTC time internally. An invalid date string or time zone will result in\nan `Invalid Date`.\n\n```ts\nfromZonedTime(date: Date|Number|String, timeZone: String): Date\n```\n\nSay a user is asked to input the date/time and time zone of an event. A date/time picker will\ntypically return a Date instance with the chosen date, in the user's local time zone, and a\nselect input might provide the actual IANA time zone name.\n\nIn order to work with this info effectively it is necessary to find the equivalent UTC time:\n\n```javascript\nimport { fromZonedTime } from 'date-fns-tz'\n\nconst date = getDatePickerValue() // e.g. 2014-06-25 10:00:00 (picked in any time zone)\nconst timeZone = getTimeZoneValue() // e.g. America/Los_Angeles\n\nconst utcDate = fromZonedTime(date, timeZone) // In June 10am in Los Angeles is 5pm UTC\n\npostToServer(utcDate.toISOString(), timeZone) // post 2014-06-25T17:00:00.000Z, America/Los_Angeles\n```\n\n### `toZonedTime`\n\nReturns a `Date` which will format as the local time of any time zone from a specific UTC time\nor date in the current system time zone. An invalid date string or time zone will result in\nan `Invalid Date`.\n\n```js\ntoZonedTime(date: Date|Number|String, timeZone: String): Date\n```\n\nSay the server provided a UTC date/time and a time zone which should be used as initial values\nfor the above form. The date/time picker will take a Date input which will be in the user's\nlocal time zone, but the date value must be that of the target time zone.\n\n```javascript\nimport { toZonedTime } from 'date-fns-tz'\n\nconst { isoDate, timeZone } = fetchInitialValues() // 2014-06-25T10:00:00.000Z, America/New_York\n[...]",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "MIT © Marnus Weststrate"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright © 2018 Marnus Weststrate"
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright © 2018 Marnus Weststrate"
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright © 2018 Marnus Weststrate"
+        ],
+        "file_path": "LICENSE.md",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "date-fns-tz",
+          "version": "3.2.0",
+          "dependencies": [
+            "date-fns"
+          ],
+          "license_field": "MIT"
+        },
+        {
+          "path": "src/package.json",
+          "ecosystem": "npm",
+          "package_name": null,
+          "version": null,
+          "dependencies": [],
+          "license_field": null
+        }
+      ],
+      "package_names": {
+        "npm": "date-fns-tz"
+      },
+      "file_count": 64,
+      "source_file_count": 47,
+      "approx_source_kb": 152,
+      "tree_summary": [
+        "source: 47 files, 152 KB (javascript 92 KB, typescript 60 KB)",
+        "src/ (40)",
+        "config/ (5)",
+        ".yarn/ (2)",
+        ".circleci/ (1)",
+        "files: CHANGELOG.md, LICENSE.md, README.md, package.json, test.js, tsconfig.cjs.json, tsconfig.esm.json, tsconfig.json ..."
+      ],
+      "entry_points": [
+        "src/index.ts",
+        "src/format/index.ts",
+        "src/formatInTimeZone/index.ts",
+        "src/fp/index.ts",
+        "src/fromZonedTime/index.ts",
+        "src/getTimezoneOffset/index.ts",
+        "src/toDate/index.ts",
+        "src/toZonedTime/index.ts",
+        "src/_lib/getTimezoneOffsetInMilliseconds/index.ts"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE.md",
+        "package.json",
+        "src/package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 2136,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:15+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 243985373,
+      "full_name": "rapidfuzz/RapidFuzz",
+      "head_sha": "706efe16d589e0de2a4cba83eacfb5d28d8c7db1",
+      "default_branch": "main",
+      "readme_excerpt": "Fuzzy string matching and edit distances at C++ speed\n\nDocumentation\n\n---\n\n## Why RapidFuzz\n\nRapidFuzz is a Python library for comparing strings and finding the closest matches in large collections.\n\n- **Many metrics:** Levenshtein, Damerau-Levenshtein, OSA, Indel, LCSseq, Hamming, Jaro and Jaro-Winkler, plus fuzzy ratios\n- **Edit operations:** extract editops / opcodes to see exactly how two strings differ\n- **Built for batches:** compare one string, or many, against whole lists of choices, with optional multithreading\n- **Fast:** C++ core with algorithmic optimizations and SIMD\n\n## Installation\n\n```bash\npip install rapidfuzz\n```\n\nor with conda:\n\n```bash\nconda install -c conda-forge rapidfuzz\n```\n\nPython 3.11 or later is required. Pre-built wheels are available for the common platforms. Installing from source requires a C++17 capable compiler:\n\n```bash\ngit clone --recursive https://github.com/rapidfuzz/rapidfuzz.git\ncd rapidfuzz\npip install .\n```\n\n## Quickstart\n\n### Compare two strings\n\n```pycon\n>>> from rapidfuzz import fuzz\n>>> from rapidfuzz.distance import Levenshtein\n>>> fuzz.ratio(\"this is a test\", \"this is a test!\")\n96.55172413793103\n>>> Levenshtein.distance(\"kitten\", \"sitting\")\n3\n```\n\n### Find the best match in a list\n\n`process.Matcher` (requires `numpy`) preprocesses the choices once and answers any number of queries against them. Create it once and reuse it:\n\n```pycon\n>>> from rapidfuzz import process, fuzz, utils\n>>> choices = [\"Atlanta Falcons\", \"New York Jets\", \"New York Giants\", \"Dallas Cowboys\"]\n>>> matcher = process.Matcher(choices, fuzz.WRatio, processor=utils.default_process)\n>>> queries = [\"cowboys\", \"new york\"]\n>>> result = matcher.best(queries)\n>>> [\n... (queries[q], matcher.choices[c], float(s))\n... for q, c, s in zip(result.query_indices, result.indices, result.scores)\n... ]\n[('cowboys', 'Dallas Cowboys', 90.0), ('new york', 'New York Jets', 90.0), ('new york', 'New York Giants', 90.0)]\n```\n\n`result.query_indices` tells you which query each match belongs to. A query can appear more than once: \"new york\" is equally close to two choices, so both are returned.\n\n| You want | Use |\n| --- | --- |\n| The best match per query | `Matcher.best` |\n| The k best matches per query | `Matcher.topk` |\n| All matches above a threshold | `Matcher.within` |\n| The score of every pair | `Matcher.all` |\n\nSee the Matcher guide for cutoffs, deduplication, sparse results and parallelism. `Matcher.all` builds the full `queries x choices` matrix, so prefer the other methods unless you need every score.\n\n### Preprocessing\n\nStrings are compared as they are. Differences in case or punctuation change the score. Pass `processor=utils.default_process` to lower-case strings and strip non-alphanumeric characters before comparing. Use `utils.default_process_with_marks` instead for scripts where Unicode marks (e.g. vowel signs) are part of the word and must be kept:\n\n```pycon\n>>> fuzz.WRatio(\"this is a word\", \"THIS IS A WORD\")\n21.42857142857143\n>>> fuzz.WRatio(\"this is a word\", \"THIS IS A WORD\", processor=utils.default_process)\n100.0\n```\n\n### Where to go next\n\n| Module | Contents |\n| --- | --- |\n| `rapidfuzz.fuzz` | Fuzzy ratios (`ratio`, `partial_ratio`, `token_sort_ratio`, `WRatio`, ...) |\n| `rapidfuzz.distance` | Edit distances, similarities and edit operations |\n| `rapidfuzz.process` | Matching against lists of choices: `Matcher`, `extractOne`, `cdist` and `cpdist` |\n| `rapidfuzz.utils` | String preprocessing |\n\n## Benchmark\n\nLevenshtein distance between 1,000 queries and 100,000 strings (100 million comparisons), computed three ways:\n\n- **One call per pair:** `Levenshtein.distance` called separately for every pair from Python. Already fast, since the scorer is optimized C++.\n- **`Matcher.all`, one worker:** a single call for the whole batch. It avoids the per-call Python overhead and can use SIMD kernels. The time includes constructing the `Matcher`, i.e. preprocessing the choices.\n- **`Matcher.all`, all cores:** the same with `workers=-1`, spreading the work over every CPU core.\n\nAbsolute numbers depend on string lengths, the metric and hardware. The chart is generated by bench/benchmark_readme.py, and benchmarks for the individual metrics are in the documentation.\n\n## Support the project\n\nRapidFuzz is maintained in spare time. If it saves you time or runs in your production systems, sponsoring helps pay for bug fixes, reviews, releases and new features.\n\n- GitHub Sponsors (monthly or one-time)\n- PayPal\n\nCompanies that depend on RapidFuzz are especially welcome to sponsor.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright © 2020-present Max Bachmann",
+            "Copyright © 2011 Adam Cohen"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright © 2020-present Max Bachmann",
+            "Copyright © 2011 Adam Cohen"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "pyproject.toml",
+          "notes": "license field: MIT"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "spdx-header",
+          "confidence": 0.8,
+          "copyright_lines": [
+            "Copyright (C) 2023 Max Bachmann",
+            "Copyright (C) 2022 Max Bachmann",
+            "Copyright (C) 2025 Max Bachmann"
+          ],
+          "file_path": "src/rapidfuzz/_common_py.py",
+          "notes": "38 file(s), e.g. src/rapidfuzz/_common_py.py, src/rapidfuzz/_feature_detector.py, src/rapidfuzz/_utils.py"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+spdx-header",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright © 2020-present Max Bachmann",
+          "Copyright © 2011 Adam Cohen"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, spdx-header"
+      },
+      "manifests": [
+        {
+          "path": "pyproject.toml",
+          "ecosystem": "pypi",
+          "package_name": "RapidFuzz",
+          "version": null,
+          "dependencies": [],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "pypi": "RapidFuzz"
+      },
+      "file_count": 227,
+      "source_file_count": 56,
+      "approx_source_kb": 1014,
+      "tree_summary": [
+        "source: 56 files, 1014 KB (python 491 KB, c 327 KB, cpp 195 KB)",
+        "src/ (80)",
+        "docs/ (58)",
+        "tests/ (31)",
+        "bench/ (14)",
+        "tools/ (11)",
+        ".github/ (8)",
+        "examples/ (6)",
+        ".oss-scanner/ (3)",
+        "cmake/ (2)",
+        "files: CHANGELOG.rst, CITATION.bib, CMakeLists.txt, CODE_OF_CONDUCT.md, LICENSE, README.md, SECURITY.md, pyproject.toml ..."
+      ],
+      "entry_points": [
+        "src/rapidfuzz/__init__.py",
+        "examples/",
+        "tests/"
+      ],
+      "repo_map": [
+        {
+          "path": "src/rapidfuzz/distance/DamerauLevenshtein_py.py",
+          "symbols": [
+            "def distance( s1, s2, *, processor=None, score_cutoff=None, )",
+            "def similarity( s1, s2, *, processor=None, score_cutoff=None, )",
+            "def normalized_distance( s1, s2, *, processor=None, score_cutoff=None, )",
+            "def normalized_similarity( s1, s2, *, processor=None, score_cutoff=None, )",
+            "def editops( s1, s2, *, processor=None, )",
+            "def opcodes( s1, s2, *, processor=None, )"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/distance/Levenshtein_py.py",
+          "symbols": [
+            "def distance( s1, s2, *, weights=(1, 1, 1), processor=None, score_cutoff=None, score_hint=None, )",
+            "def similarity( s1, s2, *, weights=(1, 1, 1), processor=None, score_cutoff=None, score_hint=None, )",
+            "def normalized_distance( s1, s2, *, weights=(1, 1, 1), processor=None, score_cutoff=None, score_hint=None, )",
+            "def normalized_similarity( s1, s2, *, weights=(1, 1, 1), processor=None, score_cutoff=None, score_hint=None, )",
+            "def editops( s1, s2, *, weights=(1, 1, 1), processor=None, score_hint=None, )",
+            "def opcodes( s1, s2, *, weights=(1, 1, 1), processor=None, score_hint=None, )"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/__init__.py",
+          "symbols": [
+            "def get_include() -> str"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/_common_py.py",
+          "symbols": [
+            "def conv_sequence(s: Sequence[Hashable]) -> Sequence[Hashable]: # hashes are stored as uint64 like in the C++ implementation. Must not be ca…",
+            "def conv_sequences(s1: Sequence[Hashable], s2: Sequence[Hashable]) -> tuple[Sequence[Hashable], Sequence[Hashable]]",
+            "def common_prefix(s1: Sequence[Hashable], s2: Sequence[Hashable]) -> int",
+            "def common_suffix(s1: Sequence[Hashable], s2: Sequence[Hashable]) -> int",
+            "def common_affix(s1: Sequence[Hashable], s2: Sequence[Hashable]) -> tuple[int, int]",
+            "def validate_score_cutoff(score_cutoff, worst_score, optimal_score)",
+            "def validate_int_score_cutoff(score_cutoff, worst_score, optimal_score)",
+            "def cutoff_percent_to_norm_sim(percent_cutoff)",
+            "def cutoff_norm_sim_to_norm_dist(norm_sim_cutoff)",
+            "def cutoff_percent_to_norm_dist(percent_cutoff)",
+            "def cutoff_norm_dist_to_dist(maximum, norm_dist_cutoff)",
+            "def cutoff_percent_to_dist(maximum, percent_cutoff)"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/_utils.py",
+          "symbols": [
+            "def setupPandas() -> None",
+            "class ScorerFlag",
+            "def get_scorer_flags_py(scorer: Any, scorer_kwargs: dict[str, Any]) -> dict[str, Any] | None",
+            "def is_none(s: Any) -> bool",
+            "def set_public_module(*objs: Any) -> None",
+            "def rebuild(module: str, name: str, args: tuple[Any, ...], kwargs: dict[str, Any] | None = None) -> Any",
+            "def set_scorer_attrs(func: Any, cached_scorer_call: dict[str, Any]) -> None"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/cpp_common.hpp",
+          "symbols": [
+            "static inline int64_t multi_string_batch_size()",
+            "static inline void SetMultiStringFlags(RF_ScorerFlags* scorer_flags)",
+            "static inline void CppExn2PyErr()",
+            "static inline void ThrowIfFailed(bool success, RF_Error& error)",
+            "static inline void CppError_release(void* context)",
+            "static inline void CppError_raise(const RF_Error* self)",
+            "static inline size_t RfCharSize(RF_StringType kind)",
+            "struct UncachedScorerContext",
+            "static inline bool InitScorerFuncTyped(const RF_Scorer* scorer, RF_ScorerFunc* self, const RF_Kwargs* kwargs, int64_t str_count, const RF_St",
+            "static inline bool InitScorerFunc(const RF_Scorer* scorer, const RF_ScorerFlags* flags, RF_ScorerFunc* self, const RF_Kwargs* kwargs, int64_",
+            "struct RF_StringWrapper",
+            "struct RF_KwargsWrapper"
+          ]
+        },
+        {
+          "path": "src/rapidfuzz/fuzz_cpp.hpp",
+          "symbols": [
+            "static inline double ratio_func(const RF_String& str1, const RF_String& str2, double score_cutoff)",
+            "static inline bool RatioInit(RF_ScorerFunc* self, const RF_Kwargs*, int64_t str_count, const RF_String* str, RF_Error* error)",
+            "static inline RF_UncachedScorerFunc UncachedRatioFuncInit()",
+            "static inline bool RatioMultiStringSupport(const RF_Kwargs*)",
+            "static inline double partial_ratio_func(const RF_String& str1, const RF_String& str2, double score_cutoff)",
+            "static inline bool PartialRatioInit(RF_ScorerFunc* self, const RF_Kwargs*, int64_t str_count, const RF_String* str, RF_Error* error)",
+            "static inline RF_UncachedScorerFunc UncachedPartialRatioFuncInit()",
+            "rf::ScoreAlignment<double> partial_ratio_alignment_func(const RF_String& str1, const RF_String& str2, double score_cutoff)",
+            "static inline double token_sort_ratio_func(const RF_String& str1, const RF_String& str2, double score_cutoff)",
+            "static inline bool TokenSortRatioInit(RF_ScorerFunc* self, const RF_Kwargs*, int64_t str_count, const RF_String* str, RF_Error* error)",
+            "static inline RF_UncachedScorerFunc UncachedTokenSortRatioFuncInit()",
+            "static inline double token_set_ratio_func(const RF_String& str1, const RF_String& str2, double score_cutoff)"
+          ]
+        }
+      ],
+      "repo_map_method": "regex+tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "pyproject.toml",
+        "clone@706efe16d589: 33 files mapped, 110 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 2967,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:16+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 344908284,
+      "full_name": "seatgeek/thefuzz",
+      "head_sha": "1ba86f33a19deedcf886b74cf6efffd79495a50f",
+      "default_branch": "master",
+      "readme_excerpt": "TheFuzz\n\nFuzzy string matching like a boss. It uses `Levenshtein Distance <https://en.wikipedia.org/wiki/Levenshtein_distance>`_ to calculate the differences between sequences in a simple-to-use package.\n\nRequirements\n\n- Python 3.8 or higher\n- `rapidfuzz <https://github.com/maxbachmann/RapidFuzz/>`_\n\nFor testing\n~~~~~~~~~~~\n- pycodestyle\n- hypothesis\n- pytest\n\nInstallation\n============\n\nUsing pip via PyPI\n\n.. code:: bash\n\n pip install thefuzz\n\nUsing pip via GitHub\n ...\n~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.ratio(\"this is a test\", \"this is a test!\")\n 97\n\nPartial Ratio\n~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.partial_ratio(\"this is a test\", \"this is a test!\")\n 100\n\nToken Sort Ratio\n~~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.ratio(\"fuzzy wuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 91\n >>> fuzz.token_sort_ratio(\"fuzzy wuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 100\n\nToken Set Ratio\n~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.token_sort_ratio(\"fuzzy was a bear\", \"fuzzy fuzzy was a bear\")\n 84\n >>> fuzz.token_set_ratio(\"fuzzy was a bear\", \"fuzzy fuzzy was a bear\")\n 100\n\nPartial Token Sort Ratio\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.token_sort_ratio(\"fuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 84\n >>> fuzz.partial_token_sort_ratio(\"fuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 100\n\nProcess\n~~~~~~~\n\n.. code:: python\n\n >>> choices = [\"Atlanta Falcons\", \"New York Jets\", \"New York Giants\", \"Dallas Cowboys\"]\n >>> process.extract(\"new york jets\", choices, limit=2)\n [('New York Jets', 100), ('New York Giants', 78)]\n >>> process.extractOne(\"cowboys\", choices)\n (\"Dallas Cowboys\", 90)\n\nYou can also pass additional parameters to ``extractOne`` method to make it use a specific scorer. A typical use case is to match file paths:\n\n.. code:: python\n\n >>> process.extractOne(\"System of a down - Hypnotize - Heroin\", songs)\n ('/music/library/good/System of a Down/2005 - Hypnotize/01 - Attack.mp3', 86)\n ...",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2014 SeatGeek"
+          ],
+          "file_path": "LICENSE.txt",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2014 SeatGeek"
+          ],
+          "file_path": "LICENSE.txt",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "setup.py",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2014 SeatGeek"
+        ],
+        "file_path": "LICENSE.txt",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "setup.py",
+          "ecosystem": "pypi",
+          "package_name": "thefuzz",
+          "version": null,
+          "dependencies": [
+            "rapidfuzz"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "pypi": "thefuzz"
+      },
+      "file_count": 23,
+      "source_file_count": 5,
+      "approx_source_kb": 24,
+      "tree_summary": [
+        "source: 5 files, 24 KB (python 24 KB)",
+        "thefuzz/ (7)",
+        ".github/ (1)",
+        "data/ (1)",
+        "files: CHANGES.rst, LICENSE.txt, MANIFEST.in, README.rst, benchmarks.py, release, requirements.txt, setup.py ..."
+      ],
+      "entry_points": [
+        "thefuzz/__init__.py"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.rst",
+        "LICENSE.txt",
+        "setup.py"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 963,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:17+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 314748658,
+      "full_name": "MaartenGr/PolyFuzz",
+      "head_sha": "9d4814b849f96508916a86c10ccf057f756ddc18",
+      "default_branch": "master",
+      "readme_excerpt": "**`PolyFuzz`** performs fuzzy string matching, string grouping, and contains extensive evaluation functions.\nPolyFuzz is meant to bring fuzzy string matching techniques together within a single framework.\n\nCurrently, methods include a variety of edit distance measures, a character-based n-gram TF-IDF, word embedding\ntechniques such as FastText and GloVe, and 🤗 transformers embeddings.\n\nCorresponding medium post can be found here.\n\n## Installation\nYou can install **`PolyFuzz`** via pip:\n\n```bash\npip install polyfuzz\n```\n\nYou may want to install more depending on the transformers and language backends that you will be using. The possible installations are:\n\n```python\npip install polyfuzz[sbert]\npip install polyfuzz[flair]\npip install polyfuzz[gensim]\npip install polyfuzz[spacy]\npip install polyfuzz[use]\n```\n\nIf you want to speed up the cosine similarity comparison and decrease memory usage when using embedding models,\nyou can use `sparse_dot_topn` which is installed via:\n\n```bash\npip install polyfuzz[fast]\n```\n\nInstallation Issues\n\nYou might run into installation issues with `sparse_dot_topn`. If so, one solution that has worked for many\nis by installing it via conda first before installing PolyFuzz:\n\n```bash\nconda install -c conda-forge sparse_dot_topn\n```\n\nIf that does not work, I would advise you to look through their\nissues](https://github.com/ing-bank/sparse_dot_topn/issues) page or continue to use PolyFuzz without `sparse_dot_topn`.\n\n## Getting Started\n\nFor an in-depth overview of the possibilities of `PolyFuzz`\nyou can check the full documentation here or you can follow along\nwith the notebook here.\n\n### Quick Start\n\nThe main goal of `PolyFuzz` is to allow the user to perform different methods for matching strings.\nWe start by defining two lists, one to map from and one to map to. We are going to be using `TF-IDF` to create\nn-grams on a character level in order to compare similarity between strings. Then, we calculate the similarity\nbetween strings by calculating the cosine similarity between vector representations.\n\nWe only have to instantiate `PolyFuzz` with `TF-IDF` and match the lists:\n\n```python\nfrom polyfuzz import PolyFuzz\n\nfrom_list = [\"apple\", \"apples\", \"appl\", \"recal\", \"house\", \"similarity\"]\nto_list = [\"apple\", \"apples\", \"mouse\"]\n\nmodel = PolyFuzz(\"TF-IDF\")\nmodel.match(from_list, to_list)\n```\n\nThe resulting matches can be accessed through `model.get_matches()`:\n\n```python\n>>> model.get_matches()\n From To Similarity\n0 apple apple 1.000000\n1 apples apples 1.000000\n2 appl apple 0.783751\n3 recal None 0.000000\n4 house mouse 0.587927\n5 similarity None 0.000000\n\n```\n\n**NOTE 1**: If you want to compare distances within a single list, you can simply pass that list as such: `model.match(from_list)`\n\n**NOTE 2**: When instantiating `PolyFuzz` we also could have used \"EditDistance\" or \"Embeddings\" to quickly\naccess Levenshtein and FastText (English) respectively.\n\n### Production\nThe `.match` function allows you to quickly extract similar strings. However, after selecting the right models to be used, you may want to use PolyFuzz\nin production to match incoming strings. To do so, we can make use of the familiar `fit`, `transform`, and `fit_transform` functions.\n\nLet's say that we have a list of words that we know to be correct called `train_words`. We want to any incoming word to mapped to one of the words in `train_words`.\nIn other words, we `fit` on `train_words` and we use `transform` on any incoming words:\n\n```python\nfrom sklearn.datasets import fetch_20newsgroups\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom polyfuzz import PolyFuzz\n\ntrain_words = [\"apple\", \"apples\", \"appl\", \"recal\", \"house\", \"similarity\"]\nunseen_words = [\"apple\", \"apples\", \"mouse\"]\n\n# Fit\nmodel = PolyFuzz(\"TF-IDF\")\nmodel.fit(train_words)\n\n# Transform\nresults = model.transform(unseen_words)\n```\n\nIn the above example, we are using `fit` on `train_words` to calculate the TF-IDF representation of those words which are saved to be used again in `transform`.\nThis speeds up `transform` quite a bit since all TF-IDF representations are stored when applying `fit`.\n\nThen, we apply save and load the model as follows to be used in production:\n\n```python\n# Save the model\nmodel.save(\"my_model\")\n\n# Load the model\nloaded_model = PolyFuzz.load(\"my_model\")\n```\n\n### Group Matches\nWe can group the matches `To` as there might be significant overlap in strings in our to_list.\nTo do this, we calculate the similarity within strings in to_list and use `single linkage` to then\ngroup the strings with a high similarity.\n\nWhen we extract the new matches, we can see an additional column `Group` in which all the `To` matches were grouped to:\n\n```python\n>>> model.group(link_min_similarity=0.75)\n>>> model.get_matches()\n From\tTo Similarity\tGroup\n0 apple\tapple\t1.000000\tapples\n1 apples\tapples\t1.000000\tapples\n2 appl\tapple\t0.783751\tapples\n3 recal\tNone\t0.000000\tNone\n4 house\tmouse\t0.587927\tmouse\n5\tsimilarity\tNone\t0.000000\tNone\n```\n\nAs can be seen above, we grouped apple and apples together to `apple` such that when a string is mapped to `apple` it\nwill fall in the cluster of `[apples, apple]` and will be mapped to the first instance in the cluster which is `apples`.\n\n### Precision-Recall Curve\nNext, we would like to see how well our model is doing on our data. We express our results as\n**`precision`** and **`recall`** where precision is defined as the minimum similarity score before a match is correct and\nrecall the percentage of matches found at a certain minimum similarity score.\n\nCreating the visualizations is as simple as:\n\n```\nmodel.visualize_precision_recall()\n```\n\n## Models\nCurrently, the following models are implemented in PolyFuzz:\n* TF-IDF\n* EditDistance (you can use any distance measure, see documentation)\n* FastText and GloVe\n* 🤗 Transformers\n\nWith `Flair`, we can use all 🤗 Transformers models.\nWe simply have to instantiate any Flair WordEmbedding method and pass it through PolyFuzzy.\n[...]",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Maarten P. Grootendorst"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020, Maarten P. Grootendorst"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "setup.py",
+          "notes": "license field: MIT License"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2020, Maarten P. Grootendorst"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "setup.py",
+          "ecosystem": "pypi",
+          "package_name": "polyfuzz",
+          "version": "0.4.3",
+          "dependencies": [],
+          "license_field": "MIT License"
+        }
+      ],
+      "package_names": {
+        "pypi": "polyfuzz"
+      },
+      "file_count": 75,
+      "source_file_count": 19,
+      "approx_source_kb": 78,
+      "tree_summary": [
+        "source: 19 files, 78 KB (python 78 KB)",
+        "docs/ (27)",
+        "polyfuzz/ (19)",
+        "tests/ (13)",
+        "images/ (5)",
+        "data/ (2)",
+        ".github/ (1)",
+        "notebooks/ (1)",
+        "files: LICENSE, Makefile, README.md, mkdocs.yml, setup.py"
+      ],
+      "entry_points": [
+        "polyfuzz/__init__.py",
+        "notebooks/",
+        "tests/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "setup.py"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 2012,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:17+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 140393403,
+      "full_name": "lukeed/kleur",
+      "head_sha": "fa3454483899ddab550d08c18c028e6db1aab0e5",
+      "default_branch": "master",
+      "readme_excerpt": "The fastest Node.js library for formatting terminal text with ANSI colors~!\n\n## Features\n\n* No dependencies\n* Super lightweight & performant\n* Supports nested & chained colors\n* No `String.prototype` modifications\n* Conditional color support\n* Fully treeshakable\n* Familiar API\n\n---\n\nAs of `v3.0` the Chalk-style syntax (magical getter) is no longer used.Please visit History for migration paths supporting that syntax.\n\n---\n\n## Install\n\n```\n$ npm install --save kleur\n```\n\n## Usage\n\n```js\nimport kleur from 'kleur';\n\n// basic usage\nkleur.red('red text');\n\n// chained methods\nkleur.blue().bold().underline('howdy partner');\n\n// nested methods\nkleur.bold(`${ white().bgRed('[ERROR]') } ${ kleur.red().italic('Something happened')}`);\n```\n\n### Chained Methods\n\n```js\nconst { bold, green } = require('kleur');\n\nconsole.log(bold().red('this is a bold red message'));\nconsole.log(bold().italic('this is a bold italicized message'));\nconsole.log(bold().yellow().bgRed().italic('this is a bold yellow italicized message'));\nconsole.log(green().bold().underline('this is a bold green underlined message'));\n```\n\n### Nested Methods\n\n```js\nconst { yellow, red, cyan } = require('kleur');\n\nconsole.log(yellow(`foo ${red().bold('red')} bar ${cyan('cyan')} baz`));\nconsole.log(yellow('foo ' + red().bold('red') + ' bar ' + cyan('cyan') + ' baz'));\n```\n\n### Conditional Support\n\nToggle color support as needed; `kleur` includes simple auto-detection which may not cover all cases.\n\n> **Note:** Both `kleur` and `kleur/colors` share the same detection logic.\n\n```js\nimport kleur from 'kleur';\n\n// manually disable\nkleur.enabled = false;\n\n// or use another library to detect support\nkleur.enabled = require('color-support').level > 0;\n\nconsole.log(kleur.red('I will only be colored red if the terminal supports colors'));\n```\n\n> **Important:** Colors will be disabled automatically in non TTY contexts. For example, spawning another process or piping output into another process will disable colorization automatically. To force colors in your piped output, you may do so with the `FORCE_COLOR=1` environment variable:\n\n```sh\n$ node app.js #=> COLORS\n$ node app.js > log.txt #=> NO COLORS\n$ FORCE_COLOR=1 node app.js > log.txt #=> COLORS\n$ FORCE_COLOR=0 node app.js > log.txt #=> NO COLORS\n```\n\n## API\n\nAny `kleur` method returns a `String` when invoked with input; otherwise chaining is expected.\n\n> It's up to the developer to pass the output to destinations like `console.log`, `process.stdout.write`, etc.\n\nThe methods below are grouped by type for legibility purposes only. They each can be chained or nested with one another.\n\n***Colors:***\n> black &mdash; red &mdash; green &mdash; yellow &mdash; blue &mdash; magenta &mdash; cyan &mdash; white &mdash; gray &mdash; grey\n\n***Backgrounds:***\n> bgBlack &mdash; bgRed &mdash; bgGreen &mdash; bgYellow &mdash; bgBlue &mdash; bgMagenta &mdash; bgCyan &mdash; bgWhite\n\n***Modifiers:***\n> reset &mdash; bold &mdash; dim &mdash; italic* &mdash; underline &mdash; inverse &mdash; hidden &mdash; strikethrough*\n\n* Not widely supported\n\n## Individual Colors\n\nWhen you only need a few colors, it doesn't make sense to import _all_ of `kleur` because, as small as it is, `kleur` is not treeshakeable, and so most of its code will be doing nothing. In order to fix this, you can import from the `kleur/colors` submodule which _fully_ supports tree-shaking.\n\nThe caveat with this approach is that color functions **are not** chainable~!Each function receives and colorizes its input. You may combine colors, backgrounds, and modifiers by nesting function calls within other functions.\n\n```js\n// or: import * as kleur from 'kleur/colors';\nimport { red, underline, bgWhite } from 'kleur/colors';\n\nred('red text');\n//~> kleur.red('red text');\n\nunderline(red('red underlined text'));\n//~> kleur.underline().red('red underlined text');\n\nbgWhite(underline(red('red underlined text w/ white background')));\n//~> kleur.bgWhite().underline().red('red underlined text w/ white background');\n```\n\n> **Note:** All the same colors, backgrounds, and modifiers are available.\n\n***Conditional Support***\n\nThe `kleur/colors` submodule also allows you to toggle color support, as needed.\nIt includes the same initial assumptions as `kleur`, in an attempt to have colors enabled by default.\n\nUnlike `kleur`, this setting exists as `kleur.$.enabled` instead of `kleur.enabled`:\n\n```js\nimport * as kleur from 'kleur/colors';\n// or: import { $, red } from 'kleur/colors';\n\n// manually disabled\nkleur.$.enabled = false;\n\n// or use another library to detect support\nkleur.$.enabled = require('color-support').level > 0;\n\nconsole.log(red('I will only be colored red if the terminal supports colors'));\n```\n\n## Benchmarks\n\n> Using Node v10.13.0\n\n### Load time\n\n```\nchalk :: 5.303ms\nkleur :: 0.488ms\nkleur/colors :: 0.369ms\nansi-colors :: 1.504ms\n```\n\n### Performance\n\n```\n# All Colors\n ansi-colors x 177,625 ops/sec ±1.47% (92 runs sampled)\n chalk x 611,907 ops/sec ±0.20% (92 runs sampled)\n kleur x 742,509 ops/sec ±1.47% (93 runs sampled)\n kleur/colors x 881,742 ops/sec ±0.19% (98 runs sampled)\n\n# Stacked colors\n ansi-colors x 23,331 ops/sec ±1.81% (94 runs sampled)\n chalk x 337,178 ops/sec ±0.20% (98 runs sampled)\n kleur x 78,299 ops/sec ±1.01% (97 runs sampled)\n kleur/colors x 104,431 ops/sec ±0.22% (97 runs sampled)\n\n# Nested colors\n ansi-colors x 67,181 ops/sec ±1.15% (92 runs sampled)\n chalk x 116,361 ops/sec ±0.63% (94 runs sampled)\n ...\n```\n\n## History\n\nThis project originally forked `ansi-colors`.\n\nBeginning with `kleur@3.0`, the Chalk-style syntax (magical getter) has been replaced with function calls per key:\n\n```js\n// Old:\nc.red.bold.underline('old');\n\n// New:\nc.red().bold().underline('new');\n```\n> As I work more with Rust, the newer syntax feels so much better & more natural!\n\nIf you prefer the old syntax, you may migrate to `ansi-colors` or newer `chalk` releases.Versions below `kleur@3.0` have been officially deprecated.\n\n## License\n\nMIT © Luke Edwards",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "readme.md",
+          "notes": "MIT © Luke Edwards"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+        ],
+        "file_path": "license",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "kleur",
+          "version": "4.1.5",
+          "dependencies": [],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "kleur"
+      },
+      "file_count": 25,
+      "source_file_count": 2,
+      "approx_source_kb": 4,
+      "tree_summary": [
+        "source: 2 files, 4 KB (javascript 4 KB)",
+        "bench/ (5)",
+        "test/ (5)",
+        "shots/ (3)",
+        ".github/ (2)",
+        "build/ (1)",
+        "files: colors.d.ts, colors.mjs, index.d.ts, index.mjs, license, package.json, readme.md ..."
+      ],
+      "entry_points": [
+        "index.mjs",
+        "test/"
+      ],
+      "repo_map": [
+        {
+          "path": "colors.mjs",
+          "symbols": [
+            "function init(x, y)"
+          ]
+        },
+        {
+          "path": "index.mjs",
+          "symbols": [
+            "function run(arr, str)",
+            "function chain(has, keys)",
+            "function init(open, close)"
+          ]
+        }
+      ],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "readme.md",
+        "license",
+        "package.json",
+        "clone@fa3454483899: 2 files mapped, 13 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 2119,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:18+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 141910081,
+      "full_name": "faressoft/terminalizer",
+      "head_sha": "7b7da2913987f6d002b5c5555610788535a09979",
+      "default_branch": "master",
+      "readme_excerpt": "# Terminalizer\n\n> Record your terminal and generate animated gif images or share a web player link www.terminalizer.com\n\nBuilt to be jusT cOol 👌🦄 !\n\n> If you think so, support me with a `star` and a `follow` 😘\n\n---\n\n---\n\n# Features\n\n- Highly customizable.\n- Cross platform (Linux, Windows, MacOS).\n- Custom `window frames`.\n- Custom `font`.\n- Custom `colors`.\n- Custom `styles` with `CSS`.\n- Watermark.\n- Edit frames and adjust delays before rendering.\n- Skipping frames by a step value to reduce the number of rendered frames.\n- Render images with texts on them instead of capturing your screen for better quality.\n- The ability to configure:\n- The command to capture (bash, powershell.exe, yourOwnCommand, etc)\n- The current working directory.\n- Explicit values for the number of cols and rows.\n- GIF quality and repeating.\n- Frames delays.\n- The max idle time between frames.\n- Cursor style.\n- Font.\n- Font size.\n- Line height.\n- Letter spacing.\n- Theme.\n\n# What's Next\n\n- The `Generate` command to generate a web player for a recording file.\n- Support `apt-get`, `yum`, `brew` installation.\n\n# Installation\n\nYou need to install Node.js first, then install the tool globally using this command:\n\n```bash\nyarn global add terminalizer\n```\n\n> Still facing an issue? Check the Issues section or open a new issue.\n\nThe installation should be very smooth with Node.js v4-v16. For newer versions, if the installation is failed, you may need to install the development tools to build the `C++` add-ons. Check node-gyp.\n\n# Getting Started\n\nStart recording your terminal using the `record` command.\n\n```bash\nterminalizer record demo\n```\n\nA file called `demo.yml` will be created in the current directory. You can open it using any editor to edit the configurations and the recorded frames. You can replay your recording using the `play` command.\n\n```bash\nterminalizer play demo\n```\n\nNow let's render our recording as an animated gif.\n\n```bash\nterminalizer render demo\n```\n\n## Compression\n\nGIF compression is not implemented yet. For now we recommend https://gifcompressor.com.\n\n# Usage\n\n> You can use the `--help` option to get more details about the commands and their options\n\n```bash\nterminalizer <command> [options]\n```\n\n## Init\n\n> Create a global config directory\n\n```bash\nterminalizer init\n```\n\n## Config\n\n> Generate a config file in the current directory\n\n```bash\nterminalizer config\n```\n\n## Record\n\n> Record your terminal and create a recording file\n\n```bash\nterminalizer record <recordingFile>\n```\n\nOptions\n\n```\n-c, --config Overwrite the default configurations [string]\n-d, --command The command to be executed [string] [default: null]\n-k, --skip-sharing Skip sharing and showing the sharing prompt message [boolean] [default: false]\n```\n\nExamples\n\n```\nterminalizer record foo Start recording and create a recording file called foo.yml\nterminalizer record foo --config config.yml Start recording with your own configurations\n```\n\n## Play\n\n> Play a recording file on your terminal\n\n```bash\nterminalizer play <recordingFile>\n```\n\nOptions\n\n```\n-r, --real-timing Use the actual delays between frames as recorded [boolean] [default: false]\n-s, --speed-factor Speed factor, multiply the frames delays by this factor [number] [default: 1]\n```\n\n## Render\n\n> Render a recording file as an animated gif image\n\n```bash\nterminalizer render <recordingFile>\n```\n\nOptions\n\n```\n-o, --output A name for the output file [string]\n-q, --quality The quality of the rendered image (1 - 100) [number]\n-s, --step To reduce the number of rendered frames (step > 1) [number] [default: 1]\n```\n\n## Share\n\n> Upload a recording file and get a link for an online player\n\n```bash\nterminalizer share <recordingFile>\n```\n\n## Generate\n\n> Generate a web player for a recording file\n\n```bash\nterminalizer generate <recordingFile>\n```\n\n# Configurations\n\nThe default `config.yml` file is stored under the root directory of the project. Execute the below command to copy it to your current directory.\n\n> Use any editor to edit the copied `config.yml`, then use the `-c` option to override the default one.\n\n```bash\nterminalizer config\n```\n\n> RECOMMENDED, use the `init` command to create a global config file to be used instead of the default one.\n\n```bash\nterminalizer init\n```\n\nFor Linux and MacOS, the created directory is located under the home directory `~/config/terminalizer`. For Windows, it is located under the `AppData`.\n\n## Recording\n\n- `command`: Specify a command to be executed like `/bin/bash -l`, `ls`, or any other command. The default is `bash` for `Linux` or `powershell.exe` for `Windows`.\n- `cwd`: Specify the current working directory path. The default is the current working directory path.\n- `env`: Export additional ENV variables, to be read by your scripts when starting the recording.\n- `cols`: Explicitly set the number of columns or use `auto` to take the current number of columns of your shell.\n- `rows`: Explicitly set the number of rows or use `auto` to take the current number of rows of your shell.\n\n## Delays\n\n- `frameDelay`: The delay between frames in ms. If the value is `auto` use the actual recording delays.\n- `maxIdleTime`: Maximum delay between frames in ms. Ignored if the `frameDelay` isn't set to `auto`. Set to `auto` to prevent limiting the max idle time.\n\n## GIF\n\n- `quality`: The quality of the generated GIF image (1 - 100).\n- `repeat`: Amount of times to repeat GIF:\n- If value is `-1`, play once.\n- If value is `0`, loop indefinitely.\n- If value is a positive number, loop `n` times.\n\n## Terminal\n\n- `cursorStyle`: Cursor style can be one of `block`, `underline`, or `bar`.\n- `fontFamily`: You can use any font that is installed on your machine like `Monaco` or `Lucida Console` (CSS-like list).\n- `fontSize`: The size of the font in pixels.\n- `lineHeight`: The height of lines in pixels.\n- `letterSpacing`: The spacing between letters in pixels.\n\n## Theme\n\nYou can set the colors of your terminal using one of the CSS formats:\n[...]",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "This project is under the MIT license."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2018 Mohammad Fares"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2018 Mohammad Fares"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2018 Mohammad Fares"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "terminalizer",
+          "version": "0.12.0",
+          "dependencies": [
+            "@homebridge/node-pty-prebuilt-multiarch",
+            "async",
+            "async-promises",
+            "axios",
+            "chalk",
+            "death",
+            "deepmerge",
+            "electron",
+            "fs-extra",
+            "gif-encoder",
+            "inquirer",
+            "js-yaml",
+            "lodash",
+            "performance-now",
+            "pngjs",
+            "progress",
+            "require-dir",
+            "string-argv",
+            "tmp",
+            "uuid",
+            "yargs"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "terminalizer"
+      },
+      "file_count": 38,
+      "source_file_count": 14,
+      "approx_source_kb": 49,
+      "tree_summary": [
+        "source: 14 files, 49 KB (javascript 49 KB)",
+        "img/ (11)",
+        "commands/ (7)",
+        "render/ (5)",
+        "bin/ (1)",
+        "files: LICENSE, README.md, app.js, config.yml, di.js, package-lock.json, package.json, utility.js ..."
+      ],
+      "entry_points": [
+        "render/index.js"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 2103,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:18+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 410740124,
+      "full_name": "alexeyraspopov/picocolors",
+      "head_sha": "0e7c4af2de299dd7bc5916f2bddd151fa2f66740",
+      "default_branch": "main",
+      "readme_excerpt": "# picocolors\n\nThe tiniest and the fastest library for terminal output formatting with ANSI colors.\n\n```javascript\nimport pc from \"picocolors\"\n\nconsole.log(\n pc.green(`How are ${pc.italic(`you`)} doing?`)\n)\n```\n\n- **No dependencies.**\n- **14 times** smaller and **2 times** faster than chalk.\n- Used by popular tools like PostCSS, SVGO, Stylelint, and Browserslist.\n- Node.js v6+ & browsers support. Support for both CJS and ESM projects.\n- TypeScript type declarations included.\n- `NO_COLOR` friendly.\n\n## Motivation\n\nWith `picocolors` we are trying to draw attention to the `node_modules` size\nproblem and promote performance-first culture.\n\n## Prior Art\n\nCredits go to the following projects:\n\n- Nanocolors by @ai\n- Colorette by @jorgebucaran\n- Kleur by @lukeed\n- Colors.js by @Marak\n- Chalk by @sindresorhus\n\n## Benchmarks\n\nThe space in node_modules including sub-dependencies:\n\n```diff\n$ node ./benchmarks/size.js\nData from packagephobia.com\n chalk 101 kB\n cli-color 1249 kB\n ansi-colors 25 kB\n kleur 21 kB\n colorette 17 kB\n nanocolors 16 kB\n+ picocolors 7 kB\n```\n\nLibrary loading time:\n\n```diff\n$ node ./benchmarks/loading.js\n chalk 6.167 ms\n cli-color 31.431 ms\n ansi-colors 1.585 ms\n kleur 2.008 ms\n kleur/colors 0.773 ms\n colorette 2.476 ms\n nanocolors 0.833 ms\n+ picocolors 0.466 ms\n```\n\nBenchmark for simple use case:\n\n```diff\n$ node ./benchmarks/simple.js\n chalk 24,066,342 ops/sec\n cli-color 938,700 ops/sec\n ansi-colors 4,532,542 ops/sec\n kleur 20,343,122 ops/sec\n kleur/colors 35,415,770 ops/sec\n colorette 34,244,834 ops/sec\n nanocolors 33,443,265 ops/sec\n+ picocolors 33,271,645 ops/sec\n```\n\nBenchmark for complex use cases:\n\n```diff\n$ node ./benchmarks/complex.js\n chalk 969,915 ops/sec\n cli-color 131,639 ops/sec\n ansi-colors 342,250 ops/sec\n kleur 611,880 ops/sec\n kleur/colors 1,129,526 ops/sec\n colorette 1,747,277 ops/sec\n nanocolors 1,251,312 ops/sec\n+ picocolors 2,024,086 ops/sec\n```\n\n## Usage\n\nPicocolors provides an object which includes a variety of text coloring and formatting functions\n\n```javascript\nimport pc from \"picocolors\"\n```\n\nThe object includes following coloring functions: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, `gray`.\n\n```javascript\nconsole.log(`I see a ${pc.red(\"red door\")} and I want it painted ${pc.black(\"black\")}`)\n```\n\nThe object also includes following background color modifier functions: `bgBlack`, `bgRed`, `bgGreen`, `bgYellow`, `bgBlue`, `bgMagenta`, `bgCyan`, `bgWhite` and bright variants `bgBlackBright`, `bgRedBright`, `bgGreenBright`, `bgYellowBright`, `bgBlueBright`, `bgMagentaBright`, `bgCyanBright`, `bgWhiteBright`.\n\n```javascript\nconsole.log(\n pc.bgBlack(\n pc.white(`Tom appeared on the sidewalk with a bucket of whitewash and a long-handled brush.`)\n )\n)\n```\n\nBesides colors, the object includes following formatting functions: `dim`, `bold`, `hidden`, `italic`, `underline`, `strikethrough`, `reset`, `inverse` and bright variants `blackBright`, `redBright`, `greenBright`, `yellowBright`, `blueBright`, `magentaBright`, `cyanBright`, `whiteBright`.\n\n```javascript\nfor (let task of tasks) {\n console.log(`${pc.bold(task.name)} ${pc.dim(task.durationMs + \"ms\")}`)\n}\n```\n\nThe library provides additional utilities to ensure the best results for the task:\n\n- `isColorSupported` — boolean, explicitly tells whether or not the colors or formatting appear on the screen\n\n```javascript\n import pc from \"picocolors\"\n\n if (pc.isColorSupported) {\n console.log(\"Yay! This script can use colors and formatters\")\n }\n```\n\n- `createColors(enabled)` — a function that returns a new API object with manually defined color support configuration\n\n```javascript\n import pc from \"picocolors\"\n\n let { red, bgWhite } = pc.createColors(options.enableColors)\n```\n\n## Replacing `chalk`\n\n1. Replace package name in import:\n\n```diff\n - import chalk from 'chalk'\n + import pico from 'picocolors'\n```\n\n2. Replace variable:\n\n```diff\n - chalk.red(text)\n + pico.red(text)\n```\n\n3. Replace chains to nested calls:\n\n```diff\n - chalk.red.bold(text)\n + pico.red(pico.bold(text))\n```\n\n4. You can use `colorize-template`\nto replace chalk’s tagged template literal.\n\n```diff\n + import { createColorize } from 'colorize-template'\n\n + let colorize = createColorize(pico)\n - chalk.red.bold`full {yellow ${\"text\"}}`\n + colorize`{red.bold full {yellow ${\"text\"}}}`\n```",
+      "licenses": [
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: ISC"
+        }
+      ],
+      "license": {
+        "spdx": "ISC",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "picocolors",
+          "version": "1.1.1",
+          "dependencies": [],
+          "license_field": "ISC"
+        }
+      ],
+      "package_names": {
+        "npm": "picocolors"
+      },
+      "file_count": 19,
+      "source_file_count": 2,
+      "approx_source_kb": 3,
+      "tree_summary": [
+        "source: 2 files, 3 KB (javascript 3 KB)",
+        "benchmarks/ (5)",
+        ".github/ (2)",
+        "tests/ (2)",
+        "files: CHANGELOG.md, LICENSE, README.md, package.json, picocolors.browser.js, picocolors.d.ts, picocolors.js, types.d.ts ..."
+      ],
+      "entry_points": [
+        "tests/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1610,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:19+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 897578381,
+      "full_name": "nolenroyalty/every-uuid",
+      "head_sha": "784d6aa92b7152548f8cab52e4d813ff47f33e49",
+      "default_branch": "main",
+      "readme_excerpt": "# Every UUID Dot Com\nA searchable list of every UUID, just in case you've forgotten one and need to look it up.\n\nFind it at everyuuid.com",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2024 Nolen Royalty"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2024 Nolen Royalty"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: ISC"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match",
+        "confidence": 0.55,
+        "copyright_lines": [
+          "Copyright (c) 2024 Nolen Royalty"
+        ],
+        "file_path": "LICENSE",
+        "notes": "conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "every-uuid",
+          "version": "1.0.0",
+          "dependencies": [
+            "eslint",
+            "eslint-config-react-app",
+            "new-component",
+            "node-forge",
+            "parcel",
+            "parcel-reporter-static-files-copy",
+            "prettier",
+            "process",
+            "react",
+            "react-dom",
+            "react-feather",
+            "rimraf",
+            "styled-components"
+          ],
+          "license_field": "ISC"
+        }
+      ],
+      "package_names": {
+        "npm": "every-uuid"
+      },
+      "file_count": 36,
+      "source_file_count": 23,
+      "approx_source_kb": 69,
+      "tree_summary": [
+        "source: 23 files, 69 KB (javascript 69 KB)",
+        "src/ (21)",
+        "public/ (3)",
+        "lib/ (2)",
+        "hooks/ (1)",
+        "static/ (1)",
+        "files: LICENSE, README.md, package-lock.json, package.json"
+      ],
+      "entry_points": [
+        "src/index.js",
+        "src/components/App/index.js",
+        "src/components/FavoritesWidget/index.js",
+        "src/components/Header/index.js",
+        "src/components/Icons/index.js",
+        "src/components/JokeOverlay/index.js",
+        "src/components/Scrollbar/index.js",
+        "src/components/SearchWidget/index.js",
+        "src/components/UUIDDisplay/index.js"
+      ],
+      "repo_map": [
+        {
+          "path": "hooks/use-uuid-search.js",
+          "symbols": [
+            "function getPatternWithPadding(search, leftPadding)",
+            "function getAllValidPatterns(search)",
+            "function generateRandomUUID(pattern)",
+            "function useUUIDSearch({ virtualPosition, displayedUUIDs })"
+          ]
+        },
+        {
+          "path": "lib/uuidTools.js",
+          "symbols": [
+            "function intToUUID(n)",
+            "function indexToUUID(index)",
+            "function feistelRound(block, round)",
+            "function splitUUID(uuid)",
+            "function uuidToIndex(uuid)"
+          ]
+        },
+        {
+          "path": "src/components/UUIDDisplay/UUIDDisplay.js",
+          "symbols": [
+            "function Row({ index, uuid, isFaved, toggleFavedUUID, search, searchDisplayed, })",
+            "function UUIDDisplay({ itemsToShow, setItemsToShow, virtualPosition, setVirtualPosition, favedUUIDs, toggleFavedUUID, isAnimating, MAX_POSIT…"
+          ]
+        },
+        {
+          "path": "src/components/App/App.js",
+          "symbols": [
+            "function App()"
+          ]
+        },
+        {
+          "path": "src/components/Header/Header.js",
+          "symbols": [
+            "function Header()"
+          ]
+        },
+        {
+          "path": "src/components/Icons/Icons.js",
+          "symbols": [
+            "function WrappedIcon({ style, svg })",
+            "function ChevronUp({ style, fill = \"none\" })",
+            "function ChevronDown({ style, fill = \"none\" })",
+            "function ClipboardCopy({ style, fill = \"none\" })",
+            "function Star({ style, fill = \"none\" })",
+            "function Bsky({ style })",
+            "const Twitter = ({ style }) =>",
+            "const Code = ({ style, fill = \"none\" }) =>",
+            "const Help = ({ style, fill = \"none\" }) =>",
+            "const X = ({ style, fill = \"none\" }) =>"
+          ]
+        },
+        {
+          "path": "src/components/JokeOverlay/JokeOverlay.js",
+          "symbols": [
+            "function isAscii(str)",
+            "function startsWithTh(str)",
+            "function lengthAtLeast3(str)",
+            "function useUUIDDecryptor()",
+            "function JokeOverlay({ firstUuid })"
+          ]
+        },
+        {
+          "path": "src/components/Scrollbar/Scrollbar.js",
+          "symbols": [
+            "function percentOfMax(percentage, max)",
+            "function Scrollbar({ virtualPosition, MAX_POSITION, animateToPosition, setVirtualPosition, setIsAnimating, })"
+          ]
+        },
+        {
+          "path": "src/components/SearchWidget/SearchWidget.js",
+          "symbols": [
+            "function useShiftIsHeldDown()",
+            "function SearchWidget({ setVirtualPosition, search, setSearch, searchDisplayed, setSearchDisplayed, displayedUUIDs, virtualPosition, MAX_POS…",
+            "function isValidSearchString(search)",
+            "function splitmix32(a)",
+            "function selectableIndices(kind, chunks)",
+            "const emptySearchIndex = (index, maxChars) =>",
+            "function candidatesForSearchString(search, rand)",
+            "function createUUIDPattern(input)"
+          ]
+        },
+        {
+          "path": "src/components/FavoritesWidget/FavoritesWidget.js",
+          "symbols": [
+            "function FavoritesWidget({ setShowFavorites, isShowingFavorites })"
+          ]
+        }
+      ],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "clone@784d6aa92b71: 10 files mapped, 23 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 1218,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:20+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 243721767,
+      "full_name": "lukeed/uuid",
+      "head_sha": "f6f88ef4183d72ea1266af4922596618931801ae",
+      "default_branch": "master",
+      "readme_excerpt": "# @lukeed/uuid\n\n> A tiny (~230B) and fast UUID (v4) generator for Node and the browser.\n\nThis module offers two modes for your needs:\n\n* `@lukeed/uuid`_The default is \"non-secure\", which uses `Math.random` to produce UUIDs._\n* `@lukeed/uuid/secure`_The \"secure\" mode produces cryptographically secure (CSPRNG) UUIDs using the current environment's `crypto` module._\n\n> **Important:** Version `1.0.0` only offered a \"secure\" implementation.In `v2.0.0`, this is now exported as the `\"@lukeed/uuid/secure\"` entry.\n\nAdditionally, this module is preconfigured for native ESM support in Node.js with fallback to CommonJS. It will also work with any Rollup and webpack configuration.\n\n## Install\n\n```\n$ npm install --save @lukeed/uuid\n```\n\n## Modes\n\nThere are two \"versions\" of `@lukeed/uuid` available:\n\n#### `@lukeed/uuid`\n> **Size (gzip):** 231 bytes\n> **Availability:** CommonJS, ES Module, UMD\n\nRelies on `Math.random`, which means that, while faster, this mode **is not** cryptographically secure. Works in Node.js and all browsers.\n\n#### `@lukeed/uuid/secure`\n> **Size (gzip):** 235 bytes\n> **Availability:** CommonJS, ES Module, UMD\n\nRelies on the environment's `crypto` module in order to produce cryptographically secure (CSPRNG) values. Works in all versions of Node.js. Works in all browsers with `crypto.getRandomValues()` support.\n\n## Usage\n\n```js\nimport { v4 as uuid } from '@lukeed/uuid';\nimport { v4 as secure } from '@lukeed/uuid/secure';\n\nuuid(); //=> '400fa120-5e9f-411e-94bd-2a23f6695704'\nuuid(); //=> 'cd6ffb4d-2eda-4c84-aef5-71eb360ac8c5'\n\nsecure(); //=> '8641f70e-8112-4168-9d81-d38170bfa612'\nsecure(); //=> 'd175fabc-2a4d-475f-be56-29ba8104c2f2'\n```\n\n## API\n\n### uuid.v4()\nReturns: `string`\n\nCreates a new Version 4 (random) RFC4122 UUID.\n\n## Benchmarks\n\n> Running on Node.js v12.18.4\n\n```\nValidation:\n ✔ String.replace(Math.random)\n ✔ String.replace(crypto)\n ✔ uuid/v4\n ✔ @lukeed/uuid\n ✔ @lukeed/uuid/secure\n\nBenchmark:\n String.replace(Math.random) x 381,358 ops/sec ±0.31% (93 runs sampled)\n String.replace(crypto) x 15,842 ops/sec ±1.16% (86 runs sampled)\n uuid/v4 x 1,259,600 ops/sec ±0.45% (91 runs sampled)\n @lukeed/uuid x 6,384,840 ops/sec ±0.22% (95 runs sampled)\n @lukeed/uuid/secure x 5,439,096 ops/sec ±0.23% (98 runs sampled)\n```\n\n> Running on Chrome v85.0.4183.121\n\n```\nValidation:\n ✔ String.replace(Math.random)\n ✔ uuid/v4\n ✔ @lukeed/uuid\n ✔ @lukeed/uuid/secure\n\nBenchmark:\n String.replace(Math.random) x 313,213 ops/sec ±0.58% (65 runs sampled)\n uuid/v4 x 302,914 ops/sec ±0.94% (64 runs sampled)\n @lukeed/uuid x 5,881,761 ops/sec ±1.29% (62 runs sampled)\n @lukeed/uuid/secure x 852,939 ops/sec ±0.88% (65 runs sampled)\n```\n\n## Performance\n\nThe reason why this UUID.V4 implementation is so much faster is two-fold:\n\n1) It composes an output with hexadecimal pairs (from a cached dictionary) instead of single characters.\n2) It allocates a larger Buffer/ArrayBuffer up front (expensive) and slices off chunks as needed (cheap).\n\nThe `@lukeed/uuid/secure` module maintains an internal ArrayBuffer of 4096 bytes, which supplies **256** `uuid.v4()` invocations. However, the default module preallocates **256** invocations using less memory upfront. Both implementations will regenerate its internal allocation as needed.\n\nA larger buffer would result in higher performance over time, but I found this to be a good balance of performance and memory space.\n\n## License\n\nMIT © Luke Edwards",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "readme.md",
+          "notes": "MIT © Luke Edwards"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)"
+        ],
+        "file_path": "license",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "@lukeed/uuid",
+          "version": "2.0.1",
+          "dependencies": [
+            "@lukeed/csprng"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "@lukeed/uuid"
+      },
+      "file_count": 18,
+      "source_file_count": 2,
+      "approx_source_kb": 1,
+      "tree_summary": [
+        "source: 2 files, 1 KB (javascript 1 KB)",
+        "bench/ (5)",
+        "src/ (4)",
+        ".github/ (2)",
+        "test/ (2)",
+        "files: license, package.json, readme.md"
+      ],
+      "entry_points": [
+        "src/index.js",
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "readme.md",
+        "license",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1383,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:21+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 767607,
+      "full_name": "LiosK/UUID.js",
+      "head_sha": "2ebe5ca6e1e54eeca9142024f9b5b4a671a6ec27",
+      "default_branch": "master",
+      "readme_excerpt": "# UUID.js - RFC-compliant UUID Generator for JavaScript\n\n## Synopsis\n\n```html\n\n<script type=\"module\">\n import { UUID } from \"https://unpkg.com/uuidjs@^5\";\n const uuid = UUID.generate();\n</script>\n```\n\n```javascript\n// Node.js\nimport { UUID } from \"uuidjs\";\nconst uuid = UUID.generate();\n```\n\n```typescript\n// TypeScript\nimport { UUID } from \"uuidjs\";\nconst str: string = UUID.generate();\nconst obj: UUID = UUID.genV4();\n```\n\n```bash\n# Command-line\nnpx uuidjs\n```\n\n## Description\n\nUUID.js is a JavaScript/ECMAScript library to generate RFC 9562 compliant\nUniversally Unique IDentifiers (UUIDs). This library supports UUIDv4 (random\nnumber-based UUIDs), UUIDv1 (Gregorian time-based UUIDs), and UUIDv6 (Reordered\nGregorian time-based UUIDs). It also provides an object-oriented interface to\nprint a generated or parsed UUID in a variety of forms.\n\n## Features\n\n- Generates UUIDv4 (random number-based UUIDs), UUIDv1 (Gregorian time-based\nUUIDs), and UUIDv6 (Reordered Gregorian time-based UUIDs)\n- Provides an object-oriented interface to print various string representations\nof a generated or parsed UUID\n- Utilizes a cryptographically secure pseudo-random number generator if\navailable, whereas falling back to `Math.random()` otherwise\n- Appends extra random bits to compensate for the lower timestamp resolution of\nJavaScript than that required for UUIDv1 and UUIDv6\n- Comes with a lot of test cases including format checks and statistical tests\nto maintain a high-quality code base\n\n## Usage Examples\n\nImport `UUID` class:\n\n```javascript\nimport { UUID } from \"uuidjs\";\n// or on browsers:\n// import { UUID } from \"https://unpkg.com/uuidjs@^5\";\n```\n\n`UUID.generate()` returns a UUIDv4 as a hexadecimal string.\n\n```javascript\n// Create a UUIDv4 as a hexadecimal string\nconsole.log(UUID.generate()); // fa84cf42-ffdf-4975-b42b-31ab5fb983eb\n```\n\n`UUID.genV4()`, `UUID.genV1()`, `UUID.genV6()`, and `UUID.parse()` return a UUID\nobject that has various fields and methods.\n\n```javascript\n// Create a UUIDv4 (random number-based UUID) object\nconst objV4 = UUID.genV4();\n\n// Create a UUIDv1 (Gregorian time-based UUID) object\nconst objV1 = UUID.genV1();\n\n// Create a UUIDv6 (Reordered Gregorian time-based UUID) object\nconst objV6 = UUID.genV6();\n\n// Create a UUID object from a hexadecimal string\nconst uuid = UUID.parse(\"a0e0f130-8c21-11df-92d9-95795a3bcd40\");\n\n// Get string representations of a UUID object\nconsole.log(uuid.toString()); // \"a0e0f130-8c21-11df-92d9-95795a3bcd40\"\nconsole.log(uuid.hexString); // \"a0e0f130-8c21-11df-92d9-95795a3bcd40\"\n ...\n```\n\n## License\n\nCopyright (c) 2010-2024 LiosK\n\nLicensed under the Apache License, Version 2.0 (the \"License\"); you may not use\nthis file except in compliance with the License. You may obtain a copy of the\nLicense at\n\nhttp://www.apache.org/licenses/LICENSE-2.0\n\nUnless required by applicable law or agreed to in writing, software distributed\nunder the License is distributed on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR\nCONDITIONS OF ANY KIND, either express or implied. See the License for the\nspecific language governing permissions and limitations under the License.\n\n## See Also\n\n- RFC 9562\n- GitHub Repository\n- npm Package\n- API Documentation\n- Run test cases on your browser",
+      "licenses": [
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "Copyright (c) 2010-2024 LiosK Licensed under the Apache License, Version 2.0 (the \"License\");"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [],
+          "file_path": "LICENSE.txt",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.95,
+          "copyright_lines": [],
+          "file_path": "LICENSE.txt",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: Apache-2.0"
+        }
+      ],
+      "license": {
+        "spdx": "Apache-2.0",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [],
+        "file_path": "LICENSE.txt",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "uuidjs",
+          "version": "5.1.0",
+          "dependencies": [],
+          "license_field": "Apache-2.0"
+        }
+      ],
+      "package_names": {
+        "npm": "uuidjs"
+      },
+      "file_count": 35,
+      "source_file_count": 3,
+      "approx_source_kb": 13,
+      "tree_summary": [
+        "source: 3 files, 13 KB (typescript 12 KB, javascript 0 KB)",
+        "docs/ (11)",
+        "test/ (10)",
+        "dist/ (4)",
+        "src/ (2)",
+        "files: CHANGELOG.md, LICENSE.txt, README.md, example.js, package-lock.json, package.json, tsconfig.json"
+      ],
+      "entry_points": [
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE.txt",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1338,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:22+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 27347019,
+      "full_name": "jonschlinkert/pad-left",
+      "head_sha": "e521c7ba0d5d290b2cef7485af11b98dc96f2930",
+      "default_branch": "master",
+      "readme_excerpt": "# pad-left\n\nLeft pad a string with zeros or a specified string. Fastest implementation.\n\nYou might also be interested in word-wrap.\n\n## Install\n\nInstall with npm:\n\n```sh\n$ npm install pad-left --save\n```\n\n## Usage\n\n```js\nvar pad = require('pad-left');\npad( '4', 4, '0') // 0004\npad( '35', 4, '0') // 0035\npad('459', 4, '0') // 0459\n```\n\n## Benchmarks\n\nBenchmarks for node.js v6.5.0 versus left-pad.\n\n```sh\n# benchmark/fixtures/10-custom-char.js (37 bytes)\n pad-left x 14,660,838 ops/sec ±1.43% (84 runs sampled)\n left-pad x 9,189,792 ops/sec ±1.36% (81 runs sampled)\n\n# benchmark/fixtures/10.js (32 bytes)\n pad-left x 13,357,570 ops/sec ±1.91% (84 runs sampled)\n left-pad x 20,375,277 ops/sec ±1.40% (82 runs sampled)\n\n# benchmark/fixtures/100-custom-char.js (38 bytes)\n pad-left x 13,671,301 ops/sec ±1.58% (83 runs sampled)\n left-pad x 8,917,004 ops/sec ±1.84% (79 runs sampled)\n\n# benchmark/fixtures/100.js (34 bytes)\n pad-left x 15,442,944 ops/sec ±1.68% (81 runs sampled)\n left-pad x 7,850,636 ops/sec ±1.47% (83 runs sampled)\n ...\n```\n\n## Related projects\n\nYou might also be interested in these projects:\n\n* align-text: Align the text in a string. | homepage\n* center-align: Center-align the text in a string. | homepage\n* justified: Wrap words to a specified length and justified the text. | homepage\n* pad-right: Right pad a string with zeros or a specified string. Fastest implementation. | homepage\n* repeat-string: Repeat the given string n times. Fastest implementation for repeating a string. | homepage\n* right-align-keys: Right align the keys of an object. | homepage\n* right-align-values: Right align the values of a given property for each object in an array. Useful… more | homepage\n* right-align: Right-align the text in a string. | homepage\n* right-pad-keys: Right pad the keys of an object. | homepage\n* right-pad-values: Right pad the values of a given property for each object in an array. Useful… more | homepage\n* word-wrap: Wrap words to a specified length. | homepage\n\n## Contributing\n\nPull requests and stars are always welcome. For bugs and feature requests, please create an issue.\n\n## Building docs\n\nGenerate readme and API documentation with verb:\n\n```sh\n$ npm install verb && npm run docs\n```\n\nOr, if verb is installed globally:\n\n```sh\n$ verb\n```\n\n## Running tests\n\nInstall dev dependencies:\n\n```sh\n$ npm install -d && npm test\n```\n\n## License\n\nCopyright © 2016, Jon Schlinkert.\nReleased under the MIT license.\n\n_This file was generated by verb, v0.9.0, on May 07, 2016._",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "Released under the MIT license."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2014-2015, Jon Schlinkert."
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2014-2015, Jon Schlinkert."
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        },
+        {
+          "spdx": null,
+          "license_class": "unknown",
+          "source": "source-copyright",
+          "confidence": 0.5,
+          "copyright_lines": [
+            "Copyright (c) 2014-2015, Jon Schlinkert."
+          ],
+          "file_path": null,
+          "notes": "copyright lines in source file headers"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2014-2015, Jon Schlinkert."
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "pad-left",
+          "version": "2.1.0",
+          "dependencies": [
+            "repeat-string"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "pad-left"
+      },
+      "file_count": 55,
+      "source_file_count": 2,
+      "approx_source_kb": 2,
+      "tree_summary": [
+        "source: 2 files, 2 KB (javascript 2 KB)",
+        "benchmark/ (43)",
+        "files: LICENSE, README.md, index.js, package.json, test.js ..."
+      ],
+      "entry_points": [
+        "index.js"
+      ],
+      "repo_map": [],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "clone@e521c7ba0d5d: 0 files mapped, 41 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 1202,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:23+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 1379367209,
+      "full_name": "f/jev-leftpad",
+      "head_sha": "4f405354de756cc372826d19aa8dfbee2b675778",
+      "default_branch": "main",
+      "readme_excerpt": "# jev-leftpad\n\nLeft pad a value with Jev.\n\nCould this be one line with `padStart()`? Yes. Does it need a model call? No.\nAnyway:\n\n```sh\nnpm install jev-leftpad\n```\n\n```js\nimport leftPad from 'jev-leftpad';\n\nconst result = await leftPad('jev', 8);\n\nconsole.log(JSON.stringify(result));\n// \" jev\" (probably)\n```\n\nSet `TYPESAFE_API_KEY` before using it. `jev-leftpad` uses `jev-latest` through\nTypeSafe's native `@typesafe-ai/sdk`.\nIt requires Node.js 20 or newer.\n\n## API\n\n```js\nawait leftPad(value, targetLength)\n```\n\n`targetLength` must be a non-negative safe integer.\n\nJev gets one Choice with criteria named `space_0`, `space_1`, `space_2`, and so\non, written directly up to `space_10`. For the example above, it should choose\n`space_5`. JavaScript reads the number, creates five spaces, and puts the value\nafter them.\n\nThis means the package can add between 0 and 10 spaces. If more than 10 spaces\nare needed, Jev has no correct option. Which feels appropriate for this project.\n\nThere is one TypeSafe API request per call and retries are disabled. The request\ncan fail, Jev can choose the wrong option, and it costs more than `padStart()`.\nPlease don't use this in production. Or anything important.\n\n## Development\n\n```sh\nnpm install\nnpm test\n```\n\nThe tests mock Jev. They don't need an API key and don't spend any TypeSafe\ncredits.\n\n## License\n\nMIT",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "MIT"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2026 jev-leftpad contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2026 jev-leftpad contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2026 jev-leftpad contributors"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "jev-leftpad",
+          "version": "0.1.1",
+          "dependencies": [
+            "@typesafe-ai/sdk"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "jev-leftpad"
+      },
+      "file_count": 7,
+      "source_file_count": 1,
+      "approx_source_kb": 1,
+      "tree_summary": [
+        "source: 1 files, 1 KB (javascript 1 KB)",
+        "src/ (1)",
+        "test/ (1)",
+        "files: LICENSE, README.md, package-lock.json, package.json"
+      ],
+      "entry_points": [
+        "src/index.js",
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 830,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:24+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 376837126,
+      "full_name": "stdlib-js/string-left-pad",
+      "head_sha": "aacee8087a5d8a1e1ca19a2152b08593f465bb2c",
+      "default_branch": "main",
+      "readme_excerpt": "About stdlib...\n\nWe believe in a future in which the web is a preferred environment for numerical computation. To help realize this future, we've built stdlib. stdlib is a standard library, with an emphasis on numerical and scientific computation, written in JavaScript (and C) for execution in browsers and in Node.js.\nThe library is fully decomposable, being architected in such a way that you can swap out and mix and match APIs and functionality to cater to your exact preferences and use cases.\nWhen you use stdlib, you can be absolutely certain that you are using the most thorough, rigorous, well-written, studied, documented, tested, measured, and high-quality code out there.\nTo join us in bringing numerical computing to the web, get started by checking us out on GitHub , and please consider financially supporting stdlib . We greatly appreciate your continued support!\n\n# lpad\n\n> Left pad a string.\n\n<section class=\"installation\">\n\n## Installation\n\n```bash\nnpm install @stdlib/string-left-pad\n```\n\nAlternatively,\n\n- To load the package in a website via a `script` tag without installation and bundlers, use the [ES Module][es-module] available on the [`esm`][esm-url] branch (see [README][esm-readme]).\n- If you are using Deno, visit the [`deno`][deno-url] branch (see [README][deno-readme] for usage intructions).\n- For use in Observable, or in browser/node environments, use the [Universal Module Definition (UMD)][umd] build available on the [`umd`][umd-url] branch (see [README][umd-readme]).\n- To use as a general utility for the command line, install the corresponding [CLI package][cli-section] globally.\n\nThe [branches.md][branches-url] file summarizes the available branches and displays a diagram illustrating their relationships.\n\nTo view installation and usage instructions specific to each branch build, be sure to explicitly navigate to the respective README files on each branch, as linked to above.\n\n</section>\n\n<section class=\"usage\">\n\n## Usage\n\n```javascript\nvar lpad = require( '@stdlib/string-left-pad' );\n```\n\n#### lpad( str, len\\[, pad] )\n\nLeft pads a string such that the padded string has a length of **at least** `len`.\n\n```javascript\nvar str = lpad( 'a', 5 );\n// returns ' a'\n```\n\nBy default, an input string is padded with a Unicode \"space\" character (U+0020). To pad with a different character or sequence of characters, provide a `pad` string.\n\n```javascript\nvar str = lpad( 'beep', 10, 'b' );\n// returns 'bbbbbbbeep'\n\nstr = lpad( 'boop', 12, 'beep' );\n// returns 'beepbeepboop'\n```\n\n</section>\n\n<section class=\"notes\">\n\n## Notes\n\n- An output string is **not** guaranteed to have a length of **exactly** `len`, but to have a length of **at least** `len`. To generate a padded string having a length equal to `len`\n\n```javascript\n var str = lpad( 'boop', 10, 'beep' ); // => length 12\n // returns 'beepbeepboop'\n\n str = str.substring( str.length-10 ); // => length 10\n // returns 'epbeepboop'\n```\n\n- This function differs from [`String.prototype.padStart`][mdn-string-padstart] in the following ways:\n\n - The function is **not** guaranteed to return a string having a length exactly equal to `len` (as explained above).\n - The function does **not** truncate `pad` (from the end) in order to ensure the returned string has length `len`.\n\n To replicate [`String.prototype.padStart`][mdn-string-padstart] truncation behavior\n\n```javascript\n var floorb = require( '@stdlib/math-base-special-floorb' );\n\n function padStart( str, len, pad ) {\n var n;\n if ( len <= str.length ) {\n return str;\n }\n n = floorb( len-str.length, 1, pad.length ) + str.length;\n return pad.substring( 0, len-n ) + lpad( str, n, pad );\n }\n\n var str = padStart( 'boop', 10, 'beep' );\n // returns 'bebeepboop'\n```\n\n</section>\n\n<section class=\"examples\">\n\n## Examples\n\n```javascript\nvar discreteUniform = require( '@stdlib/random-base-discrete-uniform' );\nvar lpad = require( '@stdlib/string-left-pad' );\n\nvar str = 'beep';\nvar i;\nfor ( i = 0; i < 100; i++ ) {\n console.log( lpad( str, discreteUniform( str.length, str.length+10 ), 'b' ) );\n}\n```\n\n</section>\n\n<section class=\"cli\">\n\n## CLI\n\n<section class=\"installation\">\n\n## Installation\n\nTo use as a general utility, install the CLI package globally\n\n```bash\nnpm install -g @stdlib/string-left-pad-cli\n```\n\n</section>\n\n<section class=\"usage\">\n\n### Usage\n\n```text\nUsage: lpad [options] --len=<length> [<string>]\n\nOptions:\n\n -h, --help Print this message.\n -V, --version Print the package version.\n --len length Minimum string length.\n --pad str String used to pad. Default: ' '.\n --split sep Delimiter for stdin data. Default: '/\\\\r?\\\\n/'.\n```\n\n</section>\n\n<section class=\"notes\">\n\n### Notes\n\n- If the split separator is a [regular expression][mdn-regexp], ensure that the `split` option is either properly escaped or enclosed in quotes.\n\n```bash\n # Not escaped...\n $ echo -n $'beep\\nboop' | lpad -len 8 --split /\\r?\\n/\n\n # Escaped...\n $ echo -n $'beep\\nboop' | lpad -len 8 --split /\\\\r?\\\\n/\n```\n\n- The implementation ignores trailing delimiters.\n\n</section>\n\n<section class=\"examples\">\n\n### Examples\n\n```bash\n$ lpad beep --len 10 --pad b\nbbbbbbbeep\n```\n\nTo use as a [standard stream][standard-streams],\n\n```bash\n$ echo -n 'beep' | lpad --len 8\n beep\n```\n\nBy default, when used as a [standard stream][standard-streams], the implementation assumes newline-delimited data. To specify an alternative delimiter, set the `split` option.\n\n```bash\n$ echo -n 'boop\\tbeep' | lpad --len 8 --split '\\t'\n boop\n beep\n```\n\n</section>\n\n</section>\n\n<section class=\"related\">\n\n## See Also\n\n- [`@stdlib/string-pad`][@stdlib/string/pad] : pad a string.\n- [`@stdlib/string-right-pad`][@stdlib/string/right-pad] : right pad a string.\n\n</section>\n\n<section class=\"main-repo\" >\n\n## Notice\n[...]",
+      "licenses": [
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "Licensed under the Apache License, Version 2"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.95,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: Apache-2.0"
+        }
+      ],
+      "license": {
+        "spdx": "Apache-2.0",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.99,
+        "copyright_lines": [],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme; NOTICE file(s): NOTICE"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "@stdlib/string-left-pad",
+          "version": "0.2.3",
+          "dependencies": [
+            "@stdlib/assert-is-nonnegative-integer",
+            "@stdlib/assert-is-regexp-string",
+            "@stdlib/assert-is-string",
+            "@stdlib/cli-ctor",
+            "@stdlib/constants-float64-max-safe-integer",
+            "@stdlib/fs-read-file",
+            "@stdlib/process-read-stdin",
+            "@stdlib/regexp-eol",
+            "@stdlib/streams-node-stdin",
+            "@stdlib/string-base-left-pad",
+            "@stdlib/string-format",
+            "@stdlib/utils-regexp-from-string",
+            "@stdlib/error-tools-fmtprodmsg"
+          ],
+          "license_field": "Apache-2.0"
+        }
+      ],
+      "package_names": {
+        "npm": "@stdlib/string-left-pad"
+      },
+      "file_count": 51,
+      "source_file_count": 3,
+      "approx_source_kb": 4,
+      "tree_summary": [
+        "source: 3 files, 4 KB (javascript 4 KB)",
+        ".github/ (15)",
+        "docs/ (4)",
+        "test/ (4)",
+        "dist/ (3)",
+        "benchmark/ (2)",
+        "lib/ (2)",
+        "bin/ (1)",
+        "etc/ (1)",
+        "examples/ (1)",
+        "files: CHANGELOG.md, CITATION.cff, CODE_OF_CONDUCT.md, CONTRIBUTING.md, CONTRIBUTORS, LICENSE, Makefile, NOTICE ..."
+      ],
+      "entry_points": [
+        "lib/index.js",
+        "lib/main.js",
+        "examples/",
+        "test/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "NOTICE",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 2117,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:25+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 770736475,
+      "full_name": "Calvin-LL/is-even-ai",
+      "head_sha": "9839c1e2018f8eb41d2f4ffa10c010edb07900ef",
+      "default_branch": "main",
+      "readme_excerpt": "# is-even-ai\n\nCheck if a number is even using the power of ✨AI✨.\n\nUses OpenAI's GPT-3.5-turbo model under the hood to determine if a number is even.\n\nFor all those who want to use AI in their product but don't know how.\n\nInspired by the famous `is-even` npm package and this tweet.\n\n## Installation\n\nThis package is on npm.\n\n```sh\nnpm install is-even-ai\n```\n\n## Usage\n\n```ts\nimport {\n areEqual,\n areNotEqual,\n isEven,\n isGreaterThan,\n isLessThan,\n isOdd,\n setApiKey,\n} from \"is-even-ai\";\n\n// won't need this if you have OPENAI_API_KEY in your environment\nsetApiKey(\"YOUR_API_KEY\");\n\nconsole.log(await isEven(2)); // true\nconsole.log(await isEven(3)); // false\n ...\n```\n\nfor more advanced usage, like changing which model to use and setting the temperature, use `IsEvenAiOpenAi` instead\n\n```ts\nimport { IsEvenAiOpenAi } from \"is-even-ai\";\n\nconst isEvenAiOpenAi = new IsEvenAiOpenAi(\n {\n // won't need this if you have OPENAI_API_KEY in your environment\n apiKey: \"YOUR_API_KEY\",\n },\n {\n model: \"gpt-3.5-turbo\",\n temperature: 0,\n }\n);\n\nconsole.log(await isEvenAiOpenAi.isEven(2)); // true\nconsole.log(await isEvenAiOpenAi.isEven(3)); // false\n ...\n```\n\n## Supported AI platforms\n\nFeel free to make a PR to add more AI platforms.\n\n- [x] OpenAI via `IsEvenAiOpenAi`\n\n## Supported methods\n\n- `isEven(n: number)`\n- `isOdd(n: number)`\n- `areEqual(a: number, b: number)`\n- `areNotEqual(a: number, b: number)`\n- `isGreaterThan(a: number, b: number)`\n- `isLessThan(a: number, b: number)`",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020 Calvin Liang"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2020 Calvin Liang"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2020 Calvin Liang"
+        ],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "is-even-ai",
+          "version": "1.0.5",
+          "dependencies": [
+            "openai"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "is-even-ai"
+      },
+      "file_count": 17,
+      "source_file_count": 6,
+      "approx_source_kb": 6,
+      "tree_summary": [
+        "source: 6 files, 6 KB (typescript 6 KB)",
+        "src/ (4)",
+        "tests/ (3)",
+        ".github/ (2)",
+        "files: LICENSE, README.md, package-lock.json, package.json, test.ts, tsconfig.json, vite.config.mts"
+      ],
+      "entry_points": [
+        "src/index.ts",
+        "tests/"
+      ],
+      "repo_map": [
+        {
+          "path": "src/IsEvenAiCore.ts",
+          "symbols": [
+            "type Tuple<",
+            "type PromptTemplate<T extends number>",
+            "interface IsEvenAiCorePromptTemplates",
+            "class IsEvenAiCore",
+            "  constructor( protected promptTemplates: IsEvenAiCorePromptTemplates, private readonly query: (s: string) => Promise<boolean | undefined> )",
+            "  private async getPrompt<T extends keyof IsEvenAiCorePromptTemplates>( prompt: T, ...args: Parameters<Required<IsEvenAiCorePromptTemplates>[T…",
+            "  async isEven(n: number): Promise<boolean | undefined>",
+            "  async isOdd(n: number): Promise<boolean | undefined>",
+            "  async areEqual(a: number, b: number): Promise<boolean | undefined>",
+            "  async areNotEqual(a: number, b: number): Promise<boolean | undefined>",
+            "  async isGreaterThan(a: number, b: number): Promise<boolean | undefined>",
+            "  async isLessThan(a: number, b: number): Promise<boolean | undefined>"
+          ]
+        },
+        {
+          "path": "src/IsEvenAiOpenAi.ts",
+          "symbols": [
+            "class IsEvenAiOpenAi extends IsEvenAiCore",
+            "  constructor( obj: ClientOptions | OpenAI = {}, chatOptions: Omit< OpenAI.Chat.ChatCompletionCreateParamsStreaming, \"messages\" | \"stream\" > =…"
+          ]
+        },
+        {
+          "path": "src/convenience.ts",
+          "symbols": [
+            "function getIsEvenAiOpenAi(): IsEvenAiOpenAi",
+            "function setApiKey(apiKey: string)",
+            "function isEven(n: number)",
+            "function isOdd(n: number)",
+            "function areEqual(a: number, b: number)",
+            "function areNotEqual(a: number, b: number)",
+            "function isGreaterThan(a: number, b: number)",
+            "function isLessThan(a: number, b: number)"
+          ]
+        }
+      ],
+      "repo_map_method": "tree-sitter",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "package.json",
+        "clone@9839c1e2018f: 3 files mapped, 9 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 1217,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:26+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 2808651,
+      "full_name": "leongersen/noUiSlider",
+      "head_sha": "57033672d07e8bac527d7147721a4a2e07e0d699",
+      "default_branch": "master",
+      "readme_excerpt": "# noUiSlider\n\nnoUiSlider is a lightweight JavaScript range slider.\n\n- **Accessible** with `aria` and keyboard support\n- GPU animated: no reflows, so fast; even on older devices\n- All modern browsers and IE > 9 are supported\n- **No dependencies**\n- Fully **responsive**\n- **Multi-touch support** on Android, iOS and Windows devices\n- Tons of examples and answered Stack Overflow questions\n\nLicense\nnoUiSlider is licensed MIT.\n\nIt can be used **for free** and **without any attribution**, in any personal or commercial project.\n\nDocumentation\nAn extensive documentation, including **examples**, **options** and **configuration details**, is available here:\n\nnoUiSlider documentation.\n\nContributing\n\nSee Contributing.\n\nSponsorship\n\nnoUiSlider is a stable project that still receives a lot of feature requests. A lot of these are interesting, but require a good amount of effort to implement, test and document. Sponsorship of this project will allow me to spend some more of my time on these feature requests.\n\nPlease consider sponsoring the project by clicking the \"❤ Sponsor\" button above. Thanks!\n\nTooling\n\nCross-browser testing kindly provided by BrowserStack.",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2019 Léon Gersen"
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2019 Léon Gersen"
+          ],
+          "file_path": "LICENSE.md",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) 2019 Léon Gersen"
+        ],
+        "file_path": "LICENSE.md",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "nouislider",
+          "version": "15.8.1",
+          "dependencies": [],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "nouislider"
+      },
+      "file_count": 244,
+      "source_file_count": 2,
+      "approx_source_kb": 107,
+      "tree_summary": [
+        "source: 2 files, 107 KB (typescript 107 KB, javascript 0 KB)",
+        "documentation/ (175)",
+        "tests/ (37)",
+        "dist/ (7)",
+        "src/ (6)",
+        ".github/ (2)",
+        "files: CHANGELOG.MD, CONTRIBUTING.md, LICENSE.md, README.md, RELEASE.md, composer.json, generate-site.sh, package-lock.json ..."
+      ],
+      "entry_points": [
+        "tests/"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE.md",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 762,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:27+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 23266209,
+      "full_name": "sindresorhus/is-up",
+      "head_sha": "fe5b370d543c75b767b4695f933157c5d4f95cfe",
+      "default_branch": "main",
+      "readme_excerpt": "# is-up\n\n> Check whether a website is up or down using the isitup.org API\n\n## Install\n\n```sh\nnpm install is-up\n```\n\n## Usage\n\n```js\nimport isUp from 'is-up';\n\nconsole.log(await isUp('https://sindresorhus.com'));\n//=> true\n```\n\n## Related\n\n- is-up-cli - CLI for this module",
+      "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "license-file-match",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+          ],
+          "file_path": "license",
+          "notes": ""
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "manifest",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": "package.json",
+          "notes": "license field: MIT"
+        }
+      ],
+      "license": {
+        "spdx": "MIT",
+        "license_class": "permissive",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
+        "confidence": 0.99,
+        "copyright_lines": [
+          "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+        ],
+        "file_path": "license",
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "is-up",
+          "version": "5.0.0",
+          "dependencies": [
+            "got"
+          ],
+          "license_field": "MIT"
+        }
+      ],
+      "package_names": {
+        "npm": "is-up"
+      },
+      "file_count": 10,
+      "source_file_count": 2,
+      "approx_source_kb": 1,
+      "tree_summary": [
+        "source: 2 files, 1 KB (javascript 1 KB)",
+        ".github/ (1)",
+        "files: index.js, license, package.json, readme.md, test.js ..."
+      ],
+      "entry_points": [
+        "index.js"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "readme.md",
+        "license",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 530,
+      "vulns": [],
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:28+00:00",
+      "errors": []
+    }
+  ],
+  "created_at": "2026-12-16T05:30:29+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 21,
+    "cached_calls": 128,
+    "raw_bytes": 9192386,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 19.000417232513428
+  }
+}

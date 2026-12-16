@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from conftest import put_fixture
 from puzzle import fakestars, signals
 from puzzle.config import load_config
-from puzzle.context import make_context
 from puzzle.github import API, STAR_ACCEPT
 from puzzle.models import (
     Candidate,
@@ -25,7 +25,6 @@ from puzzle.models import (
     SizeClass,
     StrategyHit,
 )
-from puzzle.net import fixture_key, fixture_name
 from puzzle.score import deep_check_repo, fit_prompt, score
 
 NOW = datetime.now(UTC)
@@ -329,26 +328,6 @@ def test_fit_prompt_lists_candidates():
 # ---------------------------------------------------------------------------
 # deep checks with constructed fixtures (deterministic)
 # ---------------------------------------------------------------------------
-
-
-def put_fixture(d, url, body, status=200, accept="", link=None):
-    headers = {"Accept": accept} if accept else {}
-    key = fixture_key("GET", url, headers, None)
-    hdr = {"link": link} if link else {}
-    (d / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": hdr,
-                                                   "body": body if isinstance(body, str) else json.dumps(body)}))
-
-
-@pytest.fixture
-def synth_ctx(tmp_path):
-    fx = tmp_path / "http"
-    fx.mkdir()
-    cfg = load_config(overrides={"llm": {"backend": "none"}})
-    c = make_context(cfg, transport="recorded", llm_backend="none", db_path=tmp_path / "s.sqlite",
-                     fixture_dir=fx, rate_limit=False)
-    c.fx = fx  # type: ignore[attr-defined]
-    yield c
-    c.close()
 
 
 def write_burst_repo_fixtures(fx, fn: str, ghosts: bool):

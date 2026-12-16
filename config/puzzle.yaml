@@ -17,6 +17,7 @@ github:
     deps_dev: 120            # free keyless services: be polite
     osv: 120
     npm: 60
+    pypi: 60
   retries: 4
   backoff_seconds: 5
   cache_ttl_hours:           # 0 = never expire

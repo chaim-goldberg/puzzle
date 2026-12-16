@@ -246,6 +246,8 @@ def classify(url: str) -> str:
         return "osv"
     if "npmjs.org" in url:
         return "npm"
+    if "pypi.org" in url:
+        return "pypi"
     return "other"
 
 

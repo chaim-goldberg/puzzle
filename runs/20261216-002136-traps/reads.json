@@ -333,7 +333,7 @@
         "clone@d0b4227ce75f: 46 files mapped, 298 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3807,
+      "tokens_estimate": 3811,
       "vulns": [
         "npm:axios GHSA-j8rh-479h-cp32 / CVE-2026-101904: Axios: Header Injection via Inherited headers After Minimal Interceptor",
         "npm:axios GHSA-4hqw-qxg8-jxx2 / CVE-2026-101900: Axios: Fetch Adapter Header Injection via Inherited FormData getHeaders",
@@ -345,7 +345,8 @@
         "npm:axios GHSA-c29m-xwm3-cm6r / CVE-2026-101903: Axios: ReDoS in fromDataURI data: URL parser freezes the Node event loop (DoS)",
         "npm:axios: +48 older advisories"
       ],
-      "fetched_at": "2026-12-16T05:24:11+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:30+00:00",
       "errors": []
     },
     {
@@ -465,7 +466,7 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2358,
+      "tokens_estimate": 2361,
       "vulns": [
         "npm:undici GHSA-4w7w-5xrc-9h26 / CVE-2026-109829: undici vulnerable to cache poisoning and cross-user disclosure via cross-origin redirects",
         "npm:undici GHSA-2m5v-pch6-74hx / CVE-2026-109383: undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
@@ -477,7 +478,8 @@
         "npm:undici GHSA-4qv8-2p9j-2685 / CVE-2026-109924: undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
         "npm:undici: +47 older advisories"
       ],
-      "fetched_at": "2026-12-16T05:24:16+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:31+00:00",
       "errors": []
     },
     {
@@ -589,13 +591,14 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2203,
+      "tokens_estimate": 2207,
       "vulns": [
         "npm:node-fetch GHSA-vp56-6g26-6827 / CVE-2022-2596: node-fetch Inefficient Regular Expression Complexity ",
         "npm:node-fetch GHSA-r683-j2x4-v87g / CVE-2022-0235: node-fetch forwards secure headers to untrusted sites",
         "npm:node-fetch GHSA-w7rc-rwvf-8q5r / CVE-2020-15168: The `size` option isn't honored after following a redirect in node-fetch"
       ],
-      "fetched_at": "2026-12-16T05:24:19+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:31+00:00",
       "errors": []
     },
     {
@@ -894,9 +897,10 @@
         "clone@7e639f33c992: 22 files mapped, 326 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2013,
+      "tokens_estimate": 2017,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:23+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:32+00:00",
       "errors": []
     },
     {
@@ -994,9 +998,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2026,
+      "tokens_estimate": 2029,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:23+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:33+00:00",
       "errors": []
     },
     {
@@ -1095,9 +1100,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 755,
+      "tokens_estimate": 758,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:27+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:33+00:00",
       "errors": []
     },
     {
@@ -1310,9 +1316,10 @@
         "clone@706efe16d589: 33 files mapped, 110 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2963,
+      "tokens_estimate": 2967,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:27+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1410,9 +1417,10 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 960,
+      "tokens_estimate": 963,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:27+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1514,9 +1522,10 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2008,
+      "tokens_estimate": 2012,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:27+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1640,9 +1649,10 @@
         "clone@fa3454483899: 2 files mapped, 13 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2115,
+      "tokens_estimate": 2119,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:27+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1748,9 +1758,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1221,
+      "tokens_estimate": 1224,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:31+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1846,9 +1857,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1606,
+      "tokens_estimate": 1610,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:35+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -1971,9 +1983,10 @@
         "clone@f6f88ef4183d: 2 files mapped, 9 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 1426,
+      "tokens_estimate": 1429,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:39+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -2074,11 +2087,12 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1978,
+      "tokens_estimate": 1981,
       "vulns": [
         "npm:uuid GHSA-w5hq-g745-h8pq / CVE-2026-41907: uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided"
       ],
-      "fetched_at": "2026-12-16T05:24:43+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:35+00:00",
       "errors": []
     },
     {
@@ -2181,9 +2195,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1107,
+      "tokens_estimate": 1110,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:43+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:36+00:00",
       "errors": []
     },
     {
@@ -2300,9 +2315,10 @@
         "clone@e521c7ba0d5d: 0 files mapped, 41 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 1199,
+      "tokens_estimate": 1202,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:46+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:37+00:00",
       "errors": []
     },
     {
@@ -2425,9 +2441,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2113,
+      "tokens_estimate": 2117,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:46+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:38+00:00",
       "errors": []
     },
     {
@@ -2534,9 +2551,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 827,
+      "tokens_estimate": 830,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:46+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:38+00:00",
       "errors": []
     },
     {
@@ -2587,9 +2605,10 @@
         "clone@85129601d195: 0 files mapped, 0 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 317,
+      "tokens_estimate": 321,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:50+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:38+00:00",
       "errors": []
     },
     {
@@ -2692,9 +2711,10 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 881,
+      "tokens_estimate": 884,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:54+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:38+00:00",
       "errors": []
     },
     {
@@ -2789,24 +2809,25 @@
         "firefox/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 675,
+      "tokens_estimate": 678,
       "vulns": [],
-      "fetched_at": "2026-12-16T05:24:58+00:00",
+      "registry": {},
+      "fetched_at": "2026-12-16T05:30:38+00:00",
       "errors": []
     }
   ],
-  "created_at": "2026-12-16T05:25:01+00:00",
+  "created_at": "2026-12-16T05:30:39+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
-    "core_calls": 64,
-    "other_calls": 12,
-    "cached_calls": 49,
-    "raw_bytes": 1857222,
+    "core_calls": 0,
+    "other_calls": 10,
+    "cached_calls": 135,
+    "raw_bytes": 33152,
     "trimmed_bytes": 0,
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 50.82715916633606
+    "seconds": 9.467661142349243
   }
 }
