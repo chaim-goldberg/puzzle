@@ -289,6 +289,7 @@ class ReadReport(BaseModel):
     depth: str = "shallow"  # "shallow" (API only) | "deep" (sparse clone in sandbox/)
     tokens_estimate: int = 0  # rough tokens of everything we pulled into context
     vulns: list[str] = Field(default_factory=list)  # OSV advisories for the package: "ID: summary"
+    registry: dict[str, str] = Field(default_factory=dict)  # "npm:request" -> "deprecated: ..." (registry says so)
     fetched_at: str = Field(default_factory=now_iso)
     errors: list[str] = Field(default_factory=list)
 
@@ -383,3 +384,45 @@ class RunMeta(BaseModel):
     config_snapshot: dict[str, Any] = Field(default_factory=dict)
     stats: dict[str, CallStats] = Field(default_factory=dict)  # per stage
     notes: list[str] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Stage 6b: verify (metadata-only assembly check)
+# ---------------------------------------------------------------------------
+
+
+class ResolveCheck(BaseModel):
+    ecosystem: str
+    requirements: list[str] = Field(default_factory=list)
+    ok: bool | None = None  # None: not checked
+    resolved: list[str] = Field(default_factory=list)
+    error: str = ""
+
+
+class PackageCheck(BaseModel):
+    piece_id: str
+    ecosystem: str
+    package: str
+    version: str | None = None
+    transitive: int = 0
+    flagged: list[str] = Field(default_factory=list)  # "dep ver: GPL-3.0 (strong_copyleft)"
+    unknown: list[str] = Field(default_factory=list)  # deps with no license data
+    error: str | None = None
+    published: bool | None = None  # False: the registry answered 404 for this name
+    piece_ids: list[str] = Field(default_factory=list)  # every piece this package is the pick for
+
+
+class VerifyChange(BaseModel):
+    piece_id: str
+    before: str
+    after: str
+    why: str
+
+
+class VerifyResult(BaseModel):
+    resolves: list[ResolveCheck] = Field(default_factory=list)
+    packages: list[PackageCheck] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+    changes: list[VerifyChange] = Field(default_factory=list)  # what verify did to decisions
+    created_at: str = Field(default_factory=now_iso)
+    stats: CallStats = Field(default_factory=CallStats)

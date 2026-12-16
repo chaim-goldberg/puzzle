@@ -1,0 +1,111 @@
+{
+  "run_id": "20261216-002136-traps",
+  "plan_title": "traps",
+  "plan_path": "examples/pieces/traps.yaml",
+  "created_at": "2026-12-16T05:21:36+00:00",
+  "stages_done": [
+    "pieces",
+    "search",
+    "score",
+    "read",
+    "decide",
+    "ledger",
+    "report",
+    "verify"
+  ],
+  "config_snapshot": {},
+  "stats": {
+    "pieces": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.0017468929290771484
+    },
+    "search": {
+      "search_calls": 20,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 104,
+      "raw_bytes": 874592,
+      "trimmed_bytes": 39884,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 42.853924036026
+    },
+    "score": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 85,
+      "other_calls": 47,
+      "cached_calls": 0,
+      "raw_bytes": 5592190,
+      "trimmed_bytes": 0,
+      "llm_calls": 21,
+      "llm_input_tokens": 75065,
+      "llm_output_tokens": 24770,
+      "seconds": 111.19038486480713
+    },
+    "read": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 10,
+      "cached_calls": 135,
+      "raw_bytes": 33152,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 9.467907667160034
+    },
+    "decide": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.004232883453369141
+    },
+    "report": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.0007181167602539062
+    },
+    "verify": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 37,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.018899202346801758
+    }
+  },
+  "notes": []
+}

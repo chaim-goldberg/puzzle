@@ -17,6 +17,7 @@ github:
     deps_dev: 120            # free keyless services: be polite
     osv: 120
     npm: 60
+    pypi: 60
   retries: 4
   backoff_seconds: 5
   cache_ttl_hours:           # 0 = never expire
@@ -97,10 +98,17 @@ score:
     ghost_sample: 5          # stargazer accounts looked up from burst windows (0 disables)
     ghost_ratio: 0.5         # share of ghost accounts in a burst that makes it suspicious (flag star-burst)
     unchecked_value: 0.8     # authenticity when not checked (small repo / not a finalist)
+    recent_events: true      # stargazer lists are hidden: read recent stars from the public events feed
+    event_pages: 2           # events pages (100 each; GitHub keeps 90 days / 300 events)
+    min_recent_stars: 15     # fewer recent stars than this: not enough to judge, fall back to forks per star
+    sample_accounts: 8       # recent stargazer accounts looked up (spread across the feed)
+    throwaway_ratio: 0.5     # share of new empty accounts that flags star-burst (organic: 0-20% measured)
   finalists_for_deep_checks: 3   # per piece: expensive checks (stargazers, contributors, deps.dev)
   llm_fit: true              # ask the LLM to rate fit per piece (one call per piece) if a backend is set
   # --- stage 4 tunables (score.py / signals.py) ---
-  llm_fit_top: 20            # candidates per piece sent to the LLM fit judge (covers nominees)
+  pool_term_weights: false  # IDF over the candidate pool: measured -1 pick -1 acceptable with the LLM, no gain without (Dec 16)
+  llm_fit_samples: 3         # independent fit ratings per piece, averaged (1 pass: top pick flipped on 3/15 pieces between runs)
+  llm_fit_top: 30            # candidates per piece sent to the LLM fit judge: in practice all eligible ones, so the set does not depend on lexical fit
   llm_fit_weight: 0.65       # fit = (1-w) * lexical/rank blend + w * LLM rating/3
   fit_blend: {lexical: 0.6, rank: 0.4}   # lexical match vs fused search rank, before the LLM
   fit_lexical_power: 0.6     # lexical = weighted term coverage ** power (spreads low coverage)
@@ -120,6 +128,7 @@ escalate:                    # adaptive search budget (escalate.py)
   max_topics: 3
   keep_top: 20               # fused candidates kept (and sent to the LLM fit judge) on escalation
   min_gain: 0.05             # keep the escalated result only if best fit rises this much (or the best LLM rating rises)
+  relax_language: true       # escalated search drops a strict language filter (scoring keeps the penalty)
   max_pieces: 10
 
 read:
@@ -137,10 +146,20 @@ decide:
   min_fit_to_reuse: 0.35     # below this best fit, the piece is "build"
   min_total_to_reuse: 0.25   # on the gated scale (fit^1.5 x quality): 0.25 ~ fit 0.5 with quality 0.7
   copy_max_source_kb: 60     # bigger than this is too big to copy; prefer depend/adapt
-  trivial_source_kb: 8       # commodity piece with no package and source this small: just write it
+  trivial_source_kb: 8       # commodity piece with source this small: just write it
+  build_tiny_even_if_packaged: true   # ...even when an npm/PyPI package exists (left-pad, 2016)
   close_score_margin: 0.08   # a permissive runner-up this close to a copyleft/no-license top pick wins
   copy_min_fit: 0.7          # small piece small enough to copy: copy if fit >= this, else adapt
   strong_fit: 0.8            # big_unusual piece with a direct match this good: depend on it whole
+
+verify:                      # metadata-only assembly check after decide (verify.py)
+  resolve_python: true       # uv pip compile --only-binary :all: over every Python depend pick
+  python_version: "3.12"
+  timeout_seconds: 180
+  audit_licenses: true       # transitive licenses from deps.dev
+  max_nodes: 80              # dependencies checked per pick
+  transitive_copyleft: warn  # warn: risk + confidence cap; block: depend -> adapt/reference
+  copyleft_confidence_cap: 0.4
 
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
@@ -157,3 +176,25 @@ llm:
   cache: true                # cache answers by exact prompt: repeatable, free reruns (--no-cache bypasses)
   cache_hours: 720
   fixture_dir: tests/fixtures/llm
+
+skills:                      # puzzle skills: role -> published agent skills (skills.py)
+  lists:                     # curated lists: discovery only, never a source of rights (none has a LICENSE file)
+    - ComposioHQ/awesome-claude-skills
+    - travisvn/awesome-claude-skills
+    - BehiSecc/awesome-claude-skills
+  collections:               # repos holding many skills: every SKILL.md in the tree is indexed
+    - anthropics/skills
+    - obra/superpowers
+    - mattpocock/skills
+    - addyosmani/agent-skills
+  max_per_collection: 60
+  code_search: true          # filename:SKILL.md <query> per capability (code search is 10/min)
+  code_search_per_capability: 5
+  capabilities: 7            # how many the LLM breaks a role into (it returns n-2..n)
+  shortlist: 12              # lexical shortlist per capability sent to the LLM fit judge
+  llm_fit_weight: 0.65
+  inspect_top: 3             # skills per capability whose folder, license and SKILL.md are read
+  min_fit: 0.35              # below: build
+  strong_fit: 0.7            # install as is at or above, adapt below
+  close_fit_margin: 0.12     # a reusable runner-up this close beats an unlicensed top match
+  free_only: true            # a skill needing an API key / account is reference only (brief: free tools only)

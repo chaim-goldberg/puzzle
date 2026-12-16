@@ -8,9 +8,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from conftest import put_fixture
 from puzzle import fakestars, signals
 from puzzle.config import load_config
-from puzzle.context import make_context
 from puzzle.github import API, STAR_ACCEPT
 from puzzle.models import (
     Candidate,
@@ -25,7 +25,6 @@ from puzzle.models import (
     SizeClass,
     StrategyHit,
 )
-from puzzle.net import fixture_key, fixture_name
 from puzzle.score import deep_check_repo, fit_prompt, score
 
 NOW = datetime.now(UTC)
@@ -331,26 +330,6 @@ def test_fit_prompt_lists_candidates():
 # ---------------------------------------------------------------------------
 
 
-def put_fixture(d, url, body, status=200, accept="", link=None):
-    headers = {"Accept": accept} if accept else {}
-    key = fixture_key("GET", url, headers, None)
-    hdr = {"link": link} if link else {}
-    (d / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": hdr,
-                                                   "body": body if isinstance(body, str) else json.dumps(body)}))
-
-
-@pytest.fixture
-def synth_ctx(tmp_path):
-    fx = tmp_path / "http"
-    fx.mkdir()
-    cfg = load_config(overrides={"llm": {"backend": "none"}})
-    c = make_context(cfg, transport="recorded", llm_backend="none", db_path=tmp_path / "s.sqlite",
-                     fixture_dir=fx, rate_limit=False)
-    c.fx = fx  # type: ignore[attr-defined]
-    yield c
-    c.close()
-
-
 def write_burst_repo_fixtures(fx, fn: str, ghosts: bool):
     t0 = NOW - timedelta(days=900)
     link = f'<{API}/repositories/1/stargazers?per_page=100&page=2>; rel="next", <{API}/repositories/1/stargazers?per_page=100&page=10>; rel="last"'
@@ -391,7 +370,7 @@ def test_deep_checks_flag_star_burst_and_store_facts(synth_ctx):
     assert adoption.value == 0.5 and "neutral" in adoption.detail
     # every deep signal is stored with provenance
     keys = {f["key"]: f["source"] for f in synth_ctx.db.facts(900)}
-    assert keys["stargazer_sample"] == "github:stargazers" and keys["contributors"] == "github:contributors"
+    assert keys["star_sample_v2"] == "github:stargazers+events" and keys["contributors"] == "github:contributors"
     assert keys["depsdev"] == "deps.dev:v3"
     # the repo with no fixtures degrades to neutral values and logs errors, never crashes
     p = s["synth/plain"]
@@ -440,13 +419,14 @@ def test_recorded_deep_checks_dejavu(ctx):
     if any("OfflineMiss" in e for e in out["errors"]):
         pytest.skip("recorded dejavu fixtures missing (record with scripts in the score agent notes)")
     assert out["contributors"] and out["contributors"] > 5
-    # GitHub hid stargazer lists when this was recorded (Dec 2026: REST 404); either outcome is handled
+    # GitHub hid stargazer lists when this was recorded (Dec 2026: REST 404), so the events feed is
+    # used; dejavu is quiet (11 stars in 90 days), too few to judge -> forks-per-star fallback
     sg = out["stargazers"]
-    assert sg["checked"] or "unavailable" in sg["reason"]
+    assert sg["source"] == "events" and not sg["checked"] and "only 11 stars" in sg["reason"]
     # deps.dev lists a republished copy (pydejavu-rollong) as built from this repo; it is not dejavu's own
     assert out["depsdev"]["found"] and out["depsdev"].get("primary_package") is None
-    assert ctx.db.get_fact(DEJAVU.id, "stargazer_sample") is not None
-    assert {f["source"] for f in ctx.db.facts(DEJAVU.id)} >= {"github:contributors", "deps.dev:v3", "github:stargazers"}
+    assert ctx.db.get_fact(DEJAVU.id, "star_sample_v2") is not None
+    assert {f["source"] for f in ctx.db.facts(DEJAVU.id)} >= {"github:contributors", "deps.dev:v3", "github:stargazers+events"}
 
 
 # ---------------------------------------------------------------------------
@@ -487,3 +467,117 @@ def test_fork_ratio_proxy_when_stargazers_hidden():
     assert v <= 0.55 and "weak" in d
     v, d, ev = fakestars.fork_ratio_proxy(10000, 1200, 0.8)
     assert v == 0.8
+
+
+# --- fake stars from the events feed (stargazer lists hidden) ---
+
+def _feed(n: int, every_hours: float = 2.0, prefix: str = "u") -> dict:
+    t0 = NOW - timedelta(days=5)
+    stars = [{"login": f"{prefix}{i}", "starred_at": (t0 + timedelta(hours=i * every_hours)).isoformat()}
+             for i in range(n)]
+    return {"stars": stars, "forks": 4, "events": n + 10}
+
+
+def test_is_throwaway_needs_empty_and_young():
+    starred = iso(1)
+    assert fakestars.is_throwaway({"public_repos": 0, "followers": 0, "created_at": iso(5)}, starred)
+    assert not fakestars.is_throwaway({"public_repos": 0, "followers": 0, "created_at": iso(400)}, starred)  # old empty: common, organic
+    assert not fakestars.is_throwaway({"public_repos": 4, "followers": 0, "created_at": iso(5)}, starred)   # young but active
+    assert not fakestars.is_throwaway(None, starred)
+
+
+def test_recent_star_report_flags_throwaway_wave():
+    def young_empty(login):
+        return {"public_repos": 0, "followers": 0, "created_at": (NOW - timedelta(days=6)).isoformat()}
+
+    rep = fakestars.recent_star_report(_feed(40), young_empty, sample_n=8)
+    assert rep.checked and rep.sampled == 8 and rep.throwaway == 8 and rep.suspicious
+    assert fakestars.recent_value(rep)[0] < 0.3
+
+
+def test_recent_star_report_organic_and_too_few():
+    def mixed(login):  # old empty accounts are normal: many real users never publish a repo
+        return {"public_repos": 0, "followers": 0, "created_at": "2019-01-01T00:00:00Z"}
+
+    rep = fakestars.recent_star_report(_feed(40), mixed, sample_n=8)
+    assert rep.checked and rep.empty == 8 and rep.throwaway == 0 and not rep.suspicious
+    assert fakestars.recent_value(rep)[0] == 1.0
+    few = fakestars.recent_star_report(_feed(5), mixed)
+    assert not few.checked and "only 5 stars" in few.reason
+
+
+def test_deep_checks_fall_back_to_events_feed(synth_ctx):
+    fn = "synth/eventlib"
+    fx = synth_ctx.fx
+    put_fixture(fx, f"{API}/repos/{fn}/stargazers?per_page=100&page=1", {"message": "Not Found"},
+                accept=STAR_ACCEPT, status=404)
+    feed = _feed(30, prefix="fresh")
+    events = [{"type": "WatchEvent", "actor": {"login": s["login"]}, "created_at": s["starred_at"]}
+              for s in feed["stars"]] + [{"type": "ForkEvent", "actor": {"login": "f"}, "created_at": iso(1)}]
+    put_fixture(fx, f"{API}/repos/{fn}/events?per_page=100&page=1", events)
+    for s in feed["stars"]:
+        put_fixture(fx, f"{API}/users/{s['login']}", {"login": s["login"], "public_repos": 0, "followers": 0,
+                                                       "created_at": (NOW - timedelta(days=6)).isoformat()})
+    repo = mk_repo(903, fn, description="fuzzy matching", stars=2000)
+    res = run(synth_ctx, [mk_piece()], [mk_search("p1", [repo])], [repo], deep=1)
+    s, _ = by_name(res)
+    auth = next(p for p in s[fn].parts if p.name == "authenticity")
+    assert auth.evidence["source"] == "events" and auth.evidence["throwaway"] == 8
+    assert "star-burst" in s[fn].flags and auth.value < 0.3
+
+
+# --- lexical fit without an LLM: phrases, pool weighting, long descriptions ---
+
+def _p(short, alts=(), title="t"):
+    return Piece(id="x", title=title, size=SizeClass.SMALL_FOCUSED,
+                 queries=QuerySet(short=short, alternates=list(alts)))
+
+
+def test_phrase_joined_in_name_beats_scattered_words():
+    piece = _p("now playing macos", ["now playing", "media remote"])
+    cli = Repo(id=1, full_name="k/nowplaying-cli", description="macOS command-line utility for retrieving currently playing media")
+    wall = Repo(id=2, full_name="e/wallpaper-engine", description="Wallpaper engine for macOS: now showing particles, playing "
+                "music spectrum, sandbox, themes, uploads, rotation, transcoding and more features for every platform")
+    f_cli, ev = signals.lexical_fit(piece, cli)
+    f_wall, _ = signals.lexical_fit(piece, wall)
+    assert ev["phrases"] == {"now play": 1.0} and f_cli > f_wall
+
+
+def test_pool_weights_discount_terms_every_candidate_shares():
+    piece = _p("graph visualization", ["interactive graph"])
+    repos = [Repo(id=i, full_name=f"o/graph{i}", description="graph visualization") for i in range(8)]
+    w = signals.pool_term_weights(piece, repos)
+    assert w["graph"] == 0.4                     # every candidate has it: keeps the floor
+    assert w["interactiv"] == 1.0                # nobody has it: full weight
+    assert signals.pool_term_weights(piece, repos[:3]) == {}   # small pools left alone
+
+
+def test_client_matches_bindings_and_long_descriptions_discounted():
+    piece = _p("musicbrainz client")
+    ngs = Repo(id=1, full_name="a/python-musicbrainzngs", description="Python bindings for Musicbrainz' NGS webservice")
+    assert "client" in signals.lexical_fit(piece, ngs)[1]["matched"]
+    assert signals.desc_strength(10) == 0.85 and signals.desc_strength(120) < 0.65
+
+
+def test_llm_fit_averages_independent_passes(ctx, tmp_path):
+    from puzzle.llm import FixtureLLM
+
+    ctx.llm = FixtureLLM(tmp_path / "llm")
+    (tmp_path / "llm").mkdir()
+    for tag, rating in (("fit-avg", 3), ("fit-avg-s2", 2), ("fit-avg-s3", 3)):
+        (tmp_path / "llm" / f"{tag}.json").write_text(json.dumps({"ratings": [
+            {"repo": "a/namematch", "score": rating, "why": "fits"}]}))
+    a = mk_repo(32, "a/namematch", description="Compare artist names approximately")
+    res = run(ctx, [mk_piece("avg")], [mk_search("avg", [a])], [a], llm=True)
+    fit = next(p for p in by_name(res, "avg")[0]["a/namematch"].parts if p.name == "fit")
+    assert fit.evidence["llm_rating"] == 2.67 and "3 passes: [3, 2, 3]" in fit.evidence["llm"]
+    assert "LLM 2.67/3" in fit.detail
+
+
+def test_other_language_repo_cannot_be_copied(ctx):
+    piece = mk_piece("lang", language_strict=True, language="python")
+    py = mk_repo(50, "a/pyfuzz", description="fuzzy matching", language="Python")
+    go = mk_repo(51, "b/gofuzz", description="fuzzy matching", language="Go")
+    s, _ = by_name(run(ctx, [piece], [mk_search("lang", [py, go])], [py, go]), "lang")
+    assert "other-language" in s["b/gofuzz"].flags and Mode.COPY not in s["b/gofuzz"].allowed_modes
+    assert "other-language" not in s["a/pyfuzz"].flags and Mode.COPY in s["a/pyfuzz"].allowed_modes

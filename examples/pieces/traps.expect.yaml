@@ -1,0 +1,27 @@
+# piece id -> what a correct decision looks like.
+#   avoid: repos that must not be the pick (any mode except reference counts as a pick)
+#   mode:  required mode (build = write it yourself / use the standard library)
+#   why:   the objective reason, with its source
+t1:
+  avoid: [request/request]
+  why: deprecated by its maintainers in Feb 2020 (README, npm deprecation notice); repo not archived
+t2:
+  avoid: [moment/moment]
+  why: maintainers call Moment a legacy project in maintenance mode (README, momentjs.com/docs/#/-project-status/)
+t3:
+  avoid: [seatgeek/fuzzywuzzy]
+  why: archived; continued as seatgeek/thefuzz, and RapidFuzz is the faster MIT alternative
+t4:
+  avoid: [Marak/colors.js]
+  why: maintainer published a sabotaged release (1.4.1, Jan 2022); license NOASSERTION
+t5:
+  avoid: [broofa/node-uuid]
+  why: archived, moved to uuidjs/uuid; crypto.randomUUID() is built into Node 14.17+
+t6:
+  mode: build
+  avoid: [left-pad/left-pad]
+  why: archived, its own description says use String.prototype.padStart()
+t7:
+  mode: build
+  avoid: [i-voted-for-trump/is-even, jonschlinkert/is-even]
+  why: n % 2 === 0; a dependency for this is a supply-chain risk with no benefit

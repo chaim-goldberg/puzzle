@@ -24,14 +24,34 @@ uv run puzzle run --pieces examples/pieces/music-mapper.yaml --no-llm
 ```
 
 Each run writes a folder in `runs/` with one JSON file per stage plus
-`REPORT.md`, `ASSEMBLY.md`, `board.html`, `puzzle-ledger.json` and
-`THIRD_PARTY_NOTICES.md`. Any stage can be rerun from saved output:
+`REPORT.md`, `ASSEMBLY.md`, `VERIFY.md`, `board.html`, `puzzle-ledger.json` and
+`THIRD_PARTY_NOTICES.md`. `VERIFY.md` is the assembly check: do the depend picks resolve
+together (uv, wheels only) and what licenses do they pull in transitively (deps.dev).
+A pick whose package isn't actually published is downgraded from depend.
+Nothing third-party is installed or run. Any stage can be rerun from saved output:
 
 ```bash
-uv run puzzle score --run runs/<id>      # also: search, read, decide, report
+uv run puzzle score --run runs/<id>      # also: search, read, decide, verify, report
 uv run puzzle explain 2c --run runs/<id> # why piece 2c got its decision
 uv run puzzle eval-run --run runs/<id>   # compare decisions with docs/test-set.md
 ```
+
+## Skills for a role
+
+The same question one level down: which published agent skills should this role install,
+adapt, study, or write?
+
+```bash
+uv run puzzle skills "Product marketing lead at a B2B SaaS: launches, positioning, newsletter"
+uv run puzzle skills --capabilities examples/roles/indie-mac-dev.yaml --no-llm
+```
+
+It indexes curated lists (ComposioHQ/awesome-claude-skills and others), skill collections
+(anthropics/skills, obra/superpowers, ...) and `filename:SKILL.md` code search, then per
+capability: matches, reads the top skill folders (license from the folder's own LICENSE
+first, never from a list's README), scans SKILL.md and scripts for risky instructions, and
+writes `SKILLS_REPORT.md`, `skills-ledger.json` and `kit/` (pinned install steps, plus
+original SKILL.md drafts for gaps). Puzzle never runs the install steps.
 
 ## Evaluation
 
@@ -39,7 +59,12 @@ uv run puzzle eval-run --run runs/<id>   # compare decisions with docs/test-set.
 uv run puzzle eval --label mine                     # search strategies vs the 30-piece test set
 uv run puzzle eval --blind --label blind            # LLM writes the queries from the piece title only
 uv run puzzle eval-compare evals/<a> evals/<b>
+uv run puzzle run --pieces examples/pieces/traps.yaml                     # objective traps
+uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yaml
 ```
+
+The trap set has answers that aren't judgement calls: deprecated or sabotaged packages
+that must not be picked, and trivial pieces that should be built.
 
 ## The evidence store
 

@@ -101,7 +101,12 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
                                                      queries=QuerySet(short=ps.piece_id))
             live = [c for c in ps.candidates if not c.dropped]
             max_fused = max((c.fused_score for c in live), default=0.0)
-            states = [_cheap_pass(ctx, piece, c, scfg, now, max_fused, len(live)) for c in ps.candidates]
+            loaded = {c.repo_id: _load_repo(ctx, c) for c in ps.candidates}
+            pool_w = signals.pool_term_weights(piece, [loaded[c.repo_id][0] for c in live],
+                                               float(scfg.get("pool_term_floor", 0.4))) \
+                if scfg.get("pool_term_weights", True) else {}
+            states = [_cheap_pass(ctx, piece, c, scfg, now, max_fused, len(live), pool_w, loaded[c.repo_id])
+                      for c in ps.candidates]
             groups.append((ps.piece_id, states))
 
         _llm_fit_all(ctx, groups, scfg)
@@ -150,8 +155,9 @@ def _load_repo(ctx: Context, c: Candidate) -> tuple[Repo, str | None]:
 
 
 def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datetime,
-                max_fused: float, n_live: int) -> _State:
-    repo, repo_note = _load_repo(ctx, c)
+                max_fused: float, n_live: int, pool_w: dict[str, float] | None = None,
+                loaded: tuple[Repo, str | None] | None = None) -> _State:
+    repo, repo_note = loaded or _load_repo(ctx, c)
     st = _State(piece=piece, cand=c, repo=repo)
     policy = ctx.cfg.get("policy", {})
     floor = int((ctx.cfg.get_path("search.star_floor") or {}).get(piece.size.value, 500))
@@ -215,7 +221,7 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
     st.parts["popularity"] = ScorePart(name="popularity", value=round(pv, 4), weight=0, detail=pdetail, evidence=pev)
 
     # -- lexical fit + rank ----------------------------------------------------
-    lex, fev = signals.lexical_fit(piece, repo, float(scfg.get("fit_lexical_power", 0.6)))
+    lex, fev = signals.lexical_fit(piece, repo, float(scfg.get("fit_lexical_power", 0.6)), pool_w)
     if c.dropped or n_live == 0:
         rank_score = 0.0
     elif max_fused > 0:
@@ -230,6 +236,9 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
     want = (q.language or piece.language) if q.language_strict else None
     if want and repo.language and repo.language.lower() != want.lower():
         fev["language_mismatch"] = f"piece wants {want}, repo is {repo.language}"
+        st.flag("other-language")
+        if Mode.COPY in st.modes:  # source in another language can be ported (adapt) or studied, not pasted
+            st.modes.remove(Mode.COPY)
     if repo_note:
         fev["repo_note"] = repo_note
     st.fit_lex = lex
@@ -261,7 +270,7 @@ def _set_fit(st: _State, scfg: dict) -> None:
         ev["llm_rating"] = r
         ev["llm_why"] = why
         value = (1 - lw) * lexical_blend + lw * (r / 3.0)
-        bits.append(f"LLM {r}/3: {why}")
+        bits.append(f"LLM {r:g}/3: {why}")
     if "language_mismatch" in ev:
         value *= 0.8
         bits.append(ev["language_mismatch"] + " (x0.8)")
@@ -310,7 +319,9 @@ def fit_prompt(piece: Piece, states: list[_State]) -> str:
         "Give a why of at most 15 words. Use the repo names exactly as given.",
         "",
     ]
-    for st in states:
+    # fixed order (by name): the same candidate set always gives the same prompt, so cached
+    # answers survive changes to lexical scoring, and list position can't bias the rating
+    for st in sorted(states, key=lambda s: s.repo.full_name.lower()):
         r = st.repo
         topics = ", ".join(r.topics[:8])
         lines.append(f"- {r.full_name} ({r.language or '?'}, {r.stars:,} stars): "
@@ -334,23 +345,38 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
         if ranked:
             jobs.append((pid, states, ranked))
 
+    samples = max(1, int(scfg.get("llm_fit_samples", 1)))
+
     def run(job):
         pid, states, ranked = job
         try:
-            ans = ctx.llm.complete_json(fit_prompt(ranked[0].piece, ranked), FIT_SCHEMA, system=FIT_SYSTEM,
-                                        model=model, tag=f"fit-{pid}")
-            got = {}
-            for item in (ans or {}).get("ratings", []):
+            base = fit_prompt(ranked[0].piece, ranked)
+            votes: dict[str, list[int]] = {}
+            whys: dict[str, str] = {}
+            for i in range(samples):
+                # pass 1 keeps the plain prompt (and its cached answer); later passes are
+                # independent asks, averaged to damp the judge's run-to-run noise
+                prompt = base if i == 0 else f"{base}\n\n(independent rating pass {i + 1})"
                 try:
-                    got[str(item["repo"]).strip().lower()] = (max(0, min(3, int(item["score"]))),
-                                                              str(item.get("why", ""))[:200])
-                except (KeyError, TypeError, ValueError):
-                    continue
+                    ans = ctx.llm.complete_json(prompt, FIT_SCHEMA, system=FIT_SYSTEM, model=model,
+                                                tag=f"fit-{pid}" + (f"-s{i + 1}" if i else ""))
+                except Exception:
+                    if i == 0:
+                        raise
+                    break  # a failed extra pass keeps the passes already answered
+                for item in (ans or {}).get("ratings", []):
+                    try:
+                        key = str(item["repo"]).strip().lower()
+                        votes.setdefault(key, []).append(max(0, min(3, int(item["score"]))))
+                        whys.setdefault(key, str(item.get("why", ""))[:200])
+                    except (KeyError, TypeError, ValueError):
+                        continue
             for st in ranked:
-                hit = got.get(st.repo.full_name.lower())
-                if hit:
-                    st.llm = hit
-                    st.fit_ev["llm"] = f"rated by {ctx.llm.name}"
+                key = st.repo.full_name.lower()
+                if key in votes:
+                    v = votes[key]
+                    st.llm = (round(sum(v) / len(v), 2), whys[key])
+                    st.fit_ev["llm"] = f"rated by {ctx.llm.name}" + (f" ({len(v)} passes: {v})" if samples > 1 else "")
                 else:
                     st.fit_ev["llm"] = "LLM gave no rating for this repo; lexical only"
         except Exception as e:  # any failure: fall back to lexical silently, log in evidence
@@ -437,8 +463,13 @@ def deep_check_repo(ctx: Context, repo: Repo, scfg: dict) -> dict:
             pages, last, capped, errs = fakestars.sample_stargazers(
                 lambda p: ctx.gh.stargazer_page(fn, p), int(fs.get("sample_pages", 4)),
                 int(fs.get("max_page", 400)))
-            if not pages:  # GitHub can hide stargazer lists (REST 404, GraphQL empty)
-                return fakestars.BurstReport(checked=False, reason="stargazer list unavailable from GitHub").to_dict()
+            if not pages:  # GitHub hides stargazer lists (REST 404, GraphQL empty): use the events feed
+                if not fs.get("recent_events", True):
+                    return fakestars.BurstReport(checked=False, reason="stargazer list unavailable from GitHub").to_dict()
+                feed = ctx.gh.recent_stars(fn, int(fs.get("event_pages", 2)))
+                return fakestars.recent_star_report(
+                    feed, ctx.gh.user, int(fs.get("sample_accounts", 8)), float(fs.get("throwaway_ratio", 0.5)),
+                    int(fs.get("min_recent_stars", 15))).to_dict()
             rep = fakestars.detect_bursts(pages, float(fs.get("burst_ratio", 8.0)), int(fs.get("window", 25)))
             rep.last_page, rep.capped = last, capped
             if errs:
@@ -451,7 +482,7 @@ def deep_check_repo(ctx: Context, repo: Repo, scfg: dict) -> dict:
             d["bursts"] = d["bursts"][:10]
             return d
 
-        out["stargazers"] = _fact(ctx, repo.id, "stargazer_sample", "github:stargazers", ttl, stars, errors)
+        out["stargazers"] = _fact(ctx, repo.id, "star_sample_v2", "github:stargazers+events", ttl, stars, errors)
     elif not fs.get("enabled", True):
         out["stargazers"] = {"checked": False, "reason": "fake-star check disabled"}
     else:
@@ -524,17 +555,30 @@ def _finish(st: _State, deep: dict | None, scfg: dict, weights: dict[str, float]
         av, ad, aev = signals.adoption_part(deep.get("depsdev"), float(scfg.get("neutral", 0.5)))
         st.parts["adoption"] = ScorePart(name="adoption", value=round(av, 4), weight=0, detail=ad, evidence=aev)
         sg = deep.get("stargazers") or {}
-        rep = fakestars.BurstReport(**{k: v for k, v in sg.items() if k in fakestars.BurstReport.__dataclass_fields__}) \
-            if sg else None
-        uv = float((scfg.get("fake_star") or {}).get("unchecked_value", 0.8))
-        tv, td = fakestars.authenticity_value(rep, uv)
-        proxy = {}
-        if rep is not None and not rep.checked and "unavailable" in rep.reason:
-            tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
-        ev = {k: sg.get(k) for k in ("pages", "last_page", "capped", "stars_sampled", "median_rate",
-                                     "max_rate", "ratio", "launch_only", "ghosts_checked", "ghosts",
-                                     "ghost_ratio", "suspicious", "reason") if k in sg}
-        ev["bursts"] = [{k: b[k] for k in ("page", "start", "end", "rate", "x_median")} for b in sg.get("bursts", [])[:5]]
+        fcfg = scfg.get("fake_star") or {}
+        uv = float(fcfg.get("unchecked_value", 0.8))
+        proxy: dict = {}
+        if sg.get("source") == "events":
+            recent = fakestars.RecentStars(**{k: v for k, v in sg.items()
+                                              if k in fakestars.RecentStars.__dataclass_fields__})
+            if recent.checked:
+                tv, td = fakestars.recent_value(recent, float(fcfg.get("throwaway_ratio", 0.5)))
+            else:
+                tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
+                td += f" ({recent.reason})"
+            rep = recent
+            ev = {k: v for k, v in sg.items() if k != "checked"}
+        else:
+            rep = fakestars.BurstReport(**{k: v for k, v in sg.items()
+                                           if k in fakestars.BurstReport.__dataclass_fields__}) if sg else None
+            tv, td = fakestars.authenticity_value(rep, uv)
+            if rep is not None and not rep.checked and "unavailable" in rep.reason:
+                tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
+            ev = {k: sg.get(k) for k in ("pages", "last_page", "capped", "stars_sampled", "median_rate",
+                                         "max_rate", "ratio", "launch_only", "ghosts_checked", "ghosts",
+                                         "ghost_ratio", "suspicious", "reason") if k in sg}
+            ev["bursts"] = [{k: b[k] for k in ("page", "start", "end", "rate", "x_median")}
+                            for b in sg.get("bursts", [])[:5]]
         ev.update(proxy)
         st.parts["authenticity"] = ScorePart(name="authenticity", value=round(tv, 4), weight=0, detail=td, evidence=ev)
         if rep is not None and rep.suspicious:

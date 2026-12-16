@@ -196,6 +196,29 @@ class GitHub:
                 for s in (resp.json() or [])]
         return rows, last_page_from_link(resp.headers.get("link"))
 
+    def recent_stars(self, full_name: str, pages: int = 2) -> dict:
+        """Recent stars from the public events feed (WatchEvent = starred).
+
+        GitHub hides stargazer lists (REST 404, GraphQL empty) but the events feed still
+        shows who starred and when, for the last 90 days and at most 300 events.
+        """
+        stars: list[dict] = []
+        forks = events = 0
+        for page in range(1, max(1, pages) + 1):
+            data = self.f.get_json(f"{API}/repos/{full_name}/events?per_page=100&page={page}",
+                                   cache_kind="stargazers")
+            if not data:
+                break
+            for e in data:
+                events += 1
+                if e.get("type") == "WatchEvent":
+                    stars.append({"login": (e.get("actor") or {}).get("login"), "starred_at": e.get("created_at")})
+                elif e.get("type") == "ForkEvent":
+                    forks += 1
+            if len(data) < 100:
+                break
+        return {"stars": stars, "forks": forks, "events": events}
+
     def user(self, login: str) -> dict | None:
         data = self.f.get_json(f"{API}/users/{login}", cache_kind="stargazers")
         if not data:
