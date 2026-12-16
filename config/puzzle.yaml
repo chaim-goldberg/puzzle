@@ -97,6 +97,11 @@ score:
     ghost_sample: 5          # stargazer accounts looked up from burst windows (0 disables)
     ghost_ratio: 0.5         # share of ghost accounts in a burst that makes it suspicious (flag star-burst)
     unchecked_value: 0.8     # authenticity when not checked (small repo / not a finalist)
+    recent_events: true      # stargazer lists are hidden: read recent stars from the public events feed
+    event_pages: 2           # events pages (100 each; GitHub keeps 90 days / 300 events)
+    min_recent_stars: 15     # fewer recent stars than this: not enough to judge, fall back to forks per star
+    sample_accounts: 8       # recent stargazer accounts looked up (spread across the feed)
+    throwaway_ratio: 0.5     # share of new empty accounts that flags star-burst (organic: 0-20% measured)
   finalists_for_deep_checks: 3   # per piece: expensive checks (stargazers, contributors, deps.dev)
   llm_fit: true              # ask the LLM to rate fit per piece (one call per piece) if a backend is set
   # --- stage 4 tunables (score.py / signals.py) ---

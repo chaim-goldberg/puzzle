@@ -173,6 +173,94 @@ def authenticity_value(rep: BurstReport | None, unchecked: float = 0.8) -> tuple
     return (0.85 if rep.launch_only else 0.7), base + f"; {kind}" + gh
 
 
+def is_throwaway(user: dict | None, starred_at: str | None, max_age_days: int = 30) -> bool:
+    """Empty account (no public repos, at most one follower) created shortly before the star.
+
+    Stricter than is_ghost on purpose. Measured on Dec 2026 events: "empty" alone ran from
+    10% to 80% of recent stargazers on clearly organic repos (anthropics/skills draws many
+    people new to GitHub); "empty and under 30 days old at star time" stayed at 0-20%.
+    """
+    if not user:
+        return False
+    empty = (user.get("public_repos") or 0) == 0 and (user.get("followers") or 0) <= 1
+    created, starred = parse_dt(user.get("created_at")), parse_dt(starred_at)
+    young = bool(created and starred and timedelta(0) <= starred - created <= timedelta(days=max_age_days))
+    return empty and young
+
+
+@dataclass
+class RecentStars:
+    """Fake-star check from the events feed: who starred lately, and what those accounts look like."""
+    checked: bool
+    source: str = "events"
+    reason: str = ""
+    stars: int = 0
+    forks: int = 0
+    events: int = 0
+    span_days: float = 0.0
+    rate_per_day: float = 0.0
+    peak_ratio: float = 0.0
+    sampled: int = 0
+    empty: int = 0
+    throwaway: int = 0
+    throwaway_ratio: float | None = None
+    suspicious: bool = False
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def recent_star_report(feed: dict, lookup: Callable[[str], dict | None], sample_n: int = 8,
+                       suspicious_ratio: float = 0.5, min_recent: int = 15, window: int = 10) -> RecentStars:
+    rows = sorted((d, r.get("login")) for r in feed.get("stars", [])
+                  if (d := parse_dt(r.get("starred_at"))) is not None)
+    rep = RecentStars(checked=False, stars=len(rows), forks=int(feed.get("forks", 0)),
+                      events=int(feed.get("events", 0)))
+    if len(rows) < min_recent:
+        rep.reason = f"only {len(rows)} stars in the recent events feed"
+        return rep
+    rep.checked = True
+    span = max((rows[-1][0] - rows[0][0]).total_seconds() / 86400, MIN_SPAN_DAYS)
+    rep.span_days, rep.rate_per_day = round(span, 2), round((len(rows) - 1) / span, 2)
+    rates = []
+    for i in range(0, len(rows) - window + 1, window):
+        chunk = rows[i:i + window]
+        s = max((chunk[-1][0] - chunk[0][0]).total_seconds() / 86400, MIN_SPAN_DAYS)
+        rates.append((len(chunk) - 1) / s)
+    if rates and rep.rate_per_day > 0:
+        rep.peak_ratio = round(max(rates) / rep.rate_per_day, 1)
+    step = max(1, len(rows) // max(1, sample_n))
+    for when, login in rows[::step][:sample_n]:
+        if not login:
+            continue
+        try:
+            u = lookup(login)
+        except Exception:
+            u = None
+        if not u:
+            continue
+        rep.sampled += 1
+        rep.empty += int((u.get("public_repos") or 0) == 0 and (u.get("followers") or 0) <= 1)
+        rep.throwaway += int(is_throwaway(u, when.isoformat()))
+    if rep.sampled:
+        rep.throwaway_ratio = round(rep.throwaway / rep.sampled, 2)
+        rep.suspicious = rep.sampled >= max(4, sample_n // 2) and rep.throwaway_ratio >= suspicious_ratio
+    return rep
+
+
+def recent_value(rep: RecentStars, suspicious_ratio: float = 0.5) -> tuple[float, str]:
+    base = (f"last {rep.stars} stars over {rep.span_days:g} days ({rep.rate_per_day:g}/day, "
+            f"peak window {rep.peak_ratio:g}x), {rep.forks} forks in the same feed")
+    if not rep.sampled:
+        return 0.8, base + "; stargazer accounts not looked up"
+    acc = f"; {rep.throwaway}/{rep.sampled} sampled stargazers are new empty accounts"
+    if rep.suspicious:
+        return 0.15, base + acc + " -> suspicious"
+    if rep.throwaway_ratio is not None and rep.throwaway_ratio >= suspicious_ratio / 2:
+        return 0.6, base + acc + " (some)"
+    return 1.0, base + acc
+
+
 def fork_ratio_proxy(stars: int, forks: int, unchecked: float) -> tuple[float, str, dict]:
     """Weak fallback when stargazer dates are unavailable: forks per star.
 

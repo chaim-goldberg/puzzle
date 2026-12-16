@@ -391,7 +391,7 @@ def test_deep_checks_flag_star_burst_and_store_facts(synth_ctx):
     assert adoption.value == 0.5 and "neutral" in adoption.detail
     # every deep signal is stored with provenance
     keys = {f["key"]: f["source"] for f in synth_ctx.db.facts(900)}
-    assert keys["stargazer_sample"] == "github:stargazers" and keys["contributors"] == "github:contributors"
+    assert keys["star_sample_v2"] == "github:stargazers+events" and keys["contributors"] == "github:contributors"
     assert keys["depsdev"] == "deps.dev:v3"
     # the repo with no fixtures degrades to neutral values and logs errors, never crashes
     p = s["synth/plain"]
@@ -440,13 +440,14 @@ def test_recorded_deep_checks_dejavu(ctx):
     if any("OfflineMiss" in e for e in out["errors"]):
         pytest.skip("recorded dejavu fixtures missing (record with scripts in the score agent notes)")
     assert out["contributors"] and out["contributors"] > 5
-    # GitHub hid stargazer lists when this was recorded (Dec 2026: REST 404); either outcome is handled
+    # GitHub hid stargazer lists when this was recorded (Dec 2026: REST 404), so the events feed is
+    # used; dejavu is quiet (11 stars in 90 days), too few to judge -> forks-per-star fallback
     sg = out["stargazers"]
-    assert sg["checked"] or "unavailable" in sg["reason"]
+    assert sg["source"] == "events" and not sg["checked"] and "only 11 stars" in sg["reason"]
     # deps.dev lists a republished copy (pydejavu-rollong) as built from this repo; it is not dejavu's own
     assert out["depsdev"]["found"] and out["depsdev"].get("primary_package") is None
-    assert ctx.db.get_fact(DEJAVU.id, "stargazer_sample") is not None
-    assert {f["source"] for f in ctx.db.facts(DEJAVU.id)} >= {"github:contributors", "deps.dev:v3", "github:stargazers"}
+    assert ctx.db.get_fact(DEJAVU.id, "star_sample_v2") is not None
+    assert {f["source"] for f in ctx.db.facts(DEJAVU.id)} >= {"github:contributors", "deps.dev:v3", "github:stargazers+events"}
 
 
 # ---------------------------------------------------------------------------
@@ -487,3 +488,60 @@ def test_fork_ratio_proxy_when_stargazers_hidden():
     assert v <= 0.55 and "weak" in d
     v, d, ev = fakestars.fork_ratio_proxy(10000, 1200, 0.8)
     assert v == 0.8
+
+
+# --- fake stars from the events feed (stargazer lists hidden) ---
+
+def _feed(n: int, every_hours: float = 2.0, prefix: str = "u") -> dict:
+    t0 = NOW - timedelta(days=5)
+    stars = [{"login": f"{prefix}{i}", "starred_at": (t0 + timedelta(hours=i * every_hours)).isoformat()}
+             for i in range(n)]
+    return {"stars": stars, "forks": 4, "events": n + 10}
+
+
+def test_is_throwaway_needs_empty_and_young():
+    starred = iso(1)
+    assert fakestars.is_throwaway({"public_repos": 0, "followers": 0, "created_at": iso(5)}, starred)
+    assert not fakestars.is_throwaway({"public_repos": 0, "followers": 0, "created_at": iso(400)}, starred)  # old empty: common, organic
+    assert not fakestars.is_throwaway({"public_repos": 4, "followers": 0, "created_at": iso(5)}, starred)   # young but active
+    assert not fakestars.is_throwaway(None, starred)
+
+
+def test_recent_star_report_flags_throwaway_wave():
+    def young_empty(login):
+        return {"public_repos": 0, "followers": 0, "created_at": (NOW - timedelta(days=6)).isoformat()}
+
+    rep = fakestars.recent_star_report(_feed(40), young_empty, sample_n=8)
+    assert rep.checked and rep.sampled == 8 and rep.throwaway == 8 and rep.suspicious
+    assert fakestars.recent_value(rep)[0] < 0.3
+
+
+def test_recent_star_report_organic_and_too_few():
+    def mixed(login):  # old empty accounts are normal: many real users never publish a repo
+        return {"public_repos": 0, "followers": 0, "created_at": "2019-01-01T00:00:00Z"}
+
+    rep = fakestars.recent_star_report(_feed(40), mixed, sample_n=8)
+    assert rep.checked and rep.empty == 8 and rep.throwaway == 0 and not rep.suspicious
+    assert fakestars.recent_value(rep)[0] == 1.0
+    few = fakestars.recent_star_report(_feed(5), mixed)
+    assert not few.checked and "only 5 stars" in few.reason
+
+
+def test_deep_checks_fall_back_to_events_feed(synth_ctx):
+    fn = "synth/eventlib"
+    fx = synth_ctx.fx
+    put_fixture(fx, f"{API}/repos/{fn}/stargazers?per_page=100&page=1", {"message": "Not Found"},
+                accept=STAR_ACCEPT, status=404)
+    feed = _feed(30, prefix="fresh")
+    events = [{"type": "WatchEvent", "actor": {"login": s["login"]}, "created_at": s["starred_at"]}
+              for s in feed["stars"]] + [{"type": "ForkEvent", "actor": {"login": "f"}, "created_at": iso(1)}]
+    put_fixture(fx, f"{API}/repos/{fn}/events?per_page=100&page=1", events)
+    for s in feed["stars"]:
+        put_fixture(fx, f"{API}/users/{s['login']}", {"login": s["login"], "public_repos": 0, "followers": 0,
+                                                       "created_at": (NOW - timedelta(days=6)).isoformat()})
+    repo = mk_repo(903, fn, description="fuzzy matching", stars=2000)
+    res = run(synth_ctx, [mk_piece()], [mk_search("p1", [repo])], [repo], deep=1)
+    s, _ = by_name(res)
+    auth = next(p for p in s[fn].parts if p.name == "authenticity")
+    assert auth.evidence["source"] == "events" and auth.evidence["throwaway"] == 8
+    assert "star-burst" in s[fn].flags and auth.value < 0.3

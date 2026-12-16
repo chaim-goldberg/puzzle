@@ -437,8 +437,13 @@ def deep_check_repo(ctx: Context, repo: Repo, scfg: dict) -> dict:
             pages, last, capped, errs = fakestars.sample_stargazers(
                 lambda p: ctx.gh.stargazer_page(fn, p), int(fs.get("sample_pages", 4)),
                 int(fs.get("max_page", 400)))
-            if not pages:  # GitHub can hide stargazer lists (REST 404, GraphQL empty)
-                return fakestars.BurstReport(checked=False, reason="stargazer list unavailable from GitHub").to_dict()
+            if not pages:  # GitHub hides stargazer lists (REST 404, GraphQL empty): use the events feed
+                if not fs.get("recent_events", True):
+                    return fakestars.BurstReport(checked=False, reason="stargazer list unavailable from GitHub").to_dict()
+                feed = ctx.gh.recent_stars(fn, int(fs.get("event_pages", 2)))
+                return fakestars.recent_star_report(
+                    feed, ctx.gh.user, int(fs.get("sample_accounts", 8)), float(fs.get("throwaway_ratio", 0.5)),
+                    int(fs.get("min_recent_stars", 15))).to_dict()
             rep = fakestars.detect_bursts(pages, float(fs.get("burst_ratio", 8.0)), int(fs.get("window", 25)))
             rep.last_page, rep.capped = last, capped
             if errs:
@@ -451,7 +456,7 @@ def deep_check_repo(ctx: Context, repo: Repo, scfg: dict) -> dict:
             d["bursts"] = d["bursts"][:10]
             return d
 
-        out["stargazers"] = _fact(ctx, repo.id, "stargazer_sample", "github:stargazers", ttl, stars, errors)
+        out["stargazers"] = _fact(ctx, repo.id, "star_sample_v2", "github:stargazers+events", ttl, stars, errors)
     elif not fs.get("enabled", True):
         out["stargazers"] = {"checked": False, "reason": "fake-star check disabled"}
     else:
@@ -524,17 +529,30 @@ def _finish(st: _State, deep: dict | None, scfg: dict, weights: dict[str, float]
         av, ad, aev = signals.adoption_part(deep.get("depsdev"), float(scfg.get("neutral", 0.5)))
         st.parts["adoption"] = ScorePart(name="adoption", value=round(av, 4), weight=0, detail=ad, evidence=aev)
         sg = deep.get("stargazers") or {}
-        rep = fakestars.BurstReport(**{k: v for k, v in sg.items() if k in fakestars.BurstReport.__dataclass_fields__}) \
-            if sg else None
-        uv = float((scfg.get("fake_star") or {}).get("unchecked_value", 0.8))
-        tv, td = fakestars.authenticity_value(rep, uv)
-        proxy = {}
-        if rep is not None and not rep.checked and "unavailable" in rep.reason:
-            tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
-        ev = {k: sg.get(k) for k in ("pages", "last_page", "capped", "stars_sampled", "median_rate",
-                                     "max_rate", "ratio", "launch_only", "ghosts_checked", "ghosts",
-                                     "ghost_ratio", "suspicious", "reason") if k in sg}
-        ev["bursts"] = [{k: b[k] for k in ("page", "start", "end", "rate", "x_median")} for b in sg.get("bursts", [])[:5]]
+        fcfg = scfg.get("fake_star") or {}
+        uv = float(fcfg.get("unchecked_value", 0.8))
+        proxy: dict = {}
+        if sg.get("source") == "events":
+            recent = fakestars.RecentStars(**{k: v for k, v in sg.items()
+                                              if k in fakestars.RecentStars.__dataclass_fields__})
+            if recent.checked:
+                tv, td = fakestars.recent_value(recent, float(fcfg.get("throwaway_ratio", 0.5)))
+            else:
+                tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
+                td += f" ({recent.reason})"
+            rep = recent
+            ev = {k: v for k, v in sg.items() if k != "checked"}
+        else:
+            rep = fakestars.BurstReport(**{k: v for k, v in sg.items()
+                                           if k in fakestars.BurstReport.__dataclass_fields__}) if sg else None
+            tv, td = fakestars.authenticity_value(rep, uv)
+            if rep is not None and not rep.checked and "unavailable" in rep.reason:
+                tv, td, proxy = fakestars.fork_ratio_proxy(repo.stars, repo.forks, uv)
+            ev = {k: sg.get(k) for k in ("pages", "last_page", "capped", "stars_sampled", "median_rate",
+                                         "max_rate", "ratio", "launch_only", "ghosts_checked", "ghosts",
+                                         "ghost_ratio", "suspicious", "reason") if k in sg}
+            ev["bursts"] = [{k: b[k] for k in ("page", "start", "end", "rate", "x_median")}
+                            for b in sg.get("bursts", [])[:5]]
         ev.update(proxy)
         st.parts["authenticity"] = ScorePart(name="authenticity", value=round(tv, 4), weight=0, detail=td, evidence=ev)
         if rep is not None and rep.suspicious:
