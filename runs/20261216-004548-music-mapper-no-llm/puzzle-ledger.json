@@ -1,6 +1,6 @@
 {
   "project": "music mapper no llm",
-  "generated_at": "2026-12-16T05:46:35+00:00",
+  "generated_at": "2026-12-16T12:08:51+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -29,7 +29,7 @@
       "obligations": [
         "Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -58,7 +58,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -82,7 +82,7 @@
       "obligations": [
         "Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -111,7 +111,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -141,7 +141,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -168,7 +168,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -195,7 +195,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -223,7 +223,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -257,7 +257,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -287,7 +287,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -318,7 +318,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -344,7 +344,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -381,7 +381,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -407,7 +407,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -434,7 +434,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:35+00:00",
+      "date": "2026-12-16T12:08:51+00:00",
       "source_role": "depends on",
       "notes": []
     }

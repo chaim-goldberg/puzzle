@@ -84,14 +84,14 @@
       "search_calls": 0,
       "code_search_calls": 0,
       "core_calls": 0,
-      "other_calls": 58,
-      "cached_calls": 0,
-      "raw_bytes": 157164,
+      "other_calls": 0,
+      "cached_calls": 66,
+      "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 29.519814252853394
+      "seconds": 0.025027036666870117
     },
     "report": {
       "search_calls": 0,
@@ -104,7 +104,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.004439830780029297
+      "seconds": 0.003426790237426758
     }
   },
   "notes": [

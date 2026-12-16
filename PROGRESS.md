@@ -3,35 +3,43 @@
 Read this first if you are resuming. Design and every decision: `docs/DESIGN.md`.
 Original brief: `docs/claude-code-build-prompt.md` (its Rules section is binding).
 
-## Status (Dec 15, 2026): first prototype complete
+## Status (Dec 16, 2026): round 2 complete, in PR #1
 
-| Phase | State |
+Repo: https://github.com/chaim-goldberg/puzzle (private). `main` has the first prototype plus repo
+basics; branch `improve/weak-spots-and-skills` (PR #1) has round 2. CI is set up but GitHub
+won't start jobs on this account until billing is fixed (or the repo is public), so run
+`uv run ruff check src tests` and `uv run pytest -q` before every commit.
+
+| Round 2 | State |
 |---|---|
-| (a) skeleton: models, config, SQLite evidence store, HTTP/LLM cache, network layer, GitHub client, LLM backends, CLI, pipeline | done |
-| (b) search: 13 strategies, RRF fusion, fork→parent, per-query nomination; eval harness reproducing search-run-1 | done |
-| (c) filter/score (gates, fit-gated explainable parts, deps.dev, fake-star check) + read (API-first, sparse clone, tree-sitter repo map, license verdicts, OSV) | done |
-| (d) decompose (LLM or YAML) + decide (rules, then LLM within rules) | done |
-| (e) ledger, notices, REPORT.md, ASSEMBLY.md, board.html | done |
-| (f) `/puzzle` skill | done (`.claude/skills/puzzle/SKILL.md`) |
-| extras: adaptive search escalation, pipeline eval (`eval-run`), `puzzle check`, offline end-to-end test | done |
-| end-to-end Music Mapper runs in `runs/` | done (3 runs, see below) |
+| Fake-star check from the public events feed (stargazer lists are hidden) | done |
+| Lexical fit: phrases, length discount, synonyms; pool weighting built but off (measured worse) | done |
+| LLM fit: all eligible candidates, name order, 3 averaged passes | done |
+| Escalation searches every language; other-language repos lose copy | done |
+| Trap set with objective answers + `eval-run --expect` | done, 7/7 with and without LLM |
+| npm deprecated / PyPI inactive → never a dependency | done |
+| Verify stage: uv wheels-only resolve, deps.dev transitive licenses, unpublished-package downgrade | done |
+| `puzzle skills`: role → published agent skills → install/adapt/reference/build + kit | done |
 
-`uv run pytest -q` → all offline tests pass (count in the last commit message / run it).
+`uv run pytest -q` → 235 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
 
 ## Results to compare against
 
 Search eval (`evals/20261215-221531-tuned/SUMMARY.md`, 30 test pieces, top-5):
 D+E reproduces search-run-1 exactly (21 union); default set `puzzle` → 25 fused / 28 union.
 
-Pipeline eval on Music Mapper (15 pieces, `runs/*/TESTSET_CHECK.md`):
+Pipeline eval on Music Mapper (`runs/*/TESTSET_CHECK.md`):
 
-| Run | known-good picked | acceptable | miss |
+| Run | known-good picked | acceptable | note |
 |---|---|---|---|
-| `20261215-224507-music-mapper` (plan → LLM decompose → all stages) | 10 | 2 | 3 |
-| `20261215-224831-music-mapper-handwritten-pieces` (YAML pieces, LLM fit + decide) | 10 | 2 | 3 |
-| `20261215-225021-music-mapper-no-llm` (YAML pieces, rules only) | 8 | 1 | 6 |
+| `20261216-004548-music-mapper` (plan → LLM decompose, 17 pieces) | 13 | 0 | round 2 |
+| `20261216-004548-music-mapper-handwritten` (15 YAML pieces, LLM) | 8 | 0 | scored with pool weighting on; 9 + 1 with it off (now the default) |
+| `20261216-004548-music-mapper-no-llm` (15 YAML pieces, rules only) | 8 | 1 | round 2 |
+| `20261215-224831-music-mapper-handwritten-pieces` | 10 | 2 | round 1, for comparison |
 
-Where each run picked worse than the known-good answer, and why: `runs/20261215-224507-music-mapper/NOTES.md`.
+Run-to-run LLM variation on near-ties moves these by a pick or two; 15 pieces can't separate that
+from real change. Trap runs: `runs/20261216-002136-traps` (LLM) and `runs/20261216-002730-traps`.
+Skills runs: `runs/*-skills-*`. Round-1 miss analysis: `runs/20261215-224507-music-mapper/NOTES.md`.
 
 Earlier iterations are in `runs/_archive/`; `runs/_sample/` is the report stage's hand-made fixture run.
 
@@ -45,13 +53,15 @@ uv run puzzle check
 git log --oneline
 ```
 
-Rerun any stage on a run: `uv run puzzle <search|score|read|decide|report> --run runs/<id>`.
+Rerun any stage on a run: `uv run puzzle <search|score|read|decide|verify|report> --run runs/<id>`
+(rerunning decide deletes the run's verify output; run `verify` after it).
 Score always restarts from `search.first.json` (the pre-escalation search), so it is idempotent.
 
-## Next (from DESIGN.md "If this grew up")
+## Next
 
-1. Set-cover decide across pieces (one repo can cover several pieces).
-2. Assembly + verification loop in a container sandbox (LEGO's adapt-and-test).
-3. Module-level search inside big repos (code search + embeddings over repo maps).
-4. Star history from GH Archive (GitHub hides stargazer lists from this account).
-5. More test pieces whose right answer is "build", and more of Chaim's own picks.
+1. Set-cover decide across pieces (one repo can cover several pieces; verify already notes it).
+2. Assembly loop in a container sandbox: run picks' own tests (verify covers metadata only).
+3. Skills mode: weigh popularity/authenticity; the risk scan is regex, not a reader.
+4. No-LLM picks are still weak (8/15): license, popularity floor and search rank decide ties.
+5. Star history from GH Archive hourly files (the events feed covers 90 days).
+6. More test pieces with objective answers, and more of Chaim's own picks.

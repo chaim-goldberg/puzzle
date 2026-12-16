@@ -1,6 +1,6 @@
 {
   "project": "music mapper handwritten",
-  "generated_at": "2026-12-16T05:49:23+00:00",
+  "generated_at": "2026-12-16T12:07:58+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -30,14 +30,14 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
     {
       "component": "Let a coding agent click through and control a desktop app",
       "piece_id": "1b",
-      "mode": "depend",
+      "mode": "adapt",
       "source_repo_url": "https://github.com/trycua/cua",
       "source_repo_id": 925270205,
       "commit_sha": "65c84a97cd518173aab66e9f4b4189cd1a353f92",
@@ -53,14 +53,17 @@
       "copyright": [
         "Copyright (c) 2025 Cua AI, Inc."
       ],
-      "modified": false,
-      "package": "pypi:cua-workspace",
+      "modified": true,
+      "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Keep the original copyright line and license text with the copied files.",
+        "Mark the files as modified (header comment with date and what changed)."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-16T12:07:58+00:00",
+      "source_role": "adapted from",
+      "notes": [
+        "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
+      ]
     },
     {
       "component": "Record the screen with auto-zoom and export a polished demo video",
@@ -85,7 +88,7 @@
       "obligations": [
         "Clean-room: study CapSoftware/Cap for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -115,7 +118,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -147,7 +150,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -178,7 +181,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -207,7 +210,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -233,7 +236,7 @@
       "obligations": [
         "Clean-room: study dpwe/audfprint for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -267,7 +270,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -297,7 +300,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -326,7 +329,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -354,7 +357,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -391,7 +394,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -417,7 +420,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -443,7 +446,7 @@
       "obligations": [
         "Clean-room: study Yvsleyen00941/Needle for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:49:23+00:00",
+      "date": "2026-12-16T12:07:58+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."

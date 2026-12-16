@@ -361,7 +361,11 @@ What changes one level down:
 54. **Verify from metadata, never by running code.** All Python depend picks are resolved
     together with `uv pip compile --only-binary :all:` (wheels only: no setup.py runs) and every
     depend pick's transitive graph is audited on deps.dev for licenses the policy disallows.
-    It answers "do these fit together and what do they drag in", not "does it work".
+    It answers "do these fit together and what do they drag in", not "does it work". Findings
+    change decisions: a package name its registry answers 404 for can't be a depend (→ adapt if
+    the license allows, else reference; the remaining picks are re-resolved), and transitive
+    copyleft adds a risk and caps confidence at 0.4. It blocks depend only with
+    `verify.transitive_copyleft: block`, because the test set itself accepts GPL mutagen.
 55. **Skills mode is its own module** (`skills.py`) rather than a mode of the repo pipeline: the
     candidate is a folder, the trust check is a risk scan, and the outputs differ. It reuses the
     evidence store, fetcher, lexical fit, license tools and LLM wrapper.

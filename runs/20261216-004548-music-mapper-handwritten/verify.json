@@ -4,27 +4,52 @@
       "ecosystem": "pypi",
       "requirements": [
         "RapidFuzz",
-        "cua-workspace",
         "librosa",
         "moviepy",
         "musicbrainzngs"
       ],
-      "ok": false,
-      "resolved": [],
-      "error": "error: No solution found when resolving dependencies\n  cause: Because cua-workspace was not found in the package registry and you require cua-workspace, we can conclude that your requirements are unsatisfiable."
+      "ok": true,
+      "resolved": [
+        "certifi==2026.11.20",
+        "cffi==2.1.1",
+        "charset-normalizer==3.5.3",
+        "cloudpickle==3.1.3",
+        "decorator==5.3.2",
+        "idna==3.22",
+        "imageio==2.38.2",
+        "imageio-ffmpeg==0.8.2",
+        "joblib==1.6.0",
+        "lazy-loader==0.6",
+        "librosa==1.0.1",
+        "llvmlite==0.50.0",
+        "moviepy==2.2.1",
+        "msgpack==1.2.4",
+        "musicbrainzngs==0.7.1",
+        "narwhals==2.31.0",
+        "numba==0.68.1",
+        "numpy==2.5.5",
+        "packaging==26.4",
+        "pillow==11.3.0",
+        "platformdirs==4.15.1",
+        "pooch==1.9.0",
+        "proglog==0.1.12",
+        "pycparser==3.12",
+        "python-dotenv==1.2.4",
+        "rapidfuzz==3.14.7",
+        "requests==2.34.2",
+        "scikit-learn==1.10.0",
+        "scipy==1.18.1",
+        "soundfile==0.14.0",
+        "soxr==1.2.0",
+        "threadpoolctl==3.8.0",
+        "tqdm==4.70.2",
+        "typing-extensions==4.16.0",
+        "urllib3==2.8.1"
+      ],
+      "error": ""
     }
   ],
   "packages": [
-    {
-      "piece_id": "1b",
-      "ecosystem": "pypi",
-      "package": "cua-workspace",
-      "version": null,
-      "transitive": 0,
-      "flagged": [],
-      "unknown": [],
-      "error": "package not on deps.dev"
-    },
     {
       "piece_id": "1d",
       "ecosystem": "pypi",
@@ -33,7 +58,11 @@
       "transitive": 8,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "1d"
+      ]
     },
     {
       "piece_id": "2a",
@@ -43,7 +72,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "2a"
+      ]
     },
     {
       "piece_id": "2c",
@@ -53,7 +86,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": true,
+      "piece_ids": [
+        "2c"
+      ]
     },
     {
       "piece_id": "2e",
@@ -63,11 +100,23 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "2e"
+      ]
     }
   ],
   "notes": [],
-  "created_at": "2026-12-16T05:49:17+00:00",
+  "changes": [
+    {
+      "piece_id": "1b",
+      "before": "depend",
+      "after": "adapt",
+      "why": "pypi package `cua-workspace` is not published, so it can't be installed"
+    }
+  ],
+  "created_at": "2026-12-16T12:07:58+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

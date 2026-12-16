@@ -1,6 +1,6 @@
 {
   "project": "traps",
-  "generated_at": "2026-12-16T05:46:52+00:00",
+  "generated_at": "2026-12-16T12:07:28+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -22,7 +22,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": "depends on",
       "notes": [
         "Commit SHA unknown (repo not read): pin one at assembly time."
@@ -52,7 +52,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -84,7 +84,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -106,7 +106,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -115,7 +115,7 @@
     {
       "component": "Generate random UUIDs in Node.js",
       "piece_id": "t5",
-      "mode": "depend",
+      "mode": "reference",
       "source_repo_url": "https://github.com/nolenroyalty/every-uuid",
       "source_repo_id": 897578381,
       "commit_sha": "784d6aa92b7152548f8cab52e4d813ff47f33e49",
@@ -131,13 +131,15 @@
         "Copyright (c) 2024 Nolen Royalty"
       ],
       "modified": false,
-      "package": "npm:every-uuid",
+      "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Clean-room: study nolenroyalty/every-uuid for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-16T12:07:28+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
     },
     {
       "component": "Left-pad a string with spaces in JavaScript",
@@ -157,7 +159,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -181,7 +183,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:46:52+00:00",
+      "date": "2026-12-16T12:07:28+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."

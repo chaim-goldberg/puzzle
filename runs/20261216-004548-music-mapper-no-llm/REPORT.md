@@ -192,18 +192,19 @@ _small, focused · python · needs `2e`_
 
 Why it matters: Source of recordings, credits and sample relationships.
 
-**Decision: DEPEND** · `beetbox/beets` (★ 16k, MIT) · confidence 0.77 · decided by rules
+**Decision: DEPEND** · `beetbox/beets` (★ 16k, MIT) · confidence 0.40 · decided by rules
 
 Depend on beetbox/beets (score 0.49, fit 0.66) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -&gt; depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.27).
 
 Install: `uv add beets`
 
-**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
 - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+- pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 
 **Why the pick scored 0.487:**
 
@@ -408,18 +409,19 @@ _big, standard · python_
 
 Why it matters: Learn import, matching-confidence and plugin design before building ours.
 
-**Decision: DEPEND** · `beetbox/beets` (★ 16k, MIT) · confidence 0.82 · decided by rules
+**Decision: DEPEND** · `beetbox/beets` (★ 16k, MIT) · confidence 0.40 · decided by rules
 
 Depend on beetbox/beets (score 0.60, fit 0.79) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.25).
 
 Install: `uv add beets`
 
-**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
 - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+- pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 
 **Why the pick scored 0.601:**
 
@@ -693,6 +695,7 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 - **`2a`** (depend)
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+  - pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 - **`2b`** (depend)
   - runner-up `quodlibet/mutagen` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:tinytag GHSA-24cc-9352-h2pg / CVE-2026-104266: tinytag: Infinite loop when parsing ce, pypi:tinytag PYSEC-2026-3386 / CVE-2026-32889: Denial of service via non-terminating SYLT , pypi:tinytag GHSA-f4rq-2259-hv29 / CVE-2026-32889: Denial of service via non-terminating S
@@ -706,6 +709,7 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 - **`2f`** (depend)
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+  - pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 - **`3a`** (depend)
   - runner-up `pixelogik/ColorCube` flagged `dead`
 - **`3b`** (depend)
@@ -728,10 +732,10 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 | read | 0 | 0 | 15 | 256 | 0 | 0 / 0 | 17.2 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 58 | 0 | 0 | 0 / 0 | 29.5 |
-| **total** | **0** | **0** | **73** | **477** | **0** | **0 / 0** | **47.6** |
+| verify | 0 | 0 | 0 | 66 | 0 | 0 / 0 | 0.0 |
+| **total** | **0** | **0** | **15** | **543** | **0** | **0 / 0** | **18.1** |
 
-GitHub responses: 2.9 MB raw, trimmed to 173 KB before anything reached a model.
+GitHub responses: 2.8 MB raw, trimmed to 173 KB before anything reached a model.
 
 Repo reading pulled about 84,231 tokens of README/LICENSE/manifest/code into context.
 
@@ -744,7 +748,8 @@ Repo reading pulled about 84,231 tokens of README/LICENSE/manifest/code into con
 
 ## Assembly check
 
+- `2a`: depend → depend (review): pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available).
+- `2f`: depend → depend (review): pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available).
 - All 4 pypi depend picks resolve together (39 packages, wheels only).
-- `2a` (pypi:beets) pulls in: mutagen 1.48.1: GPL-2.0-or-later (strong_copyleft); unidecode 1.4.0: GPL-2.0-or-later (strong_copyleft)
 
 Details: VERIFY.md

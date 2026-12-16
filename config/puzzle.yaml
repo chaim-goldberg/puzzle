@@ -158,6 +158,8 @@ verify:                      # metadata-only assembly check after decide (verify
   timeout_seconds: 180
   audit_licenses: true       # transitive licenses from deps.dev
   max_nodes: 80              # dependencies checked per pick
+  transitive_copyleft: warn  # warn: risk + confidence cap; block: depend -> adapt/reference
+  copyleft_confidence_cap: 0.4
 
 policy:                      # describes the target project; drives license consequences
   project_license: MIT

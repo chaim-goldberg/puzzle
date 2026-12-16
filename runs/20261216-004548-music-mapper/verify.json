@@ -54,7 +54,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "musicbrainz-client"
+      ]
     },
     {
       "piece_id": "tempo-detection",
@@ -64,7 +68,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": true,
+      "piece_ids": [
+        "tempo-detection"
+      ]
     },
     {
       "piece_id": "fuzzy-matching",
@@ -74,7 +82,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "fuzzy-matching"
+      ]
     },
     {
       "piece_id": "retry-backoff",
@@ -84,7 +96,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "retry-backoff"
+      ]
     },
     {
       "piece_id": "progress-bar",
@@ -94,7 +110,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": true,
+      "piece_ids": [
+        "progress-bar"
+      ]
     },
     {
       "piece_id": "mac-ui-automation",
@@ -104,7 +124,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "mac-ui-automation"
+      ]
     },
     {
       "piece_id": "mac-ui-automation",
@@ -114,11 +138,16 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "mac-ui-automation"
+      ]
     }
   ],
   "notes": [],
-  "created_at": "2026-12-16T05:51:47+00:00",
+  "changes": [],
+  "created_at": "2026-12-16T12:07:26+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

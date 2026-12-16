@@ -89,41 +89,11 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Generate random UUIDs in Node.js
+## Studied, not copied
 
-- **Source:** [nolenroyalty/every-uuid](https://github.com/nolenroyalty/every-uuid) (repo id 897578381)
-- **Use:** depend · package `npm:every-uuid`
-- **Commit:** `784d6aa92b7152548f8cab52e4d813ff47f33e49`
-- **License:** MIT (established by github-api+github-repo-field+license-file-match)
-- **Per-file licenses:** `package.json` ISC
-- **Copyright:**
-  - Copyright (c) 2024 Nolen Royalty
+These sources informed our design. No code was copied from them, so no notice is legally required; they are listed for transparency.
 
-**License text** (`LICENSE`):
-
-```text
-MIT License
-
-Copyright (c) 2024 Nolen Royalty
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+- **Generate random UUIDs in Node.js**: [nolenroyalty/every-uuid](https://github.com/nolenroyalty/every-uuid) at `784d6aa92b71`, MIT
 
 ---
 

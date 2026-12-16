@@ -408,11 +408,21 @@ class PackageCheck(BaseModel):
     flagged: list[str] = Field(default_factory=list)  # "dep ver: GPL-3.0 (strong_copyleft)"
     unknown: list[str] = Field(default_factory=list)  # deps with no license data
     error: str | None = None
+    published: bool | None = None  # False: the registry answered 404 for this name
+    piece_ids: list[str] = Field(default_factory=list)  # every piece this package is the pick for
+
+
+class VerifyChange(BaseModel):
+    piece_id: str
+    before: str
+    after: str
+    why: str
 
 
 class VerifyResult(BaseModel):
     resolves: list[ResolveCheck] = Field(default_factory=list)
     packages: list[PackageCheck] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    changes: list[VerifyChange] = Field(default_factory=list)  # what verify did to decisions
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)

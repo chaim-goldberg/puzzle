@@ -62,7 +62,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "1b"
+      ]
     },
     {
       "piece_id": "1b",
@@ -72,7 +76,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "1b"
+      ]
     },
     {
       "piece_id": "2a",
@@ -85,7 +93,12 @@
         "unidecode 1.4.0: GPL-2.0-or-later (strong_copyleft)"
       ],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "2a",
+        "2f"
+      ]
     },
     {
       "piece_id": "2b",
@@ -95,7 +108,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "2b"
+      ]
     },
     {
       "piece_id": "2c",
@@ -105,7 +122,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": true,
+      "piece_ids": [
+        "2c"
+      ]
     },
     {
       "piece_id": "2e",
@@ -115,7 +136,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "2e"
+      ]
     },
     {
       "piece_id": "3a",
@@ -125,7 +150,11 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": null,
+      "piece_ids": [
+        "3a"
+      ]
     },
     {
       "piece_id": "3b",
@@ -135,7 +164,11 @@
       "transitive": 21,
       "flagged": [],
       "unknown": [],
-      "error": null
+      "error": null,
+      "published": true,
+      "piece_ids": [
+        "3b"
+      ]
     },
     {
       "piece_id": "3e",
@@ -145,13 +178,31 @@
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": "dependency graph unavailable"
+      "error": "dependency graph unavailable",
+      "published": true,
+      "piece_ids": [
+        "3e"
+      ]
     }
   ],
   "notes": [
     "pypi:beets is the pick for 2a, 2f: one dependency covers them"
   ],
-  "created_at": "2026-12-16T05:46:06+00:00",
+  "changes": [
+    {
+      "piece_id": "2a",
+      "before": "depend",
+      "after": "depend (review)",
+      "why": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
+    },
+    {
+      "piece_id": "2f",
+      "before": "depend",
+      "after": "depend (review)",
+      "why": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
+    }
+  ],
+  "created_at": "2026-12-16T12:08:51+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

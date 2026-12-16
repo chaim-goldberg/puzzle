@@ -319,10 +319,10 @@ Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `N
 | read | 0 | 0 | 10 | 135 | 0 | 0 / 0 | 9.5 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 30 | 4 | 0 | 0 / 0 | 14.9 |
-| **total** | **20** | **85** | **87** | **243** | **21** | **75,065 / 24,770** | **178.4** |
+| verify | 0 | 0 | 0 | 37 | 0 | 0 / 0 | 0.0 |
+| **total** | **20** | **85** | **57** | **276** | **21** | **75,065 / 24,770** | **163.5** |
 
-GitHub responses: 6.6 MB raw, trimmed to 40 KB before anything reached a model.
+GitHub responses: 6.5 MB raw, trimmed to 40 KB before anything reached a model.
 
 Repo reading pulled about 34,630 tokens of README/LICENSE/manifest/code into context.
 

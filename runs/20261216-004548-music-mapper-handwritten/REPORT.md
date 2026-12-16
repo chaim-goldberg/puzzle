@@ -2,12 +2,12 @@
 
 Run `20261216-004548-music-mapper-handwritten` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 9 depend · 1 copy · 5 reference**
+**15 pieces: 8 depend · 1 copy · 1 adapt · 5 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
-| `1b` | Let a coding agent click through and control a desktop app | big, standard | **depend** | `trycua/cua` ★ 36k | MIT | `vercel-labs/agent-desktop` |
+| `1b` | Let a coding agent click through and control a desktop app | big, standard | **adapt** | `trycua/cua` ★ 36k | MIT | `vercel-labs/agent-desktop` |
 | `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `CapSoftware/Cap` ★ 27k | AGPL-3.0 | `wulkano/Kap` |
 | `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `Zulko/moviepy` ★ 15k | MIT | `remotion-dev/remotion` |
 | `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | BSD-2-Clause | `beetbox/beets` |
@@ -81,21 +81,20 @@ _big, standard_
 
 Why it matters: Repeatable app recordings instead of manual takes.
 
-**Decision: DEPEND** · `trycua/cua` (★ 36k, MIT) · confidence 0.80 · decided by rules+llm:claude-cli
+**Decision: ADAPT** · `trycua/cua` (★ 36k, MIT) · confidence 0.50 · decided by rules+llm:claude-cli
 
 trycua/cua fits the piece (fit 0.87). It is a computer-use framework with a desktop driver (Cua Driver), sandboxes and automation tooling. It is MIT licensed, so depend is allowed. Its health is the strongest of the three: 170 contributors, a push today, a release 1d ago, and issues closed in about 0d. It is also published as a package. vercel-labs/agent-desktop is a close second (fit 0.91, Apache-2.0, accessibility-tree CLI), but it has fewer contributors and slower issue turnaround. The rules' pick stands.
 
-Install: `uv add cua-workspace`
-
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed).
 
 **Risks:**
 - Reading the repo was incomplete (1 error(s)); evidence is partial.
 - The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need.
 - Its focus is moving toward the Cua Spaces product, which could shift the API.
 - agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy.
+- pypi package `cua-workspace` is not published, so it can't be installed
 
 **Why the pick scored 0.803:**
 
@@ -790,11 +789,12 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change
   - The star growth is very fast (618/day), which is unusual even though the authenticity check passed
   - Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning
-- **`1b`** (depend)
+- **`1b`** (adapt)
   - Reading the repo was incomplete (1 error(s)); evidence is partial
   - The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need
   - Its focus is moving toward the Cua Spaces product, which could shift the API
   - agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy
+  - pypi package `cua-workspace` is not published, so it can't be installed
 - **`1c`** (reference)
   - pick `CapSoftware/Cap` is AGPL-3.0: reference only, do not copy
   - runner-up `wulkano/Kap` flagged `stale`
@@ -898,12 +898,12 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 | search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.7 |
 | score | 7 | 12 | 0 | 36 | 54 | 219,233 / 91,937 | 165.4 |
 | read | 0 | 6 | 6 | 249 | 0 | 0 / 0 | 14.8 |
-| decide | 0 | 0 | 0 | 0 | 15 | 142,686 / 10,949 | 28.3 |
+| decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 12 | 5 | 0 | 0 / 0 | 6.1 |
-| **total** | **7** | **18** | **18** | **480** | **69** | **361,919 / 102,886** | **215.3** |
+| verify | 0 | 0 | 0 | 20 | 0 | 0 / 0 | 0.0 |
+| **total** | **7** | **18** | **6** | **495** | **54** | **219,233 / 91,937** | **180.8** |
 
-GitHub responses: 1.0 MB raw, trimmed to 184 KB before anything reached a model.
+GitHub responses: 0.9 MB raw, trimmed to 184 KB before anything reached a model.
 
 Repo reading pulled about 75,825 tokens of README/LICENSE/manifest/code into context.
 
@@ -916,6 +916,7 @@ Repo reading pulled about 75,825 tokens of README/LICENSE/manifest/code into con
 
 ## Assembly check
 
-- The pypi depend picks do not resolve together (see VERIFY.md).
+- `1b`: depend → adapt: pypi package `cua-workspace` is not published, so it can't be installed.
+- All 4 pypi depend picks resolve together (35 packages, wheels only).
 
 Details: VERIFY.md

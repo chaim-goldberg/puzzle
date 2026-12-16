@@ -27,10 +27,11 @@ Each run writes a folder in `runs/` with one JSON file per stage plus
 `REPORT.md`, `ASSEMBLY.md`, `VERIFY.md`, `board.html`, `puzzle-ledger.json` and
 `THIRD_PARTY_NOTICES.md`. `VERIFY.md` is the assembly check: do the depend picks resolve
 together (uv, wheels only) and what licenses do they pull in transitively (deps.dev).
+A pick whose package isn't actually published is downgraded from depend.
 Nothing third-party is installed or run. Any stage can be rerun from saved output:
 
 ```bash
-uv run puzzle score --run runs/<id>      # also: search, read, decide, report
+uv run puzzle score --run runs/<id>      # also: search, read, decide, verify, report
 uv run puzzle explain 2c --run runs/<id> # why piece 2c got its decision
 uv run puzzle eval-run --run runs/<id>   # compare decisions with docs/test-set.md
 ```

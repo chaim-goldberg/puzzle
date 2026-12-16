@@ -48,7 +48,7 @@
     },
     {
       "piece_id": "1b",
-      "mode": "depend",
+      "mode": "adapt",
       "pick": "trycua/cua",
       "pick_repo_id": 925270205,
       "runner_up": "vercel-labs/agent-desktop",
@@ -59,10 +59,11 @@
         "Reading the repo was incomplete (1 error(s)); evidence is partial.",
         "The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need.",
         "Its focus is moving toward the Cua Spaces product, which could shift the API.",
-        "agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy."
+        "agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy.",
+        "pypi package `cua-workspace` is not published, so it can't be installed"
       ],
-      "install_hint": "uv add cua-workspace",
-      "confidence": 0.8,
+      "install_hint": null,
+      "confidence": 0.5,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -79,10 +80,13 @@
         {
           "rule": "llm",
           "effect": "LLM agreed with the rules"
+        },
+        {
+          "rule": "verify: unpublished package",
+          "effect": "pypi package `cua-workspace` is not published, so it can't be installed -> adapt"
         }
       ],
       "allowed_modes": [
-        "depend",
         "copy",
         "adapt",
         "reference",
@@ -689,7 +693,7 @@
     "allow_gpl_dependencies": false,
     "allow_agpl": false
   },
-  "created_at": "2026-12-16T05:49:17+00:00",
+  "created_at": "2026-12-16T12:07:58+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

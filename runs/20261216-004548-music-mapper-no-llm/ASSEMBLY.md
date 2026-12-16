@@ -108,7 +108,7 @@ After: `2e` (step 8).
 - **Start from:** `beets/__init__.py`, `beets/__main__.py`, `test/` in its source/docs.
 - **Obligations:**
   - Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
-- **Watch out:** Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+- **Watch out:** Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 
 ### 10. `2f`: Reference design: a music library manager that tags from MusicBrainz (depend)
 
@@ -118,7 +118,7 @@ After: `2e` (step 8).
 - **Start from:** `beets/__init__.py`, `beets/__main__.py`, `test/` in its source/docs.
 - **Obligations:**
   - Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
-- **Watch out:** Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
+- **Watch out:** Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)
 
 ### 11. `3a`: Pull accent colors from album artwork (depend)
 

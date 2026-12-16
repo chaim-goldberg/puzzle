@@ -9,7 +9,7 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 | Run piece | Test piece | Known-good | Decision | Outcome | Search rank | Score rank | Why |
 |---|---|---|---|---|---|---|---|
 | `1a` | 1a ★ | tt-a1i/archify | depend `tt-a1i/archify` | **pick** | 2 | 1 |  |
-| `1b` | 1b | vercel-labs/agent-desktop | depend `trycua/cua` | **outranked** | 1 | 2 | trycua/cua 0.80 vs 0.75 (fit 0.91, health 0.86, popularity 0.88) |
+| `1b` | 1b | vercel-labs/agent-desktop | adapt `trycua/cua` | **outranked** | 1 | 2 | trycua/cua 0.80 vs 0.75 (fit 0.91, health 0.86, popularity 0.88) |
 | `1c` | 1c | webadderallorg/recordly | reference `CapSoftware/Cap` | **not-found** | – | – |  |
 | `1d` | 1d | heygen-com/hyperframes | depend `Zulko/moviepy` | **outranked** | 11 | 3 | remotion-dev/remotion 0.56 vs 0.45 (fit 0.65, health 0.90, popularity 1.00) |
 | `2a` | 2a | alastair/python-musicbrainzngs | depend `alastair/python-musicbrainzngs` | **pick** | 4 | 1 |  |

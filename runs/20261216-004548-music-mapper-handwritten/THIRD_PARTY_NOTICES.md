@@ -428,11 +428,12 @@ ownership of a user's authored content, business data, or source repository.
 ## Let a coding agent click through and control a desktop app
 
 - **Source:** [trycua/cua](https://github.com/trycua/cua) (repo id 925270205)
-- **Use:** depend · package `pypi:cua-workspace`
+- **Use:** adapt (modified)
 - **Commit:** `65c84a97cd518173aab66e9f4b4189cd1a353f92`
 - **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest+readme)
 - **Copyright:**
   - Copyright (c) 2025 Cua AI, Inc.
+- **Files:** TODO: record copied file paths here and in the ledger after assembly.
 
 **License text** (`LICENSE.md`):
 

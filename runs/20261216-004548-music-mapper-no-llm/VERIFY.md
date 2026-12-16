@@ -25,3 +25,10 @@ Requirements: `RapidFuzz`, `beets`, `librosa`, `tinytag`
 ## Notes
 
 - pypi:beets is the pick for 2a, 2f: one dependency covers them
+
+## Decisions changed by this check
+
+| Piece | Before | After | Why |
+|---|---|---|---|
+| `2a` | depend | depend (review) | pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available) |
+| `2f` | depend | depend (review) | pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available) |

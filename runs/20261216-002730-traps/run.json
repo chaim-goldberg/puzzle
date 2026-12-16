@@ -91,20 +91,20 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.001798868179321289
+      "seconds": 0.0006008148193359375
     },
     "verify": {
       "search_calls": 0,
       "code_search_calls": 0,
       "core_calls": 0,
-      "other_calls": 3,
-      "cached_calls": 2,
-      "raw_bytes": 22786,
+      "other_calls": 0,
+      "cached_calls": 7,
+      "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 1.259584903717041
+      "seconds": 0.016000986099243164
     }
   },
   "notes": [

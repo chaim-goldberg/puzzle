@@ -75,23 +75,23 @@
       "cached_calls": 0,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
-      "llm_calls": 15,
-      "llm_input_tokens": 142686,
-      "llm_output_tokens": 10949,
-      "seconds": 28.316761016845703
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.007537126541137695
     },
     "verify": {
       "search_calls": 0,
       "code_search_calls": 0,
       "core_calls": 0,
-      "other_calls": 12,
-      "cached_calls": 5,
-      "raw_bytes": 28522,
+      "other_calls": 0,
+      "cached_calls": 20,
+      "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 6.109930992126465
+      "seconds": 0.020231008529663086
     },
     "report": {
       "search_calls": 0,
@@ -104,7 +104,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0029709339141845703
+      "seconds": 0.0010440349578857422
     }
   },
   "notes": [

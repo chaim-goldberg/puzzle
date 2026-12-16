@@ -106,15 +106,29 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     reads = store.load("read")
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
     store.save("decide", result, stats)
+    for stale in ("verify.json", "VERIFY.md"):  # it checked the old decisions; rerun verify
+        store.file(stale).unlink(missing_ok=True)
     return result
 
 
 def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
-    from .verify import verify, verify_markdown
+    from .verify import apply_verify, verify, verify_markdown
 
     decisions = store.load("decide")
     reads = store.load("read")
     result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+    earlier = []  # a rerun on decisions verify already corrected keeps the record of those changes
+    if store.has("verify"):
+        marked = {d.piece_id for d in decisions.decisions  # type: ignore[attr-defined]
+                  if any(r.rule.startswith("verify:") for r in d.rule_trace)}
+        earlier = [c for c in store.load("verify").changes if c.piece_id in marked]  # type: ignore[attr-defined]
+    changes = apply_verify(decisions, result, ctx.cfg.get("verify", {}) or {})  # type: ignore[arg-type]
+    if changes:  # the ledger and report that follow read the corrected decisions
+        store.save("decide", decisions)  # type: ignore[arg-type]
+        if any(c.after != "depend (review)" for c in changes):  # a pick left depend: check what remains
+            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+            stats = stats.add(more)
+    result.changes = earlier + changes
     store.save("verify", result, stats)
     store.write_text("VERIFY.md", verify_markdown(result))
     return result

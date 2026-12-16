@@ -171,6 +171,9 @@ def _stage_cmd(name: str):
                 pipeline.stage_read(ctx, store)
             elif name == "decide":
                 pipeline.stage_decide(ctx, store, False if no_llm else None)
+            elif name == "verify":
+                pipeline.stage_verify(ctx, store)
+                pipeline.stage_report(ctx, store)  # the report carries the verify summary
             elif name == "report":
                 pipeline.stage_report(ctx, store)
         finally:
@@ -180,7 +183,7 @@ def _stage_cmd(name: str):
     return cmd
 
 
-for _name in ("search", "score", "read", "decide", "report"):
+for _name in ("search", "score", "read", "decide", "verify", "report"):
     app.command(name=_name)(_stage_cmd(_name))
 
 

@@ -144,7 +144,7 @@
     },
     {
       "piece_id": "t5",
-      "mode": "depend",
+      "mode": "reference",
       "pick": "nolenroyalty/every-uuid",
       "pick_repo_id": 897578381,
       "runner_up": "lukeed/uuid",
@@ -154,10 +154,11 @@
       "risks": [
         "No recent pushes: may be unmaintained; check open issues before relying on it.",
         "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC): confirm it by hand before copying or adapting.",
-        "License findings disagree (ISC, MIT): check per-file headers."
+        "License findings disagree (ISC, MIT): check per-file headers.",
+        "npm package `every-uuid` is not published, so it can't be installed"
       ],
-      "install_hint": "npm i every-uuid",
-      "confidence": 0.51,
+      "install_hint": null,
+      "confidence": 0.5,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -170,10 +171,13 @@
         {
           "rule": "3 size class",
           "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "verify: unpublished package",
+          "effect": "npm package `every-uuid` is not published, so it can't be installed -> reference"
         }
       ],
       "allowed_modes": [
-        "depend",
         "reference",
         "build"
       ],

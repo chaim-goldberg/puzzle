@@ -11,6 +11,11 @@ and what they drag in, using only metadata:
             the declared license of every node. Catches the classic trap: an MIT library that
             pulls in a GPL dependency, which the top-level license check never sees.
 
+3. apply    the findings to the decisions (`apply_verify`): a depend pick whose package name
+            is not published on its registry can't be installed, so it becomes adapt (if the
+            license allows) or reference; copyleft deep in the graph adds a risk and caps the
+            confidence, and blocks depend only when `verify.transitive_copyleft: block`.
+
 Nothing is installed and nothing third-party is executed, so this is safe to run anywhere.
 What it cannot tell you is whether the code works; that needs tests in a real sandbox
 (see DESIGN.md, "If this grew up").
@@ -26,12 +31,15 @@ import urllib.parse
 from .context import Context
 from .licenses import classify_spdx
 from .models import (
+    Decision,
     DecisionResult,
     LicenseClass,
     Mode,
     PackageCheck,
     ReadResult,
     ResolveCheck,
+    RuleStep,
+    VerifyChange,
     VerifyResult,
 )
 from .net import RecordedTransport
@@ -39,6 +47,11 @@ from .net import RecordedTransport
 DEPS_DEV = "https://api.deps.dev/v3/systems"
 SYSTEMS = {"pypi": "PYPI", "npm": "NPM", "cargo": "CARGO", "go": "GO"}
 COPYLEFT = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT}
+REGISTRY_URL = {
+    "pypi": lambda n: f"https://pypi.org/pypi/{urllib.parse.quote(n)}/json",
+    "npm": lambda n: f"https://registry.npmjs.org/{urllib.parse.quote(n, safe='@')}/latest",
+    "cargo": lambda n: f"https://crates.io/api/v1/crates/{urllib.parse.quote(n)}",
+}
 
 
 def _q(s: str) -> str:
@@ -87,10 +100,28 @@ def _licenses(ctx: Context, system: str, name: str, version: str) -> list[str]:
     return [str(x) for x in (data or {}).get("licenses") or [] if x]
 
 
+def is_published(ctx: Context, eco: str, name: str) -> bool | None:
+    """True/False from the registry itself; None when it can't tell (no URL, network error)."""
+    url = REGISTRY_URL.get(eco)
+    if not url:
+        return None
+    try:
+        resp = ctx.fetcher.request(url(name), cache_kind="other")
+    except Exception:
+        return None
+    if resp.status == 404:
+        return False
+    return True if resp.ok else None
+
+
 def audit_package(ctx: Context, piece_id: str, eco: str, name: str, policy: dict,
                   max_nodes: int = 80) -> PackageCheck:
     system = SYSTEMS[eco]
     chk = PackageCheck(piece_id=piece_id, ecosystem=eco, package=name)
+    chk.published = is_published(ctx, eco, name)
+    if chk.published is False:
+        chk.error = f"not published on the {eco} registry"
+        return chk
     pkg = ctx.fetcher.get_json(f"{DEPS_DEV}/{system}/packages/{_q(name)}", cache_kind="other")
     versions = (pkg or {}).get("versions") or []
     if not versions:
@@ -148,12 +179,52 @@ def verify(ctx: Context, decisions: DecisionResult, reads: ReadResult) -> Verify
     if (ctx.cfg.get("external", {}) or {}).get("deps_dev", True) and vcfg.get("audit_licenses", True):
         for (eco, name), pids in seen.items():
             try:
-                result.packages.append(audit_package(ctx, pids[0], eco, name, policy,
-                                                     int(vcfg.get("max_nodes", 80))))
+                chk = audit_package(ctx, pids[0], eco, name, policy, int(vcfg.get("max_nodes", 80)))
             except Exception as e:  # one bad package never sinks the stage
-                result.packages.append(PackageCheck(piece_id=pids[0], ecosystem=eco, package=name,
-                                                    error=f"{type(e).__name__}: {str(e)[:160]}"))
+                chk = PackageCheck(piece_id=pids[0], ecosystem=eco, package=name,
+                                   error=f"{type(e).__name__}: {str(e)[:160]}")
+            chk.piece_ids = list(pids)
+            result.packages.append(chk)
     return result
+
+
+def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None = None) -> list[VerifyChange]:
+    """Let the assembly check change the decisions it found problems with. Mutates `decisions`."""
+    vcfg = vcfg or {}
+    block_copyleft = str(vcfg.get("transitive_copyleft", "warn")) == "block"
+    cap = float(vcfg.get("copyleft_confidence_cap", 0.4))
+    by_piece: dict[str, Decision] = {d.piece_id: d for d in decisions.decisions}
+    changes: list[VerifyChange] = []
+
+    def downgrade(d: Decision, why: str, rule: str) -> None:
+        new = Mode.ADAPT if Mode.ADAPT in d.allowed_modes else Mode.REFERENCE
+        changes.append(VerifyChange(piece_id=d.piece_id, before=d.mode.value, after=new.value, why=why))
+        d.rule_trace.append(RuleStep(rule=rule, effect=f"{why} -> {new.value}"))
+        d.risks.append(why)
+        d.mode, d.install_hint = new, None
+        d.allowed_modes = [m for m in d.allowed_modes if m != Mode.DEPEND]
+        d.confidence = round(min(d.confidence, 0.5), 2)
+
+    for chk in v.packages:
+        for pid in chk.piece_ids or [chk.piece_id]:
+            d = by_piece.get(pid)
+            if not d or d.mode != Mode.DEPEND or any(r.rule.startswith("verify:") for r in d.rule_trace):
+                continue  # already applied (verify rerun on the same decisions)
+            if chk.published is False:
+                downgrade(d, f"{chk.ecosystem} package `{chk.package}` is not published, so it can't be installed",
+                          "verify: unpublished package")
+            elif chk.flagged:
+                why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} (copyleft/source-available)"
+                if block_copyleft:
+                    downgrade(d, why, "verify: transitive copyleft")
+                else:
+                    changes.append(VerifyChange(piece_id=pid, before="depend", after="depend (review)", why=why))
+                    d.rule_trace.append(RuleStep(rule="verify: transitive copyleft",
+                                                 effect=f"{why}; confidence capped at {cap}"))
+                    d.risks.append(why)
+                    d.license_consequence += f" Transitively {why}: check these before distributing."
+                    d.confidence = round(min(d.confidence, cap), 2)
+    return changes
 
 
 def verify_markdown(v: VerifyResult) -> str:
@@ -179,6 +250,9 @@ def verify_markdown(v: VerifyResult) -> str:
         lines.append("")
     if v.notes:
         lines += ["## Notes", "", *[f"- {n}" for n in v.notes], ""]
+    if v.changes:
+        lines += ["## Decisions changed by this check", "", "| Piece | Before | After | Why |", "|---|---|---|---|",
+                  *[f"| `{c.piece_id}` | {c.before} | {c.after} | {c.why} |" for c in v.changes], ""]
     if not v.resolves and not v.packages:
         lines += ["No depend decisions with a known package: nothing to check.", ""]
     return "\n".join(lines)
@@ -186,7 +260,7 @@ def verify_markdown(v: VerifyResult) -> str:
 
 def verify_summary(v: VerifyResult) -> list[str]:
     """One line per finding, for REPORT.md."""
-    out = []
+    out = [f"`{c.piece_id}`: {c.before} → {c.after}: {c.why}." for c in v.changes]
     for r in v.resolves:
         if r.ok is False:
             out.append(f"The {r.ecosystem} depend picks do not resolve together (see VERIFY.md).")
@@ -194,6 +268,6 @@ def verify_summary(v: VerifyResult) -> list[str]:
             out.append(f"All {len(r.requirements)} {r.ecosystem} depend picks resolve together "
                        f"({len(r.resolved)} packages, wheels only).")
     for p in v.packages:
-        if p.flagged:
+        if p.flagged and not any(c.piece_id == p.piece_id for c in v.changes):
             out.append(f"`{p.piece_id}` ({p.ecosystem}:{p.package}) pulls in: " + "; ".join(p.flagged[:3]))
     return out

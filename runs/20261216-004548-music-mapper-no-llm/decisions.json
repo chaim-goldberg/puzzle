@@ -151,12 +151,13 @@
       "runner_up": "metabrainz/picard",
       "runner_up_repo_id": 2218679,
       "reason": "Depend on beetbox/beets (score 0.49, fit 0.66) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.27).",
-      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.",
       "risks": [
-        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab"
+        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
+        "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
       ],
       "install_hint": "uv add beets",
-      "confidence": 0.77,
+      "confidence": 0.4,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -169,6 +170,10 @@
         {
           "rule": "3 size class",
           "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "verify: transitive copyleft",
+          "effect": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available); confidence capped at 0.4"
         }
       ],
       "allowed_modes": [
@@ -331,12 +336,13 @@
       "runner_up": "metabrainz/picard",
       "runner_up_repo_id": 2218679,
       "reason": "Depend on beetbox/beets (score 0.60, fit 0.79) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.25).",
-      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.",
       "risks": [
-        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab"
+        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
+        "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
       ],
       "install_hint": "uv add beets",
-      "confidence": 0.82,
+      "confidence": 0.4,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -349,6 +355,10 @@
         {
           "rule": "3 size class",
           "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "verify: transitive copyleft",
+          "effect": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available); confidence capped at 0.4"
         }
       ],
       "allowed_modes": [
