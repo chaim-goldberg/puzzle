@@ -1,0 +1,9 @@
+{
+ "key": "GET https://api.github.com/repos/MonitorControl/MonitorControl/contributors?per_page=1&anon=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8",
+  "link": "<https://api.github.com/repositories/103784142/contributors?per_page=1&anon=1&page=2>; rel=\"next\", <https://api.github.com/repositories/103784142/contributors?per_page=1&anon=1&page=88>; rel=\"last\""
+ },
+ "body": "[{\"login\":\"waydabber\",\"id\":37590873,\"node_id\":\"MDQ6VXNlcjM3NTkwODcz\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/37590873?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/waydabber\",\"html_url\":\"https://github.com/waydabber\",\"followers_url\":\"https://api.github.com/users/waydabber/followers\",\"following_url\":\"https://api.github.com/users/waydabber/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/waydabber/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/waydabber/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/waydabber/subscriptions\",\"organizations_url\":\"https://api.github.com/users/waydabber/orgs\",\"repos_url\":\"https://api.github.com/users/waydabber/repos\",\"events_url\":\"https://api.github.com/users/waydabber/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/waydabber/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false,\"contributions\":72}]"
+}

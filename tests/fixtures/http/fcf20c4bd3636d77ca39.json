@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/MonitorControl/MonitorControl/commits/main application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "7cfe64500d19cbbcbf82121a91c826f658a403bd"
+}

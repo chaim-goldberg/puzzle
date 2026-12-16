@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/soffes/HotKey/contents/Package.swift?ref=a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"name\":\"Package.swift\",\"path\":\"Package.swift\",\"sha\":\"301143fd7045ed3c0d69141f35507232e8cbdc9a\",\"size\":298,\"url\":\"https://api.github.com/repos/soffes/HotKey/contents/Package.swift?ref=a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4\",\"html_url\":\"https://github.com/soffes/HotKey/blob/a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4/Package.swift\",\"git_url\":\"https://api.github.com/repos/soffes/HotKey/git/blobs/301143fd7045ed3c0d69141f35507232e8cbdc9a\",\"download_url\":\"https://raw.githubusercontent.com/soffes/HotKey/a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4/Package.swift\",\"type\":\"file\",\"content\":\"Ly8gc3dpZnQtdG9vbHMtdmVyc2lvbjo1LjAKCmltcG9ydCBQYWNrYWdlRGVz\\nY3JpcHRpb24KCmxldCBwYWNrYWdlID0gUGFja2FnZSgKICAgIG5hbWU6ICJI\\nb3RLZXkiLAogICAgcHJvZHVjdHM6IFsKICAgICAgICAubGlicmFyeShuYW1l\\nOiAiSG90S2V5IiwgdGFyZ2V0czogWyJIb3RLZXkiXSkKICAgIF0sCiAgICB0\\nYXJnZXRzOiBbCiAgICAgICAgLnRhcmdldChuYW1lOiAiSG90S2V5IiksCiAg\\nICAgICAgLnRlc3RUYXJnZXQobmFtZTogIkhvdEtleVRlc3RzIiwgZGVwZW5k\\nZW5jaWVzOiBbIkhvdEtleSJdKQogICAgXQopCg==\\n\",\"encoding\":\"base64\",\"_links\":{\"self\":\"https://api.github.com/repos/soffes/HotKey/contents/Package.swift?ref=a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4\",\"git\":\"https://api.github.com/repos/soffes/HotKey/git/blobs/301143fd7045ed3c0d69141f35507232e8cbdc9a\",\"html\":\"https://github.com/soffes/HotKey/blob/a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4/Package.swift\"}}"
+}

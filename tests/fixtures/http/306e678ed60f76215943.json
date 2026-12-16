@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/MaartenGr/PolyFuzz/commits/master application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "9d4814b849f96508916a86c10ccf057f756ddc18"
+}

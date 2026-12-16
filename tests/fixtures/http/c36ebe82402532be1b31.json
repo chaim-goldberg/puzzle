@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/seatgeek/thefuzz/commits/master application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "1ba86f33a19deedcf886b74cf6efffd79495a50f"
+}

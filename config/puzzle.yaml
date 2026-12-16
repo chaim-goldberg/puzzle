@@ -59,6 +59,7 @@ search:
   drop_forks: true
   drop_archived: false       # archived is a scoring gate, not a search drop
   keep_top: 10               # candidates kept per piece after fusion
+  nominate_top: 1            # plus each query's own top hit(s), so a lone alternate's #1 can't be cut
   # extra search effort by size: how many alternate phrasings to also run
   alternates_by_size:
     big_standard: 1
@@ -99,7 +100,7 @@ score:
   finalists_for_deep_checks: 3   # per piece: expensive checks (stargazers, contributors, deps.dev)
   llm_fit: true              # ask the LLM to rate fit per piece (one call per piece) if a backend is set
   # --- stage 4 tunables (score.py / signals.py) ---
-  llm_fit_top: 8             # candidates per piece sent to the LLM fit judge
+  llm_fit_top: 20            # candidates per piece sent to the LLM fit judge (covers nominees)
   llm_fit_weight: 0.65       # fit = (1-w) * lexical/rank blend + w * LLM rating/3
   fit_blend: {lexical: 0.6, rank: 0.4}   # lexical match vs fused search rank, before the LLM
   fit_lexical_power: 0.6     # lexical = weighted term coverage ** power (spreads low coverage)
@@ -109,6 +110,17 @@ score:
   facts_ttl_hours: 72        # stored deep-check facts younger than this are reused without a call
   deep_check_parallel: 4     # threads for finalist deep checks (rate limiter still applies)
   dependents_mature_days: 180  # deps.dev dependents: also ask for the newest version at least this old
+
+escalate:                    # adaptive search budget (escalate.py)
+  enabled: true
+  fit_below: 0.6             # re-search pieces whose best eligible fit is under this
+  when_no_direct_fit: true   # ...or where the LLM fit judge rated no candidate 3/3
+  strategy_set: wide
+  alternates: 6              # run up to this many alternate phrasings on escalation
+  max_topics: 3
+  keep_top: 20               # fused candidates kept (and sent to the LLM fit judge) on escalation
+  min_gain: 0.05             # keep the escalated result only if best fit rises this much (or the best LLM rating rises)
+  max_pieces: 10
 
 read:
   top_n: 3                   # candidates read per piece
@@ -142,4 +154,6 @@ llm:
   fast_model: haiku          # for cheap judgments (fit ratings)
   timeout_seconds: 180
   max_parallel: 4
+  cache: true                # cache answers by exact prompt: repeatable, free reruns (--no-cache bypasses)
+  cache_hours: 720
   fixture_dir: tests/fixtures/llm

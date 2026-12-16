@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3alpha/systems/pypi/packages/rapidfuzz/versions/3.14.7:dependents",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"dependentCount\":5374,\"directDependentCount\":1538,\"indirectDependentCount\":3923}"
+}

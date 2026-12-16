@@ -229,6 +229,22 @@ def eval_cmd(
     console.print(f"[green]saved[/green] {out}")
 
 
+@app.command(name="eval-run")
+def eval_run(run: Optional[Path] = typer.Option(None, help="Run folder (default: latest)"),
+             fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML")):
+    """Check a run's final decisions against the test set; writes TESTSET_CHECK.md into the run."""
+    from .runeval import check_run
+
+    store = resolve_run(run)
+    ctx = ctx_from_state(tag=f"eval-run-{store.run_id}", llm="none")
+    try:
+        md, _ = check_run(ctx, store.dir, fixture)
+    finally:
+        ctx.close()
+    store.write_text("TESTSET_CHECK.md", md)
+    console.print(md)
+
+
 @app.command(name="eval-compare")
 def eval_compare(a: Path, b: Path):
     """Compare two saved eval runs."""

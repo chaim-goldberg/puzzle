@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/soffes/HotKey/commits/main application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "a3cf605d7a96f6ff50e04fcb6dea6e2613cfcbe4"
+}

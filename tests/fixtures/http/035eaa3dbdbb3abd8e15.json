@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/projects/github.com%2Fmaartengr%2Fpolyfuzz",
+ "status": 404,
+ "headers": {
+  "content-type": "text/plain; charset=utf-8"
+ },
+ "body": "project not found"
+}

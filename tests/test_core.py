@@ -84,3 +84,27 @@ def test_license_text_detection():
 def test_live_search(live_ctx):
     repos, total = live_ctx.gh.search_repos("audio fingerprinting")
     assert total > 0 and any(r.full_name == "worldveil/dejavu" for r in repos)
+
+
+def test_cached_llm(tmp_path):
+    from puzzle.llm import CachedLLM
+    from puzzle.models import CallStats
+
+    class Fake:
+        name = "fake"
+
+        def __init__(self):
+            self.stats = CallStats()
+            self.n = 0
+
+        def complete_json(self, prompt, schema, **kw):
+            self.n += 1
+            return {"n": self.n}
+
+    db = Database(tmp_path / "x.sqlite")
+    inner = Fake()
+    llm = CachedLLM(inner, db)
+    assert llm.complete_json("p", {}) == {"n": 1}
+    assert llm.complete_json("p", {}) == {"n": 1}  # cached
+    assert llm.complete_json("q", {}) == {"n": 2}  # new prompt, new key
+    assert inner.n == 2 and llm.stats.cached_calls == 1

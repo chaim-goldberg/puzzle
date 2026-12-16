@@ -1,0 +1,172 @@
+"""Pipeline eval: did a run's final *decision* pick the known-good repo, and if not, where was it lost?
+
+The search eval (evaluate.py) asks "did search surface the right repo?". This asks the
+question that matters for the user: what did Puzzle finally recommend, and when it differs
+from docs/test-set.md, which stage is responsible:
+
+  not-found     search never surfaced a known-good repo
+  gated         found, but a hard gate removed it (archived, fork, not-software...)
+  outranked     found and eligible, but another candidate scored higher
+  decided-away  ranked first by score, but decide chose otherwise (license rule, build...)
+  pick          the decision picked a known-good repo
+  acceptable    the decision picked one of search-run-1's acceptable alternatives
+
+Run pieces are matched to test-set pieces by id (hand-written YAML uses the test-set ids),
+else by title word overlap (LLM decompose invents its own ids).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from .context import Context
+from .evaluate import load_fixture
+from .runstore import RunStore
+
+_STOP = {"a", "an", "the", "and", "or", "of", "to", "for", "from", "in", "on", "with", "into",
+         "one", "its", "it", "app", "s"}
+
+
+def _words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP and len(w) > 1}
+
+
+def _jaccard(a: set[str], b: set[str]) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def _run_words(p) -> set[str]:
+    q = p.queries
+    return _words(" ".join([p.title, p.description or "", q.short, *q.alternates, q.long or ""]))
+
+
+def _fx_words(f: dict) -> set[str]:
+    q = f.get("queries") or {}
+    return _words(" ".join([f["title"], q.get("short", ""), q.get("long", ""), *q.get("alternates", [])]))
+
+
+def match_pieces(run_pieces: list, fx_pieces: list[dict], min_overlap: float = 0.12) -> dict[str, dict]:
+    """run piece id -> fixture piece. Exact ids first, then greedy best title overlap."""
+    out: dict[str, dict] = {}
+    by_id = {str(f["id"]): f for f in fx_pieces}
+    used: set[str] = set()
+    for p in run_pieces:
+        if p.id in by_id:
+            out[p.id] = by_id[p.id]
+            used.add(p.id)
+    pairs = []
+    for p in run_pieces:
+        if p.id in out:
+            continue
+        pw = _run_words(p)
+        for f in fx_pieces:
+            if str(f["id"]) in used:
+                continue
+            pairs.append((_jaccard(pw, _fx_words(f)), p.id, f))
+    for score, pid, f in sorted(pairs, key=lambda x: -x[0]):
+        if score < min_overlap or pid in out or str(f["id"]) in used:
+            continue
+        out[pid] = f
+        used.add(str(f["id"]))
+    return out
+
+
+def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[str, list[dict]]:
+    store = RunStore(run_dir)
+    fx = load_fixture(fixture)
+    pieces = store.load("pieces")
+    search = store.load("search")
+    scores = store.load("score")
+    decisions = store.load("decide")
+    plan_ids = None
+    mapping = match_pieces(pieces.pieces, fx["pieces"])  # type: ignore[attr-defined]
+    if mapping:
+        plan_ids = {f["plan"] for f in mapping.values()}
+
+    s_by = {p.piece_id: p for p in search.pieces}  # type: ignore[attr-defined]
+    sc_by = {p.piece_id: p for p in scores.pieces}  # type: ignore[attr-defined]
+    d_by = {d.piece_id: d for d in decisions.decisions}  # type: ignore[attr-defined]
+
+    rows: list[dict] = []
+    for p in pieces.pieces:  # type: ignore[attr-defined]
+        f = mapping.get(p.id)
+        if not f:
+            rows.append({"piece": p.id, "title": p.title, "testset": None, "outcome": "unmatched"})
+            continue
+        good = {i for i in (ctx.gh.resolve_id(n) for n in f.get("answers", [])) if i}
+        ok = {i for i in (ctx.gh.resolve_id(n) for n in f.get("acceptable", []) or []) if i}
+        d = d_by.get(p.id)
+        ps = s_by.get(p.id)
+        sc = sc_by.get(p.id)
+        live = [c for c in (ps.candidates if ps else []) if not c.dropped]
+        search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
+        scored = sc.scores if sc else []
+        cs = next((s for s in scored if s.repo_id in good), None)
+        eligible = [s for s in scored if s.eligible]
+        score_rank = next((i + 1 for i, s in enumerate(eligible) if s.repo_id in good), None)
+
+        if d and d.pick_repo_id in good:
+            outcome = "pick"
+        elif d and d.pick_repo_id in ok:
+            outcome = "acceptable"
+        elif search_rank is None:
+            outcome = "not-found"
+        elif cs is not None and not cs.eligible:
+            outcome = "gated"
+        elif score_rank and score_rank > 1:
+            outcome = "outranked"
+        else:
+            outcome = "decided-away"
+        why = ""
+        if outcome == "gated" and cs:
+            why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
+        elif outcome == "outranked" and cs and eligible:
+            top = eligible[0]
+            why = f"{top.full_name} {top.total:.2f} vs {cs.total:.2f} (" + ", ".join(
+                f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
+        elif outcome == "decided-away" and d:
+            why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+        rows.append({
+            "piece": p.id, "title": p.title, "testset": f["id"], "answers": ", ".join(f.get("answers", [])),
+            "picked_by": f.get("picked_by"), "mode": d.mode.value if d else None, "pick": d.pick if d else None,
+            "outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why,
+        })
+
+    md = _markdown(store, rows, plan_ids)
+    return md, rows
+
+
+def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
+    matched = [r for r in rows if r.get("testset")]
+    counts: dict[str, int] = {}
+    for r in matched:
+        counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
+    order = ["pick", "acceptable", "decided-away", "outranked", "gated", "not-found"]
+    lines = [
+        f"# Test-set check: `{store.run_id}`",
+        "",
+        f"Run pieces matched to docs/test-set.md: {len(matched)} of {len(rows)}"
+        + (f" (plans {', '.join(sorted(plan_ids))})" if plan_ids else "") + ".",
+        "",
+        "**" + " · ".join(f"{counts.get(k, 0)} {k}" for k in order) + "**",
+        "",
+        "Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of "
+        "search-run-1's reasonable alternatives; otherwise the stage that lost it: *decided-away* "
+        "(score ranked it first, decide chose otherwise), *outranked* (scored below another "
+        "candidate), *gated* (a hard gate removed it), *not-found* (search never surfaced it). "
+        "26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow.",
+        "",
+        "| Run piece | Test piece | Known-good | Decision | Outcome | Search rank | Score rank | Why |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        if not r.get("testset"):
+            lines.append(f"| `{r['piece']}` | – | – | – | unmatched | | | |")
+            continue
+        star = " ★" if r.get("picked_by") == "chaim" else ""
+        dec = f"{r['mode']} `{r['pick']}`" if r.get("pick") else (r.get("mode") or "–")
+        lines.append(f"| `{r['piece']}` | {r['testset']}{star} | {r['answers']} | {dec} | **{r['outcome']}** | "
+                     f"{r['search_rank'] or '–'} | {r['score_rank'] or '–'} | {r['why'].replace('|', '/')} |")
+    lines.append("")
+    return "\n".join(lines)

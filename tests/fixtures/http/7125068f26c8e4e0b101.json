@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.github.com/repos/rapidfuzz/RapidFuzz/commits/main application/vnd.github.sha",
+ "status": 200,
+ "headers": {
+  "content-type": "application/vnd.github.sha; charset=utf-8"
+ },
+ "body": "706efe16d589e0de2a4cba83eacfb5d28d8c7db1"
+}

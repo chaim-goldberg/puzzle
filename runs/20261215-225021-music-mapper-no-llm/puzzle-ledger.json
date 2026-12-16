@@ -1,0 +1,439 @@
+{
+  "project": "music-mapper-no-llm",
+  "generated_at": "2026-12-16T03:55:14+00:00",
+  "generator": "puzzle",
+  "entries": [
+    {
+      "component": "Turn a codebase into a captioned diagram walkthrough video",
+      "piece_id": "1a",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/tt-a1i/archify",
+      "source_repo_id": 1211139949,
+      "commit_sha": "694919b8b402137380e97b4f65f0f9ae244cf622",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "Apache-2.0 OR MIT",
+      "spdx_files": {
+        "README.md": "Apache-2.0 OR MIT",
+        "LICENSE": "Apache-2.0",
+        "LICENSE-MIT": "MIT",
+        "archify/package.json": "Apache-2.0"
+      },
+      "license_source": "github-api+license-file-match+manifest+readme",
+      "copyright": [
+        "Copyright (c) 2026 tt-a1i (Archify)",
+        "Copyright (c) 2025 Cocoon AI"
+      ],
+      "modified": false,
+      "package": "npm:archify-repository",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Let a coding agent click through and control a desktop app",
+      "piece_id": "1b",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/vercel-labs/agent-desktop",
+      "source_repo_id": 1161958643,
+      "commit_sha": "6c6c965c00d4f96180b9a8bbf56e03994d8d7a46",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "Apache-2.0",
+      "spdx_files": {
+        "README.md": "Apache-2.0",
+        "LICENSE": "Apache-2.0",
+        "Cargo.toml": "Apache-2.0"
+      },
+      "license_source": "github-api+license-file-match+manifest+readme",
+      "copyright": [],
+      "modified": false,
+      "package": "npm:agent-desktop",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Record the screen with auto-zoom and export a polished demo video",
+      "piece_id": "1c",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/NickeManarin/ScreenToGif",
+      "source_repo_id": 64713769,
+      "commit_sha": "a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MS-PL",
+      "spdx_files": {
+        "LICENSE.txt": "MS-PL"
+      },
+      "license_source": "github-api",
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Join video clips and a title card into one video from code",
+      "piece_id": "1d",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/nexu-io/html-video",
+      "source_repo_id": 1250822765,
+      "commit_sha": "ae9a8cd3a7ec07daaf36d91e5f8ae020f971b631",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "Apache-2.0",
+      "spdx_files": {
+        "README.md": "Apache-2.0",
+        "LICENSE": "Apache-2.0",
+        "package.json": "Apache-2.0"
+      },
+      "license_source": "github-api+license-file-match+manifest+readme",
+      "copyright": [],
+      "modified": false,
+      "package": "npm:html-video-monorepo",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Query the MusicBrainz API from Python",
+      "piece_id": "2a",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/beetbox/beets",
+      "source_repo_id": 827590,
+      "commit_sha": "53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "pyproject.toml": "MIT"
+      },
+      "license_source": "github-api+license-file-match+manifest",
+      "copyright": [
+        "Copyright (c) 2010-2016 Adrian Sampson",
+        "copyright = \"2016, Adrian Sampson\"  # noqa: A001",
+        "Copyright 2016, John Resig",
+        "Copyright 2016, The Dojo Foundation"
+      ],
+      "modified": false,
+      "package": "pypi:beets",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Read and write audio file tags (ID3, MP4, FLAC)",
+      "piece_id": "2b",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/tinytag/tinytag",
+      "source_repo_id": 16282952,
+      "commit_sha": "9410e127bcc6ceccbba31a2795ebb161f435bc38",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "tinytag/__init__.py": "MIT"
+      },
+      "license_source": "github-api+license-file-match+spdx-header",
+      "copyright": [
+        "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode), et al."
+      ],
+      "modified": false,
+      "package": "pypi:tinytag",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Detect a song's tempo (BPM) from audio",
+      "piece_id": "2c",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/librosa/librosa",
+      "source_repo_id": 6309729,
+      "commit_sha": "052e15f59e858bc32effb31323284a73314eb0c3",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "ISC",
+      "spdx_files": {
+        "LICENSE.md": "ISC",
+        "pyproject.toml": "ISC"
+      },
+      "license_source": "github-api+license-file-match+manifest",
+      "copyright": [
+        "Copyright (c) 2013--2026, librosa development team."
+      ],
+      "modified": false,
+      "package": "pypi:librosa",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Fingerprint audio to find where one song samples another",
+      "piece_id": "2d",
+      "mode": "reference",
+      "source_repo_url": "https://github.com/worldveil/dejavu",
+      "source_repo_id": 14512299,
+      "commit_sha": "e56a4a221ad204654a191d217f92aebf3f058b62",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE.md": "MIT",
+        "setup.py": "MIT"
+      },
+      "license_source": "github-api+license-file-match+manifest",
+      "copyright": [
+        "Copyright (c) 2013 Will Drevo",
+        "Copyright (c) 2015, Warren Weckesser"
+      ],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
+    },
+    {
+      "component": "Fuzzy-match artist and track names across sources",
+      "piece_id": "2e",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/rapidfuzz/RapidFuzz",
+      "source_repo_id": 243985373,
+      "commit_sha": "706efe16d589e0de2a4cba83eacfb5d28d8c7db1",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "pyproject.toml": "MIT",
+        "src/rapidfuzz/_common_py.py": "MIT"
+      },
+      "license_source": "github-api+license-file-match+manifest+spdx-header",
+      "copyright": [
+        "Copyright © 2020-present Max Bachmann",
+        "Copyright © 2011 Adam Cohen",
+        "Copyright (C) 2023 Max Bachmann",
+        "Copyright (C) 2022 Max Bachmann",
+        "Copyright (C) 2025 Max Bachmann"
+      ],
+      "modified": false,
+      "package": "pypi:RapidFuzz",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Reference design: a music library manager that tags from MusicBrainz",
+      "piece_id": "2f",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/beetbox/beets",
+      "source_repo_id": 827590,
+      "commit_sha": "53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "pyproject.toml": "MIT"
+      },
+      "license_source": "github-api+license-file-match+manifest",
+      "copyright": [
+        "Copyright (c) 2010-2016 Adrian Sampson",
+        "copyright = \"2016, Adrian Sampson\"  # noqa: A001",
+        "Copyright 2016, John Resig",
+        "Copyright 2016, The Dojo Foundation"
+      ],
+      "modified": false,
+      "package": "pypi:beets",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Pull accent colors from album artwork",
+      "piece_id": "3a",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/Achno/gowall",
+      "source_repo_id": 832211416,
+      "commit_sha": "67fc0bf8c92a7f5b5ed52179c03d12d0e35501a8",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT"
+      },
+      "license_source": "github-api+license-file-match",
+      "copyright": [
+        "Copyright (c) 2024 Achno",
+        "Copyright © 2024 Achnologia <EMAIL ADDRESS>",
+        "Copyright © 2024 Achno <EMAIL ADDRESS>",
+        "Copyright © 2025 Achno <EMAIL ADDRESS>",
+        "Copyright © 2025 NAME HERE <EMAIL ADDRESS>",
+        "Copyright © 2025 Achno"
+      ],
+      "modified": false,
+      "package": "go:github.com/Achno/gowall",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Interactive graph view of artist and sample relationships",
+      "piece_id": "3b",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/antvis/G6",
+      "source_repo_id": 81810486,
+      "commit_sha": "875fd0508f7cfcdc2f214d935f38ff8e45f56f3b",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT"
+      },
+      "license_source": "github-api+license-file-match",
+      "copyright": [
+        "Copyright (c) 2018 Alipay.inc"
+      ],
+      "modified": false,
+      "package": "npm:g6",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Auto-update a Mac app shipped outside the App Store",
+      "piece_id": "3c",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/sparkle-project/Sparkle",
+      "source_repo_id": 274782,
+      "commit_sha": "47be06c373efdab53f7a6325c1a936d0c5b0976e",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "BSD-2-Clause",
+      "spdx_files": {
+        "LICENSE": "BSD-2-Clause",
+        "Vendor/ed25519-sparkle/license.txt": "Zlib"
+      },
+      "license_source": "license-file-match",
+      "copyright": [
+        "Copyright (c) 2006-2013 Andy Matuschak.",
+        "Copyright (c) 2009-2013 Elgato Systems GmbH.",
+        "Copyright (c) 2011-2014 Kornel Lesiński.",
+        "Copyright (c) 2015-2017 Mayur Pawashe.",
+        "Copyright (c) 2014 C.W. Betts.",
+        "Copyright © 2016 Sparkle Project. All rights reserved.",
+        "Copyright © 2021 Sparkle Project. All rights reserved.",
+        "Copyright © 2022 Sparkle Project. All rights reserved.",
+        "Copyright 2009 Mark Rowe. All rights reserved.",
+        "Copyright (c) 2015 Sparkle Project. All rights reserved.",
+        "Copyright (c) 2015 Orson Peters <orsonpeters@gmail.com>"
+      ],
+      "modified": false,
+      "package": "swiftpm:https://github.com/sparkle-project/Sparkle",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "User-set global keyboard shortcuts in a Mac app",
+      "piece_id": "3d",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/sindresorhus/KeyboardShortcuts",
+      "source_repo_id": 262082775,
+      "commit_sha": "772133d9dbe800fdac0473226822994c5c162c58",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "license": "MIT"
+      },
+      "license_source": "github-api+license-file-match",
+      "copyright": [
+        "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
+      ],
+      "modified": false,
+      "package": "swiftpm:https://github.com/sindresorhus/KeyboardShortcuts",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Read what's playing in Apple Music on macOS",
+      "piece_id": "3e",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/elysia395/dsh-wallpaper-engine",
+      "source_repo_id": 1336114531,
+      "commit_sha": "9257566004597970cbc533974d67c6e057d03acd",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "package.json": "MIT"
+      },
+      "license_source": "github-api+license-file-match+manifest",
+      "copyright": [
+        "Copyright (c) 2026 elysia395"
+      ],
+      "modified": false,
+      "package": "npm:dsh-plugin-wallpaper-engine",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T03:55:14+00:00",
+      "source_role": "depends on",
+      "notes": []
+    }
+  ]
+}

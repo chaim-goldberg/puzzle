@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/projects/github.com%2Fsoffes%2Fhotkey",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"projectKey\":{\"id\":\"github.com/soffes/hotkey\"},\"openIssuesCount\":32,\"starsCount\":1082,\"forksCount\":87,\"license\":\"MIT\",\"description\":\"Simple global shortcuts in macOS\",\"homepage\":\"\"}"
+}

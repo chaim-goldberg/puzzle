@@ -29,7 +29,7 @@ ParentLookup = Callable[[Repo], tuple[int, str] | None]
 def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
          drop_forks: bool = True, drop_archived: bool = False,
          parent_of: ParentLookup | None = None, keep_top: int | None = None,
-         split_multi_query: bool = False) -> list[Candidate]:
+         split_multi_query: bool = False, nominate_top: int = 0) -> list[Candidate]:
     """Fuse ranked runs into one candidate list: ranked first, dropped at the end.
 
     split_multi_query: a strategy that ran n queries (alt, topic) gets weight/n per
@@ -78,7 +78,20 @@ def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
     live.sort(key=lambda c: (-c.fused_score, min(h.rank for h in c.hits), first_seen[c.repo_id]))
     dead.sort(key=lambda c: (-c.fused_score, first_seen[c.repo_id]))
     if keep_top is not None:
-        live = live[:keep_top]
+        kept = live[:keep_top]
+        # every query nominates its best `nominate_top` hits: a lone alternate's #1 result is
+        # kept (after the fused top N) so the scorer's fit judge can see it. Without this,
+        # "audio fingerprinting" -> dejavu #1 and "macos updater" -> Sparkle #1 were cut.
+        if nominate_top > 0:
+            have = {c.repo_id for c in kept}
+            by_id = {c.repo_id: c for c in live}
+            for run in runs:
+                for repo in run.repos[:nominate_top]:
+                    rid = parent_of(repo)[0] if (drop_forks and repo.is_fork and parent_of and parent_of(repo)) else repo.id
+                    if rid in by_id and rid not in have:
+                        kept.append(by_id[rid])
+                        have.add(rid)
+        live = kept
     for i, c in enumerate(live, 1):
         c.rank = i
     return live + dead

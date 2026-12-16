@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3alpha/systems/pypi/packages/thefuzz/versions/0.22.1:dependents",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"dependentCount\":473,\"directDependentCount\":345,\"indirectDependentCount\":135}"
+}

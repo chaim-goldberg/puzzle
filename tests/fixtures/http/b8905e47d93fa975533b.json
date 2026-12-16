@@ -1,0 +1,9 @@
+{
+ "key": "GET https://api.github.com/repos/rapidfuzz/RapidFuzz/contributors?per_page=1&anon=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8",
+  "link": "<https://api.github.com/repositories/243985373/contributors?per_page=1&anon=1&page=2>; rel=\"next\", <https://api.github.com/repositories/243985373/contributors?per_page=1&anon=1&page=58>; rel=\"last\""
+ },
+ "body": "[{\"login\":\"maxbachmann\",\"id\":44199644,\"node_id\":\"MDQ6VXNlcjQ0MTk5NjQ0\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/44199644?v=4\",\"gravatar_id\":\"\",\"url\":\"https://api.github.com/users/maxbachmann\",\"html_url\":\"https://github.com/maxbachmann\",\"followers_url\":\"https://api.github.com/users/maxbachmann/followers\",\"following_url\":\"https://api.github.com/users/maxbachmann/following{/other_user}\",\"gists_url\":\"https://api.github.com/users/maxbachmann/gists{/gist_id}\",\"starred_url\":\"https://api.github.com/users/maxbachmann/starred{/owner}{/repo}\",\"subscriptions_url\":\"https://api.github.com/users/maxbachmann/subscriptions\",\"organizations_url\":\"https://api.github.com/users/maxbachmann/orgs\",\"repos_url\":\"https://api.github.com/users/maxbachmann/repos\",\"events_url\":\"https://api.github.com/users/maxbachmann/events{/privacy}\",\"received_events_url\":\"https://api.github.com/users/maxbachmann/received_events\",\"type\":\"User\",\"user_view_type\":\"public\",\"site_admin\":false,\"contributions\":994}]"
+}

@@ -1,0 +1,9 @@
+{
+ "key": "GET https://api.github.com/repos/MaartenGr/PolyFuzz/contributors?per_page=1&anon=1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8",
+  "link": "<https://api.github.com/repositories/314748658/contributors?per_page=1&anon=1&page=2>; rel=\"next\", <https://api.github.com/repositories/314748658/contributors?per_page=1&anon=1&page=8>; rel=\"last\""
+ },
+ "body": "[{\"email\":\"maarten_grootendorst@hotmail.com\",\"name\":\"Maarten Grootendorst\",\"type\":\"Anonymous\",\"contributions\":13}]"
+}

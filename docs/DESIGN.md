@@ -42,18 +42,20 @@ one stage from the saved output of the previous one.
 |---|---|---|
 | `models.py` | Every data shape (pydantic). The contract between stages. | – |
 | `config.py` + `config/puzzle.yaml` | All weights, floors, budgets, policy, TTLs | override file / `--config` |
-| `db.py` | SQLite evidence store + HTTP cache + call log | export to CSV/JSON |
-| `net.py` | Transports, cache, cross-process rate limiter, retries, accounting | `http` / `gh` / `recorded` transport |
-| `github.py` | Trimmed GitHub API calls; upserts repos by numeric id | – |
-| `llm.py` | `complete_json(prompt, schema)` | `claude-cli` / `fixture` / `none` |
-| `decompose.py` | plan → pieces | LLM backend, or hand-written YAML |
-| `search/` | per-piece strategies, fused by reciprocal rank fusion | named strategy sets |
-| `score.py` | hard gates + explainable weighted parts | weights in config |
-| `read.py` | README/LICENSE/manifest/tree, then repo map, then files | tree-sitter or regex map |
-| `licenses.py` | SPDX classes, license→modes table, text fingerprints | scancode hook |
+| `db.py` | SQLite evidence store + HTTP/LLM cache + call log | export to CSV/JSON |
+| `net.py` | Transports, cache, cross-process rate limiter, retries, accounting | `http` / `gh` / `recorded` / `record` |
+| `github.py` | Trimmed GitHub API calls; upserts repos by numeric id; follows renames | – |
+| `llm.py` | `complete_json(prompt, schema)`, cached by exact prompt | `claude-cli` / `fixture` / `none` |
+| `decompose.py` | plan → pieces (LLM), or pieces YAML | LLM backend, or hand-written YAML |
+| `search/` | `strategies.py` (13 strategies), `awesome.py` (curated-list mining), `fusion.py` (RRF + fork→parent + per-query nomination), `engine.py` | named strategy sets |
+| `score.py` + `signals.py`, `fakestars.py`, `depsdev.py` | hard gates + explainable parts, fit-gated total | weights / combine in config |
+| `escalate.py` | adaptive budget: re-search + re-score only weak pieces | thresholds in config |
+| `read.py` + `manifests.py`, `repomap.py`, `sandbox.py` | README/LICENSE/manifest/tree via API; sparse clone + repo map for finalists | tree-sitter or regex map |
+| `licenses.py` | SPDX classes, license→modes table, obligations, text fingerprints, verdict resolution | scancode hook |
 | `decide.py` | rules narrow modes; LLM picks within them | LLM optional |
-| `ledger.py`, `report.py`, `board.py` | provenance, notices, report, HTML board, assembly plan | – |
-| `evaluate.py` | test set → hit rates, cost, per strategy set | fixture YAML |
+| `ledger.py`, `report.py`, `board.py` | provenance, notices, REPORT/ASSEMBLY, HTML board | – |
+| `evaluate.py` | search eval: test set → hit rates and cost per strategy set | fixture YAML |
+| `runeval.py` | pipeline eval: a run's decisions vs the test set, with the stage that lost each miss | fixture YAML |
 | `pipeline.py`, `cli.py` | orchestration and the `puzzle` command | – |
 
 ## Data model
@@ -198,6 +200,19 @@ stage, check the board, and where to step in.
 12. Topic slugs must name a category, not a project (the LLM proposed "sparkle" once, the
     known answer's own name, which would make the eval circular).
 
+### Search + eval
+29. Fused rank (the single list the pipeline uses) is the headline metric; union top-5 is
+    reported only for comparison with search-run-1.
+30. Fusion: RRF with k=5 (beat 10/20/60 on cached results); a strategy that runs n queries
+    gets weight/n per query, so alt/topic can't outvote D and E by volume; topic weight 0.5
+    (star-sorted topic hits push off-target popular repos to #1).
+31. Calls are counted as a cold run would make them (from the call log by tag), even when
+    cached, so cost numbers don't flatter reruns.
+32. A fork's hits move to its parent (`StrategyHit.via` records the fork) but don't count for
+    the union metric.
+33. Default set `puzzle` (D + E-scaled + alt + topic + awesome + npm); `lean` drops topic and
+    npm for ~30% fewer calls at the same fused top-5 on this test set.
+
 ### Score
 13. Below the size-scaled star floor is a **flag**, not a gate. "Depend" is removed only under
     0.25× the floor, so musicbrainzngs (296 stars) stays usable for a small piece.
@@ -210,6 +225,29 @@ stage, check the board, and where to step in.
 18. LLM fit (one batched call per piece on the fast model) is 65% of fit when available;
     lexical fit is the fallback.
 19. Expensive checks only for the top 3 per piece; every result is a stored fact reused for 72h.
+34. **Fit gates quality** (`score.combine: gated`): total = fit^1.5 × weighted mean of the
+    other parts. Under a plain weighted mean (fit 35%), the first end-to-end run picked
+    FunASR (fit 0.45, very healthy) over dejavu (fit 0.69) for audio fingerprinting, and
+    trycua/cua over the known-good agent-desktop. A repo that doesn't do the job shouldn't
+    win on health and stars. `combine: mean` restores the old behaviour.
+35. The fake-star check is implemented but blind in practice: GitHub returns 404 for the
+    stargazer list of every repo from this account (checked Dec 15, 2026). It falls back to a
+    weak forks-per-star proxy and never raises `star-burst` on its own.
+
+### Added during integration
+36. **Adaptive search budget** (`escalate.py`): after scoring, only pieces whose best eligible
+    fit is under 0.6 get a second search with every alternate, the `wide` set, 20 kept
+    candidates, alternates as first-class queries and the failed D/E at half weight. On the
+    Music Mapper plan it fired once (app-updater, fit 0.45) and turned a wrong "build" into
+    Sparkle. This answers area 6's "how much search does a piece deserve" with evidence
+    instead of a guess per size class.
+37. **LLM answers are cached** by exact prompt (model + system + schema + prompt) in the
+    SQLite store. Before this, rerunning score re-asked the fit judge and one piece (audio tags)
+    flipped between mutagen and mediafile across runs. Same evidence → same judgment; changed
+    evidence → new prompt → fresh answer. `--no-cache` bypasses.
+38. **Pipeline eval** (`puzzle eval-run`, `runeval.py`): checks a run's final *decisions*
+    against the test set and names the stage that lost each miss (not-found / gated /
+    outranked / decided-away). The search eval can't see score or decide mistakes.
 
 ### Read
 20. Official per-language tree-sitter grammar packages, not `tree-sitter-language-pack`
@@ -232,3 +270,43 @@ stage, check the board, and where to step in.
 27. Board JSON is escaped so it can't close its script tag, and the page never uses `innerHTML`;
     repo descriptions are untrusted input.
 28. ASSEMBLY.md orders pieces topologically by `depends_on`; cycles produce warnings, not errors.
+
+## Where I departed from the brief, and why
+
+- **Evidence first, verdict second** as the organizing idea (above), rather than a straight
+  pipeline: every fact is stored with source + date, and verdicts are recomputed from facts.
+- **Adaptive search budget** instead of a fixed budget per size class: search everything
+  cheaply, then spend more only where the first pass found no direct fit.
+- **Fit gates quality** instead of a flat weighted sum.
+- **Two evals, not one**: search hit rate (comparable to search-run-1) and a pipeline eval of
+  the final decisions that names the stage that lost each miss.
+- **ASSEMBLY.md and a policy file**: the "assembly plan" made concrete, and license
+  consequences computed for the actual target project (public/private, its license).
+- **Awesome-list mining** as a search strategy: human curation surfaces what GitHub's ranking
+  buries; it was the single biggest addition in the eval (DE 22 → DE+awesome 23 fused, 26 union).
+
+## If this grew up
+
+1. **Pieces aren't independent.** One repo can cover several pieces (beets came up for both
+   the MusicBrainz client and the library manager), and a framework that covers three pieces
+   may beat three small libraries. Decide should be a small set-cover over pieces × repos with
+   a cost per dependency, not one choice per piece.
+2. **Verify, don't just recommend.** LEGO's main result is that *adapted and tested* pieces
+   win. The next big step is an assembly loop: copy/adapt into a container sandbox, run the
+   piece's own tests plus a small target test, revise, and fill the ledger's file paths and line
+   ranges automatically.
+3. **Find modules inside big repos.** Search sees repos, not modules (LangChain's splitter never
+   shows). Code search plus embeddings over repo maps and READMEs would find "the 300 lines
+   inside a big project that do this piece".
+4. **Shared evidence store.** Repo facts are global truths; a team-wide (or public) cache keyed
+   by GitHub id would make most runs nearly free. The SQLite schema ports directly to Postgres.
+5. **Star history from GH Archive** (BigQuery free tier) since GitHub hides stargazer lists
+   from this account: the fake-star check needs a data source that works.
+6. **Learn weights from decisions.** Record when the user accepts or overrides a decision and
+   fit the score weights and thresholds to that, instead of 30 mostly Claude-picked answers.
+7. **Full license tooling**: ScanCode for every finalist's tree, and snippet-level matching
+   (SCANOSS-style) on the assembled project to catch unrecorded copying.
+8. **An MCP server** exposing each stage as a tool, so any agent can call Puzzle mid-task
+   ("is there a library for X?") without running the whole pipeline.
+9. **Async I/O and GraphQL batching** for repo facts; today the search rate limit sets the pace
+   (~15 s per piece cold for the default set), so this matters only for big plans.

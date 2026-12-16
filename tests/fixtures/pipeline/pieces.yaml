@@ -1,0 +1,15 @@
+# Two-piece plan for the offline end-to-end pipeline test (tests/test_pipeline.py).
+plan: Pipeline smoke test
+pieces:
+  - id: 2e
+    title: Fuzzy-match artist and track names across sources
+    size: small_focused
+    query: fuzzy matching language:python
+    alternates: [string similarity]
+    topics: [fuzzy-matching]
+  - id: 3d
+    title: User-set global keyboard shortcuts in a Mac app
+    size: small_focused
+    query: keyboard shortcuts language:swift
+    alternates: [global hotkey]
+    topics: [hotkeys]

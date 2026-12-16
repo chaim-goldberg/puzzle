@@ -216,7 +216,8 @@ def test_recorded_search_piece_puzzle_set(ctx):
     ps = search_piece(ctx, items["2d"], "puzzle")
     names = [c.full_name for c in ps.candidates if not c.dropped]
     assert names[0] == "worldveil/dejavu"
-    assert len(names) <= ctx.cfg.get_path("search.keep_top")
+    # top keep_top by fused score, plus at most one nominee per query run
+    assert len(names) <= ctx.cfg.get_path("search.keep_top") + len({(h.strategy, h.query) for c in ps.candidates for h in c.hits})
     assert ps.strategies == STRATEGY_SETS["puzzle"]
     assert all(c.hits for c in ps.candidates)
     assert ps.stats.search_calls >= 2  # recorded responses still count as calls (no cache in tmp DB)
@@ -247,3 +248,21 @@ def test_split_multi_query_weight():
     split = fuse(runs, {"D": 1.0, "alt": 0.7}, k=5, split_multi_query=True)
     assert plain[0].repo_id == 2  # 2 x 0.7/6 beats 1/6: more queries outvote
     assert split[0].repo_id == 1 and split[1].fused_score == pytest.approx(0.7 / 6, abs=1e-6)
+
+
+def test_fusion_nominates_each_querys_top_hit():
+    from puzzle.models import Repo
+    from puzzle.search.fusion import RunHits, fuse
+
+    def r(i):
+        return Repo(id=i, full_name=f"o/r{i}")
+    main = RunHits("D", "app updater", [r(i) for i in range(1, 13)])
+    alts = [RunHits("alt", "macos updater", [r(99)] + [r(i) for i in range(1, 4)]),
+            RunHits("alt", "auto update", [r(i) for i in range(1, 4)]),
+            RunHits("alt", "software update", [r(i) for i in range(2, 5)])]
+    weights = {"D": 1.0, "alt": 0.7}
+    plain = fuse([main, *alts], weights, 5, keep_top=10, split_multi_query=True)
+    assert 99 not in [c.repo_id for c in plain if not c.dropped]  # 0.7/3/6 = 0.039 < D's rank 10
+    nom = fuse([main, *alts], weights, 5, keep_top=10, split_multi_query=True, nominate_top=1)
+    live = [c for c in nom if not c.dropped]
+    assert live[-1].repo_id == 99 and live[-1].rank == 11 and len(live) == 11

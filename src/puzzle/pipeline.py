@@ -57,9 +57,24 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
 def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
     from .score import score
 
+    from .escalate import escalate
+
     pieces = store.load("pieces")
     sr = store.load("search")
-    result, stats = _tracked(ctx, lambda: score(ctx, pieces, sr))  # type: ignore[arg-type]
+
+    def go():
+        first = score(ctx, pieces, sr)  # type: ignore[arg-type]
+        # adaptive budget: re-search + re-score only the pieces whose best fit is weak
+        return escalate(ctx, pieces, sr, first)  # type: ignore[arg-type]
+
+    (sr2, result, weak), stats = _tracked(ctx, go)
+    if weak:
+        store.save("search", sr2)
+        meta = store.meta()
+        meta.notes = [n for n in meta.notes if not n.startswith("escalated search")]
+        meta.notes.append("escalated search for weak pieces: " +
+                          "; ".join(f"{k} ({v})" for k, v in weak.items()))
+        store.save_meta(meta)
     store.save("score", result, stats)
     return result
 

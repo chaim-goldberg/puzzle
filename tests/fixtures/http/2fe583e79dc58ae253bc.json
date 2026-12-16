@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/pypi/packages/thefuzz",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"packageKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\"},\"versions\":[{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\",\"version\":\"0.18.0\"},\"publishedAt\":\"2021-09-09T05:38:02Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\",\"version\":\"0.19.0\"},\"publishedAt\":\"2021-09-09T05:38:00Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\",\"version\":\"0.20.0\"},\"publishedAt\":\"2023-08-18T18:03:34Z\",\"isDefault\":false,\"isDeprecated\":false,\"deprecatedReason\":\"\"},{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\",\"version\":\"0.22.1\"},\"publishedAt\":\"2024-01-19T19:18:20Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\"}]}"
+}

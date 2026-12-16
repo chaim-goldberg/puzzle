@@ -137,6 +137,37 @@ class FixtureLLM:
         return result
 
 
+class CachedLLM:
+    """Caches answers in the SQLite store, keyed by model + system + schema + prompt.
+
+    Makes reruns of a stage repeatable (the same evidence gets the same judgment) and free.
+    A changed prompt (new evidence, new rules) is a new key, so nothing stale is reused.
+    """
+
+    def __init__(self, inner: LLM, db, ttl_hours: float = 720, model: str | None = None):
+        self.inner = inner
+        self.db = db
+        self.ttl = ttl_hours
+        self.name = inner.name
+        self.default_model = model
+
+    @property
+    def stats(self) -> CallStats:  # type: ignore[override]
+        return self.inner.stats
+
+    def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
+                      model: str | None = None, tag: str | None = None) -> dict:
+        blob = json.dumps([model or self.default_model, system, schema, prompt], sort_keys=True)
+        key = "llm:" + hashlib.sha256(blob.encode()).hexdigest()
+        hit = self.db.cache_get(key)
+        if hit is not None:
+            self.inner.stats.cached_calls += 1
+            return json.loads(hit["body"])
+        result = self.inner.complete_json(prompt, schema, system=system, model=model, tag=tag)
+        self.db.cache_put(key, f"llm://{self.name}/{tag or ''}", 200, {}, json.dumps(result), self.ttl)
+        return result
+
+
 def make_llm(cfg: dict, backend: str | None = None) -> LLM:
     llm_cfg = cfg.get("llm", {})
     backend = backend or llm_cfg.get("backend", "claude-cli")
@@ -153,4 +184,4 @@ def make_llm(cfg: dict, backend: str | None = None) -> LLM:
 
 
 def available(llm: LLM) -> bool:
-    return not isinstance(llm, NoLLM)
+    return not isinstance(getattr(llm, "inner", llm), NoLLM)

@@ -1,0 +1,99 @@
+{
+  "run_id": "20261215-224831-music-mapper-handwritten-pieces",
+  "plan_title": "music-mapper-handwritten-pieces",
+  "plan_path": "examples/pieces/music-mapper.yaml",
+  "created_at": "2026-12-16T03:48:31+00:00",
+  "stages_done": [
+    "pieces",
+    "search",
+    "score",
+    "read",
+    "decide",
+    "ledger",
+    "report"
+  ],
+  "config_snapshot": {},
+  "stats": {
+    "pieces": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.007904052734375
+    },
+    "search": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 190,
+      "raw_bytes": 0,
+      "trimmed_bytes": 146317,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.6823298931121826
+    },
+    "score": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 59,
+      "raw_bytes": 0,
+      "trimmed_bytes": 56040,
+      "llm_calls": 3,
+      "llm_input_tokens": 14020,
+      "llm_output_tokens": 6509,
+      "seconds": 10.657352924346924
+    },
+    "read": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 255,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 1.4908509254455566
+    },
+    "decide": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 3,
+      "llm_input_tokens": 23218,
+      "llm_output_tokens": 2201,
+      "seconds": 8.497313976287842
+    },
+    "report": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.0018582344055175781
+    }
+  },
+  "notes": [
+    "escalated search for weak pieces: 1a (best fit 0.75), 1c (best fit 0.69), 3b (best fit 0.69), 3e (best fit 0.68)"
+  ]
+}

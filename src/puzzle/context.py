@@ -12,7 +12,7 @@ from pathlib import Path
 from .config import PROJECT_ROOT, Config, load_config
 from .db import Database
 from .github import GitHub
-from .llm import LLM, make_llm
+from .llm import LLM, CachedLLM, make_llm
 from .net import Fetcher, RateLimiter, make_transport
 
 
@@ -45,4 +45,7 @@ def make_context(cfg: Config | None = None, *, transport: str | None = None,
                       retries=gcfg.get("retries", 4), backoff=gcfg.get("backoff_seconds", 5),
                       use_cache=use_cache, tag=tag)
     gh = GitHub(fetcher, db, per_page=gcfg.get("per_page", 10))
-    return Context(cfg=cfg, db=db, fetcher=fetcher, gh=gh, llm=make_llm(cfg, llm_backend))
+    llm = make_llm(cfg, llm_backend)
+    if use_cache and llm.name == "claude-cli" and cfg.get("llm", {}).get("cache", True):
+        llm = CachedLLM(llm, db, float(cfg["llm"].get("cache_hours", 720)), cfg["llm"].get("model"))
+    return Context(cfg=cfg, db=db, fetcher=fetcher, gh=gh, llm=llm)
