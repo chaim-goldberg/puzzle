@@ -1,0 +1,14 @@
+{
+  "short": "progress bar",
+  "long": "python progress bar for loops",
+  "alternates": [
+    "progressbar",
+    "loop progress",
+    "progress meter"
+  ],
+  "topics": [
+    "progress-bar",
+    "progressbar"
+  ],
+  "language_strict": true
+}

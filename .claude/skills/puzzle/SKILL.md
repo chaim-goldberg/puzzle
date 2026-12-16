@@ -29,13 +29,16 @@ policy:
   distribution: public        # public | private (publishing counts as distribution)
 ```
 
-and pass `--config puzzle-policy.yaml` to every command below.
+and pass it before the subcommand on every command below: `puzzle --config puzzle-policy.yaml run ...`.
 
 ## 2. Run the pipeline
 
 ```bash
-uv run --project "$P" puzzle run docs/plan.md --title "my project"
+uv run --project "$P" puzzle check        # gh login, rate limits, headless Claude
+uv run --project "$P" puzzle run docs/plan.md --title "my project" --runs-dir puzzle-runs
 ```
+
+`--runs-dir` keeps the run folder inside the current project (default: Puzzle's own `runs/`).
 
 Stages: decompose (LLM) → search (GitHub, ~2–8 searches per piece, rate-limited,
 cached) → score → read → decide (rules, then LLM within the rules) → report.

@@ -238,3 +238,12 @@ def test_live_search_piece_de(live_ctx):
     items = _test_pieces()
     ps = search_piece(live_ctx, items["2d"], "DE")
     assert any(c.full_name == "worldveil/dejavu" and c.rank <= 3 for c in ps.candidates)
+
+
+def test_split_multi_query_weight():
+    # alt ran 2 queries that both rank repo 2 first; D ranks repo 1 first
+    runs = [RunHits("D", "q", [R(1)]), RunHits("alt", "a1", [R(2)]), RunHits("alt", "a2", [R(2)])]
+    plain = fuse(runs, {"D": 1.0, "alt": 0.7}, k=5)
+    split = fuse(runs, {"D": 1.0, "alt": 0.7}, k=5, split_multi_query=True)
+    assert plain[0].repo_id == 2  # 2 x 0.7/6 beats 1/6: more queries outvote
+    assert split[0].repo_id == 1 and split[1].fused_score == pytest.approx(0.7 / 6, abs=1e-6)

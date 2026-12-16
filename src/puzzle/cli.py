@@ -68,6 +68,7 @@ def run(
     strategy: Optional[str] = typer.Option(None, help="Search strategy set (see `puzzle strategies`)"),
     no_llm: bool = typer.Option(False, "--no-llm", help="Rules only: no LLM anywhere (needs --pieces)"),
     resume: Optional[Path] = typer.Option(None, help="Continue an existing run folder"),
+    runs_dir: Optional[Path] = typer.Option(None, help="Where to create the run folder (default: Puzzle's runs/)"),
     start_at: str = typer.Option("pieces", help=f"Stage to start from: {', '.join(STAGE_ORDER)}"),
 ):
     """Run the whole pipeline: decompose, search, score, read, decide, report."""
@@ -81,7 +82,7 @@ def run(
         store = resolve_run(resume)
     else:
         name = title or (plan or pieces).stem  # type: ignore[union-attr]
-        store = RunStore.create(cfg.path("runs"), name, plan or pieces)
+        store = RunStore.create(runs_dir.resolve() if runs_dir else cfg.path("runs"), name, plan or pieces)
     ctx = ctx_from_state(tag=store.run_id, llm="none" if no_llm else None)
     try:
         run_all(ctx, store, plan_path=plan, pieces_path=pieces, strategy_set=strategy,
@@ -337,6 +338,35 @@ def db_sql(sql: str):
         console.print_json(json.dumps(ctx.db.query(sql), default=str))
     finally:
         ctx.close()
+
+
+@app.command()
+def check():
+    """Check the environment: gh login, rate limits, headless Claude, tree-sitter."""
+    import shutil
+
+    ok = True
+    tok = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True)
+    console.print(("[green]ok[/green]" if tok.returncode == 0 else "[red]missing[/red]") + "  gh login")
+    ok &= tok.returncode == 0
+    rl = subprocess.run(["gh", "api", "rate_limit", "--jq",
+                         ".resources | {search: .search.remaining, code_search: .code_search.remaining, core: .core.remaining}"],
+                        capture_output=True, text=True)
+    console.print(f"      rate limits remaining: {rl.stdout.strip() or rl.stderr.strip()}")
+    has_claude = shutil.which("claude") is not None
+    console.print(("[green]ok[/green]" if has_claude else "[yellow]none[/yellow]") +
+                  "  headless Claude (`claude -p`) for decompose / fit / decide" +
+                  ("" if has_claude else ": use --pieces YAML and --no-llm"))
+    try:
+        import tree_sitter  # noqa: F401
+        console.print("[green]ok[/green]  tree-sitter repo maps")
+    except ImportError:
+        console.print("[yellow]none[/yellow]  tree-sitter: regex repo maps only")
+    cfg = load_config(_STATE.get("config"))
+    console.print(f"      data: {cfg.path('db')}  runs: {cfg.path('runs')}  sandbox: {cfg.path('sandbox')}")
+    console.print(f"      policy: {cfg.get('policy')}")
+    if not ok:
+        raise typer.Exit(1)
 
 
 def main() -> None:

@@ -1,0 +1,14 @@
+{
+  "short": "pdf text extraction",
+  "long": "extract text from PDF files python",
+  "alternates": [
+    "pdf parser",
+    "pdf to text",
+    "pdf reader"
+  ],
+  "topics": [
+    "pdf-parser",
+    "pdf-extraction"
+  ],
+  "language_strict": true
+}

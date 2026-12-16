@@ -1,0 +1,14 @@
+{
+  "short": "terminal tables",
+  "long": "pretty tables and colored terminal output",
+  "alternates": [
+    "rich text terminal",
+    "ascii table",
+    "terminal colors"
+  ],
+  "topics": [
+    "terminal",
+    "cli"
+  ],
+  "language_strict": true
+}

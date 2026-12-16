@@ -1,0 +1,14 @@
+{
+  "short": "text splitter",
+  "long": "split long text into chunks",
+  "alternates": [
+    "text chunking",
+    "document chunker",
+    "chunk text"
+  ],
+  "topics": [
+    "text-splitter",
+    "chunking"
+  ],
+  "language_strict": true
+}

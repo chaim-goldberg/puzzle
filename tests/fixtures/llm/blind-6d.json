@@ -1,0 +1,14 @@
+{
+  "short": "text embeddings",
+  "long": "sentence embedding model python library",
+  "alternates": [
+    "sentence embeddings",
+    "sentence transformers",
+    "embedding model"
+  ],
+  "topics": [
+    "sentence-embeddings",
+    "embeddings"
+  ],
+  "language_strict": true
+}

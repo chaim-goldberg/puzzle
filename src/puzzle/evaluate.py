@@ -413,7 +413,7 @@ def compare_evals(a: str | Path, b: str | Path) -> str:
     ra, rb = _load_results(a), _load_results(b)
     common = [s for s in ra["sets"] if s in rb["sets"]]
     L = [f"# Eval compare: `{ra['label']}` ({ra['created_at']}) → `{rb['label']}` ({rb['created_at']})", ""]
-    metrics = ["top1", "top5", "top10", "union_top5", "acceptable_top5", "calls_per_piece", "tokens_per_piece", "seconds"]
+    metrics = ["top1", "top5", "top10", "union_top5", "acceptable_top5", "calls_per_piece", "tokens_per_piece", "cold_seconds_per_piece"]
     L += ["| Set | " + " | ".join(metrics) + " |", "|---|" + "---|" * len(metrics)]
     for s in common:
         x, y = ra["aggregates"][s]["overall"], rb["aggregates"][s]["overall"]

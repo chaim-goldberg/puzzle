@@ -1,0 +1,14 @@
+{
+  "short": "retry backoff",
+  "long": "python retry decorator with exponential backoff",
+  "alternates": [
+    "retry",
+    "exponential backoff",
+    "retrying"
+  ],
+  "topics": [
+    "retry",
+    "backoff"
+  ],
+  "language_strict": true
+}

@@ -1,0 +1,14 @@
+{
+  "short": "document to markdown",
+  "long": "convert PDF Word PowerPoint files to markdown",
+  "alternates": [
+    "pdf to markdown",
+    "docx to markdown",
+    "document converter"
+  ],
+  "topics": [
+    "markdown",
+    "document-conversion"
+  ],
+  "language_strict": true
+}

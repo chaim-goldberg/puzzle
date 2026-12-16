@@ -1,0 +1,14 @@
+{
+  "short": "vector database",
+  "long": "local embedded vector database for embeddings",
+  "alternates": [
+    "vector store",
+    "embedding database",
+    "vector search"
+  ],
+  "topics": [
+    "vector-database",
+    "embeddings"
+  ],
+  "language_strict": false
+}

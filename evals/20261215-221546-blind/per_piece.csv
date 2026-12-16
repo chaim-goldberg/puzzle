@@ -1,0 +1,271 @@
+set,piece,plan,size,fused_rank,top1,top5,top10,union_rank,union_top5,acceptable_rank,acceptable_top5,good_or_acceptable_top5,search_calls,core_calls,other_calls,cached_calls,live_calls,raw_bytes,trimmed_bytes,seconds,candidates,strategy_ranks,top5_names
+A,1a,1,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,0.57,0,{},
+A,1b,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,40387,2110,3.86,7,{},gybob/aai-protocol; SaeedNo1/Perlucid-cli; Assassin0740/unity-office-skills; phamTuan207/computer-use-wayland; Mingrui-Huang2001/ghost-win
+A,1c,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,11277,494,0.58,2,{},madesh-ops/glide-recorder; panducoder/screencraft
+A,1d,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.43,0,{},
+A,2a,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,5802,380,1.77,1,{},PierreAdam/sound-barrier
+A,2b,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,6076,362,3.27,1,{},VirInvictus/lattice-music
+A,2c,2,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.13,0,{},
+A,2d,2,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.3,0,{},
+A,2e,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.21,0,{},
+A,2f,2,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,55637,1820,2.69,10,"{""A"": 1}",beetbox/beets; gavndev/codetta; lucat1/tempo-server; sxndmxn/rsbts; EgleAudioSuite/egle
+A,3a,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.67,0,{},
+A,3b,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.34,0,{},
+A,3c,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,22069,667,2.3,2,{},EllandeVED/NumworksApplication; X-TOOL-S/crispy-winner
+A,3d,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.96,0,{},
+A,3e,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,39706,1509,2.62,7,{},m-shintaro/apple-music-obs-overlay; artp1ay/Navic; balcsida/teams-now-playing; MiguelHigueraDev/now-playing; 3raxton/now-playing-mac
+A,4a,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,61181,3032,2.54,10,{},wpcodevo/nextjs14-supabase-ssr-authentication; allenarduino/nextjs-prisma-auth-boilerplate; wei30172/nextauth-v5-mongodb-typescript-example; Mshandev/Linkedin-Clone; Abdullah-dev0/SecureStart
+A,4b,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,56208,1837,2.44,10,{},ismailkarsli/TypeSQL; creativecuriositystudio/squell; productdevbook/unadapter; kysera-dev/kysera; AsenaJs/asena-drizzle
+A,4c,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,56731,1876,4.04,10,{},mdx-editor/editor; ueberdosis/tiptap-ui-components; shadcn-labs/editorcn; CHEWCHEWW/react-web-editor; popo-fishes/fish-chat-editor
+A,4d,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,58586,2013,0.86,10,{},actionhero/node-resque; sidequestjs/sidequest; lyandeveloper/BackgroundJobs-Node.js; Zulwatha/vardiya; Smejia11/QueueApi
+A,4e,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,54328,2138,2.33,10,{},sadmann7/diceui; codingstella/Lightswind-UI-Library; IHIutch/draft-ui; ramo4040/olyx-ui; enggsatyamraj/ui69
+A,5a,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.59,0,{},
+A,5b,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,50224,1693,2.88,9,{},croketillo/tinyprogress; BoeingConstrictor/Progress-Bar; gixp/python-progress-bar; AbhayTr/ConsoleBar; ustundag/Progress-bar-for-GIFs
+A,5c,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,56555,2082,2.76,10,{},AhsanSheraz/pyresilience; daguang080710/retry-decorator; Hoopoes/retrytools; ujjwalbhatiaa/retrykit; nripankadas07/retryback
+A,5d,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.44,0,{},
+A,5e,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,16972,765,2.07,3,{},jayeshathila/Pychronic; ChristianGLucas/dateparse-tools; Vikas6969/ChronoParse
+A,6a,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,57537,2901,2.95,10,{},ian-nai/PDF-Scraper; Sweatnessstrong/pdf-to-word-converter; OteyJo/pdf-extract; rucha80/PDF-Data-Extraction; pettarin/nvdb
+A,6b,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,57529,2130,2.29,10,{},kobaltgit/telegram_text_splitter; csmanioto/tweetsplitter; episodely/ctxsplit; ovan-makarov/sentence-chunker; imur-sidorenko/chunker-split
+A,6c,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57929,2766,1.63,10,{},mhalder/qdrant-mcp-server; nitaiaharoni1/vector-storage; taladb/taladb; lyonzin/knowledge-rag; NTU-Siqiang-Group/AsterVec
+A,6d,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,5286,349,1.8,1,{},moda20/mes
+A,6e,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,58952,2363,3.0,10,{},Horurasu/Converter-files-to-Markdown; ichbuykairos/token-saver-markdown-converter; Rui-Casaca/MarkDown_converter; asadriaz2999/MarkDown-Converter; eavivanco/doc-to-markdown-agent
+B,1a,1,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.22,0,{},
+B,1b,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.34,0,{},
+B,1c,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.04,0,{},
+B,1d,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.19,0,{},
+B,2a,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.26,0,{},
+B,2b,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.3,0,{},
+B,2c,2,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.73,0,{},
+B,2d,2,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.63,0,{},
+B,2e,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.12,0,{},
+B,2f,2,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,5174,125,2.3,1,"{""B"": 1}",beetbox/beets
+B,3a,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.09,0,{},
+B,3b,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.19,0,{},
+B,3c,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.09,0,{},
+B,3d,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.32,0,{},
+B,3e,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.12,0,{},
+B,4a,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.22,0,{},
+B,4b,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.23,0,{},
+B,4c,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.28,0,{},
+B,4d,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.13,0,{},
+B,4e,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.24,0,{},
+B,5a,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.27,0,{},
+B,5b,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.24,0,{},
+B,5c,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.15,0,{},
+B,5d,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.23,0,{},
+B,5e,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.22,0,{},
+B,6a,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.26,0,{},
+B,6b,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.17,0,{},
+B,6c,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.2,0,{},
+B,6d,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.24,0,{},
+B,6e,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.25,0,{},
+C,1a,1,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.21,0,{},
+C,1b,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,40387,2110,2.44,7,{},gybob/aai-protocol; SaeedNo1/Perlucid-cli; phamTuan207/computer-use-wayland; Mahdi-Haqiqat/All-in-One; Assassin0740/unity-office-skills
+C,1c,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,11277,494,2.31,2,{},madesh-ops/glide-recorder; panducoder/screencraft
+C,1d,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.87,0,{},
+C,2a,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,5802,380,2.3,1,{},PierreAdam/sound-barrier
+C,2b,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,6076,362,2.26,1,{},VirInvictus/lattice-music
+C,2c,2,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.09,0,{},
+C,2d,2,big_unusual,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.23,0,{},
+C,2e,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.28,0,{},
+C,2f,2,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,55416,2094,2.55,10,"{""C"": 1}",beetbox/beets; gavndev/codetta; EgleAudioSuite/egle; lucat1/tempo-server; sxndmxn/rsbts
+C,3a,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.83,0,{},
+C,3b,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.23,0,{},
+C,3c,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,22069,667,2.64,2,{},X-TOOL-S/crispy-winner; EllandeVED/NumworksApplication
+C,3d,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.8,0,{},
+C,3e,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,39706,1509,2.53,7,{},m-shintaro/apple-music-obs-overlay; artp1ay/Navic; 3raxton/now-playing-mac; MC-Music-Workshop/am2sp; balcsida/teams-now-playing
+C,4a,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,60871,3151,2.3,10,{},wpcodevo/nextjs14-supabase-ssr-authentication; wei30172/nextauth-v5-mongodb-typescript-example; allenarduino/nextjs-prisma-auth-boilerplate; Abdullah-dev0/SecureStart; Mshandev/Linkedin-Clone
+C,4b,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55886,1932,2.39,10,{},ismailkarsli/TypeSQL; productdevbook/unadapter; kysera-dev/kysera; bigalorm/bigal; creativecuriositystudio/squell
+C,4c,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,56731,1876,2.1,10,{},mdx-editor/editor; shadcn-labs/editorcn; CHEWCHEWW/react-web-editor; ueberdosis/tiptap-ui-components; Samyssmile/notectl
+C,4d,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,58068,2393,2.51,10,{},actionhero/node-resque; sidequestjs/sidequest; Zulwatha/vardiya; Smejia11/QueueApi; lyandeveloper/BackgroundJobs-Node.js
+C,4e,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,54601,2178,1.91,10,{},sadmann7/diceui; codingstella/Lightswind-UI-Library; IHIutch/draft-ui; ramo4040/olyx-ui; enggsatyamraj/ui69
+C,5a,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.85,0,{},
+C,5b,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,50224,1693,2.49,9,{},croketillo/tinyprogress; gixp/python-progress-bar; ustundag/Progress-bar-for-GIFs; BoeingConstrictor/Progress-Bar; AbhayTr/ConsoleBar
+C,5c,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,56555,2082,2.23,10,{},AhsanSheraz/pyresilience; Hoopoes/retrytools; daguang080710/retry-decorator; ujjwalbhatiaa/retrykit; nripankadas07/retryback
+C,5d,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.92,0,{},
+C,5e,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,16972,765,2.44,3,{},jayeshathila/Pychronic; ChristianGLucas/dateparse-tools; Vikas6969/ChronoParse
+C,6a,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,57045,3213,2.36,10,{},Orbifold/knwler; ian-nai/PDF-Scraper; jehumtine/synthetic_data_generator; shivangmauryaa/FileFetcher; NhanPhamThanh-IT/Scan-PDF-Paper
+C,6b,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,57529,2130,2.09,10,{},kobaltgit/telegram_text_splitter; m5kro/Applio-TTS-split-and-send; Encephos/text-chunker-lite; csmanioto/tweetsplitter; episodely/ctxsplit
+C,6c,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,94732,2832,2.38,10,{},lyonzin/knowledge-rag; nitaiaharoni1/vector-storage; jettbrains/-L-; taladb/taladb; rustic-ai/uni-db
+C,6d,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,5286,349,1.9,1,{},moda20/mes
+C,6e,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,58952,2363,2.36,10,{},Horurasu/Converter-files-to-Markdown; Qiujiyuantiantian/dsh-pdf2md; xFraaan/markitdown-menu; ichbuykairos/token-saver-markdown-converter; Rui-Casaca/MarkDown_converter
+D,1a,1,big_unusual,,False,False,False,,False,,False,False,1,0,0,1,0,57416,1701,0.01,10,{},algorithm-visualizer/algorithm-visualizer; terkelg/awesome-creative-coding; motion-canvas/motion-canvas; scotthmurray/d3-book; fzaninotto/CodeFlower
+D,1b,1,big_standard,9,False,False,True,9,False,,False,False,1,0,0,1,0,57372,1796,0.01,10,"{""D"": 9}",google-gemini/computer-use-preview; iFurySt/open-computer-use; e2b-dev/open-computer-use; showlab/computer_use_ootb; injaneity/pi-computer-use
+D,1c,1,big_standard,,False,False,False,,False,1,True,True,1,0,0,1,0,55283,1821,0.0,10,{},NickeManarin/ScreenToGif; yrom/ScreenRecorder; alyssaxuu/screenity; wulkano/Kap; myrao/ScreenRecorder
+D,1d,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57314,1793,2.28,10,{},iraj-jelo/srtmerger; jordicenzano/hls-trimming-frame-accuracy; videojs/plugin-concat; sverrirs/mp4combine; IbrahimTanyalcin/cam-to-mp4
+D,2a,2,small_focused,,False,False,False,,False,,False,False,1,0,0,1,0,56271,1823,0.01,10,{},DevMatei/make-a-wrapped; avalloneandrea/apiseeds-lyrics; omi/musicbrainz-api-gateway; Julian/txmusicbrainz; ncal28/MusicBrainz-cli
+D,2b,2,small_focused,,False,False,False,,False,,False,False,1,0,0,1,0,53720,1819,0.01,10,{},puddletag/puddletag; beetbox/mediafile; supermihi/pytaglib; metabrainz/picard; Blue9/AudioJack-GUI
+D,2c,2,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57987,2130,2.26,10,{},scaperot/the-BPM-detector-python; ebeauce/Seismic_BPMF; shunfu/python-beat-detector; libraz/bpm-detector; zak-45/WLEDAudioSyncRTBeat
+D,2d,2,big_unusual,1,True,True,True,1,True,,False,True,1,0,0,0,1,54389,1514,2.26,10,"{""D"": 1}",worldveil/dejavu; dpwe/audfprint; itspoma/audio-fingerprint-identifying-python; geeknik/ai-audio-fingerprint-remover; beetbox/pyacoustid
+D,2e,2,small_focused,3,False,True,True,3,True,,False,True,1,0,0,1,0,55378,1701,0.01,10,"{""D"": 3}",seatgeek/fuzzywuzzy; seatgeek/thefuzz; rapidfuzz/RapidFuzz; MaartenGr/PolyFuzz; dedupeio/dedupe
+D,2f,2,big_standard,1,True,True,True,1,True,,False,True,1,0,0,1,0,54087,1642,0.01,10,"{""D"": 1}",beetbox/beets; metabrainz/picard; NickvisionApps/Tagger; Bilalh/Tagger; keunwoochoi/music-auto_tagging-keras
+D,3a,3,small_focused,1,True,True,True,1,True,,False,True,1,0,0,0,1,57757,1952,2.13,10,"{""D"": 1}",indragiek/DominantColor; jathu/UIImageColors; DenDmitriev/DominantColors; iran-react-community/rn-dominant-color; yamoridon/ColorThiefSwift
+D,3b,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57305,2045,2.19,10,{},philackm/ScrollableGraphView; marty-suzuki/URLEmbeddedView; vegather/GraphView; JLoewy/MMPGraphView; AAChartModel/AAChartKit-Swift
+D,3c,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57991,1767,2.29,10,{},ravibpatel/AutoUpdater.NET; WELL-E/AutoUpdater; Skycoder42/QtAutoUpdater; Digital-Sapphire/PyUpdater; redbooth/react-native-auto-updater
+D,3d,3,small_focused,1,True,True,True,1,True,,False,True,1,0,0,0,1,53345,1440,2.2,10,"{""D"": 1}",sindresorhus/KeyboardShortcuts; soffes/HotKey; Clipy/Magnet; acheronfail/apptivator; rajington/SplitViewShortcut
+D,3e,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,56605,1497,2.14,10,{},Musish/Musish; kushagrasinghx/BitChord; alacleaker/apple-music-alac-downloader; WorldObservationLog/AppleMusicDecrypt; tvillarete/apple-music-js
+D,4a,4,big_standard,7,False,False,True,7,False,,False,False,1,0,0,1,0,58504,1597,0.0,10,"{""D"": 7}",hiteshchoudhary/nextjs-fullstack-auth; auth0/nextjs-auth0; vercel/nextjs-postgres-auth-starter; brocoders/extensive-react-boilerplate; nextauthjs/next-auth-example
+D,4b,4,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,55691,1704,2.2,10,"{""D"": 1}",prisma/orm; drizzle-team/drizzle-orm; mikro-orm/mikro-orm; typeorm/typeorm; sequelize/sequelize-typescript
+D,4c,4,big_standard,2,False,True,True,2,True,,False,True,1,0,0,0,1,54099,1355,2.35,10,"{""D"": 2}",mdx-editor/editor; ueberdosis/tiptap; Hufe921/canvas-editor; wangeditor-team/wangEditor; udecode/plate
+D,4d,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,54847,1376,2.18,10,{},felixmosh/bull-board; timgit/pg-boss; graphile/worker; actionhero/node-resque; alexbudure/queuedash
+D,4e,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,57499,1459,2.26,10,{},styled-components/styled-components; react-bootstrap/react-bootstrap; cloudscape-design/components; wix/react-native-calendars; mantinedev/mantine
+D,5a,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55303,1701,2.3,10,{},httpie/cli; google/python-fire; pallets/click; googleapis/google-api-python-client; meshtastic/python
+D,5b,5,commodity,2,False,True,True,2,True,,False,True,1,0,0,1,0,55348,1482,0.01,10,"{""D"": 2}",verigak/progress; tqdm/tqdm; rsalmei/alive-progress; fredericojordan/progress-bar; NiltonVolpato/python-progressbar
+D,5c,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,54482,1699,1.98,10,{},litl/backoff; inyutin/aiohttp_retry; h2non/riprova; linuxdynasty/awsretry; wpjunior/tornado-retry-client
+D,5d,5,commodity,1,True,True,True,1,True,,False,True,1,0,0,0,1,55049,1711,2.37,10,"{""D"": 1}",Textualize/rich; leviathan0992/Pylsy; pri22296/beautifultable; nschloe/termtables; kellyjonbrazil/jtbl
+D,5e,5,small_focused,1,True,True,True,1,True,,False,True,1,0,0,1,0,54208,1617,0.0,10,"{""D"": 1}",scrapinghub/dateparser; akoumjian/datefinder; gweis/isodate; bear/parsedatetime; closeio/ciso8601
+D,6a,6,small_focused,,False,False,False,,False,,False,False,1,0,0,1,0,57491,2199,0.0,10,{},ahmedkhemiri95/PDFs-TextExtract; CatchTheTornado/text-extract-api; nainiayoub/pdf-text-data-extractor; davidadamojr/TextRank; mateogon/pdf-narrator
+D,6b,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,56842,1901,2.12,10,{},campusx-official/langchain-text-splitters; mediacloud/sentence-splitter; tsproisl/SoMaJo; communitiesuk/csv-splitter; LlmKira/fast-langdetect
+D,6c,6,big_standard,8,False,False,True,8,False,2,True,True,1,0,0,1,0,55245,1871,0.01,10,"{""D"": 8}",zilliztech/VectorDBBench; milvus-io/milvus; alibaba/zvec; Mintplex-Labs/vector-admin; milvus-io/pymilvus
+D,6d,6,big_standard,,False,False,False,,False,,False,False,1,0,0,1,0,59378,2042,0.0,10,{},jtibshirani/text-embeddings; shibing624/text2vec; dhwajraj/deep-siamese-text-similarity; xlang-ai/instructor-embedding; vec2text/vec2text
+D,6e,6,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,56023,1957,2.16,10,"{""D"": 1}",microsoft/markitdown; naokazuterada/MarkdownTOC; rasbt/markdown-toclify; iamjackg/md2cf; CatchTheTornado/text-extract-api
+E,1a,1,big_unusual,1,True,True,True,1,True,,False,True,1,0,0,0,1,59105,2182,2.31,10,"{""E"": 1}",tt-a1i/archify; algorithm-visualizer/algorithm-visualizer; NaiboWang/EasySpider; motion-canvas/motion-canvas; ahmedkhaleel2004/gitdiagram
+E,1b,1,big_standard,3,False,True,True,3,True,,False,True,1,0,0,1,0,55400,2006,0.0,10,"{""E"": 3}",trycua/cua; flameshot-org/flameshot; vercel-labs/agent-desktop; screenpipe/screenpipe; NanmiCoder/cc-haha
+E,1c,1,big_standard,,False,False,False,,False,1,True,True,1,0,0,1,0,38792,1508,0.0,7,{},NickeManarin/ScreenToGif; wulkano/Kap; alyssaxuu/screenity; phw/peek; lihaoyun6/QuickRecorder
+E,1d,1,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.83,0,{},
+E,2a,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.18,0,{},
+E,2b,2,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,5497,163,2.24,1,{},metabrainz/picard
+E,2c,2,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.2,0,{},
+E,2d,2,big_unusual,1,True,True,True,1,True,,False,True,1,0,0,0,1,5232,129,2.3,1,"{""E"": 1}",worldveil/dejavu
+E,2e,2,small_focused,,False,False,False,,False,,False,False,1,0,0,1,0,5448,121,0.0,1,{},seatgeek/fuzzywuzzy
+E,2f,2,big_standard,1,True,True,True,1,True,,False,True,1,0,0,1,0,10617,288,0.0,2,"{""E"": 1}",beetbox/beets; metabrainz/picard
+E,3a,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.1,0,{},
+E,3b,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,5795,193,2.26,1,{},philackm/ScrollableGraphView
+E,3c,3,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,11986,486,2.31,2,{},electron-userland/electron-builder; ohmybash/oh-my-bash
+E,3d,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.13,0,{},
+E,3e,3,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,22441,898,2.36,4,{},CharlesPikachu/musicdl; kushagrasinghx/BitChord; WXRIW/Lyricify-App; tombonez/noTunes
+E,4a,4,big_standard,3,False,True,True,3,True,,False,True,1,0,0,0,1,34654,1422,2.47,6,"{""E"": 3}",supabase/supabase; appwrite/appwrite; nextauthjs/next-auth; InsForge/InsForge; ixartz/SaaS-Boilerplate
+E,4b,4,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,39373,1653,2.2,7,"{""E"": 1}",prisma/orm; typeorm/typeorm; drizzle-team/drizzle-orm; sequelize/sequelize; ixartz/Next-js-Boilerplate
+E,4c,4,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,43935,1373,2.18,8,"{""E"": 1}",ueberdosis/tiptap; ianstormtaylor/slate; wangeditor-team/wangEditor; udecode/plate; tinymce/tinymce
+E,4d,4,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.81,0,{},
+E,4e,4,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,55607,1706,2.68,10,"{""E"": 1}",shadcn-ui/ui; storybookjs/storybook; styled-components/styled-components; chakra-ui/chakra-ui; inkonchain/ink-kit
+E,5a,5,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,56729,2213,2.25,10,{},yt-dlp/yt-dlp; sherlock-project/sherlock; Panniantong/Agent-Reach; AntonOsika/gpt-engineer; ifixai-ai/iFixAi
+E,5b,5,commodity,1,True,True,True,1,True,,False,True,1,0,0,1,0,10764,315,0.0,2,"{""E"": 1}",tqdm/tqdm; rsalmei/alive-progress
+E,5c,5,commodity,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,1.78,0,{},
+E,5d,5,commodity,1,True,True,True,1,True,,False,True,1,0,0,0,1,5493,163,2.23,1,"{""E"": 1}",Textualize/rich
+E,5e,5,small_focused,,False,False,False,,False,,False,False,1,0,0,1,0,55,0,0.0,0,{},
+E,6a,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.22,0,{},
+E,6b,6,small_focused,,False,False,False,,False,,False,False,1,0,0,0,1,55,0,2.13,0,{},
+E,6c,6,big_standard,6,False,False,True,6,False,3,True,True,1,0,0,1,0,55293,2496,0.01,10,"{""E"": 6}",redis/redis; pathwaycom/serviette; milvus-io/milvus; pingcap/tidb; The-Vibe-Company/quivr
+E,6d,6,big_standard,,False,False,False,,False,,False,False,1,0,0,0,1,19012,388,2.24,1,{},fighting41love/funNLP
+E,6e,6,big_standard,1,True,True,True,1,True,,False,True,1,0,0,0,1,11255,543,2.3,2,"{""E"": 1}",microsoft/markitdown; pymupdf/PyMuPDF
+DE,1a,1,big_unusual,4,False,True,True,1,True,,False,True,2,0,0,2,0,116521,3883,0.02,17,"{""E"": 1}",algorithm-visualizer/algorithm-visualizer; motion-canvas/motion-canvas; terkelg/awesome-creative-coding; tt-a1i/archify; NaiboWang/EasySpider
+DE,1b,1,big_standard,1,True,True,True,3,True,,False,True,2,0,0,2,0,112772,3802,0.02,19,"{""D"": 9, ""E"": 3}",vercel-labs/agent-desktop; google-gemini/computer-use-preview; trycua/cua; iFurySt/open-computer-use; flameshot-org/flameshot
+DE,1c,1,big_standard,,False,False,False,,False,1,True,True,2,0,0,2,0,94075,3329,0.01,13,{},NickeManarin/ScreenToGif; wulkano/Kap; alyssaxuu/screenity; lihaoyun6/QuickRecorder; yrom/ScreenRecorder
+DE,1d,1,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,57369,1793,0.01,10,{},iraj-jelo/srtmerger; jordicenzano/hls-trimming-frame-accuracy; videojs/plugin-concat; sverrirs/mp4combine; IbrahimTanyalcin/cam-to-mp4
+DE,2a,2,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,56326,1823,0.01,10,{},DevMatei/make-a-wrapped; avalloneandrea/apiseeds-lyrics; omi/musicbrainz-api-gateway; Julian/txmusicbrainz; ncal28/MusicBrainz-cli
+DE,2b,2,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,59217,1982,0.01,10,{},metabrainz/picard; puddletag/puddletag; beetbox/mediafile; supermihi/pytaglib; Blue9/AudioJack-GUI
+DE,2c,2,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,58042,2130,0.0,10,{},scaperot/the-BPM-detector-python; ebeauce/Seismic_BPMF; shunfu/python-beat-detector; libraz/bpm-detector; zak-45/WLEDAudioSyncRTBeat
+DE,2d,2,big_unusual,1,True,True,True,1,True,,False,True,2,0,0,2,0,59621,1643,0.01,10,"{""D"": 1, ""E"": 1}",worldveil/dejavu; dpwe/audfprint; itspoma/audio-fingerprint-identifying-python; geeknik/ai-audio-fingerprint-remover; beetbox/pyacoustid
+DE,2e,2,small_focused,3,False,True,True,3,True,,False,True,2,0,0,2,0,60826,1822,0.01,10,"{""D"": 3}",seatgeek/fuzzywuzzy; seatgeek/thefuzz; rapidfuzz/RapidFuzz; MaartenGr/PolyFuzz; dedupeio/dedupe
+DE,2f,2,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,64704,1930,0.01,10,"{""D"": 1, ""E"": 1}",beetbox/beets; metabrainz/picard; NickvisionApps/Tagger; Bilalh/Tagger; keunwoochoi/music-auto_tagging-keras
+DE,3a,3,small_focused,1,True,True,True,1,True,,False,True,2,0,0,2,0,57812,1952,0.01,10,"{""D"": 1}",indragiek/DominantColor; jathu/UIImageColors; DenDmitriev/DominantColors; iran-react-community/rn-dominant-color; yamoridon/ColorThiefSwift
+DE,3b,3,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,63100,2238,0.0,10,{},philackm/ScrollableGraphView; marty-suzuki/URLEmbeddedView; vegather/GraphView; JLoewy/MMPGraphView; AAChartModel/AAChartKit-Swift
+DE,3c,3,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,69977,2253,0.0,12,{},ravibpatel/AutoUpdater.NET; electron-userland/electron-builder; WELL-E/AutoUpdater; ohmybash/oh-my-bash; Skycoder42/QtAutoUpdater
+DE,3d,3,small_focused,1,True,True,True,1,True,,False,True,2,0,0,2,0,53400,1440,0.01,10,"{""D"": 1}",sindresorhus/KeyboardShortcuts; soffes/HotKey; Clipy/Magnet; acheronfail/apptivator; rajington/SplitViewShortcut
+DE,3e,3,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,79046,2395,0.01,13,{},kushagrasinghx/BitChord; Musish/Musish; CharlesPikachu/musicdl; alacleaker/apple-music-alac-downloader; WXRIW/Lyricify-App
+DE,4a,4,big_standard,1,True,True,True,3,True,,False,True,2,0,0,2,0,93158,3019,0.01,15,"{""D"": 7, ""E"": 3}",nextauthjs/next-auth; hiteshchoudhary/nextjs-fullstack-auth; supabase/supabase; auth0/nextjs-auth0; appwrite/appwrite
+DE,4b,4,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,95064,3357,0.03,13,"{""D"": 1, ""E"": 1}",prisma/orm; drizzle-team/drizzle-orm; typeorm/typeorm; mikro-orm/mikro-orm; sequelize/sequelize
+DE,4c,4,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,98034,2728,0.0,13,"{""D"": 2, ""E"": 1}",ueberdosis/tiptap; wangeditor-team/wangEditor; ianstormtaylor/slate; udecode/plate; Hufe921/canvas-editor
+DE,4d,4,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,54902,1376,0.0,10,{},felixmosh/bull-board; timgit/pg-boss; graphile/worker; actionhero/node-resque; alexbudure/queuedash
+DE,4e,4,big_standard,3,False,True,True,1,True,,False,True,2,0,0,2,0,113106,3165,0.0,17,"{""E"": 1}",styled-components/styled-components; mantinedev/mantine; shadcn-ui/ui; JedWatson/react-select; react-bootstrap/react-bootstrap
+DE,5a,5,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,112032,3914,0.01,19,{},httpie/cli; yt-dlp/yt-dlp; google/python-fire; sherlock-project/sherlock; pallets/click
+DE,5b,5,commodity,1,True,True,True,1,True,,False,True,2,0,0,2,0,66112,1797,0.0,10,"{""D"": 2, ""E"": 1}",tqdm/tqdm; rsalmei/alive-progress; verigak/progress; fredericojordan/progress-bar; NiltonVolpato/python-progressbar
+DE,5c,5,commodity,,False,False,False,,False,,False,False,2,0,0,2,0,54537,1699,0.0,10,{},litl/backoff; inyutin/aiohttp_retry; h2non/riprova; linuxdynasty/awsretry; wpjunior/tornado-retry-client
+DE,5d,5,commodity,1,True,True,True,1,True,,False,True,2,0,0,2,0,60542,1874,0.0,10,"{""D"": 1, ""E"": 1}",Textualize/rich; leviathan0992/Pylsy; pri22296/beautifultable; nschloe/termtables; kellyjonbrazil/jtbl
+DE,5e,5,small_focused,1,True,True,True,1,True,,False,True,2,0,0,2,0,54263,1617,0.0,10,"{""D"": 1}",scrapinghub/dateparser; akoumjian/datefinder; gweis/isodate; bear/parsedatetime; closeio/ciso8601
+DE,6a,6,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,57546,2199,0.0,10,{},ahmedkhemiri95/PDFs-TextExtract; CatchTheTornado/text-extract-api; nainiayoub/pdf-text-data-extractor; davidadamojr/TextRank; mateogon/pdf-narrator
+DE,6b,6,small_focused,,False,False,False,,False,,False,False,2,0,0,2,0,56897,1901,0.0,10,{},campusx-official/langchain-text-splitters; mediacloud/sentence-splitter; tsproisl/SoMaJo; communitiesuk/csv-splitter; LlmKira/fast-langdetect
+DE,6c,6,big_standard,4,False,True,True,6,False,1,True,True,2,0,0,2,0,110538,4367,0.01,16,"{""D"": 8, ""E"": 6}",milvus-io/milvus; alibaba/zvec; weaviate/weaviate; qdrant/qdrant; zilliztech/VectorDBBench
+DE,6d,6,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,78390,2430,0.0,11,{},jtibshirani/text-embeddings; fighting41love/funNLP; shibing624/text2vec; dhwajraj/deep-siamese-text-similarity; xlang-ai/instructor-embedding
+DE,6e,6,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,67278,2500,0.0,10,"{""D"": 1, ""E"": 1}",microsoft/markitdown; pymupdf/PyMuPDF; naokazuterada/MarkdownTOC; rasbt/markdown-toclify; iamjackg/md2cf
+DE-scaled,1a,1,big_unusual,4,False,True,True,1,True,,False,True,2,0,0,2,0,116521,3883,0.0,17,"{""E-scaled"": 1}",algorithm-visualizer/algorithm-visualizer; motion-canvas/motion-canvas; terkelg/awesome-creative-coding; tt-a1i/archify; NaiboWang/EasySpider
+DE-scaled,1b,1,big_standard,1,True,True,True,3,True,,False,True,2,0,0,2,0,112772,3802,0.01,19,"{""D"": 9, ""E-scaled"": 3}",vercel-labs/agent-desktop; google-gemini/computer-use-preview; trycua/cua; iFurySt/open-computer-use; flameshot-org/flameshot
+DE-scaled,1c,1,big_standard,,False,False,False,,False,1,True,True,2,0,0,2,0,94075,3329,0.0,13,{},NickeManarin/ScreenToGif; wulkano/Kap; alyssaxuu/screenity; lihaoyun6/QuickRecorder; yrom/ScreenRecorder
+DE-scaled,1d,1,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,57369,1793,0.0,10,{},iraj-jelo/srtmerger; jordicenzano/hls-trimming-frame-accuracy; videojs/plugin-concat; sverrirs/mp4combine; IbrahimTanyalcin/cam-to-mp4
+DE-scaled,2a,2,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,56326,1823,1.72,10,{},DevMatei/make-a-wrapped; avalloneandrea/apiseeds-lyrics; omi/musicbrainz-api-gateway; Julian/txmusicbrainz; ncal28/MusicBrainz-cli
+DE-scaled,2b,2,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,75632,2651,2.51,10,{},puddletag/puddletag; metabrainz/picard; tinytag/tinytag; prakharsr/audiobook-creator; beetbox/mediafile
+DE-scaled,2c,2,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,58042,2130,0.0,10,{},scaperot/the-BPM-detector-python; ebeauce/Seismic_BPMF; shunfu/python-beat-detector; libraz/bpm-detector; zak-45/WLEDAudioSyncRTBeat
+DE-scaled,2d,2,big_unusual,1,True,True,True,1,True,,False,True,2,0,0,2,0,59621,1643,0.0,10,"{""D"": 1, ""E-scaled"": 1}",worldveil/dejavu; dpwe/audfprint; itspoma/audio-fingerprint-identifying-python; geeknik/ai-audio-fingerprint-remover; beetbox/pyacoustid
+DE-scaled,2e,2,small_focused,3,False,True,True,3,True,,False,True,2,0,0,2,0,82175,2410,0.01,10,"{""D"": 3, ""E-scaled"": 3}",seatgeek/fuzzywuzzy; seatgeek/thefuzz; rapidfuzz/RapidFuzz; dedupeio/dedupe; MaartenGr/PolyFuzz
+DE-scaled,2f,2,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,64704,1930,0.0,10,"{""D"": 1, ""E-scaled"": 1}",beetbox/beets; metabrainz/picard; NickvisionApps/Tagger; Bilalh/Tagger; keunwoochoi/music-auto_tagging-keras
+DE-scaled,3a,3,small_focused,1,True,True,True,1,True,,False,True,2,0,0,1,1,74441,2459,2.06,10,"{""D"": 1, ""E-scaled"": 1}",indragiek/DominantColor; jathu/UIImageColors; gkye/ComplimentaryGradientView; DenDmitriev/DominantColors; iran-react-community/rn-dominant-color
+DE-scaled,3b,3,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,63100,2238,0.02,10,{},philackm/ScrollableGraphView; marty-suzuki/URLEmbeddedView; vegather/GraphView; JLoewy/MMPGraphView; AAChartModel/AAChartKit-Swift
+DE-scaled,3c,3,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,69977,2253,0.02,12,{},ravibpatel/AutoUpdater.NET; electron-userland/electron-builder; WELL-E/AutoUpdater; ohmybash/oh-my-bash; Skycoder42/QtAutoUpdater
+DE-scaled,3d,3,small_focused,1,True,True,True,1,True,,False,True,2,0,0,1,1,64562,1738,2.16,10,"{""D"": 1, ""E-scaled"": 1}",sindresorhus/KeyboardShortcuts; soffes/HotKey; Clipy/Magnet; acheronfail/apptivator; rajington/SplitViewShortcut
+DE-scaled,3e,3,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,255417,3702,2.54,17,{},kushagrasinghx/BitChord; Musish/Musish; CharlesPikachu/musicdl; kmikiy/SpotMenu; alacleaker/apple-music-alac-downloader
+DE-scaled,4a,4,big_standard,1,True,True,True,3,True,,False,True,2,0,0,2,0,93158,3019,0.01,15,"{""D"": 7, ""E-scaled"": 3}",nextauthjs/next-auth; hiteshchoudhary/nextjs-fullstack-auth; supabase/supabase; auth0/nextjs-auth0; appwrite/appwrite
+DE-scaled,4b,4,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,95064,3357,0.01,13,"{""D"": 1, ""E-scaled"": 1}",prisma/orm; drizzle-team/drizzle-orm; typeorm/typeorm; mikro-orm/mikro-orm; sequelize/sequelize
+DE-scaled,4c,4,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,98034,2728,0.01,13,"{""D"": 2, ""E-scaled"": 1}",ueberdosis/tiptap; wangeditor-team/wangEditor; ianstormtaylor/slate; udecode/plate; Hufe921/canvas-editor
+DE-scaled,4d,4,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,54902,1376,0.01,10,{},felixmosh/bull-board; timgit/pg-boss; graphile/worker; actionhero/node-resque; alexbudure/queuedash
+DE-scaled,4e,4,big_standard,3,False,True,True,1,True,,False,True,2,0,0,2,0,113106,3165,0.01,17,"{""E-scaled"": 1}",styled-components/styled-components; mantinedev/mantine; shadcn-ui/ui; JedWatson/react-select; react-bootstrap/react-bootstrap
+DE-scaled,5a,5,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,112033,3914,2.28,19,{},httpie/cli; yt-dlp/yt-dlp; google/python-fire; sherlock-project/sherlock; pallets/click
+DE-scaled,5b,5,commodity,1,True,True,True,1,True,,False,True,2,0,0,2,0,95383,2878,0.01,13,"{""D"": 2, ""E-scaled"": 1}",tqdm/tqdm; verigak/progress; rsalmei/alive-progress; wolph/python-progressbar; phuryn/claude-usage
+DE-scaled,5c,5,commodity,,False,False,False,,False,,False,False,2,0,0,1,1,59640,1857,1.84,10,{},litl/backoff; inyutin/aiohttp_retry; h2non/riprova; linuxdynasty/awsretry; wpjunior/tornado-retry-client
+DE-scaled,5d,5,commodity,1,True,True,True,1,True,,False,True,2,0,0,1,1,60542,1874,2.13,10,"{""D"": 1, ""E-scaled"": 1}",Textualize/rich; leviathan0992/Pylsy; pri22296/beautifultable; nschloe/termtables; kellyjonbrazil/jtbl
+DE-scaled,5e,5,small_focused,1,True,True,True,1,True,,False,True,2,0,0,2,0,81344,2373,0.01,10,"{""D"": 1, ""E-scaled"": 1}",scrapinghub/dateparser; akoumjian/datefinder; bear/parsedatetime; closeio/ciso8601; milesrichardson/ParsePy
+DE-scaled,6a,6,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,75095,3287,2.3,11,{},CatchTheTornado/text-extract-api; davidadamojr/TextRank; ahmedkhemiri95/PDFs-TextExtract; drmingler/docling-api; nainiayoub/pdf-text-data-extractor
+DE-scaled,6b,6,small_focused,,False,False,False,,False,,False,False,2,0,0,1,1,56897,1901,2.05,10,{},campusx-official/langchain-text-splitters; mediacloud/sentence-splitter; tsproisl/SoMaJo; communitiesuk/csv-splitter; LlmKira/fast-langdetect
+DE-scaled,6c,6,big_standard,4,False,True,True,6,False,1,True,True,2,0,0,2,0,110538,4367,0.04,16,"{""D"": 8, ""E-scaled"": 6}",milvus-io/milvus; alibaba/zvec; weaviate/weaviate; qdrant/qdrant; zilliztech/VectorDBBench
+DE-scaled,6d,6,big_standard,,False,False,False,,False,,False,False,2,0,0,2,0,78390,2430,0.01,11,{},jtibshirani/text-embeddings; fighting41love/funNLP; shibing624/text2vec; dhwajraj/deep-siamese-text-similarity; xlang-ai/instructor-embedding
+DE-scaled,6e,6,big_standard,1,True,True,True,1,True,,False,True,2,0,0,2,0,67278,2500,0.01,10,"{""D"": 1, ""E-scaled"": 1}",microsoft/markitdown; pymupdf/PyMuPDF; naokazuterada/MarkdownTOC; rasbt/markdown-toclify; iamjackg/md2cf
+lean,1a,1,big_unusual,4,False,True,True,1,True,,False,True,5,11,0,5,11,480131,11375,8.25,51,"{""E-scaled"": 1, ""alt"": 3}",algorithm-visualizer/algorithm-visualizer; motion-canvas/motion-canvas; terkelg/awesome-creative-coding; tt-a1i/archify; ahmedkhaleel2004/gitdiagram
+lean,1b,1,big_standard,1,True,True,True,3,True,,False,True,3,10,0,13,0,445546,6548,0.07,35,"{""D"": 9, ""E-scaled"": 3, ""alt"": 4}",vercel-labs/agent-desktop; google-gemini/computer-use-preview; trycua/cua; alandtse/alexa_media_player; iFurySt/open-computer-use
+lean,1c,1,big_standard,,False,False,False,,False,1,True,True,3,3,0,5,1,306981,5378,0.87,23,{},NickeManarin/ScreenToGif; wulkano/Kap; alyssaxuu/screenity; lihaoyun6/QuickRecorder; yrom/ScreenRecorder
+lean,1d,1,big_standard,2,False,True,True,1,True,,False,True,3,11,0,6,8,313870,4487,5.85,28,"{""awesome"": 1}",iraj-jelo/srtmerger; heygen-com/hyperframes; jordicenzano/hls-trimming-frame-accuracy; mifi/editly; videojs/plugin-concat
+lean,2a,2,small_focused,20,False,False,False,2,True,,False,False,4,9,0,6,7,333182,6199,3.7,35,"{""alt"": 2}",beetbox/beets; Julian/txmusicbrainz; DevMatei/make-a-wrapped; pydantic/httpx2; avalloneandrea/apiseeds-lyrics
+lean,2b,2,small_focused,5,False,True,True,2,True,,False,True,4,9,0,11,2,352896,7106,3.21,32,"{""alt"": 2, ""awesome"": 4}",tinytag/tinytag; metabrainz/picard; puddletag/puddletag; prakharsr/audiobook-creator; quodlibet/mutagen
+lean,2c,2,big_standard,,False,False,False,,False,,False,False,3,4,0,6,1,263030,4743,0.55,23,{},scaperot/the-BPM-detector-python; ultralytics/ultralytics; ebeauce/Seismic_BPMF; trailofbits/skills; shunfu/python-beat-detector
+lean,2d,2,big_unusual,1,True,True,True,1,True,,False,True,5,9,0,11,3,398762,7701,6.04,38,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1}",worldveil/dejavu; dpwe/audfprint; itspoma/audio-fingerprint-identifying-python; librosa/librosa; geeknik/ai-audio-fingerprint-remover
+lean,2e,2,small_focused,1,True,True,True,1,True,,False,True,4,2,0,5,1,317751,5964,2.21,29,"{""D"": 3, ""E-scaled"": 3, ""awesome"": 1}",rapidfuzz/RapidFuzz; seatgeek/fuzzywuzzy; seatgeek/thefuzz; dedupeio/dedupe; MaartenGr/PolyFuzz
+lean,2f,2,big_standard,1,True,True,True,1,True,,False,True,3,4,0,6,1,255258,3775,2.14,19,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 1}",beetbox/beets; metabrainz/picard; Marekkon5/onetagger; librosa/librosa; NickvisionApps/Tagger
+lean,3a,3,small_focused,1,True,True,True,1,True,,False,True,4,11,0,13,2,1681965,6858,4.48,30,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 4}",jathu/UIImageColors; indragiek/DominantColor; gkye/ComplimentaryGradientView; DenDmitriev/DominantColors; 2dubu/PaletteKit
+lean,3b,3,big_standard,,False,False,False,,False,,False,False,3,12,0,10,5,1620966,5584,4.26,26,{},philackm/ScrollableGraphView; AAChartModel/AAChartKit-Swift; thejacedev/Noteriv; marty-suzuki/URLEmbeddedView; vegather/GraphView
+lean,3c,3,big_standard,8,False,False,True,1,True,,False,False,3,12,0,8,7,1627738,5267,3.37,30,"{""alt"": 1}",ravibpatel/AutoUpdater.NET; electron-userland/electron-builder; chengffei/uptick; WELL-E/AutoUpdater; ohmybash/oh-my-bash
+lean,3d,3,small_focused,1,True,True,True,1,True,,False,True,4,12,0,11,5,1678170,6913,2.52,29,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 1}",sindresorhus/KeyboardShortcuts; soffes/HotKey; Clipy/Magnet; acheronfail/apptivator; Vatsal057/Glide
+lean,3e,3,small_focused,,False,False,False,,False,,False,False,4,11,0,11,4,2072417,8343,2.57,38,{},kushagrasinghx/BitChord; Musish/Musish; ivanvorobei/SPStorkController; HarshilShah/DeckTransition; CharlesPikachu/musicdl
+lean,4a,4,big_standard,1,True,True,True,3,True,,False,True,3,9,0,8,4,377632,6365,2.61,31,"{""D"": 7, ""E-scaled"": 3}",nextauthjs/next-auth; hiteshchoudhary/nextjs-fullstack-auth; supabase/supabase; jimmylee/next-postgres-sequelize; auth0/nextjs-auth0
+lean,4b,4,big_standard,1,True,True,True,1,True,,False,True,3,10,0,11,2,370683,6092,1.14,28,"{""D"": 1, ""E-scaled"": 1, ""awesome"": 1}",prisma/orm; typeorm/typeorm; drizzle-team/drizzle-orm; mikro-orm/mikro-orm; dynamodb-toolbox/dynamodb-toolbox
+lean,4c,4,big_standard,2,False,True,True,1,True,,False,True,3,10,0,12,1,366838,5436,1.88,29,"{""D"": 2, ""E-scaled"": 1}",wangeditor-team/wangEditor; ueberdosis/tiptap; udecode/plate; ianstormtaylor/slate; Hufe921/canvas-editor
+lean,4d,4,big_standard,8,False,False,True,2,True,7,False,False,3,10,0,12,1,326734,3817,2.31,24,"{""alt"": 2}",actionhero/node-resque; felixmosh/bull-board; weyoss/redis-smq; timgit/pg-boss; nodeca/idoit
+lean,4e,4,big_standard,2,False,True,True,1,True,,False,True,3,10,0,11,2,385734,5968,2.65,34,"{""E-scaled"": 1, ""alt"": 1}",styled-components/styled-components; shadcn-ui/ui; mantinedev/mantine; JedWatson/react-select; myxvisual/react-uwp
+lean,5a,5,small_focused,7,False,False,True,2,True,,False,False,4,9,0,11,2,397131,8779,3.88,44,"{""awesome"": 2}",httpie/cli; yt-dlp/yt-dlp; pallets/click; aws/aws-cli; google/python-fire
+lean,5b,5,commodity,1,True,True,True,1,True,,False,True,2,3,0,5,0,224930,3105,0.02,13,"{""D"": 2, ""E-scaled"": 1, ""awesome"": 1}",tqdm/tqdm; rsalmei/alive-progress; verigak/progress; wolph/python-progressbar; phuryn/claude-usage
+lean,5c,5,commodity,,False,False,False,,False,,False,False,2,1,0,3,0,177427,1857,0.02,10,{},litl/backoff; inyutin/aiohttp_retry; h2non/riprova; linuxdynasty/awsretry; wpjunior/tornado-retry-client
+lean,5d,5,commodity,1,True,True,True,1,True,,False,True,2,9,0,9,2,224319,2880,0.95,17,"{""D"": 1, ""E-scaled"": 1, ""awesome"": 1}",Textualize/rich; leviathan0992/Pylsy; urwid/urwid; pri22296/beautifultable; tartley/colorama
+lean,5e,5,small_focused,1,True,True,True,1,True,,False,True,4,9,0,11,2,360601,6677,3.58,34,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 1}",scrapinghub/dateparser; bear/parsedatetime; akoumjian/datefinder; closeio/ciso8601; milesrichardson/ParsePy
+lean,6a,6,small_focused,13,False,False,False,5,True,7,False,False,4,9,0,12,1,354965,7838,2.12,36,"{""awesome"": 5}",CatchTheTornado/text-extract-api; davidadamojr/TextRank; ahmedkhemiri95/PDFs-TextExtract; pyparsing/pyparsing; drmingler/docling-api
+lean,6b,6,small_focused,,False,False,False,,False,,False,False,4,9,0,11,2,332792,7479,4.54,37,{},campusx-official/langchain-text-splitters; huggingface/transformers; mediacloud/sentence-splitter; pndurette/gTTS; tsproisl/SoMaJo
+lean,6c,6,big_standard,4,False,True,True,1,True,2,True,True,3,9,0,11,1,336364,7208,2.22,33,"{""D"": 8, ""E-scaled"": 6, ""awesome"": 1}",alibaba/zvec; milvus-io/milvus; weaviate/weaviate; qdrant/qdrant; zilliztech/VectorDBBench
+lean,6d,6,big_standard,1,True,True,True,1,True,,False,True,3,9,0,11,1,307164,5070,0.61,28,"{""alt"": 1, ""awesome"": 1}",huggingface/sentence-transformers; jtibshirani/text-embeddings; fighting41love/funNLP; shibing624/text2vec; huggingface/transformers
+lean,6e,6,big_standard,1,True,True,True,1,True,,False,True,3,9,0,10,2,293347,5311,1.85,24,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 1}",microsoft/markitdown; pymupdf/PyMuPDF; naokazuterada/MarkdownTOC; JessicaTegner/pypandoc; rasbt/markdown-toclify
+puzzle,1a,1,big_unusual,4,False,True,True,1,True,,False,True,7,11,0,18,0,595230,16279,0.11,69,"{""E-scaled"": 1, ""alt"": 3}",algorithm-visualizer/algorithm-visualizer; motion-canvas/motion-canvas; terkelg/awesome-creative-coding; tt-a1i/archify; ahmedkhaleel2004/gitdiagram
+puzzle,1b,1,big_standard,1,True,True,True,3,True,,False,True,5,10,0,14,1,559510,10984,1.71,50,"{""D"": 9, ""E-scaled"": 3, ""alt"": 4, ""topic"": 7}",vercel-labs/agent-desktop; trycua/cua; iFurySt/open-computer-use; google-gemini/computer-use-preview; alandtse/alexa_media_player
+puzzle,1c,1,big_standard,28,False,False,False,3,True,1,True,True,5,3,0,8,0,419653,10006,0.03,38,"{""topic"": 3}",NickeManarin/ScreenToGif; wulkano/Kap; alyssaxuu/screenity; lihaoyun6/QuickRecorder; yrom/ScreenRecorder
+puzzle,1d,1,big_standard,1,True,True,True,1,True,,False,True,5,11,0,15,1,425859,8857,2.29,43,"{""topic"": 1, ""awesome"": 1}",heygen-com/hyperframes; iraj-jelo/srtmerger; jordicenzano/hls-trimming-frame-accuracy; mifi/editly; videojs/plugin-concat
+puzzle,2a,2,small_focused,22,False,False,False,2,True,,False,False,6,9,0,15,0,447772,10386,0.09,49,"{""alt"": 2}",beetbox/beets; DevMatei/make-a-wrapped; Julian/txmusicbrainz; pydantic/httpx2; avalloneandrea/apiseeds-lyrics
+puzzle,2b,2,small_focused,5,False,True,True,2,True,,False,True,6,9,0,15,0,466954,11351,0.05,48,"{""alt"": 2, ""topic"": 3, ""awesome"": 4}",tinytag/tinytag; metabrainz/picard; puddletag/puddletag; prakharsr/audiobook-creator; quodlibet/mutagen
+puzzle,2c,2,big_standard,,False,False,False,,False,,False,False,5,4,0,9,0,379597,9457,0.04,41,{},scaperot/the-BPM-detector-python; libraz/bpm-detector; ultralytics/ultralytics; ebeauce/Seismic_BPMF; trailofbits/skills
+puzzle,2d,2,big_unusual,1,True,True,True,1,True,,False,True,7,9,0,15,1,508072,10892,2.0,56,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1}",worldveil/dejavu; dpwe/audfprint; mimbres/neural-audio-fp; itspoma/audio-fingerprint-identifying-python; librosa/librosa
+puzzle,2e,2,small_focused,1,True,True,True,1,True,,False,True,6,2,0,8,0,427794,9139,0.04,41,"{""D"": 3, ""E-scaled"": 3, ""topic"": 1, ""awesome"": 1}",rapidfuzz/RapidFuzz; seatgeek/fuzzywuzzy; seatgeek/thefuzz; MaartenGr/PolyFuzz; dedupeio/dedupe
+puzzle,2f,2,big_standard,1,True,True,True,1,True,,False,True,5,4,0,9,0,367112,7431,0.03,36,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""topic"": 1, ""awesome"": 1}",beetbox/beets; metabrainz/picard; Marekkon5/onetagger; librosa/librosa; NickvisionApps/Tagger
+puzzle,3a,3,small_focused,1,True,True,True,1,True,,False,True,6,11,0,15,2,1749999,8805,4.1,38,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 4}",jathu/UIImageColors; indragiek/DominantColor; gkye/ComplimentaryGradientView; DenDmitriev/DominantColors; 2dubu/PaletteKit
+puzzle,3b,3,big_standard,,False,False,False,,False,,False,False,5,12,0,15,2,1653811,6826,4.62,32,{},philackm/ScrollableGraphView; AAChartModel/AAChartKit-Swift; thejacedev/Noteriv; marty-suzuki/URLEmbeddedView; vegather/GraphView
+puzzle,3c,3,big_standard,9,False,False,True,1,True,,False,False,5,12,0,16,1,1740666,9278,2.33,47,"{""alt"": 1}",electron-userland/electron-builder; ravibpatel/AutoUpdater.NET; chengffei/uptick; WELL-E/AutoUpdater; ohmybash/oh-my-bash
+puzzle,3d,3,small_focused,1,True,True,True,1,True,,False,True,6,12,0,17,1,1790256,10807,2.32,45,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""topic"": 1, ""awesome"": 1}",sindresorhus/KeyboardShortcuts; soffes/HotKey; Clipy/Magnet; acheronfail/apptivator; Vatsal057/Glide
+puzzle,3e,3,small_focused,,False,False,False,,False,,False,False,6,11,0,17,0,2182238,12033,0.22,54,{},kushagrasinghx/BitChord; Musish/Musish; ivanvorobei/SPStorkController; CharlesPikachu/musicdl; HarshilShah/DeckTransition
+puzzle,4a,4,big_standard,1,True,True,True,1,True,,False,True,5,14,1,13,7,531327,10689,4.72,52,"{""D"": 7, ""E-scaled"": 3, ""topic"": 1}",nextauthjs/next-auth; supabase/supabase; appwrite/appwrite; hiteshchoudhary/nextjs-fullstack-auth; jimmylee/next-postgres-sequelize
+puzzle,4b,4,big_standard,1,True,True,True,1,True,,False,True,5,20,1,23,3,561195,9764,1.38,38,"{""D"": 1, ""E-scaled"": 1, ""topic"": 1, ""awesome"": 1, ""npm"": 1}",prisma/orm; typeorm/typeorm; mikro-orm/mikro-orm; drizzle-team/drizzle-orm; dynamodb-toolbox/dynamodb-toolbox
+puzzle,4c,4,big_standard,1,True,True,True,1,True,,False,True,5,15,1,19,2,520238,9035,3.13,37,"{""D"": 2, ""E-scaled"": 1, ""topic"": 2, ""npm"": 1}",ueberdosis/tiptap; wangeditor-team/wangEditor; slab/quill; udecode/plate; ianstormtaylor/slate
+puzzle,4d,4,big_standard,8,False,False,True,2,True,9,False,False,5,15,1,13,8,478006,7953,7.14,45,"{""alt"": 2, ""topic"": 7}",actionhero/node-resque; felixmosh/bull-board; graphile/worker; platformatic/job-queue; weyoss/redis-smq
+puzzle,4e,4,big_standard,2,False,True,True,1,True,,False,True,5,15,1,14,7,539974,9944,6.45,48,"{""E-scaled"": 1, ""alt"": 1}",styled-components/styled-components; shadcn-ui/ui; mantinedev/mantine; react-bootstrap/react-bootstrap; JedWatson/react-select
+puzzle,5a,5,small_focused,8,False,False,True,2,True,,False,False,6,9,0,14,1,509401,12412,0.85,57,"{""awesome"": 2}",httpie/cli; yt-dlp/yt-dlp; pallets/click; sherlock-project/sherlock; Panniantong/Agent-Reach
+puzzle,5b,5,commodity,1,True,True,True,1,True,,False,True,4,3,0,7,0,334931,6458,0.04,25,"{""D"": 2, ""E-scaled"": 1, ""topic"": 1, ""awesome"": 1}",tqdm/tqdm; rsalmei/alive-progress; verigak/progress; wolph/python-progressbar; fredericojordan/progress-bar
+puzzle,5c,5,commodity,11,False,False,False,1,True,,False,False,4,1,0,5,0,284750,5341,0.03,17,"{""topic"": 1}",litl/backoff; h2non/riprova; inyutin/aiohttp_retry; linuxdynasty/awsretry; AhsanSheraz/pyresilience
+puzzle,5d,5,commodity,1,True,True,True,1,True,,False,True,4,9,0,13,0,333509,6801,0.05,32,"{""D"": 1, ""E-scaled"": 1, ""topic"": 2, ""awesome"": 1}",Textualize/rich; leviathan0992/Pylsy; urwid/urwid; pri22296/beautifultable; Textualize/textual
+puzzle,5e,5,small_focused,1,True,True,True,1,True,,False,True,6,9,0,14,1,472453,10497,2.24,52,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""awesome"": 1}",scrapinghub/dateparser; bear/parsedatetime; akoumjian/datefinder; closeio/ciso8601; milesrichardson/ParsePy
+puzzle,6a,6,small_focused,10,False,False,True,4,True,8,False,False,6,9,0,14,1,467619,12577,2.05,50,"{""topic"": 4, ""awesome"": 5}",CatchTheTornado/text-extract-api; davidadamojr/TextRank; ahmedkhemiri95/PDFs-TextExtract; drmingler/docling-api; mateogon/pdf-narrator
+puzzle,6b,6,small_focused,,False,False,False,,False,,False,False,6,9,0,13,2,448032,12050,4.41,51,{},campusx-official/langchain-text-splitters; huggingface/transformers; mediacloud/sentence-splitter; pndurette/gTTS; tsproisl/SoMaJo
+puzzle,6c,6,big_standard,3,False,True,True,1,True,2,True,True,5,9,0,13,1,450196,11540,2.31,48,"{""D"": 8, ""E-scaled"": 6, ""topic"": 8, ""awesome"": 1}",alibaba/zvec; milvus-io/milvus; qdrant/qdrant; pathwaycom/serviette; weaviate/weaviate
+puzzle,6d,6,big_standard,1,True,True,True,1,True,,False,True,5,9,0,13,1,419473,8669,2.22,42,"{""alt"": 1, ""awesome"": 1}",huggingface/sentence-transformers; shibing624/text2vec; jtibshirani/text-embeddings; fighting41love/funNLP; huggingface/transformers
+puzzle,6e,6,big_standard,1,True,True,True,1,True,,False,True,5,9,0,12,2,408256,9387,4.31,40,"{""D"": 1, ""E-scaled"": 1, ""alt"": 1, ""topic"": 1, ""awesome"": 1}",microsoft/markitdown; pymupdf/PyMuPDF; datalab-to/marker; naokazuterada/MarkdownTOC; JessicaTegner/pypandoc

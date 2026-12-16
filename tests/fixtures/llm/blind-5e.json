@@ -1,0 +1,14 @@
+{
+  "short": "date parser",
+  "long": "natural language date parsing library",
+  "alternates": [
+    "natural language date",
+    "human date",
+    "date parsing"
+  ],
+  "topics": [
+    "date-parser",
+    "natural-language-processing"
+  ],
+  "language_strict": true
+}
