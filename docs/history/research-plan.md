@@ -1,5 +1,9 @@
 # Puzzle: GitHub reading research plan
 
+> Kept for context: the research plan written before the first build (Dec 14, 2026). The
+> decisions it asked for are recorded in `docs/test-set.md`, `docs/search-run-1.md` and
+> `docs/DESIGN.md`; its open questions are not a to-do list.
+
 Dec 14, 2026 · @Chaim
 
 ## What this plan covers

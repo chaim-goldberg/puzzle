@@ -1,7 +1,7 @@
 # Puzzle build progress
 
 Read this first if you are resuming. Design and every decision: `docs/DESIGN.md`.
-Original brief: `docs/claude-code-build-prompt.md` (its Rules section is binding).
+Original brief: `docs/history/build-prompt.md` (its Rules section is binding).
 
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 
@@ -34,13 +34,14 @@ Pipeline eval on Music Mapper (`runs/*/TESTSET_CHECK.md`):
 | `20261216-004548-music-mapper` (plan → LLM decompose, 17 pieces) | 13 | 0 | round 2 |
 | `20261216-004548-music-mapper-handwritten` (15 YAML pieces, LLM) | 8 | 0 | scored with pool weighting on; 9 + 1 with it off (now the default) |
 | `20261216-004548-music-mapper-no-llm` (15 YAML pieces, rules only) | 8 | 1 | round 2 |
-| `20261215-224831-music-mapper-handwritten-pieces` | 10 | 2 | round 1, for comparison |
+| round 1, hand-written pieces + LLM (Dec 15) | 10 | 2 | for comparison; run in git history |
 
 Run-to-run LLM variation on near-ties moves these by a pick or two; 15 pieces can't separate that
 from real change. Trap runs: `runs/20261216-002136-traps` (LLM) and `runs/20261216-002730-traps`.
-Skills runs: `runs/*-skills-*`. Round-1 miss analysis: `runs/20261215-224507-music-mapper/NOTES.md`.
+Skills runs: `runs/*-skills-*`. Round-1 miss analysis: `docs/history/round-1-notes.md`.
 
-Earlier iterations are in `runs/_archive/`; `runs/_sample/` is the report stage's hand-made fixture run.
+Round-1 runs and earlier iterations were removed from the tree on Dec 16 (still in git history at
+`7498beb`); `runs/_sample/` is the report stage's hand-made fixture run.
 
 ## How to resume
 

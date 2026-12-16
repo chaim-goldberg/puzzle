@@ -1,5 +1,9 @@
 # Where the pipeline picked worse than the known-good answer, and why
 
+> Round 1 (Dec 15, 2026). The three runs below were removed from the tree on Dec 16 once round 2
+> replaced them; they are still in git history, e.g.
+> `git show 7498beb:runs/20261215-224507-music-mapper/REPORT.md`.
+
 Three end-to-end runs on the Music Mapper plan (`examples/plans/music-mapper.md`,
 test-set plans 1–3, 15 pieces), checked with `puzzle eval-run`:
 

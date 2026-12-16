@@ -1,5 +1,8 @@
 # Puzzle: first build (prompt for Claude Code)
 
+> Kept for context: the original brief Puzzle's first prototype was built from (Dec 15, 2026).
+> Its Rules section still applies to work on this repo; the rest describes the first build.
+
 Paste everything below the line into Claude Code, run from a new empty folder such as `~/Puzzle`. Before you start, drop these four files from the puzzle channel into `~/Puzzle/docs/`: `research-notes.md`, `github-research-plan.md`, `test-set.md`, `search-run-1.md`.
 
 ---
