@@ -296,7 +296,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.04253101348876953
+        "seconds": 0.0337831974029541
       }
     },
     {
@@ -559,7 +559,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.0286409854888916
+        "seconds": 0.02281498908996582
       }
     },
     {
@@ -777,7 +777,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.02102208137512207
+        "seconds": 0.016516923904418945
       }
     },
     {
@@ -1013,7 +1013,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.021503925323486328
+        "seconds": 0.027179956436157227
       }
     },
     {
@@ -1025,8 +1025,7 @@
         "topic",
         "awesome",
         "npm",
-        "readme",
-        "escalated(best fit 0.69)"
+        "escalated: nothing better found, kept first pass"
       ],
       "candidates": [
         {
@@ -1052,20 +1051,8 @@
               "via": null
             },
             {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 4,
-              "via": null
-            },
-            {
               "strategy": "topic",
               "query": "topic:string-matching language:python",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:levenshtein-distance language:python",
               "rank": 1,
               "via": null
             },
@@ -1074,16 +1061,37 @@
               "query": "awesome:vinta/awesome-python",
               "rank": 1,
               "via": null
+            }
+          ],
+          "fused_score": 0.485417,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2019626,
+          "full_name": "seatgeek/fuzzywuzzy",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 1,
+              "via": null
             },
             {
-              "strategy": "readme",
-              "query": "fuzzy matching in:readme language:python",
-              "rank": 4,
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy string language:python",
+              "rank": 1,
               "via": null
             }
           ],
-          "fused_score": 0.744444,
-          "rank": 1,
+          "fused_score": 0.391667,
+          "rank": 2,
           "dropped": null
         },
         {
@@ -1107,16 +1115,10 @@
               "query": "fuzzy string language:python",
               "rank": 2,
               "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "fuzzy matching in:readme language:python",
-              "rank": 2,
-              "via": null
             }
           ],
-          "fused_score": 0.355556,
-          "rank": 2,
+          "fused_score": 0.303968,
+          "rank": 3,
           "dropped": null
         },
         {
@@ -1146,42 +1148,9 @@
               "query": "topic:string-matching language:python",
               "rank": 2,
               "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:levenshtein-distance language:python",
-              "rank": 4,
-              "via": null
             }
           ],
-          "fused_score": 0.343651,
-          "rank": 3,
-          "dropped": null
-        },
-        {
-          "repo_id": 2019626,
-          "full_name": "seatgeek/fuzzywuzzy",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "fuzzy matching language:python",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "E-scaled",
-              "query": "fuzzy matching language:python stars:>=500",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "alt",
-              "query": "fuzzy string language:python",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.333333,
+          "fused_score": 0.285714,
           "rank": 4,
           "dropped": null
         },
@@ -1200,16 +1169,97 @@
               "query": "fuzzy matching language:python stars:>=500",
               "rank": 2,
               "via": null
+            }
+          ],
+          "fused_score": 0.242857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 282515178,
+          "full_name": "Christopher-Thornton/hmni",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 7,
+              "via": null
             },
             {
-              "strategy": "readme",
-              "query": "fuzzy matching in:readme language:python",
-              "rank": 7,
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 9,
               "via": null
             }
           ],
-          "fused_score": 0.171429,
-          "rank": 5,
+          "fused_score": 0.10119,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 272294049,
+          "full_name": "gandersen101/spaczz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.09359,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 3411543,
+          "full_name": "axiak/fuzzyset",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 521839063,
+          "full_name": "databricks-industry-solutions/fuzzy-item-matching",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.071429,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 673561945,
+          "full_name": "google/unisim",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.066667,
+          "rank": 10,
           "dropped": null
         },
         {
@@ -1223,260 +1273,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.166667,
-          "rank": 6,
-          "dropped": null
-        },
-        {
-          "repo_id": 9456338,
-          "full_name": "lanl/pyxDamerauLevenshtein",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
-          "rank": 7,
-          "dropped": null
-        },
-        {
-          "repo_id": 64917262,
-          "full_name": "vcbin/SparseDamerauLevenshteinAutomaton",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "fuzzy string language:python",
-              "rank": 6,
-              "via": null
-            },
-            {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 9,
-              "via": null
-            }
-          ],
-          "fused_score": 0.162338,
-          "rank": 8,
-          "dropped": null
-        },
-        {
-          "repo_id": 445592288,
-          "full_name": "rapidfuzz/JaroWinkler",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "string similarity language:python",
-              "rank": 4,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:string-matching language:python",
-              "rank": 6,
-              "via": null
-            }
-          ],
-          "fused_score": 0.156566,
-          "rank": 9,
-          "dropped": null
-        },
-        {
-          "repo_id": 53537944,
-          "full_name": "anhaidgroup/py_stringmatching",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "string similarity language:python",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 10,
-          "dropped": null
-        },
-        {
-          "repo_id": 64888176,
-          "full_name": "infoscout/weighted-levenshtein",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
+          "fused_score": 0.058333,
           "rank": 11,
-          "dropped": null
-        },
-        {
-          "repo_id": 198517830,
-          "full_name": "iesl/stance",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "string similarity language:python",
-              "rank": 5,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:string-matching language:python",
-              "rank": 7,
-              "via": null
-            }
-          ],
-          "fused_score": 0.141667,
-          "rank": 12,
-          "dropped": null
-        },
-        {
-          "repo_id": 90356012,
-          "full_name": "life4/textdistance",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 10,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:levenshtein-distance language:python",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.138095,
-          "rank": 13,
-          "dropped": null
-        },
-        {
-          "repo_id": 15521349,
-          "full_name": "Yggdroot/LeaderF",
-          "hits": [
-            {
-              "strategy": "topic",
-              "query": "topic:fuzzy-matching language:python",
-              "rank": 2,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "fuzzy matching in:readme language:python",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.131429,
-          "rank": 14,
-          "dropped": null
-        },
-        {
-          "repo_id": 355579624,
-          "full_name": "Neurotech-HQ/pysimilar",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "string similarity language:python",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 15,
-          "dropped": null
-        },
-        {
-          "repo_id": 37596226,
-          "full_name": "julesjacobs/levenshtein",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "levenshtein language:python",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 16,
-          "dropped": null
-        },
-        {
-          "repo_id": 144558951,
-          "full_name": "mammothb/symspellpy",
-          "hits": [
-            {
-              "strategy": "topic",
-              "query": "topic:fuzzy-matching language:python",
-              "rank": 4,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:levenshtein-distance language:python",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.118056,
-          "rank": 17,
-          "dropped": null
-        },
-        {
-          "repo_id": 231392569,
-          "full_name": "Bergvca/string_grouper",
-          "hits": [
-            {
-              "strategy": "topic",
-              "query": "topic:fuzzy-matching language:python",
-              "rank": 5,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:string-matching language:python",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1125,
-          "rank": 18,
-          "dropped": null
-        },
-        {
-          "repo_id": 118660123,
-          "full_name": "google/diff-match-patch",
-          "hits": [
-            {
-              "strategy": "readme",
-              "query": "fuzzy matching in:readme language:python",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 19,
-          "dropped": null
-        },
-        {
-          "repo_id": 11397957,
-          "full_name": "czarina/Fuzzy-String-Matching",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "fuzzy string language:python",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 20,
           "dropped": null
         },
         {
@@ -1490,23 +1288,23 @@
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 21,
+          "fused_score": 0.041667,
+          "rank": 12,
           "dropped": null
         }
       ],
       "stats": {
-        "search_calls": 2,
+        "search_calls": 0,
         "code_search_calls": 0,
         "core_calls": 0,
         "other_calls": 0,
-        "cached_calls": 9,
-        "raw_bytes": 112455,
-        "trimmed_bytes": 13664,
+        "cached_calls": 8,
+        "raw_bytes": 0,
+        "trimmed_bytes": 8818,
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 3.005464792251587
+        "seconds": 0.024704933166503906
       }
     },
     {
@@ -1721,7 +1519,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.02523207664489746
+        "seconds": 0.017534255981445312
       }
     },
     {
@@ -1993,7 +1791,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.04455709457397461
+        "seconds": 0.041594743728637695
       }
     },
     {
@@ -2283,7 +2081,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08031511306762695
+        "seconds": 0.08449006080627441
       }
     },
     {
@@ -2558,7 +2356,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.0763082504272461
+        "seconds": 0.08564209938049316
       }
     },
     {
@@ -2821,7 +2619,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08301806449890137
+        "seconds": 0.10402727127075195
       }
     },
     {
@@ -3260,7 +3058,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.10326409339904785
+        "seconds": 0.07665419578552246
       }
     },
     {
@@ -3271,99 +3069,11 @@
         "alt",
         "topic",
         "awesome",
-        "npm"
+        "npm",
+        "readme",
+        "escalated(best fit 0.67)"
       ],
       "candidates": [
-        {
-          "repo_id": 58836534,
-          "full_name": "algorithm-visualizer/algorithm-visualizer",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "code visualization",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "E-scaled",
-              "query": "code visualization stars:>=5000",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.309524,
-          "rank": 1,
-          "dropped": null
-        },
-        {
-          "repo_id": 520955562,
-          "full_name": "motion-canvas/motion-canvas",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "code visualization",
-              "rank": 3,
-              "via": null
-            },
-            {
-              "strategy": "E-scaled",
-              "query": "code visualization stars:>=5000",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.236111,
-          "rank": 2,
-          "dropped": null
-        },
-        {
-          "repo_id": 72586805,
-          "full_name": "terkelg/awesome-creative-coding",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "code visualization",
-              "rank": 2,
-              "via": null
-            },
-            {
-              "strategy": "E-scaled",
-              "query": "code visualization stars:>=5000",
-              "rank": 6,
-              "via": null
-            }
-          ],
-          "fused_score": 0.233766,
-          "rank": 3,
-          "dropped": null
-        },
-        {
-          "repo_id": 1211139949,
-          "full_name": "tt-a1i/archify",
-          "hits": [
-            {
-              "strategy": "E-scaled",
-              "query": "code visualization stars:>=5000",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "alt",
-              "query": "code diagram",
-              "rank": 10,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:architecture-diagram",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.223889,
-          "rank": 4,
-          "dropped": null
-        },
         {
           "repo_id": 903700733,
           "full_name": "ahmedkhaleel2004/gitdiagram",
@@ -3397,85 +3107,16 @@
               "query": "topic:code-visualization",
               "rank": 1,
               "via": null
-            }
-          ],
-          "fused_score": 0.211806,
-          "rank": 5,
-          "dropped": null
-        },
-        {
-          "repo_id": 145764695,
-          "full_name": "microsoft/chart-parts",
-          "hits": [
+            },
             {
-              "strategy": "awesome",
-              "query": "awesome:wbkd/awesome-d3",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.15,
-          "rank": 6,
-          "dropped": null
-        },
-        {
-          "repo_id": 3859306,
-          "full_name": "square/cubism",
-          "hits": [
-            {
-              "strategy": "awesome",
-              "query": "awesome:wbkd/awesome-d3",
+              "strategy": "topic",
+              "query": "topic:diagram-generator",
               "rank": 2,
               "via": null
             }
           ],
-          "fused_score": 0.128571,
-          "rank": 7,
-          "dropped": null
-        },
-        {
-          "repo_id": 280567579,
-          "full_name": "NaiboWang/EasySpider",
-          "hits": [
-            {
-              "strategy": "E-scaled",
-              "query": "code visualization stars:>=5000",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 8,
-          "dropped": null
-        },
-        {
-          "repo_id": 7512098,
-          "full_name": "d3plus/d3plus",
-          "hits": [
-            {
-              "strategy": "awesome",
-              "query": "awesome:wbkd/awesome-d3",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1125,
-          "rank": 9,
-          "dropped": null
-        },
-        {
-          "repo_id": 6410597,
-          "full_name": "scotthmurray/d3-book",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "code visualization",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 10,
+          "fused_score": 0.433929,
+          "rank": 1,
           "dropped": null
         },
         {
@@ -3495,8 +3136,89 @@
               "via": null
             }
           ],
-          "fused_score": 0.077778,
-          "rank": 11,
+          "fused_score": 0.333333,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 962871560,
+          "full_name": "CodeBoarding/CodeBoarding",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "code diagram",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:code-visualization",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.284722,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 58836534,
+          "full_name": "algorithm-visualizer/algorithm-visualizer",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "code visualization",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "code visualization stars:>=5000",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "readme",
+              "query": "code visualization in:readme",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.240476,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 1211139949,
+          "full_name": "tt-a1i/archify",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "code visualization stars:>=5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "code diagram",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:architecture-diagram",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.233333,
+          "rank": 5,
           "dropped": null
         },
         {
@@ -3510,23 +3232,272 @@
               "via": null
             }
           ],
-          "fused_score": 0.038889,
+          "fused_score": 0.166667,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 760955460,
+          "full_name": "awslabs/diagram-as-code",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "code diagram",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.157576,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 953521037,
+          "full_name": "DayuanJiang/next-ai-draw-io",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:architecture-diagram",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:diagram-generator",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.154762,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 145764695,
+          "full_name": "microsoft/chart-parts",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:wbkd/awesome-d3",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1121262780,
+          "full_name": "Cocoon-AI/architecture-diagram-generator",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 1212769188,
+          "full_name": "cathrynlavery/diagram-design",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "code diagram",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 323769232,
+          "full_name": "Monadical-SAS/oddslingers.poker",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "codebase animation",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
           "rank": 12,
+          "dropped": null
+        },
+        {
+          "repo_id": 3859306,
+          "full_name": "square/cubism",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:wbkd/awesome-d3",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 13,
+          "dropped": null
+        },
+        {
+          "repo_id": 398156211,
+          "full_name": "kennethleungty/Neural-Network-Architecture-Diagrams",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 14,
+          "dropped": null
+        },
+        {
+          "repo_id": 142187665,
+          "full_name": "HarisIqbal88/PlotNeuralNet",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "code diagram",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 15,
+          "dropped": null
+        },
+        {
+          "repo_id": 871279545,
+          "full_name": "fangyuan-ksgk/repo-viewer",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "codebase animation",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 16,
+          "dropped": null
+        },
+        {
+          "repo_id": 520955562,
+          "full_name": "motion-canvas/motion-canvas",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "code visualization",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "code visualization stars:>=5000",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.118056,
+          "rank": 17,
+          "dropped": null
+        },
+        {
+          "repo_id": 72586805,
+          "full_name": "terkelg/awesome-creative-coding",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "code visualization",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "code visualization stars:>=5000",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116883,
+          "rank": 18,
+          "dropped": null
+        },
+        {
+          "repo_id": 7512098,
+          "full_name": "d3plus/d3plus",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:wbkd/awesome-d3",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 19,
+          "dropped": null
+        },
+        {
+          "repo_id": 675558715,
+          "full_name": "Goluck-Konuko/animation-based-codecs",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "codebase animation",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 20,
+          "dropped": null
+        },
+        {
+          "repo_id": 9185792,
+          "full_name": "apache/echarts",
+          "hits": [
+            {
+              "strategy": "readme",
+              "query": "code visualization in:readme",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 21,
           "dropped": null
         }
       ],
       "stats": {
-        "search_calls": 0,
+        "search_calls": 2,
         "code_search_calls": 0,
         "core_calls": 0,
         "other_calls": 0,
         "cached_calls": 18,
-        "raw_bytes": 0,
-        "trimmed_bytes": 15757,
+        "raw_bytes": 115255,
+        "trimmed_bytes": 19638,
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.03723716735839844
+        "seconds": 3.050652027130127
       }
     },
     {
@@ -3786,7 +3757,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.03558182716369629
+        "seconds": 0.05736112594604492
       }
     },
     {
@@ -3798,46 +3769,27 @@
         "topic",
         "awesome",
         "npm",
-        "readme",
-        "escalated(best fit 0.67)"
+        "escalated: nothing better found, kept first pass"
       ],
       "candidates": [
         {
-          "repo_id": 309123651,
-          "full_name": "alyssaxuu/screenity",
+          "repo_id": 64713769,
+          "full_name": "NickeManarin/ScreenToGif",
           "hits": [
             {
               "strategy": "D",
               "query": "screen recorder",
-              "rank": 3,
+              "rank": 1,
               "via": null
             },
             {
               "strategy": "E-scaled",
               "query": "screen recorder stars:>=5000",
-              "rank": 3,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screen-recorder",
-              "rank": 6,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screencast",
               "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 4,
               "via": null
             }
           ],
-          "fused_score": 0.320455,
+          "fused_score": 0.333333,
           "rank": 1,
           "dropped": null
         },
@@ -3862,49 +3814,58 @@
               "query": "topic:screen-recorder",
               "rank": 5,
               "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 2,
-              "via": null
             }
           ],
-          "fused_score": 0.262698,
+          "fused_score": 0.278968,
           "rank": 2,
           "dropped": null
         },
         {
-          "repo_id": 41589439,
-          "full_name": "MathewSachin/Captura",
+          "repo_id": 309123651,
+          "full_name": "alyssaxuu/screenity",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 10,
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 3,
               "via": null
             },
             {
               "strategy": "topic",
               "query": "topic:screen-recorder",
-              "rank": 7,
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.272727,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 789761983,
+          "full_name": "lihaoyun6/QuickRecorder",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 10,
               "via": null
             },
             {
-              "strategy": "topic",
-              "query": "topic:screencast",
-              "rank": 2,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
               "rank": 5,
               "via": null
             }
           ],
-          "fused_score": 0.239762,
-          "rank": 3,
+          "fused_score": 0.166667,
+          "rank": 4,
           "dropped": null
         },
         {
@@ -3924,86 +3885,38 @@
               "via": null
             }
           ],
-          "fused_score": 0.222222,
-          "rank": 4,
-          "dropped": null
-        },
-        {
-          "repo_id": 64713769,
-          "full_name": "NickeManarin/ScreenToGif",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "screen recorder",
-              "rank": 1,
-              "via": null
-            },
-            {
-              "strategy": "E-scaled",
-              "query": "screen recorder stars:>=5000",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
+          "fused_score": 0.144444,
           "rank": 5,
           "dropped": null
         },
         {
-          "repo_id": 617864263,
-          "full_name": "v8hid/infinite-zoom-automatic1111-webui",
+          "repo_id": 27183399,
+          "full_name": "yrom/ScreenRecorder",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 1,
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 2,
               "via": null
             }
           ],
-          "fused_score": 0.166667,
+          "fused_score": 0.142857,
           "rank": 6,
           "dropped": null
         },
         {
-          "repo_id": 8410317,
-          "full_name": "curran/screencasts",
+          "repo_id": 48430079,
+          "full_name": "phw/peek",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "screencast",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
-          "rank": 7,
-          "dropped": null
-        },
-        {
-          "repo_id": 1181567753,
-          "full_name": "getopenscreen/openscreen",
-          "hits": [
-            {
-              "strategy": "topic",
-              "query": "topic:screen-recorder",
-              "rank": 8,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screen-recording",
-              "rank": 2,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screencast",
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
               "rank": 4,
               "via": null
             }
           ],
-          "fused_score": 0.165446,
-          "rank": 8,
+          "fused_score": 0.111111,
+          "rank": 7,
           "dropped": null
         },
         {
@@ -4021,15 +3934,30 @@
               "query": "topic:screen-recording",
               "rank": 4,
               "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 414027423,
+          "full_name": "xushengfeng/eSearch",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 6,
+              "via": null
             },
             {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 7,
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 10,
               "via": null
             }
           ],
-          "fused_score": 0.147222,
+          "fused_score": 0.107576,
           "rank": 9,
           "dropped": null
         },
@@ -4044,164 +3972,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.142857,
-          "rank": 10,
-          "dropped": null
-        },
-        {
-          "repo_id": 291059793,
-          "full_name": "Anish-Malla/Zoom-Automation-Python",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 11,
-          "dropped": null
-        },
-        {
-          "repo_id": 16010964,
-          "full_name": "JanVanRyswyck/awesome-talks",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screencast",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 12,
-          "dropped": null
-        },
-        {
-          "repo_id": 111583593,
-          "full_name": "Genymobile/scrcpy",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 13,
-          "dropped": null
-        },
-        {
-          "repo_id": 290372939,
-          "full_name": "Mizan-Ali/Zoom_Automation",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 14,
-          "dropped": null
-        },
-        {
-          "repo_id": 151890472,
-          "full_name": "nutti/Screencast-Keys",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screencast",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 15,
-          "dropped": null
-        },
-        {
-          "repo_id": 48430079,
-          "full_name": "phw/peek",
-          "hits": [
-            {
-              "strategy": "E-scaled",
-              "query": "screen recorder stars:>=5000",
-              "rank": 4,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screencast",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.118056,
-          "rank": 16,
-          "dropped": null
-        },
-        {
-          "repo_id": 209131941,
-          "full_name": "Isvisoft/flutter_screen_recording",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 17,
-          "dropped": null
-        },
-        {
-          "repo_id": 255071698,
-          "full_name": "prashanth-up/Zoom-Automation",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 18,
-          "dropped": null
-        },
-        {
-          "repo_id": 202299,
-          "full_name": "lorenbrichter/SimFinger",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screencast",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 19,
-          "dropped": null
-        },
-        {
-          "repo_id": 22424133,
-          "full_name": "muaz-khan/RecordRTC",
-          "hits": [
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 1,
-              "via": null
-            }
-          ],
           "fused_score": 0.1,
-          "rank": 20,
+          "rank": 10,
           "dropped": null
         },
         {
@@ -4215,8 +3987,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 21,
+          "fused_score": 0.041667,
+          "rank": 11,
           "dropped": null
         },
         {
@@ -4230,8 +4002,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 22,
+          "fused_score": 0.041667,
+          "rank": 12,
           "dropped": null
         }
       ],
@@ -4240,13 +4012,13 @@
         "code_search_calls": 0,
         "core_calls": 0,
         "other_calls": 0,
-        "cached_calls": 11,
+        "cached_calls": 7,
         "raw_bytes": 0,
-        "trimmed_bytes": 16878,
+        "trimmed_bytes": 9556,
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.0304110050201416
+        "seconds": 0.01614999771118164
       }
     },
     {
@@ -4473,12 +4245,12 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.015809059143066406
+        "seconds": 0.03379678726196289
       }
     }
   ],
   "strategy_set": "puzzle",
-  "created_at": "2026-12-16T03:52:13+00:00",
+  "created_at": "2026-12-16T03:59:44+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -4490,6 +4262,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.6268215179443359
+    "seconds": 0.7017440795898438
   }
 }

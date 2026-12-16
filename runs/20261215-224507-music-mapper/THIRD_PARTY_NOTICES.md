@@ -1021,50 +1021,6 @@ ownership of a user's authored content, business data, or source repository.
 
 _Apache-2.0: no upstream NOTICE file recorded._
 
-## Screen recording with automatic smooth zoom, exporting MP4
-
-- **Source:** [NickeManarin/ScreenToGif](https://github.com/NickeManarin/ScreenToGif) (repo id 64713769)
-- **Use:** depend
-- **Commit:** `a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd`
-- **License:** MS-PL (established by github-api)
-- **Copyright:** TODO: no copyright line found; copy it from the upstream LICENSE.
-
-**License text** (`LICENSE.txt`):
-
-```text
-Microsoft Public License (Ms-PL)
-
-This license governs use of the accompanying software. If you use the software, you accept this license. If you do not accept the license, do not use the software.
-
-1. Definitions
-
-The terms "reproduce," "reproduction," "derivative works," and "distribution" have the same meaning here as under U.S. copyright law.
-
-A "contribution" is the original software, or any additions or changes to the software.
-
-A "contributor" is any person that distributes its contribution under this license.
-
-"Licensed patents" are a contributor's patent claims that read directly on its contribution.
-
-2. Grant of Rights
-
-(A) Copyright Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free copyright license to reproduce its contribution, prepare derivative works of its contribution, and distribute its contribution or any derivative works that you create.
-
-(B) Patent Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free license under its licensed patents to make, have made, use, sell, offer for sale, import, and/or otherwise dispose of its contribution in the software or derivative works of the contribution in the software.
-
-3. Conditions and Limitations
-
-(A) No Trademark License- This license does not grant you rights to use any contributors' name, logo, or trademarks.
-
-(B) If you bring a patent claim against any contributor over patents that you claim are infringed by the software, your patent license from such contributor to the software ends automatically.
-
-(C) If you distribute any portion of the software, you must retain all copyright, patent, trademark, and attribution notices that are present in the software.
-
-(D) If you distribute any portion of the software in source code form, you may do so only under this license by including a complete copy of this license with your distribution. If you distribute any portion of the software in compiled or object code form, you may only do so under a license that complies with this license.
-
-(E) The software is licensed "as-is." You bear the risk of using it. The contributors give no express warranties, guarantees or conditions. You may have additional consumer rights under your local laws which this license cannot change. To the extent permitted under your local laws, the contributors exclude the implied warranties of merchantability, fitness for a particular purpose and non-infringement.
-```
-
 ## Assemble clips and title card into one video from a script
 
 - **Source:** [remotion-dev/remotion](https://github.com/remotion-dev/remotion) (repo id 274495425)
@@ -1136,3 +1092,4 @@ These sources informed our design. No code was copied from them, so no notice is
 - **Detect whether one track contains a piece of another, with timestamps**: [worldveil/dejavu](https://github.com/worldveil/dejavu) at `e56a4a221ad2`, MIT
 - **Mature music library manager that tags from MusicBrainz, for reference design**: [beetbox/beets](https://github.com/beetbox/beets) at `53172a1e2ba1`, MIT
 - **Detect currently playing song in Apple Music**: [ddddxxx/LyricsX](https://github.com/ddddxxx/LyricsX) at `c16b6a413dda`, MPL-2.0
+- **Screen recording with automatic smooth zoom, exporting MP4**: [NickeManarin/ScreenToGif](https://github.com/NickeManarin/ScreenToGif) at `a4d0a67c2131`, MS-PL

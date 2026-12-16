@@ -19,7 +19,7 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 | `now-playing` | 3e | ungive/media-control, kirtan-shah/nowplaying-cli | reference `ddddxxx/LyricsX` | **not-found** | – | – |  |
 | `global-shortcuts` | 3d | sindresorhus/KeyboardShortcuts | depend `sindresorhus/KeyboardShortcuts` | **pick** | 1 | 1 |  |
 | `app-updater` | 3c | sparkle-project/Sparkle | depend `sparkle-project/Sparkle` | **pick** | 1 | 1 |  |
-| `architecture-animation` | 1a ★ | tt-a1i/archify | depend `tt-a1i/archify` | **pick** | 4 | 1 |  |
+| `architecture-animation` | 1a ★ | tt-a1i/archify | depend `tt-a1i/archify` | **pick** | 5 | 1 |  |
 | `app-automation` | 1b | vercel-labs/agent-desktop | depend `vercel-labs/agent-desktop` | **pick** | 3 | 1 |  |
-| `screen-recorder` | 1c | webadderallorg/recordly | depend `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
+| `screen-recorder` | 1c | webadderallorg/recordly | reference `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
 | `programmatic-video` | 1d | heygen-com/hyperframes | depend `remotion-dev/remotion` | **acceptable** | 11 | 2 |  |

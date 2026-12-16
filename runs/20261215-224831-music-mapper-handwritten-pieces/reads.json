@@ -130,7 +130,7 @@
       "depth": "shallow",
       "tokens_estimate": 2124,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": [
         "deep read skipped: repo is 201 MB > read.max_clone_mb=200"
       ]
@@ -253,7 +253,7 @@
       "depth": "shallow",
       "tokens_estimate": 1464,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": []
     },
     {
@@ -337,7 +337,7 @@
       "depth": "shallow",
       "tokens_estimate": 1333,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": []
     },
     {
@@ -466,7 +466,7 @@
       "depth": "shallow",
       "tokens_estimate": 2077,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": [
         "deep read skipped: repo is 380 MB > read.max_clone_mb=200"
       ]
@@ -621,7 +621,7 @@
       "depth": "shallow",
       "tokens_estimate": 2067,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": []
     },
     {
@@ -733,7 +733,7 @@
       "depth": "shallow",
       "tokens_estimate": 1502,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": []
     },
     {
@@ -791,166 +791,7 @@
       "depth": "deep",
       "tokens_estimate": 692,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
-      "errors": []
-    },
-    {
-      "repo_id": 720209383,
-      "full_name": "CapSoftware/Cap",
-      "head_sha": "ab926cd3fcdbfd83e6f52e276f8e8ff03cf9153c",
-      "default_branch": "main",
-      "readme_excerpt": "Cap\n\n\tBeautiful, shareable screen recordings. Open source, fast, and built for teams that want to own their data.\n\n Website\n |\n Download\n |\n Docs\n |\n Pricing\n |\n Discord\n\nCap is the open source alternative to Loom. It gives you fast screen recording, polished local editing, instant share links, comments, transcripts, analytics, team workspaces, custom domains, custom S3 storage, and full self-hosting when you need complete control.\n\nUse Cap for product demos, bug reports, onboarding, tutorials, design reviews, engineering walkthroughs, async standups, client updates, and any moment where showing the work is faster than scheduling another call.\n\n## Why Cap\n\n- **Record, edit, share.** Capture your screen, camera, and microphone, then share a link or export a finished video.\n- **Instant Mode for speed.** Upload while recording and get a shareable link the moment you stop.\n- **Studio Mode for polish.** Record locally, edit with backgrounds, zooms, trimming, captions, and export controls.\n- **A native desktop app.** Cap runs on macOS, Windows, and Linux, with a web dashboard for viewing, sharing, and managing recordings.\n- **Own your storage.** Use Cap Cloud, connect your own S3-compatible bucket, keep recordings local, or self-host the full platform.\n- **Privacy by default.** Share publicly or privately, add passwords, use your own domain, or keep sensitive recordings off hosted infrastructure.\n- **Async collaboration.** Comments, reactions, transcripts, viewer analytics, and team workspaces keep feedback attached to the video.\n- **Cap AI.** Generate titles, summaries, clickable chapters, captions, and transcripts automatically.\n- **Move from Loom.** Import existing Loom videos into Cap and keep your library in one place.\n\n## Recording Modes\n\n| Mode | Best for | How it works |\n| --- | --- | --- |\n| Instant Mode | Fast feedback, bug reports, async updates | Cap uploads while you record, then gives you a share link as soon as recording stops. |\n| Studio Mode | Product demos, tutorials, launches, client work | Cap records locally, opens the editor, and lets you export or share a polished video. |\n\n## Data Ownership\n\nCap is designed for people and teams who do not want their recording workflow locked inside a black box.\n\n- Use Cap Cloud for the fastest hosted experience.\n- Connect AWS S3, Cloudflare R2, Backblaze B2, MinIO, Wasabi, or another S3-compatible provider.\n- Serve share pages from your own domain.\n- Self-host Cap Web, the API, database, media server, and object storage with Docker Compose.\n- Point Cap Desktop at your self-hosted instance from `Settings > Cap Server URL`.\n\n## Get Started\n\nFor most users, the fastest path is:\n\n1. Download Cap for macOS, Windows, or Linux from cap.so/download.\n2. Sign in or create an account.\n3. Choose Instant Mode or Studio Mode.\n4. Record your first Cap.\n5. Share the link, export the file, or keep it local.\n\nThe full product docs live at cap.so/docs.\n\n## Self-Hosting\n\nThe fastest way to self-host Cap Web is Docker Compose:\n\n```bash\ngit clone https://github.com/CapSoftware/Cap.git\ncd Cap\ndocker compose up -d\n```\n\nCap will be available at `http://localhost:3000`.\n\nLogin links appear in the service logs when email is not configured:\n\n```bash\ndocker compose logs cap-web\n```\n\n### Deployment Options\n\n| Method | Best for |\n| --- | --- |\n| Docker Compose | VPS, home servers, and any Docker-capable host |\n| Railway | One-click managed hosting |\n| Coolify | Self-hosted PaaS deployments with `docker-compose.coolify.yml` |\n\nFor production, configure public URLs and replace the default secrets before exposing the deployment to the internet:\n\n```bash\nCAP_URL=https://cap.yourdomain.com\nS3_PUBLIC_URL=https://s3.yourdomain.com\n```\n\nSee the self-hosting guide for email setup, AI providers, SSL, storage, production hardening, and troubleshooting.\n\nFor single-owner instances behind an authenticating reverse proxy, see\ntrusted-proxy authentication for the required shared\nsecret, proxy hardening, and how to trigger sign-in without a built-in login button.\n\n## Local Development\n\nCap is a Turborepo monorepo. The desktop app is native Rust with a GPUI interface, the web app is Next.js with Drizzle and MySQL, and recording, rendering, and export live in shared Rust crates.\n\nRequirements:\n\n- Node.js 24 or newer\n- Bun 1.4.4\n- Rust via rustup. The workspace pins 1.88; the desktop app pins its own toolchain, which rustup installs on first build.\n- Docker for MySQL, MinIO, and local services\n\nInstall and set up the repo:\n\n```bash\nbun install\nbun run env-setup\nbun run cap-setup\n```\n\nCommon commands:\n\n| Command | Purpose |\n| --- | --- |\n| `bun run dev` | Start the full local development stack |\n| `bun run dev:web` | Start the web app without the desktop app |\n| `bun run dev:desktop` | Build and run the desktop app, rebuilding on save on macOS |\n| `bun run build` | Build the workspace |\n| `bun run gpui:build <target>` | Build and package a desktop release for a Rust target triple |\n| `bun run lint` | Run Biome linting |\n| `bun run format` | Format with Biome |\n| `bun run typecheck` | Run TypeScript project references |\n| `cargo test -p <crate>` | Run Rust tests for a crate |\n\nDatabase commands:\n\n| Command | Purpose |\n| --- | --- |\n| `bun run db:generate` | Generate database artifacts |\n| `bun run db:push` | Push schema changes |\n| `bun run db:studio` | Open Drizzle Studio |\n\n## Repository Map\n[...]",
-      "licenses": [
-        {
-          "spdx": "MIT",
-          "license_class": "permissive",
-          "source": "readme",
-          "confidence": 0.7,
-          "copyright_lines": [],
-          "file_path": "README.md",
-          "notes": "Portions of this software are licensed as follows: - Code in the `cap-camera*` and `scap-*` crate families is licensed under the MIT License. See licenses/LICEN"
-        },
-        {
-          "spdx": "NOASSERTION",
-          "license_class": "unknown",
-          "source": "github-api",
-          "confidence": 0.5,
-          "copyright_lines": [
-            "Copyright (c) 2023-present Cap Software, Inc."
-          ],
-          "file_path": "LICENSE",
-          "notes": ""
-        },
-        {
-          "spdx": "AGPL-3.0",
-          "license_class": "network_copyleft",
-          "source": "license-file-match",
-          "confidence": 0.95,
-          "copyright_lines": [
-            "Copyright (c) 2023-present Cap Software, Inc."
-          ],
-          "file_path": "LICENSE",
-          "notes": ""
-        }
-      ],
-      "license": {
-        "spdx": "AGPL-3.0",
-        "license_class": "network_copyleft",
-        "source": "license-file-match",
-        "confidence": 0.55,
-        "copyright_lines": [
-          "Copyright (c) 2023-present Cap Software, Inc."
-        ],
-        "file_path": "LICENSE",
-        "notes": "conflict: license-file-match say AGPL-3.0; readme says MIT; GitHub said NOASSERTION, the license text matched"
-      },
-      "manifests": [
-        {
-          "path": "Cargo.toml",
-          "ecosystem": "cargo",
-          "package_name": null,
-          "version": null,
-          "dependencies": [
-            "anyhow",
-            "cpal",
-            "ffmpeg",
-            "tokio",
-            "specta",
-            "serde",
-            "serde_json",
-            "nokhwa",
-            "nokhwa-bindings-macos",
-            "wgpu",
-            "wgpu-hal",
-            "wgpu-core",
-            "flume",
-            "thiserror",
-            "sentry",
-            "tracing",
-            "futures",
-            "aho-corasick",
-            "cidre",
-            "windows",
-            "windows-core",
-            "windows-sys",
-            "windows-capture",
-            "percent-encoding",
-            "sysinfo"
-          ],
-          "license_field": null
-        },
-        {
-          "path": "package.json",
-          "ecosystem": "npm",
-          "package_name": "cap",
-          "version": null,
-          "dependencies": [],
-          "license_field": null
-        },
-        {
-          "path": "infra/package.json",
-          "ecosystem": "npm",
-          "package_name": "@cap/infra",
-          "version": null,
-          "dependencies": [
-            "@pulumi/github",
-            "@pulumi/pulumi",
-            "@pulumiverse/vercel",
-            "zod"
-          ],
-          "license_field": null
-        }
-      ],
-      "package_names": {
-        "npm": "cap"
-      },
-      "file_count": 6778,
-      "source_file_count": 3233,
-      "approx_source_kb": 51493,
-      "tree_summary": [
-        "source: 3233 files, 51493 KB (rust 39241 KB, typescript 6981 KB, tsx 4428 KB, swift 754 KB)",
-        "apps/ (4868)",
-        "crates/ (883)",
-        "packages/ (476)",
-        "scripts/ (238)",
-        "vendor/ (104)",
-        "capcodec/ (92)",
-        ".github/ (49)",
-        "packaging/ (18)",
-        ".agents/ (15)",
-        "docs/ (3)",
-        ".config/ (2)",
-        ".vscode/ (2)",
-        "infra/ (2)",
-        ".claude/ (1)",
-        "... +2 dirs",
-        "files: AGENTS.md, CLAUDE.md, CONTRIBUTING.md, Cargo.lock, Cargo.toml, LICENSE, README.md, biome.json ...",
-        "vendored: apps/desktop-gpui/nano-metal/vendor/ (12), crates/rnnoise/vendor/ (37), vendor/ (104)"
-      ],
-      "entry_points": [
-        "packages/database/index.ts",
-        "packages/env/index.ts",
-        "packages/ui/index.ts",
-        "apps/cli/src/main.rs",
-        "apps/desktop-gpui/src/main.rs",
-        "apps/discord-bot/src/index.ts",
-        "apps/media-server/src/index.ts",
-        "apps/render-farm/src/main.ts",
-        "crates/api/src/lib.rs"
-      ],
-      "repo_map": [],
-      "repo_map_method": "none",
-      "files_read": [
-        "README.md",
-        "LICENSE",
-        "Cargo.toml",
-        "package.json",
-        "infra/package.json"
-      ],
-      "depth": "shallow",
-      "tokens_estimate": 2129,
-      "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
       "errors": []
     },
     {
@@ -1093,7 +934,129 @@
       "depth": "shallow",
       "tokens_estimate": 892,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:14+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 309123651,
+      "full_name": "alyssaxuu/screenity",
+      "head_sha": "e9abefcaa486b4d8e530a3bd12f9b6deecbf42bf",
+      "default_branch": "master",
+      "readme_excerpt": "# Screenity\n\n> _✨ Screenity's open source work is sponsored by_\n> ### Recall.ai - API for desktop recording\n>\n> If you’re looking for a hosted desktop recording API, consider checking out Recall.ai, an API that records Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.\n\nThe free and privacy-friendly screen recorder with no limits 🎥\n\nGet it now - it's free!\n\nScreenity is a powerful privacy-friendly screen recorder and annotation tool to make better videos for work, education, and more. You can create stunning product demos, tutorials, presentations, or share feedback with your team - all for free.\n\n> Want to support the project (and the solo developer behind it)?\n>\n> Check out **Screenity Pro**: a privacy-friendly, EU-hosted platform with link sharing, multi-scene editing, zoom keyframes, captions, and more ❤️\n\nMade by Alyssa X\n\n## Features\n\n🎥 Make unlimited recordings of your tab, a specific area, desktop, any application, or camera\n🎙️ Record your microphone or internal audio, and use features like push to talk\n✏️ Annotate by drawing anywhere on the screen, adding text, arrows, shapes, and more\n✨ Use AI-powered camera backgrounds or blur to enhance your recordings\n🔎 Zoom in smoothly in your recordings to focus on specific areas\n🪄 Blur out any sensitive content of any page to keep it private\n✂️ Remove or add audio, cut, trim, or crop your recordings with a comprehensive editor\n👀 Highlight your clicks and cursor, and go in spotlight mode\n⏱️ Set up alarms to automatically stop your recording\n💾 Export as mp4, gif, and webm, or save the video directly to Google Drive to share a link\n⚙️ Set a countdown, hide parts of the UI, or move it anywhere\n🔒 Only you can see your videos, we don’t collect any of your data. You can even go offline!\n💙 No limits, make as many videos as you want, for as long as you want …and much more - all for free & no sign in needed!\n\n## Self-hosting Screenity\n> 🛠️ Note: When self-hosted, the extension runs entirely in local-only mode.\n> No API calls, sign-in flows, or platform features are enabled, nothing is sent anywhere.\n> Some internal code paths connect to Screenity Pro, but these are only active in the official Chrome Store version.\n\nYou can run Screenity locally without having to install it from the Chrome Store. Here's how:\n\n1. Download the latest Build.zip from the releases page\n2. Load the extension by pasting `chrome://extensions/` in the address bar, and enabling developer mode.\n3. Drag the folder that contains the code (make sure it's a folder and not a ZIP file, so unzip first), or click on the \"Load unpacked\" button and locate the folder.\n4. That's it, you should now be able to use Screenity locally. Follow these instructions to set up the Google Drive integration.\n\nSelf-hosting is totally fine for personal, educational, or internal use.\nIf you’re thinking of building a commercial product from this, feel free to reach out, I’m open to chatting 💜\n\n## Creating a development version\n\n> ❗️ Note that the license has changed to GPLv3 for the current MV3 version (Screenity version 3.0.0 and higher). Make sure to read the license and the Terms of Service regarding intellectual property.\n\n1. Check if your Node.js version is >= **14**.\n2. Clone this repository.\n3. Run `npm install` to install dependencies.\n4. Run `npm start` to start the local development server.\n5. Open `chrome://extensions/` in your browser and enable developer mode.\n6. Click **Load unpacked** and select the `build` folder.\n7. The extension should now be available locally.\nTo rebuild after code changes, run `npm run build`.\n\n### Enabling Save to Google Drive\n\nTo enable the Google Drive Upload (authorization consent screen) you must change the client_id in the manifest.json file with your linked extension key.\n\nYou can create it accessing Google Cloud Console and selecting Create Credential > OAuth Client ID > Chrome App. To create a persistent extension key, you can follow the steps detailed here.",
+      "licenses": [
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "license-file-match",
+          "confidence": 0.95,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "license_class": "strong_copyleft",
+        "source": "github-api+license-file-match",
+        "confidence": 0.95,
+        "copyright_lines": [],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, license-file-match; NOTICE file(s): THIRD_PARTY_NOTICES.md"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "screenity",
+          "version": "4.8.2",
+          "dependencies": [
+            "@babel/plugin-transform-react-jsx",
+            "@mediabunny/aac-encoder",
+            "@mediapipe/tasks-vision",
+            "@radix-ui/react-alert-dialog",
+            "@radix-ui/react-collapsible",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-popover",
+            "@radix-ui/react-select",
+            "@radix-ui/react-slider",
+            "@radix-ui/react-switch",
+            "@radix-ui/react-tabs",
+            "@radix-ui/react-toast",
+            "@radix-ui/react-toggle",
+            "@radix-ui/react-toggle-group",
+            "@radix-ui/react-toolbar",
+            "@radix-ui/react-tooltip",
+            "@sentry/browser",
+            "@uiw/color-convert",
+            "@uiw/react-color-wheel",
+            "axios",
+            "concurrently",
+            "dotenv",
+            "driver.js",
+            "fabric",
+            "fix-webm-duration",
+            "gif.js",
+            "jszip",
+            "localforage",
+            "mediabunny",
+            "patch-package",
+            "plyr",
+            "plyr-react",
+            "querystring",
+            "raw-loader",
+            "react",
+            "react-advanced-cropper",
+            "react-dom",
+            "react-hotkeys-hook",
+            "react-rnd",
+            "react-shadow"
+          ],
+          "license_field": null
+        }
+      ],
+      "package_names": {
+        "npm": "screenity"
+      },
+      "file_count": 750,
+      "source_file_count": 437,
+      "approx_source_kb": 3531,
+      "tree_summary": [
+        "source: 437 files, 3531 KB (javascript 3475 KB, typescript 56 KB)",
+        "src/ (722)",
+        "scripts/ (7)",
+        "utils/ (5)",
+        ".github/ (1)",
+        "patches/ (1)",
+        "files: CODE_OF_CONDUCT.md, LICENSE, README.md, THIRD_PARTY_NOTICES.md, custom.config.js, eslint.config.mjs, package-lock.json, package.json ...",
+        "vendored: src/assets/vendor/ (1)"
+      ],
+      "entry_points": [
+        "src/pages/Background/index.js",
+        "src/pages/Content/index.js",
+        "src/pages/LocalPlaybackBridge/index.js",
+        "src/pages/RemuxOffscreen/index.js"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1607,
+      "vulns": [],
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -1194,7 +1157,7 @@
       "depth": "shallow",
       "tokens_estimate": 1008,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:56+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": [
         "deep read skipped: repo is 556 MB > read.max_clone_mb=200"
       ]
@@ -1309,7 +1272,7 @@
       "depth": "shallow",
       "tokens_estimate": 1178,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -1526,7 +1489,7 @@
       "depth": "shallow",
       "tokens_estimate": 2485,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -1705,7 +1668,7 @@
       "depth": "deep",
       "tokens_estimate": 1665,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -1957,7 +1920,7 @@
         "pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability",
         "pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability"
       ],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2044,7 +2007,7 @@
       "depth": "shallow",
       "tokens_estimate": 375,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2349,7 +2312,7 @@
       "depth": "deep",
       "tokens_estimate": 1994,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2436,7 +2399,7 @@
       "depth": "shallow",
       "tokens_estimate": 1944,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2520,7 +2483,7 @@
       "depth": "shallow",
       "tokens_estimate": 1666,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2690,7 +2653,7 @@
       "depth": "deep",
       "tokens_estimate": 2285,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2728,7 +2691,7 @@
       "depth": "shallow",
       "tokens_estimate": 325,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -2968,7 +2931,7 @@
       "depth": "deep",
       "tokens_estimate": 3292,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -3034,7 +2997,7 @@
       "depth": "shallow",
       "tokens_estimate": 1737,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -3105,7 +3068,7 @@
       "depth": "shallow",
       "tokens_estimate": 1266,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -3305,7 +3268,7 @@
       "depth": "deep",
       "tokens_estimate": 2844,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:15+00:00",
       "errors": []
     },
     {
@@ -3396,7 +3359,7 @@
       "depth": "shallow",
       "tokens_estimate": 907,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -3491,7 +3454,7 @@
       "depth": "shallow",
       "tokens_estimate": 1956,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -3602,7 +3565,7 @@
       "depth": "shallow",
       "tokens_estimate": 1052,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -3708,7 +3671,7 @@
       "depth": "shallow",
       "tokens_estimate": 768,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -3926,7 +3889,7 @@
       "depth": "deep",
       "tokens_estimate": 2888,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4012,7 +3975,7 @@
       "depth": "shallow",
       "tokens_estimate": 1626,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4079,7 +4042,7 @@
       "depth": "shallow",
       "tokens_estimate": 1268,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4303,7 +4266,7 @@
       "depth": "deep",
       "tokens_estimate": 2563,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4399,7 +4362,7 @@
       "depth": "shallow",
       "tokens_estimate": 1927,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4526,7 +4489,7 @@
       "depth": "shallow",
       "tokens_estimate": 2092,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4792,7 +4755,7 @@
       "depth": "deep",
       "tokens_estimate": 2870,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4907,7 +4870,7 @@
       "depth": "shallow",
       "tokens_estimate": 2140,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -4988,7 +4951,7 @@
       "depth": "shallow",
       "tokens_estimate": 1411,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -5210,7 +5173,7 @@
       "depth": "deep",
       "tokens_estimate": 3241,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:57+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -5288,7 +5251,7 @@
       "depth": "shallow",
       "tokens_estimate": 955,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:58+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -5373,7 +5336,223 @@
       "depth": "shallow",
       "tokens_estimate": 713,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:58+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 596442217,
+      "full_name": "kirtan-shah/nowplaying-cli",
+      "head_sha": "8c8c1fa4820681fd4bbd6a17ce0a5655e1f4ebe7",
+      "default_branch": "main",
+      "readme_excerpt": "# nowplaying-cli\nnowplaying-cli is a macOS command-line utility for retrieving currently playing media, and simulating media actions.\n\nUse nowplaying-cli to get song information and play/pause your media through an easy to use CLI!\n\n**Disclaimer:** nowplaying-cli uses private frameworks, which may cause it to break with future macOS software updates.\n\n**Tested and working on:**\n- Ventura 13.1, 13.2, 13.3, 13.6\n- Sonoma 14.4\n- Sequoia 15.7\n- Tahoe 26.3\n\n## Installation\n\n### Homebrew\n\nYou can install nowplaying-cli using Homebrew.\n```bash\nbrew install nowplaying-cli\n```\n\n### Build from source\n\nClone the repository and run `make` to build the binary. If you want to install it system-wide, use `make install` so the helper script and dylib are installed alongside it.\n```bash\nsudo make install\n```\n\n## Usage\n`nowplaying-cli <cmd>`\n| command | description |\n| --- | --- |\n| get [propName1 propName2 ... ] | get now playing media properties |\n| get-raw | get all non-nil now playing media properties in dictionary format |\n| play | play the currently playing media regardless of current state |\n| pause | pause the currently playing media regardless of current state |\n| togglePlayPause | toggle play/pause based on current state |\n| seek <seconds> | seek to a specific time in the currently playing media |\n| next | skip to next track |\n| previous | go to previous track |\n\n## Examples\n\n## Available properties\n| native | nowplaying-cli |\n|---|---|\n| kMRMediaRemoteNowPlayingInfoTotalDiscCount | totalDiscCount |\n| kMRMediaRemoteNowPlayingInfoShuffleMode | shuffleMode\n| kMRMediaRemoteNowPlayingInfoTrackNumber | trackNumber\n| kMRMediaRemoteNowPlayingInfoDuration | duration\n| kMRMediaRemoteNowPlayingInfoRepeatMode | repeatMode\n| kMRMediaRemoteNowPlayingInfoTitle | title\n| kMRMediaRemoteNowPlayingInfoPlaybackRate | playbackRate |\n| kMRMediaRemoteNowPlayingInfoArtworkData | artworkData |\n| kMRMediaRemoteNowPlayingInfoArtworkDataWidth | artworkDataWidth |\n| kMRMediaRemoteNowPlayingInfoArtworkDataHeight | artworkDataHeight |\n| kMRMediaRemoteNowPlayingInfoAlbum | album |\n| kMRMediaRemoteNowPlayingInfoTotalQueueCount | totalQueueCount |\n| kMRMediaRemoteNowPlayingInfoArtworkMIMEType | artworkMIMEType\n| kMRMediaRemoteNowPlayingInfoMediaType | mediaType |\n| kMRMediaRemoteNowPlayingInfoDiscNumber | discNumber |\n| kMRMediaRemoteNowPlayingInfoTimestamp | timestamp |\n| kMRMediaRemoteNowPlayingInfoGenre | genre |\n| kMRMediaRemoteNowPlayingInfoQueueIndex | queueIndex |\n| kMRMediaRemoteNowPlayingInfoArtist | artist |\n| kMRMediaRemoteNowPlayingInfoDefaultPlaybackRate | defaultPlaybackRate |\n| kMRMediaRemoteNowPlayingInfoElapsedTime | elapsedTime |\n| kMRMediaRemoteNowPlayingInfoTotalTrackCount | totalTrackCount |\n| kMRMediaRemoteNowPlayingInfoIsMusicApp | isMusicApp |\n| kMRMediaRemoteNowPlayingInfoUniqueIdentifier | uniqueIdentifier |",
+      "licenses": [
+        {
+          "spdx": "BSD-3-Clause",
+          "license_class": "permissive",
+          "source": "readme",
+          "confidence": 0.7,
+          "copyright_lines": [],
+          "file_path": "README.md",
+          "notes": "The files under `src/mediaremote-mini/` are derived from that project and are licensed under the BSD 3-Clause License"
+        },
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [
+            "Copyright (c) 2025, Jonas van den Berg and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "license-file-match",
+          "confidence": 0.6,
+          "copyright_lines": [
+            "Copyright (c) 2025, Jonas van den Berg and contributors"
+          ],
+          "file_path": "LICENSE",
+          "notes": "file also contains: BSD-3-Clause"
+        },
+        {
+          "spdx": null,
+          "license_class": "unknown",
+          "source": "source-copyright",
+          "confidence": 0.5,
+          "copyright_lines": [
+            "Copyright (c) 2025 Jonas van den Berg"
+          ],
+          "file_path": null,
+          "notes": "copyright lines in source file headers"
+        }
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "license_class": "strong_copyleft",
+        "source": "github-api+license-file-match",
+        "confidence": 0.55,
+        "copyright_lines": [
+          "Copyright (c) 2025, Jonas van den Berg and contributors"
+        ],
+        "file_path": "LICENSE",
+        "notes": "conflict: github-api, license-file-match say GPL-3.0; readme says BSD-3-Clause"
+      },
+      "manifests": [],
+      "package_names": {},
+      "file_count": 25,
+      "source_file_count": 18,
+      "approx_source_kb": 75,
+      "tree_summary": [
+        "source: 18 files, 75 KB (objc 60 KB, c 15 KB)",
+        "src/ (16)",
+        "include/ (2)",
+        ".github/ (1)",
+        "screenshots/ (1)",
+        "scripts/ (1)",
+        "files: LICENSE, Makefile, README.md"
+      ],
+      "entry_points": [],
+      "repo_map": [
+        {
+          "path": "src/mediaremote-mini/adapter/now_playing.m",
+          "symbols": [
+            "void waitForCommandCompletion()",
+            "NSNumber *getElapsedTimeNow(NSDictionary *information)",
+            "NSMutableDictionary *convertNowPlayingInformation(NSDictionary *information, bool convertMicros, bool calculateNow)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/now_playing.h",
+          "symbols": [
+            "void waitForCommandCompletion()",
+            "NSMutableDictionary *convertNowPlayingInformation(NSDictionary *information, bool convertMicros, bool calculateNow)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/include/MediaRemoteAdapter.h",
+          "symbols": [
+            "extern void adapter_get()",
+            "extern void adapter_get_env()"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/env.m",
+          "symbols": [
+            "static NSNumber *parseIntegerOrNil(NSString *str)",
+            "NSString *getEnvValue(NSString *name)",
+            "NSString *getEnvFuncParam(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSString *getEnvFuncParamSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSNumber *getEnvFuncParamInt(NSString *func_name, int param_pos, NSString *param_name)",
+            "long getEnvFuncParamLongSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "int getEnvFuncParamIntSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSString *getEnvOption(NSString *option_name)",
+            "NSNumber *getEnvOptionInt(NSString *option_name)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/get.m",
+          "symbols": [
+            "NSDictionary *internal_get(BOOL isTestMode)",
+            "void adapter_get()",
+            "extern void adapter_get_env()"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/keys.m",
+          "symbols": [
+            "NSArray<NSString *> *mandatoryPayloadKeys(void)",
+            "bool allMandatoryPayloadKeysSet(NSDictionary *data)",
+            "NSArray<NSString *> *identifyingPayloadKeys(void)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/utility/helpers.m",
+          "symbols": [
+            "void printOut(NSString *message)",
+            "void printOutUnique(NSString *message)",
+            "void printErr(NSString *message)",
+            "void printErrf(NSString *format, ...)",
+            "void fail(NSString *message)",
+            "void failf(NSString *format, ...)",
+            "NSString *formatError(NSError *error)",
+            "static id sanitizeValueForJsonEncoding(id value, NSString *parentKey)",
+            "static NSDictionary *sanitizeDictionaryForJsonEncoding(NSDictionary *data)",
+            "NSString *serializeJsonDictionarySafe(NSDictionary *any, bool prettyPrint)",
+            "static NSString *guessImageMimeTypeFromData(NSData *data)",
+            "void makePayloadHumanReadable(NSMutableDictionary *dict)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/env.h",
+          "symbols": [
+            "NSString *getEnvValue(NSString *name)",
+            "NSString *getEnvFuncParam(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSString *getEnvFuncParamSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSNumber *getEnvFuncParamInt(NSString *func_name, int param_pos, NSString *param_name)",
+            "long getEnvFuncParamLongSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "int getEnvFuncParamIntSafe(NSString *func_name, int param_pos, NSString *param_name)",
+            "NSString *getEnvOption(NSString *option_name)",
+            "NSNumber *getEnvOptionInt(NSString *option_name)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/get.h",
+          "symbols": [
+            "NSDictionary *internal_get(BOOL isTestMode)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/adapter/keys.h",
+          "symbols": [
+            "NSArray<NSString *> *mandatoryPayloadKeys(void)",
+            "bool allMandatoryPayloadKeysSet(NSDictionary *data)",
+            "NSArray<NSString *> *identifyingPayloadKeys(void)"
+          ]
+        },
+        {
+          "path": "src/mediaremote-mini/utility/helpers.h",
+          "symbols": [
+            "void printOut(NSString *message)",
+            "void printOutUnique(NSString *message)",
+            "void printErr(NSString *message)",
+            "void printErrf(NSString *format, ...)",
+            "void fail(NSString *message)",
+            "void failf(NSString *format, ...)",
+            "NSString *formatError(NSError *error)",
+            "NSString *serializeJsonDictionarySafe(NSDictionary *any, bool prettyPrint)",
+            "void makePayloadHumanReadable(NSMutableDictionary *dict)"
+          ]
+        },
+        {
+          "path": "src/nowplaying.mm",
+          "symbols": [
+            "void printHelp()",
+            "static NSDictionary *buildInfoDictFromResponse(id response)",
+            "static NSDictionary *sanitizeForJSON(NSDictionary *dict)",
+            "static void printJSON(NSDictionary *dict)",
+            "static id getValueForKey(NSDictionary *info, NSString *key)",
+            "static void printNowPlayingInfo(NSDictionary *information, Command command, NSArray<NSString *> *keys, int numKeys, BOOL jsonOutput)",
+            "static NSString *GetExecutableDir(void)",
+            "static BOOL ResolveHelperPaths(NSString **scriptPath, NSString **dylibPath)",
+            "static NSDictionary *ReadViaHelperBinary(void)",
+            "static NSDictionary *LegacyInfoDictFromHelperJSON(NSDictionary *json)",
+            "int main(int argc, char** argv)"
+          ]
+        }
+      ],
+      "repo_map_method": "regex",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "clone@8c8c1fa48206: 12 files mapped, 18 headers scanned, 0 vendored licenses"
+      ],
+      "depth": "deep",
+      "tokens_estimate": 2316,
+      "vulns": [],
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -5436,232 +5615,6 @@
         "files: CITATION.cff, LICENSE, README.md, project.yml"
       ],
       "entry_points": [],
-      "repo_map": [
-        {
-          "path": "Needle/Player/NowPlaying.swift",
-          "symbols": [
-            "func position(at date: Date = .now) -> Double",
-            "func progress(at date: Date = .now) -> Double?",
-            "func moved(to position: Double, playing: Bool? = nil, at date: Date = .now) -> NowPlaying",
-            "static func decode(_ line: Data) -> BridgeMessage?",
-            "static func title(_ text: String) -> String",
-            "static func album(_ text: String) -> String",
-            "private static func strip(_ text: String, keepFeatured: Bool) -> String",
-            "private static func isOrdinal(_ word: String) -> Bool",
-            "private static func isNoise(_ part: String) -> Bool"
-          ]
-        },
-        {
-          "path": "Bridge/NeedleBridge.m",
-          "symbols": [
-            "static void emit(NSDictionary *object)",
-            "static id string(NSDictionary *info, NSString *key)",
-            "static id number(NSDictionary *info, NSString *key)",
-            "static void publish(NSDictionary *info, BOOL playing, int pid, NSString *bundle, NSString *parent)",
-            "static void refresh(void)",
-            "static void scheduleRefresh(void)",
-            "static void perform(NSString *command)",
-            "static void readCommands(void)",
-            "void needle_bridge_run(void)"
-          ]
-        },
-        {
-          "path": "Needle/App/AppModel.swift",
-          "symbols": [
-            "final class AppModel",
-            "  init(settings: Settings = .shared, player: Player = Player())",
-            "  func start()",
-            "  func slideStyle(scale: CGFloat) -> SlideStyle",
-            "  func openSettings(_ tab: SettingsTab = .appearance)",
-            "  func menu() -> NSMenu",
-            "  private func updateStatusItem(visible: Bool)",
-            "final class StatusMenuDelegate: NSObject, NSMenuDelegate",
-            "  func menuNeedsUpdate(_ menu: NSMenu)",
-            "extension NSMenuItem",
-            "  static func make(_ title: String, key: String = \"\", modifiers: NSEvent.ModifierFlags = .command, handler: @escaping () -> Void) -> NSMenuIte",
-            "private final class MenuHandler: NSObject"
-          ]
-        },
-        {
-          "path": "Needle/App/Preview.swift",
-          "symbols": [
-            "enum Preview",
-            "  static func runIfAsked(model: AppModel) -> Bool",
-            "  static func demoCover(_ index: Int) -> Cover?",
-            "  static func render(_ model: AppModel, track: NowPlaying, cover: Cover?, strip: CGFloat?, to url: URL)",
-            "  static func drawDock(_ tiles: CGRect, in context: CGContext)",
-            "  static func drawGlass(_ rect: CGRect, radius: CGFloat, wallpaper: CGImage?, region: CGRect, scale: CGFloat, in context: CGContext)",
-            "  static func blur(_ image: CGImage, scale: CGFloat) -> CGImage?"
-          ]
-        },
-        {
-          "path": "Needle/App/Settings.swift",
-          "symbols": [
-            "final class Settings",
-            "  init(defaults: UserDefaults = .standard)",
-            "  func resetAppearance()",
-            "  private enum Key"
-          ]
-        },
-        {
-          "path": "Needle/App/Shots.swift",
-          "symbols": [
-            "enum Shots",
-            "  static func runIfAsked(model: AppModel) -> Bool",
-            "  private static func run(_ model: AppModel, into folder: URL) async",
-            "  private static func pause(_ seconds: Double) async",
-            "  private static func shoot(_ window: NSWindow, _ name: String, into folder: URL) async",
-            "  private static func capture(_ window: NSWindow, _ name: String, into folder: URL, background: CGImage?) async"
-          ]
-        },
-        {
-          "path": "Needle/Card/CardController.swift",
-          "symbols": [
-            "final class CardController",
-            "  init(model: AppModel)",
-            "  func show(above item: NSRect, cornerFrame: NSRect)",
-            "  func close()",
-            "  func refresh()",
-            "  private func makePanel() -> NSPanel",
-            "  private func watchForOutsideClicks()"
-          ]
-        },
-        {
-          "path": "Needle/Card/CoverCard.swift",
-          "symbols": [
-            "struct CoverCard: View",
-            "  private func artwork(_ track: NowPlaying) -> some View",
-            "  private func words(_ track: NowPlaying) -> some View",
-            "  private func controls(_ track: NowPlaying) -> some View",
-            "private struct CardButton: View",
-            "private struct Scrubber: View",
-            "  static func time(_ seconds: Double) -> String"
-          ]
-        },
-        {
-          "path": "Needle/Corner/CornerController.swift",
-          "symbols": [
-            "final class CornerPanel: NSPanel",
-            "  init()",
-            "final class CornerController",
-            "  init(model: AppModel)",
-            "  func start()",
-            "  func place()",
-            "  private func hide()",
-            "  static func corner(for layout: DockLayout, side: DockSide) -> CGFloat?",
-            "  static func frame(for layout: DockLayout, side: DockSide, gap: CGFloat, height: CGFloat) -> CGRect?",
-            "  private func sampleWallpaper(for frame: CGRect)",
-            "  func recheckWallpaper()",
-            "  func refresh()"
-          ]
-        },
-        {
-          "path": "Needle/Corner/SlideView.swift",
-          "symbols": [
-            "final class SlideView: NSView",
-            "  override init(frame: NSRect)",
-            "  override func acceptsFirstMouse(for event: NSEvent?) -> Bool",
-            "  func setSlide(_ slide: Slide?, motion: Motion)",
-            "  private func clear()",
-            "  private func present(_ slide: Slide, _ motion: Motion)",
-            "  private func restingOpacity(_ column: Slide.Column) -> Float",
-            "  private func updatePlaying()",
-            "  private func leave(_ layer: CALayer, _ motion: Motion, calm: Bool, at begin: CFTimeInterval)",
-            "  private func arrive(_ layer: CALayer, _ motion: Motion, calm: Bool, at begin: CFTimeInterval)",
-            "  private static func animation(_ keyPath: String, from: Any, to: Any) -> CABasicAnimation",
-            "  private static func blurFilter() -> CIFilter?"
-          ]
-        },
-        {
-          "path": "Needle/Corner/Stage.swift",
-          "symbols": [
-            "final class Stage: NSView",
-            "  init(preview: Bool = false)",
-            "  func configure(glass: Bool, scale: CGFloat)",
-            "  override func layout()",
-            "  private func place(_ platter: (rect: CGRect, radius: CGFloat)?)",
-            "  private static func mask(height: CGFloat, radius: CGFloat) -> NSImage",
-            "  static func glassEdge(size: CGSize, radius: CGFloat, scale: CGFloat) -> CGImage?"
-          ]
-        }
-      ],
-      "repo_map_method": "regex",
-      "files_read": [
-        "README.md",
-        "LICENSE",
-        "clone@773f14e4b3fd: 27 files mapped, 29 headers scanned, 0 vendored licenses"
-      ],
-      "depth": "deep",
-      "tokens_estimate": 3026,
-      "vulns": [],
-      "fetched_at": "2026-12-16T03:56:58+00:00",
-      "errors": []
-    },
-    {
-      "repo_id": 596442217,
-      "full_name": "kirtan-shah/nowplaying-cli",
-      "head_sha": "8c8c1fa4820681fd4bbd6a17ce0a5655e1f4ebe7",
-      "default_branch": "main",
-      "readme_excerpt": "# nowplaying-cli\nnowplaying-cli is a macOS command-line utility for retrieving currently playing media, and simulating media actions.\n\nUse nowplaying-cli to get song information and play/pause your media through an easy to use CLI!\n\n**Disclaimer:** nowplaying-cli uses private frameworks, which may cause it to break with future macOS software updates.\n\n**Tested and working on:**\n- Ventura 13.1, 13.2, 13.3, 13.6\n- Sonoma 14.4\n- Sequoia 15.7\n- Tahoe 26.3\n\n## Installation\n\n### Homebrew\n\nYou can install nowplaying-cli using Homebrew.\n```bash\nbrew install nowplaying-cli\n```\n\n### Build from source\n\nClone the repository and run `make` to build the binary. If you want to install it system-wide, use `make install` so the helper script and dylib are installed alongside it.\n```bash\nsudo make install\n```\n\n## Usage\n`nowplaying-cli <cmd>`\n| command | description |\n| --- | --- |\n| get [propName1 propName2 ... ] | get now playing media properties |\n| get-raw | get all non-nil now playing media properties in dictionary format |\n| play | play the currently playing media regardless of current state |\n| pause | pause the currently playing media regardless of current state |\n| togglePlayPause | toggle play/pause based on current state |\n| seek <seconds> | seek to a specific time in the currently playing media |\n| next | skip to next track |\n| previous | go to previous track |\n\n## Examples\n\n## Available properties\n| native | nowplaying-cli |\n|---|---|\n| kMRMediaRemoteNowPlayingInfoTotalDiscCount | totalDiscCount |\n| kMRMediaRemoteNowPlayingInfoShuffleMode | shuffleMode\n| kMRMediaRemoteNowPlayingInfoTrackNumber | trackNumber\n| kMRMediaRemoteNowPlayingInfoDuration | duration\n| kMRMediaRemoteNowPlayingInfoRepeatMode | repeatMode\n| kMRMediaRemoteNowPlayingInfoTitle | title\n| kMRMediaRemoteNowPlayingInfoPlaybackRate | playbackRate |\n| kMRMediaRemoteNowPlayingInfoArtworkData | artworkData |\n| kMRMediaRemoteNowPlayingInfoArtworkDataWidth | artworkDataWidth |\n| kMRMediaRemoteNowPlayingInfoArtworkDataHeight | artworkDataHeight |\n| kMRMediaRemoteNowPlayingInfoAlbum | album |\n| kMRMediaRemoteNowPlayingInfoTotalQueueCount | totalQueueCount |\n| kMRMediaRemoteNowPlayingInfoArtworkMIMEType | artworkMIMEType\n| kMRMediaRemoteNowPlayingInfoMediaType | mediaType |\n| kMRMediaRemoteNowPlayingInfoDiscNumber | discNumber |\n| kMRMediaRemoteNowPlayingInfoTimestamp | timestamp |\n| kMRMediaRemoteNowPlayingInfoGenre | genre |\n| kMRMediaRemoteNowPlayingInfoQueueIndex | queueIndex |\n| kMRMediaRemoteNowPlayingInfoArtist | artist |\n| kMRMediaRemoteNowPlayingInfoDefaultPlaybackRate | defaultPlaybackRate |\n| kMRMediaRemoteNowPlayingInfoElapsedTime | elapsedTime |\n| kMRMediaRemoteNowPlayingInfoTotalTrackCount | totalTrackCount |\n| kMRMediaRemoteNowPlayingInfoIsMusicApp | isMusicApp |\n| kMRMediaRemoteNowPlayingInfoUniqueIdentifier | uniqueIdentifier |",
-      "licenses": [
-        {
-          "spdx": "BSD-3-Clause",
-          "license_class": "permissive",
-          "source": "readme",
-          "confidence": 0.7,
-          "copyright_lines": [],
-          "file_path": "README.md",
-          "notes": "The files under `src/mediaremote-mini/` are derived from that project and are licensed under the BSD 3-Clause License"
-        },
-        {
-          "spdx": "GPL-3.0",
-          "license_class": "strong_copyleft",
-          "source": "github-api",
-          "confidence": 0.9,
-          "copyright_lines": [
-            "Copyright (c) 2025, Jonas van den Berg and contributors"
-          ],
-          "file_path": "LICENSE",
-          "notes": ""
-        },
-        {
-          "spdx": "GPL-3.0",
-          "license_class": "strong_copyleft",
-          "source": "license-file-match",
-          "confidence": 0.6,
-          "copyright_lines": [
-            "Copyright (c) 2025, Jonas van den Berg and contributors"
-          ],
-          "file_path": "LICENSE",
-          "notes": "file also contains: BSD-3-Clause"
-        }
-      ],
-      "license": {
-        "spdx": "GPL-3.0",
-        "license_class": "strong_copyleft",
-        "source": "github-api+license-file-match",
-        "confidence": 0.55,
-        "copyright_lines": [
-          "Copyright (c) 2025, Jonas van den Berg and contributors"
-        ],
-        "file_path": "LICENSE",
-        "notes": "conflict: github-api, license-file-match say GPL-3.0; readme says BSD-3-Clause"
-      },
-      "manifests": [],
-      "package_names": {},
-      "file_count": 25,
-      "source_file_count": 18,
-      "approx_source_kb": 75,
-      "tree_summary": [
-        "source: 18 files, 75 KB (objc 60 KB, c 15 KB)",
-        "src/ (16)",
-        "include/ (2)",
-        ".github/ (1)",
-        "screenshots/ (1)",
-        "scripts/ (1)",
-        "files: LICENSE, Makefile, README.md"
-      ],
-      "entry_points": [],
       "repo_map": [],
       "repo_map_method": "none",
       "files_read": [
@@ -5669,9 +5622,9 @@
         "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1128,
+      "tokens_estimate": 1720,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:58+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     },
     {
@@ -5734,22 +5687,22 @@
       "depth": "shallow",
       "tokens_estimate": 625,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:58+00:00",
+      "fetched_at": "2026-12-16T04:00:16+00:00",
       "errors": []
     }
   ],
-  "created_at": "2026-12-16T03:56:58+00:00",
+  "created_at": "2026-12-16T04:00:16+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
     "core_calls": 0,
     "other_calls": 0,
-    "cached_calls": 255,
+    "cached_calls": 254,
     "raw_bytes": 0,
     "trimmed_bytes": 0,
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 1.4907660484313965
+    "seconds": 2.053558111190796
   }
 }

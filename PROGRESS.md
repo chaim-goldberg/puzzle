@@ -1,39 +1,55 @@
 # Puzzle build progress
 
-Read this first if you are resuming. Design: `docs/DESIGN.md`. Original brief:
-`docs/claude-code-build-prompt.md` (its Rules section is binding).
+Read this first if you are resuming. Design and every decision: `docs/DESIGN.md`.
+Original brief: `docs/claude-code-build-prompt.md` (its Rules section is binding).
 
-## Status (Dec 15, 2026)
+## Status (Dec 15, 2026): first prototype complete
 
 | Phase | State |
 |---|---|
-| (a) skeleton: models, config, SQLite store, cache, network layer, GitHub client, LLM backends, CLI, pipeline | **done**, committed |
-| (b) search strategies + eval harness | in progress (subagent) |
-| (c) filter/score + read | in progress (subagents) |
-| (d) decompose + decide | in progress (subagent) |
-| (e) ledger, report, assembly plan, HTML board | in progress (subagent) |
-| (f) `/puzzle` skill | **done** (`.claude/skills/puzzle/SKILL.md`) |
-| end-to-end run on Music Mapper → `runs/` | not started |
-| final summary | not started |
+| (a) skeleton: models, config, SQLite evidence store, HTTP/LLM cache, network layer, GitHub client, LLM backends, CLI, pipeline | done |
+| (b) search: 13 strategies, RRF fusion, fork→parent, per-query nomination; eval harness reproducing search-run-1 | done |
+| (c) filter/score (gates, fit-gated explainable parts, deps.dev, fake-star check) + read (API-first, sparse clone, tree-sitter repo map, license verdicts, OSV) | done |
+| (d) decompose (LLM or YAML) + decide (rules, then LLM within rules) | done |
+| (e) ledger, notices, REPORT.md, ASSEMBLY.md, board.html | done |
+| (f) `/puzzle` skill | done (`.claude/skills/puzzle/SKILL.md`) |
+| extras: adaptive search escalation, pipeline eval (`eval-run`), `puzzle check`, offline end-to-end test | done |
+| end-to-end Music Mapper runs in `runs/` | done (3 runs, see below) |
+
+`uv run pytest -q` → all offline tests pass (count in the last commit message / run it).
+
+## Results to compare against
+
+Search eval (`evals/20261215-221531-tuned/SUMMARY.md`, 30 test pieces, top-5):
+D+E reproduces search-run-1 exactly (21 union); default set `puzzle` → 25 fused / 28 union.
+
+Pipeline eval on Music Mapper (15 pieces, `runs/*/TESTSET_CHECK.md`):
+
+| Run | known-good picked | acceptable | miss |
+|---|---|---|---|
+| `20261215-224507-music-mapper` (plan → LLM decompose → all stages) | 10 | 2 | 3 |
+| `20261215-224831-music-mapper-handwritten-pieces` (YAML pieces, LLM fit + decide) | 10 | 2 | 3 |
+| `20261215-225021-music-mapper-no-llm` (YAML pieces, rules only) | 8 | 1 | 6 |
+
+Earlier iterations are in `runs/_archive/`; `runs/_sample/` is the report stage's hand-made fixture run.
 
 ## How to resume
 
 ```bash
 cd ~/puzzle
 uv sync
-uv run pytest -q                 # offline tests must pass
-uv run puzzle --help
-git log --oneline                # what has been committed
+uv run pytest -q
+uv run puzzle check
+git log --oneline
 ```
 
-Stage modules that still `raise NotImplementedError` are unfinished. Each stage's
-interface is fixed in its stub (`src/puzzle/<stage>.py`) and the data shapes in
-`src/puzzle/models.py`.
+Rerun any stage on a run: `uv run puzzle <search|score|read|decide|report> --run runs/<id>`.
+Score always restarts from `search.first.json` (the pre-escalation search), so it is idempotent.
 
-## Next steps
+## Next (from DESIGN.md "If this grew up")
 
-1. Integrate the five stage implementations; run `uv run pytest -q`.
-2. `uv run puzzle eval` and record numbers here.
-3. End-to-end: `uv run puzzle run examples/plans/music-mapper.md --title music-mapper`
-   and `uv run puzzle run --pieces examples/pieces/music-mapper.yaml --no-llm`.
-4. Compare picks to docs/test-set.md known-good answers; write findings into the run's notes.
+1. Set-cover decide across pieces (one repo can cover several pieces).
+2. Assembly + verification loop in a container sandbox (LEGO's adapt-and-test).
+3. Module-level search inside big repos (code search + embeddings over repo maps).
+4. Star history from GH Archive (GitHub hides stargazer lists from this account).
+5. More test pieces whose right answer is "build", and more of Chaim's own picks.

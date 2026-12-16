@@ -2,7 +2,7 @@
 
 Run `20261215-224507-music-mapper` · 2026-12-16 · plan `examples/plans/music-mapper.md` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 10 depend · 1 copy · 4 reference**
+**15 pieces: 9 depend · 1 copy · 5 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
@@ -19,7 +19,7 @@ Run `20261215-224507-music-mapper` · 2026-12-16 · plan `examples/plans/music-m
 | `app-updater` | Check for and install updates for a signed non-App-Store Mac app | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `electron-userland/electron-builder` |
 | `architecture-animation` | Animated architecture walk-through generated from code, with captions | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 OR MIT | `ahmedkhaleel2004/gitdiagram` |
 | `app-automation` | Let a coding agent click through the Mac app | small, focused | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `iFurySt/open-computer-use` |
-| `screen-recorder` | Screen recording with automatic smooth zoom, exporting MP4 | big, standard | **depend** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `MathewSachin/Captura` |
+| `screen-recorder` | Screen recording with automatic smooth zoom, exporting MP4 | big, standard | **reference** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `wulkano/Kap` |
 | `programmatic-video` | Assemble clips and title card into one video from a script | big, standard | **depend** | `remotion-dev/remotion` ★ 80k | MIT-0 | `heygen-com/hyperframes` |
 
 ## Pieces
@@ -230,9 +230,9 @@ _small, focused · python_
 
 Why it matters: Without it tag names with accents, feat. variants and remaster suffixes will fail to match MusicBrainz.
 
-**Decision: DEPEND** · `rapidfuzz/RapidFuzz` (★ 4.2k, MIT) · confidence 0.90 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `rapidfuzz/RapidFuzz` (★ 4.2k, MIT) · confidence 0.92 · decided by rules+llm:claude-cli
 
-RapidFuzz is a small, focused, MIT-licensed package that does the fuzzy scoring. It was pushed today, had a release 15 days ago, has 4,246 stars and 5,374 dependents, and shows no vulnerabilities or flags. It doesn't normalize accents, feat./ft. or remaster suffixes (fit 0.69). That is a short preprocessing step: unicodedata NFKD, a regex to strip suffixes, then pass it as the `processor` argument. Copying or adapting a 1 MB C++-backed codebase would be worse. thefuzz is stale (last push 652 days ago) and wraps rapidfuzz, so it adds nothing.
+RapidFuzz is the top match for this piece, with fit 0.69 and search rank #1. It's a C++-backed fuzzy matcher with token ratios and a `processor` hook, so it covers the "fast" requirement. It's MIT, so depending on it is allowed. It is well maintained: last push 0 days ago, a release 15 days ago, 5,374 dependents, 4,246 stars, no vulnerabilities and no flags. It doesn't do accent folding or strip feat./remaster suffixes itself, but a small normalization step (Unicode NFKD, regex for feat./ft. and remaster suffixes) passed as the processor handles that. thefuzz is stale and just wraps RapidFuzz, and PolyFuzz is heavy.
 
 Install: `uv add RapidFuzz`
 
@@ -241,44 +241,35 @@ Install: `uv add RapidFuzz`
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- Accent, feat./ft. and remaster normalization must be written by us as a processor function
-- OpenSSF scorecard is only 5.6/10
-- Requires Python 3.11 or later; this is fine if the project targets it
-- Fuzzy thresholds need tuning to avoid false matches between similar track titles
+- RapidFuzz has no built-in accent folding or feat./remaster stripping; we must write a normalization function ourselves.
+- Native C++ extension: needs prebuilt wheels or a compiler on unusual platforms, and requires Python 3.11 or later.
+- Issue response is slow (median close time about 1201 days), so we shouldn't count on upstream fixes.
+- OpenSSF scorecard is only 5.6/10.
 
 **Why the pick scored 0.515:**
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.69 | 0.35 | lexical 0.57 (matched fuzzy, match, string, distanc); search rank #1 -&gt; 1.00; LLM 2/3: Fast fuzzy scoring base; lacks accent, feat., and remaster normalization. |
+| fit | 0.69 | 0.35 | lexical 0.57 (matched fuzzy, match, string, distanc); search rank #1 -&gt; 1.00; LLM 2/3: Fast string similarity core for the matching step; accent, feat., and remaster handling still needed. |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
 | adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) |
 
-**Runner-up:** `seatgeek/thefuzz` (★ 3.7k, MIT), score 0.382
+**Runner-up:** `seatgeek/thefuzz` (★ 3.7k, MIT), score 0.209
 
 **Also considered:**
-- `MaartenGr/PolyFuzz`: ★ 805, MIT, score 0.189. Fuzzy string matching, grouping, and evaluation.
-- `mammothb/symspellpy`: ★ 877, MIT, score 0.154. Python port of SymSpell: 1 million times faster spelling correction & fuzzy search throug…
-- `dedupeio/dedupe`: ★ 4.5k, MIT, score 0.139. :id: A python library for accurate and scalable fuzzy matching, record deduplication and…
-- `life4/textdistance`: ★ 3.5k, MIT, score 0.137, `stale`. 📐 Compute distance between sequences. 30+ algorithms, pure python implementation, common…
-- `moj-analytical-services/splink`: ★ 2.6k, MIT, score 0.134. Fast, accurate and scalable probabilistic data linkage with support for multiple SQL back…
-- `Bergvca/string_grouper`: ★ 372, MIT, score 0.132, `below-floor`. Super Fast String Matching in Python
-- `lanl/pyxDamerauLevenshtein`: ★ 259, BSD-3-Clause, score 0.122, `below-floor`. pyxDamerauLevenshtein implements the Damerau-Levenshtein (DL) edit distance algorithm for…
-- `anhaidgroup/py_stringmatching`: ★ 144, BSD-3-Clause, score 0.115, `below-floor`. A comprehensive and scalable set of string tokenizers and similarity measures in Python
-- `iesl/stance`: ★ 35, Apache-2.0, score 0.112, `below-floor`, `dead`. Learned string similarity for entity names using optimal transport.
-- `rapidfuzz/JaroWinkler`: ★ 79, MIT, score 0.108, `below-floor`, `stale`. Python library for fast approximate string matching using Jaro and Jaro-Winkler similarity
-- `vcbin/SparseDamerauLevenshteinAutomaton`: ★ 13, MIT, score 0.098, `below-floor`, `dead`. Python implementaion of optimal string alignment algorithm of SparseDamerauLevenshteinAut…
-- `infoscout/weighted-levenshtein`: ★ 114, MIT, score 0.095, `below-floor`. Weighted Levenshtein library
-- `anhaidgroup/py_stringsimjoin`: ★ 37, BSD-3-Clause, score 0.094, `below-floor`, `stale`. Scalable String Similarity Joins in Python
-- `Neurotech-HQ/pysimilar`: ★ 22, MIT, score 0.089, `below-floor`, `dead`. A python library for computing the similarity between two string(text) based on cosine si…
-- `julesjacobs/levenshtein`: ★ 110, MIT, score 0.083, `below-floor`, `dead`. A simple proof of concept levenshtein automaton in Python
-- `czarina/Fuzzy-String-Matching`: ★ 9, no license, score 0.072, `no-license`, `below-floor`, `dead`. performs fuzzy string matching on company names
-- `Yggdroot/LeaderF`: ★ 2.2k, Apache-2.0, score 0.025. An efficient fuzzy finder that helps to locate files, buffers, mrus, gtags, etc. on the f…
-- `seatgeek/fuzzywuzzy`: ★ 9.2k, GPL-2.0, score 0.180, ineligible, `gpl`, `dead`. Fuzzy String Matching in Python
-- `google/diff-match-patch`: ★ 8.1k, Apache-2.0, score 0.068, ineligible, `stale`. Diff Match Patch is a high-performance library in multiple languages that manipulates pla…
+- `MaartenGr/PolyFuzz`: ★ 805, MIT, score 0.202. Fuzzy string matching, grouping, and evaluation.
+- `dedupeio/dedupe`: ★ 4.5k, MIT, score 0.165. :id: A python library for accurate and scalable fuzzy matching, record deduplication and…
+- `moj-analytical-services/splink`: ★ 2.6k, MIT, score 0.131. Fast, accurate and scalable probabilistic data linkage with support for multiple SQL back…
+- `Christopher-Thornton/hmni`: ★ 270, MIT, score 0.118, `below-floor`, `stale`. 📛 Fuzzy Name Matching with Machine Learning
+- `gandersen101/spaczz`: ★ 259, MIT, score 0.110, `below-floor`, `stale`. Fuzzy matching and more functionality for spaCy.
+- `axiak/fuzzyset`: ★ 233, no license, score 0.088, `no-license`, `below-floor`, `stale`. A simple fuzzy matching set for python strings
+- `anhaidgroup/py_stringsimjoin`: ★ 37, BSD-3-Clause, score 0.088, `below-floor`, `stale`. Scalable String Similarity Joins in Python
+- `databricks-industry-solutions/fuzzy-item-matching`: ★ 12, NOASSERTION, score 0.013, `license-unclear`, `below-floor`, `dead`. Use machine learning and the Databricks Lakehouse Platform for product matching that can…
+- `seatgeek/fuzzywuzzy`: ★ 9.2k, GPL-2.0, score 0.274, ineligible, `gpl`, `dead`. Fuzzy String Matching in Python
+- `google/unisim`: ★ 149, MIT, score 0.088, ineligible, `below-floor`, `stale`. UniSim is a package for efficient similarity computation, fuzzy matching, and clustering…
 
 ### `library-manager-reference` · Mature music library manager that tags from MusicBrainz, for reference design
 
@@ -581,9 +572,9 @@ _big, unusual_
 
 Why it matters: Otherwise the diagrams must be hand-drawn.
 
-**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0 OR MIT) · confidence 0.78 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0 OR MIT) · confidence 0.68 · decided by rules+llm:claude-cli
 
-tt-a1i/archify has the best fit (0.87). Its README describes codebase architecture diagrams and story walkthroughs with 1080p video, and the rules' LLM check scored it 3/3. Health is strong: it was pushed today, has 114 contributors, closes issues in about 4 days, and had a release 10 days ago. It is permissive (Apache-2.0 OR MIT), so it is compatible with our MIT public project, and it is published on npm as @tt-a1i/archify-dsh, so installing it is the cheapest route. gitdiagram is a weaker fit (0.67) and ships as a hosted web app with no registry package, so it is a better reference than a dependency.
+archify has the best fit (0.85, LLM 3/3). It generates codebase architecture diagrams and story walkthroughs with 1080p video. It is also actively maintained: last push today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. Its license is permissive (Apache-2.0 OR MIT), which is compatible with our MIT public project, and it ships as the npm package @tt-a1i/archify-dsh, so installing it is cheaper than copying or adapting a 8.8 MB source tree. gitdiagram fits less well (0.72), has no registry package, and is built as a hosted web app, so it would need copying or adapting.
 
 Install: `npm i archify-repository`
 
@@ -594,35 +585,45 @@ Install: `npm i archify-repository`
 **Risks:**
 - License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers.
 - Reading the repo was incomplete (1 error(s)); evidence is partial.
-- The npm package shows 0 dependents, so little real-world use as a library
-- It is built mainly as an AI-agent tool that produces interactive HTML, so the animated captioned output may need wrapping or configuration to fit our pipeline
-- The repo is large (309 source files, 8.8 MB) and changes fast, so API or version churn is possible
-- The star count and fork ratio could not be verified with stargazer dates (weak authenticity check)
+- The npm package has 0 dependents, so little real-world adoption is visible.
+- The README describes an AI-agent-driven workflow, so it may not generate animated module and data-flow diagrams automatically from code. This should be checked.
+- The 111k star count could not be verified because stargazer dates were unavailable (weak authenticity check).
+- The repo is very large (8.8 MB, 309 source files, many extras), so only the published package should be used.
+- Captions and animation may need custom glue code around the package.
 
-**Why the pick scored 0.703:**
+**Why the pick scored 0.672:**
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.87 | 0.35 | lexical 0.59 (matched visualizat, architectur, diagram, codebas); search rank #4 -&gt; 0.72; LLM 3/3: Generates codebase architecture diagrams plus story videos and walkthroughs, matching the piece closely. |
+| fit | 0.85 | 0.35 | lexical 0.59 (matched visualizat, architectur, diagram, codebas); search rank #5 -&gt; 0.54; LLM 3/3: Generates codebase architecture diagrams plus story videos and PR walkthroughs. |
 | health | 1.00 | 0.2 | last push 0d ago; 114 contributors; issues closed in ~4d (median of 8); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 111,034 stars, above the 5,000 floor for this size |
 | adoption | 0.29 | 0.1 | 0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.069 forks per star looks normal (weak check) |
 
-**Runner-up:** `ahmedkhaleel2004/gitdiagram` (★ 20k, MIT), score 0.398
+**Runner-up:** `ahmedkhaleel2004/gitdiagram` (★ 20k, MIT), score 0.437
 
 **Also considered:**
-- `algorithm-visualizer/algorithm-visualizer`: ★ 50k, MIT, score 0.220, `stale`. :fireworks:Interactive Online Platform that Visualizes Algorithms from Code
-- `motion-canvas/motion-canvas`: ★ 21k, MIT, score 0.194. Visualize Your Ideas With Code
-- `mingrammer/diagrams`: ★ 43k, MIT, score 0.154. :art: Diagram as Code for prototyping cloud system architectures
-- `NaiboWang/EasySpider`: ★ 45k, AGPL-3.0, score 0.030, `gpl`, `agpl`. A visual no-code/code-free web crawler/spider易采集：一个可视化浏览器自动化测试/数据采集/网页爬虫软件，可以无代码图形化的设计和执行…
-- `d3plus/d3plus`: ★ 1.6k, MIT, score 0.020, `below-floor`. A javascript library that extends D3.js to enable fast and beautiful visualizations.
-- `square/cubism`: ★ 4.9k, NOASSERTION, score 0.019, `license-unclear`, `below-floor`, `stale`. Cubism.js: A JavaScript library for time series visualization.
-- `TimoBolkart/voca`: ★ 1.3k, no license, score 0.012, `no-license`, `below-floor`, `stale`. This codebase demonstrates how to synthesize realistic 3D character animations given an a…
-- `terkelg/awesome-creative-coding`: ★ 16k, no license, score 0.207, ineligible, `no-license`. Creative Coding: Generative Art, Data visualization, Interaction Design, Resources.
-- `microsoft/chart-parts`: ★ 605, MIT, score 0.128, ineligible, `below-floor`. A flexible, React-friendly, Grammar of Graphics for data visualization
-- `scotthmurray/d3-book`: ★ 2.4k, NOASSERTION, score 0.103, ineligible, `license-unclear`, `below-floor`. Code examples for “Interactive Data Visualization for the Web”
+- `fangyuan-ksgk/repo-viewer`: ★ 24, Apache-2.0, score 0.355, `below-floor`, `stale`. Visualize any repo or codebase into diagram or animation
+- `motion-canvas/motion-canvas`: ★ 21k, MIT, score 0.308. Visualize Your Ideas With Code
+- `mingrammer/diagrams`: ★ 43k, MIT, score 0.206. :art: Diagram as Code for prototyping cloud system architectures
+- `CodeBoarding/CodeBoarding`: ★ 2.7k, MIT, score 0.184, `below-floor`. Interactive architecture diagrams for codebases
+- `DayuanJiang/next-ai-draw-io`: ★ 38k, Apache-2.0, score 0.179. Draw and edit draw.io diagrams by chatting with an AI. Web app, desktop app, and an MCP s…
+- `algorithm-visualizer/algorithm-visualizer`: ★ 50k, MIT, score 0.171, `stale`. :fireworks:Interactive Online Platform that Visualizes Algorithms from Code
+- `cathrynlavery/diagram-design`: ★ 82k, MIT, score 0.170. Editorial diagram design for Claude Code, Codex, GitHub Copilot, Cursor, Factory Droid, Q…
+- `Cocoon-AI/architecture-diagram-generator`: ★ 7.8k, MIT, score 0.155. Generate beautiful dark-themed system architecture diagrams as standalone HTML/SVG files.…
+- `awslabs/diagram-as-code`: ★ 1.6k, Apache-2.0, score 0.128, `below-floor`. Diagram-as-code for AWS architecture.
+- `kennethleungty/Neural-Network-Architecture-Diagrams`: ★ 1.2k, MIT, score 0.031, `below-floor`, `stale`. Diagrams for visualizing neural network architecture
+- `HarisIqbal88/PlotNeuralNet`: ★ 25k, MIT, score 0.027, `dead`. Latex code for making neural networks diagrams
+- `apache/echarts`: ★ 68k, Apache-2.0, score 0.025. Apache ECharts is a powerful, interactive charting and data visualization library for bro…
+- `Goluck-Konuko/animation-based-codecs`: ★ 13, CC0-1.0, score 0.019, `below-floor`, `stale`. A unified codebase for all our work in animation-based codecs for talking-head videos
+- `TimoBolkart/voca`: ★ 1.3k, no license, score 0.019, `no-license`, `below-floor`, `stale`. This codebase demonstrates how to synthesize realistic 3D character animations given an a…
+- `Monadical-SAS/oddslingers.poker`: ★ 70, LGPL-2.1, score 0.018, `below-floor`, `dead`. The Django + React codebase powering the free, open-source poker platform: OddSlingers.com
+- `d3plus/d3plus`: ★ 1.6k, MIT, score 0.016, `below-floor`. A javascript library that extends D3.js to enable fast and beautiful visualizations.
+- `square/cubism`: ★ 4.9k, NOASSERTION, score 0.015, `license-unclear`, `below-floor`, `stale`. Cubism.js: A JavaScript library for time series visualization.
+- `microsoft/chart-parts`: ★ 605, MIT, score 0.101, ineligible, `below-floor`. A flexible, React-friendly, Grammar of Graphics for data visualization
+- `terkelg/awesome-creative-coding`: ★ 16k, no license, score 0.098, ineligible, `no-license`. Creative Coding: Generative Art, Data visualization, Interaction Design, Resources.
 
 ### `app-automation` · Let a coding agent click through the Mac app
 
@@ -679,57 +680,45 @@ _big, standard · needs `app-automation`_
 
 Why it matters: Clean zoomed recordings would need manual editing.
 
-**Decision: DEPEND** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.55 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.55 · decided by rules+llm:claude-cli
 
-ScreenToGif is the healthiest and most active candidate: last push 3 days ago, 121 contributors, 28k stars and a permissive MS-PL license. It records a screen area and exports video, which covers the capture and export parts of the piece. It doesn't do automatic smooth zoom, so that part will need our own code. Captura fits slightly better, since it records mouse clicks and exports MP4, but its README says it is no longer maintained and its last release was about 6.7 years ago. Kap is stale, with its last push 764 days ago. The size rule says to depend on the leader whole for a big standard piece.
+ScreenToGif is the best and healthiest match (fit 0.67, pushed 3 days ago, 121 contributors, MS-PL). It is a standalone .NET 9 WPF desktop app with no registry package (packages is empty), so there is nothing to install as a dependency. Its README and the fit note also don't mention click-triggered smooth zoom, which is the core of this piece. Kap has the same gap and is stale (last push 764 days ago), and Screenity is GPL-3.0, so it is reference-only. I would read ScreenToGif's capture and MP4 export code for the approach and write our own zoom logic.
 
-Install: `no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif`
+**License consequence:** MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
-**License consequence:** MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
-
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
-- No candidate provides automatic smooth zoom, so a zoom layer must be built separately.
-- ScreenToGif is a WPF desktop app, not a library. It has no registry package, so using it as a dependency means integrating or shelling out to an app.
-- It needs the .NET 9 Desktop Runtime and runs only on Windows.
-- Its OpenSSF scorecard is low, at 3.3/10.
-- Fit is only 0.60, so the dependency may not cover the whole job.
+- Neither top candidate states automatic click-follow zoom, so the key feature must be built ourselves.
+- ScreenToGif is a Windows-only WPF app, which may not match the target platform, and it can't be used as a library.
+- The rules answer was depend; I am deviating because there is no package to depend on.
+- Kap is stale (764 days since last push, 1510 days since last release) and is macOS-focused.
+- The fit scores are LLM-judged from the README only, so they may be off.
 
-**Why the pick scored 0.385:**
+**Why the pick scored 0.452:**
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.60 | 0.35 | lexical 0.45 (matched screen, record); search rank #5 -&gt; 0.52; LLM 2/3: Records screen area and exports video; no automatic zoom mentioned. |
+| fit | 0.67 | 0.35 | lexical 0.45 (matched screen, record); search rank #1 -&gt; 1.00; LLM 2/3: Records screen areas and exports video, but click-triggered auto zoom isn't stated. |
 | health | 0.97 | 0.2 | last push 3d ago; 121 contributors; issues closed in ~12d (median of 15); latest release 140d ago |
 | popularity | 0.87 | 0.15 | 28,090 stars, above the 5,000 floor for this size |
 | adoption | 0.32 | 0.1 | OpenSSF scorecard 3.3/10; no registry package built from this repo |
 | license | 1.00 | 0.1 | MS-PL (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.085 forks per star looks normal (weak check) |
 
-**Runner-up:** `MathewSachin/Captura` (★ 11k, MIT), score 0.373
+**Runner-up:** `wulkano/Kap` (★ 19k, MIT), score 0.340
 
 **Also considered:**
-- `wulkano/Kap`: ★ 19k, MIT, score 0.347, `stale`. An open-source screen recorder built with web technology
-- `CapSoftware/Cap`: ★ 27k, NOASSERTION, score 0.341, `license-unclear`. Open source Loom alternative. Beautiful, shareable screen recordings.
-- `alyssaxuu/screenity`: ★ 19k, GPL-3.0, score 0.339, `gpl`. The free and privacy-friendly screen recorder with no limits 🎥
-- `getopenscreen/openscreen`: ★ 9.6k, MIT, score 0.333. Record your screen, ship a demo. Free and open-source, GPU-accelerated, no watermarks, no…
-- `obsproject/obs-studio`: ★ 81k, GPL-2.0, score 0.310, `gpl`. OBS Studio - Free and open source software for live streaming and screen recording
-- `ShareX/ShareX`: ★ 42k, GPL-3.0, score 0.286, `gpl`. ShareX is a free and open-source application that enables users to capture or record any…
-- `Genymobile/scrcpy`: ★ 158k, Apache-2.0, score 0.177. Display and control your Android device
-- `microsoft/skill-recorder`: ★ 6.0k, MIT, score 0.160. Desktop app that records your on-screen work session and uses the GitHub Copilot SDK to r…
-- `screenpipe/screenpipe`: ★ 23k, NOASSERTION, score 0.140, `license-unclear`. YC (S26) \| Screenpipe finds the work worth automating \| Continuously record computer work…
-- `muaz-khan/RecordRTC`: ★ 6.9k, MIT, score 0.128, `stale`. RecordRTC is WebRTC JavaScript library for audio/video as well as screen activity recordi…
-- `Isvisoft/flutter_screen_recording`: ★ 172, MIT, score 0.124, `below-floor`. A new Flutter plugin for record the screen.
-- `v8hid/infinite-zoom-automatic1111-webui`: ★ 671, MIT, score 0.038, `below-floor`. infinite zoom effect extension for AUTOMATIC1111's webui - stable diffusion
-- `curran/screencasts`: ★ 2.6k, MIT, score 0.033, `below-floor`, `dead`. Code that goes along with my screencasts.
-- `Anish-Malla/Zoom-Automation-Python`: ★ 66, MIT, score 0.030, `below-floor`, `stale`. This project sign into your zoom meetings / classes on time automatically for you.
-- `nutti/Screencast-Keys`: ★ 1.4k, GPL-3.0, score 0.026, `gpl`, `below-floor`. Blender Add-on: Screencast Keys
-- `prashanth-up/Zoom-Automation`: ★ 82, GPL-3.0, score 0.019, `gpl`, `below-floor`, `dead`. An Automation script to automatically join a scheduled zoom meeting at a specific time wi…
-- `Mizan-Ali/Zoom_Automation`: ★ 93, no license, score 0.018, `no-license`, `below-floor`, `dead`. A python script that automatically joins a zoom meeting based on your timetable.
-- `phw/peek`: ★ 11k, GPL-3.0, score 0.143, ineligible, `gpl`. Simple animated GIF screen recorder with an easy to use interface
-- `JanVanRyswyck/awesome-talks`: ★ 6.2k, no license, score 0.110, ineligible, `no-license`. Awesome online talks and screencasts
-- `lorenbrichter/SimFinger`: ★ 1.2k, no license, score 0.059, ineligible, `no-license`, `below-floor`, `dead`. Screencasting for iPhone
+- `alyssaxuu/screenity`: ★ 19k, GPL-3.0, score 0.320, `gpl`. The free and privacy-friendly screen recorder with no limits 🎥
+- `CapSoftware/Cap`: ★ 27k, NOASSERTION, score 0.312, `license-unclear`. Open source Loom alternative. Beautiful, shareable screen recordings.
+- `obsproject/obs-studio`: ★ 81k, GPL-2.0, score 0.294, `gpl`. OBS Studio - Free and open source software for live streaming and screen recording
+- `screenpipe/screenpipe`: ★ 23k, NOASSERTION, score 0.129, `license-unclear`. YC (S26) \| Screenpipe finds the work worth automating \| Continuously record computer work…
+- `ShareX/ShareX`: ★ 42k, GPL-3.0, score 0.127, `gpl`. ShareX is a free and open-source application that enables users to capture or record any…
+- `xushengfeng/eSearch`: ★ 7.6k, GPL-3.0, score 0.126, `gpl`. 截屏 离线OCR 搜索翻译 以图搜图 贴图 录屏 万向滚动截屏 屏幕翻译 Screenshot Offline OCR Search Translate Search for p…
+- `lihaoyun6/QuickRecorder`: ★ 8.9k, AGPL-3.0, score 0.124, `gpl`, `agpl`, `stale`. A lightweight screen recorder based on ScreenCapture Kit for macOS / 基于 ScreenCapture Kit…
+- `yrom/ScreenRecorder`: ★ 1.9k, no license, score 0.088, `no-license`, `below-floor`, `dead`. Implement screen capture without root on Android 5.0+ by using MediaProjectionManager, Vi…
+- `microsoft/skill-recorder`: ★ 6.0k, MIT, score 0.037. Desktop app that records your on-screen work session and uses the GitHub Copilot SDK to r…
+- `phw/peek`: ★ 11k, GPL-3.0, score 0.136, ineligible, `gpl`. Simple animated GIF screen recorder with an easy to use interface
 
 ### `programmatic-video` · Assemble clips and title card into one video from a script
 
@@ -787,6 +776,7 @@ Caveats on the pick: flag `license-unclear`.
 - **`sample-detection` Detect whether one track contains a piece of another, with timestamps**: write our own, after studying `worldveil/dejavu` (reference only, clean-room).
 - **`library-manager-reference` Mature music library manager that tags from MusicBrainz, for reference design**: write our own, after studying `beetbox/beets` (reference only, clean-room).
 - **`now-playing` Detect currently playing song in Apple Music**: write our own, after studying `ddddxxx/LyricsX` (reference only, clean-room).
+- **`screen-recorder` Screen recording with automatic smooth zoom, exporting MP4**: write our own, after studying `NickeManarin/ScreenToGif` (reference only, clean-room).
 
 ## Risks
 
@@ -821,10 +811,10 @@ Caveats on the pick: flag `license-unclear`.
   - Scaling fingerprint matching across a whole library needs our own indexing and storage design
 - **`fuzzy-matching`** (depend)
   - runner-up `seatgeek/thefuzz` flagged `stale`
-  - Accent, feat./ft. and remaster normalization must be written by us as a processor function
+  - RapidFuzz has no built-in accent folding or feat./remaster stripping; we must write a normalization function ourselves
+  - Native C++ extension: needs prebuilt wheels or a compiler on unusual platforms, and requires Python 3.11 or later
+  - Issue response is slow (median close time about 1201 days), so we shouldn't count on upstream fixes
   - OpenSSF scorecard is only 5.6/10
-  - Requires Python 3.11 or later; this is fine if the project targets it
-  - Fuzzy thresholds need tuning to avoid false matches between similar track titles
 - **`library-manager-reference`** (reference)
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
@@ -864,21 +854,23 @@ Caveats on the pick: flag `license-unclear`.
 - **`architecture-animation`** (depend)
   - License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
-  - The npm package shows 0 dependents, so little real-world use as a library
-  - It is built mainly as an AI-agent tool that produces interactive HTML, so the animated captioned output may need wrapping or configuration to fit our pipeline
-  - The repo is large (309 source files, 8.8 MB) and changes fast, so API or version churn is possible
-  - The star count and fork ratio could not be verified with stargazer dates (weak authenticity check)
+  - The npm package has 0 dependents, so little real-world adoption is visible
+  - The README describes an AI-agent-driven workflow, so it may not generate animated module and data-flow diagrams automatically from code. This should be checked
+  - The 111k star count could not be verified because stargazer dates were unavailable (weak authenticity check)
+  - The repo is very large (8.8 MB, 309 source files, many extras), so only the published package should be used
+  - Captions and animation may need custom glue code around the package
 - **`app-automation`** (depend)
   - Needs the macOS Accessibility permission to be granted before it can drive the app
   - Snapshots and screenshots can capture private desktop content, so keep them out of public demo logs
   - Large and fast-moving codebase, so pin the version for repeatable recordings
   - Accessibility-tree control may not reach custom-drawn UI elements in the target app
-- **`screen-recorder`** (depend)
-  - No candidate provides automatic smooth zoom, so a zoom layer must be built separately
-  - ScreenToGif is a WPF desktop app, not a library. It has no registry package, so using it as a dependency means integrating or shelling out to an app
-  - It needs the .NET 9 Desktop Runtime and runs only on Windows
-  - Its OpenSSF scorecard is low, at 3.3/10
-  - Fit is only 0.60, so the dependency may not cover the whole job
+- **`screen-recorder`** (reference)
+  - runner-up `wulkano/Kap` flagged `stale`
+  - Neither top candidate states automatic click-follow zoom, so the key feature must be built ourselves
+  - ScreenToGif is a Windows-only WPF app, which may not match the target platform, and it can't be used as a library
+  - The rules answer was depend; I am deviating because there is no package to depend on
+  - Kap is stale (764 days since last push, 1510 days since last release) and is macOS-focused
+  - The fit scores are LLM-judged from the README only, so they may be off
 - **`programmatic-video`** (depend)
   - License findings disagree (MIT-0, NOASSERTION): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
@@ -892,16 +884,16 @@ Caveats on the pick: flag `license-unclear`.
 | Stage | Searches | Core calls | Other calls | Cached | LLM calls | LLM tokens (in/out) | Seconds |
 |---|---|---|---|---|---|---|---|
 | pieces | 0 | 0 | 0 | 0 | 1 | 6,403 / 3,380 | 23.5 |
-| search | 0 | 0 | 0 | 215 | 0 | 0 / 0 | 0.6 |
-| score | 2 | 0 | 0 | 42 | 4 | 17,862 / 7,962 | 21.4 |
-| read | 0 | 0 | 0 | 240 | 0 | 0 / 0 | 6.6 |
-| decide | 0 | 0 | 0 | 0 | 4 | 32,568 / 2,586 | 7.2 |
+| search | 0 | 0 | 0 | 215 | 0 | 0 / 0 | 0.7 |
+| score | 2 | 3 | 1 | 62 | 1 | 4,699 / 2,216 | 15.0 |
+| read | 0 | 4 | 0 | 237 | 0 | 0 / 0 | 7.6 |
+| decide | 0 | 0 | 0 | 0 | 1 | 7,479 / 764 | 6.6 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **2** | **0** | **0** | **497** | **9** | **56,833 / 13,928** | **59.3** |
+| **total** | **2** | **7** | **1** | **514** | **3** | **18,581 / 6,360** | **53.4** |
 
-GitHub responses: 0.1 MB raw, trimmed to 202 KB before anything reached a model.
+GitHub responses: 0.1 MB raw, trimmed to 222 KB before anything reached a model.
 
-Repo reading pulled about 74,287 tokens of README/LICENSE/manifest/code into context.
+Repo reading pulled about 74,687 tokens of README/LICENSE/manifest/code into context.
 
 ## How to read this
 

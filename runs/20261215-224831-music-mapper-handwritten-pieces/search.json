@@ -409,7 +409,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.03313279151916504
+        "seconds": 0.016948938369750977
       }
     },
     {
@@ -648,7 +648,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.0297238826751709
+        "seconds": 0.02147698402404785
       }
     },
     {
@@ -660,10 +660,30 @@
         "topic",
         "awesome",
         "npm",
-        "readme",
-        "escalated(best fit 0.69)"
+        "escalated: nothing better found, kept first pass"
       ],
       "candidates": [
+        {
+          "repo_id": 64713769,
+          "full_name": "NickeManarin/ScreenToGif",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.333333,
+          "rank": 1,
+          "dropped": null
+        },
         {
           "repo_id": 65411043,
           "full_name": "wulkano/Kap",
@@ -685,16 +705,10 @@
               "query": "topic:screen-recorder",
               "rank": 5,
               "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 2,
-              "via": null
             }
           ],
-          "fused_score": 0.262698,
-          "rank": 1,
+          "fused_score": 0.303968,
+          "rank": 2,
           "dropped": null
         },
         {
@@ -718,16 +732,10 @@
               "query": "topic:screen-recorder",
               "rank": 6,
               "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 4,
-              "via": null
             }
           ],
-          "fused_score": 0.237121,
-          "rank": 2,
+          "fused_score": 0.295455,
+          "rank": 3,
           "dropped": null
         },
         {
@@ -747,51 +755,24 @@
               "via": null
             }
           ],
-          "fused_score": 0.222222,
-          "rank": 3,
-          "dropped": null
-        },
-        {
-          "repo_id": 41589439,
-          "full_name": "MathewSachin/Captura",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 10,
-              "via": null
-            },
-            {
-              "strategy": "topic",
-              "query": "topic:screen-recorder",
-              "rank": 7,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.168333,
+          "fused_score": 0.172222,
           "rank": 4,
           "dropped": null
         },
         {
-          "repo_id": 64713769,
-          "full_name": "NickeManarin/ScreenToGif",
+          "repo_id": 789761983,
+          "full_name": "lihaoyun6/QuickRecorder",
           "hits": [
             {
               "strategy": "D",
               "query": "screen recorder",
-              "rank": 1,
+              "rank": 10,
               "via": null
             },
             {
               "strategy": "E-scaled",
               "query": "screen recorder stars:>=5000",
-              "rank": 1,
+              "rank": 5,
               "via": null
             }
           ],
@@ -800,18 +781,54 @@
           "dropped": null
         },
         {
-          "repo_id": 617864263,
-          "full_name": "v8hid/infinite-zoom-automatic1111-webui",
+          "repo_id": 27183399,
+          "full_name": "yrom/ScreenRecorder",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 1,
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 2,
               "via": null
             }
           ],
-          "fused_score": 0.166667,
+          "fused_score": 0.142857,
           "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 414027423,
+          "full_name": "xushengfeng/eSearch",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.124242,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 48430079,
+          "full_name": "phw/peek",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
           "dropped": null
         },
         {
@@ -825,200 +842,23 @@
               "via": null
             }
           ],
-          "fused_score": 0.142857,
-          "rank": 7,
-          "dropped": null
-        },
-        {
-          "repo_id": 291059793,
-          "full_name": "Anish-Malla/Zoom-Automation-Python",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 8,
-          "dropped": null
-        },
-        {
-          "repo_id": 111583593,
-          "full_name": "Genymobile/scrcpy",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
+          "fused_score": 0.1,
           "rank": 9,
           "dropped": null
         },
         {
-          "repo_id": 290372939,
-          "full_name": "Mizan-Ali/Zoom_Automation",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 10,
-          "dropped": null
-        },
-        {
-          "repo_id": 209131941,
-          "full_name": "Isvisoft/flutter_screen_recording",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 11,
-          "dropped": null
-        },
-        {
-          "repo_id": 255071698,
-          "full_name": "prashanth-up/Zoom-Automation",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 12,
-          "dropped": null
-        },
-        {
-          "repo_id": 22424133,
-          "full_name": "muaz-khan/RecordRTC",
-          "hits": [
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 13,
-          "dropped": null
-        },
-        {
-          "repo_id": 36962272,
-          "full_name": "saki4510t/ScreenRecordingSample",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 14,
-          "dropped": null
-        },
-        {
-          "repo_id": 49857195,
-          "full_name": "Carbs0126/AutoZoomInImageView",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 15,
-          "dropped": null
-        },
-        {
-          "repo_id": 2230794,
-          "full_name": "rdp/screen-capture-recorder-to-video-windows-free",
+          "repo_id": 78352864,
+          "full_name": "myrao/ScreenRecorder",
           "hits": [
             {
               "strategy": "D",
               "query": "screen recorder",
-              "rank": 8,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 6,
+              "rank": 5,
               "via": null
             }
           ],
-          "fused_score": 0.093007,
-          "rank": 16,
-          "dropped": null
-        },
-        {
-          "repo_id": 1316443307,
-          "full_name": "microsoft/skill-recorder",
-          "hits": [
-            {
-              "strategy": "E-scaled",
-              "query": "screen recorder stars:>=5000",
-              "rank": 7,
-              "via": null
-            },
-            {
-              "strategy": "readme",
-              "query": "screen recorder in:readme",
-              "rank": 7,
-              "via": null
-            }
-          ],
-          "fused_score": 0.091667,
-          "rank": 17,
-          "dropped": null
-        },
-        {
-          "repo_id": 202295008,
-          "full_name": "HBiSoft/HBRecorder",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "screen recording",
-              "rank": 6,
-              "via": null
-            }
-          ],
-          "fused_score": 0.090909,
-          "rank": 18,
-          "dropped": null
-        },
-        {
-          "repo_id": 289550686,
-          "full_name": "raman325/ha-zoom-automation",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "auto zoom",
-              "rank": 6,
-              "via": null
-            }
-          ],
-          "fused_score": 0.090909,
-          "rank": 19,
+          "fused_score": 0.1,
+          "rank": 10,
           "dropped": null
         },
         {
@@ -1033,7 +873,7 @@
             }
           ],
           "fused_score": 0.083333,
-          "rank": 20,
+          "rank": 11,
           "dropped": null
         }
       ],
@@ -1042,13 +882,13 @@
         "code_search_calls": 0,
         "core_calls": 0,
         "other_calls": 0,
-        "cached_calls": 9,
+        "cached_calls": 7,
         "raw_bytes": 0,
-        "trimmed_bytes": 11124,
+        "trimmed_bytes": 7103,
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.020357847213745117
+        "seconds": 0.011506080627441406
       }
     },
     {
@@ -1281,7 +1121,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.01930999755859375
+        "seconds": 0.012799978256225586
       }
     },
     {
@@ -1526,7 +1366,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.023501873016357422
+        "seconds": 0.012557029724121094
       }
     },
     {
@@ -1837,7 +1677,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.03102588653564453
+        "seconds": 0.013566970825195312
       }
     },
     {
@@ -2043,7 +1883,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.015362024307250977
+        "seconds": 0.016826152801513672
       }
     },
     {
@@ -2315,7 +2155,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.034718990325927734
+        "seconds": 0.011198759078979492
       }
     },
     {
@@ -2605,7 +2445,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.02182602882385254
+        "seconds": 0.009681940078735352
       }
     },
     {
@@ -2829,7 +2669,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.024051904678344727
+        "seconds": 0.0113677978515625
       }
     },
     {
@@ -3107,7 +2947,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08291792869567871
+        "seconds": 0.06886100769042969
       }
     },
     {
@@ -3120,7 +2960,7 @@
         "awesome",
         "npm",
         "readme",
-        "escalated(best fit 0.69)"
+        "escalated(best fit 0.44)"
       ],
       "candidates": [
         {
@@ -3543,7 +3383,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08230090141296387
+        "seconds": 0.07011890411376953
       }
     },
     {
@@ -3785,7 +3625,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.11277508735656738
+        "seconds": 0.07635188102722168
       }
     },
     {
@@ -4057,7 +3897,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.07772183418273926
+        "seconds": 0.07303404808044434
       }
     },
     {
@@ -4069,35 +3909,37 @@
         "topic",
         "awesome",
         "npm",
-        "readme",
-        "escalated(best fit 0.68)"
+        "escalated: nothing better found, kept first pass"
       ],
       "candidates": [
         {
-          "repo_id": 159327622,
-          "full_name": "ivanvorobei/SPStorkController",
+          "repo_id": 596442217,
+          "full_name": "kirtan-shah/nowplaying-cli",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "now playing",
-              "rank": 6,
-              "via": null
-            },
-            {
-              "strategy": "alt",
-              "query": "apple music",
-              "rank": 7,
-              "via": null
-            },
-            {
-              "strategy": "awesome",
-              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
-              "rank": 3,
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 1,
               "via": null
             }
           ],
-          "fused_score": 0.286742,
+          "fused_score": 0.166667,
           "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 1336114531,
+          "full_name": "elysia395/dsh-wallpaper-engine",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "now playing macos stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 2,
           "dropped": null
         },
         {
@@ -4117,53 +3959,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.205495,
-          "rank": 2,
-          "dropped": null
-        },
-        {
-          "repo_id": 136518558,
-          "full_name": "jonashcroft/Nowify",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "now playing",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
+          "fused_score": 0.155495,
           "rank": 3,
-          "dropped": null
-        },
-        {
-          "repo_id": 561209625,
-          "full_name": "geekau/mediastack",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "media remote",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
-          "rank": 4,
-          "dropped": null
-        },
-        {
-          "repo_id": 159973040,
-          "full_name": "Musish/Musish",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "apple music",
-              "rank": 1,
-              "via": null
-            }
-          ],
-          "fused_score": 0.166667,
-          "rank": 5,
           "dropped": null
         },
         {
@@ -4178,163 +3975,43 @@
             }
           ],
           "fused_score": 0.15,
-          "rank": 6,
+          "rank": 4,
           "dropped": null
         },
         {
-          "repo_id": 895392825,
-          "full_name": "Widdit/now-playing-service",
+          "repo_id": 159327622,
+          "full_name": "ivanvorobei/SPStorkController",
           "hits": [
             {
               "strategy": "alt",
               "query": "now playing",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 7,
-          "dropped": null
-        },
-        {
-          "repo_id": 58729773,
-          "full_name": "OwenRay/Remote-MediaServer",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "media remote",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 8,
-          "dropped": null
-        },
-        {
-          "repo_id": 1330968562,
-          "full_name": "kushagrasinghx/BitChord",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "apple music",
-              "rank": 2,
-              "via": null
-            }
-          ],
-          "fused_score": 0.142857,
-          "rank": 9,
-          "dropped": null
-        },
-        {
-          "repo_id": 1451077694,
-          "full_name": "Yvsleyen00941/Needle",
-          "hits": [
-            {
-              "strategy": "topic",
-              "query": "topic:mediaremote",
               "rank": 6,
               "via": null
             },
             {
               "strategy": "awesome",
               "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
-              "rank": 6,
-              "via": null
-            }
-          ],
-          "fused_score": 0.127273,
-          "rank": 10,
-          "dropped": null
-        },
-        {
-          "repo_id": 122858835,
-          "full_name": "raywo/MMM-NowPlayingOnSpotify",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "now playing",
               "rank": 3,
               "via": null
             }
           ],
-          "fused_score": 0.125,
-          "rank": 11,
+          "fused_score": 0.144318,
+          "rank": 5,
           "dropped": null
         },
         {
-          "repo_id": 4351624,
-          "full_name": "xbmc/Official-Kodi-Remote-iOS",
+          "repo_id": 158112711,
+          "full_name": "davicorreiajr/spotify-now-playing",
           "hits": [
             {
-              "strategy": "alt",
-              "query": "media remote",
-              "rank": 3,
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 2,
               "via": null
             }
           ],
-          "fused_score": 0.125,
-          "rank": 12,
-          "dropped": null
-        },
-        {
-          "repo_id": 767200591,
-          "full_name": "alacleaker/apple-music-alac-downloader",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "apple music",
-              "rank": 3,
-              "via": null
-            }
-          ],
-          "fused_score": 0.125,
-          "rank": 13,
-          "dropped": null
-        },
-        {
-          "repo_id": 568411396,
-          "full_name": "solstice23/refined-now-playing-netease",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "now playing",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 14,
-          "dropped": null
-        },
-        {
-          "repo_id": 352326345,
-          "full_name": "shubham1172/remote-play",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "media remote",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 15,
-          "dropped": null
-        },
-        {
-          "repo_id": 795878522,
-          "full_name": "WorldObservationLog/AppleMusicDecrypt",
-          "hits": [
-            {
-              "strategy": "alt",
-              "query": "apple music",
-              "rank": 4,
-              "via": null
-            }
-          ],
-          "fused_score": 0.111111,
-          "rank": 16,
+          "fused_score": 0.142857,
+          "rank": 6,
           "dropped": null
         },
         {
@@ -4354,23 +4031,44 @@
               "via": null
             }
           ],
-          "fused_score": 0.10101,
-          "rank": 17,
+          "fused_score": 0.133838,
+          "rank": 7,
           "dropped": null
         },
         {
-          "repo_id": 302603001,
-          "full_name": "qier222/YesPlayMusic",
+          "repo_id": 370598141,
+          "full_name": "paced/now-playing",
           "hits": [
             {
-              "strategy": "readme",
-              "query": "now playing macos in:readme",
-              "rank": 1,
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 3,
               "via": null
             }
           ],
-          "fused_score": 0.1,
-          "rank": 18,
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1451077694,
+          "full_name": "Yvsleyen00941/Needle",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:mediaremote",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.104545,
+          "rank": 9,
           "dropped": null
         },
         {
@@ -4385,52 +4083,37 @@
             }
           ],
           "fused_score": 0.1,
-          "rank": 19,
+          "rank": 10,
           "dropped": null
         },
         {
-          "repo_id": 189596906,
-          "full_name": "busybox11/NowPlaying-for-Spotify",
+          "repo_id": 136518558,
+          "full_name": "jonashcroft/Nowify",
           "hits": [
             {
               "strategy": "alt",
               "query": "now playing",
-              "rank": 5,
-              "via": null
-            }
-          ],
-          "fused_score": 0.1,
-          "rank": 20,
-          "dropped": null
-        },
-        {
-          "repo_id": 596442217,
-          "full_name": "kirtan-shah/nowplaying-cli",
-          "hits": [
-            {
-              "strategy": "D",
-              "query": "now playing macos",
               "rank": 1,
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 21,
+          "fused_score": 0.058333,
+          "rank": 11,
           "dropped": null
         },
         {
-          "repo_id": 1336114531,
-          "full_name": "elysia395/dsh-wallpaper-engine",
+          "repo_id": 561209625,
+          "full_name": "geekau/mediastack",
           "hits": [
             {
-              "strategy": "E-scaled",
-              "query": "now playing macos stars:>=500",
+              "strategy": "alt",
+              "query": "media remote",
               "rank": 1,
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 22,
+          "fused_score": 0.058333,
+          "rank": 12,
           "dropped": null
         },
         {
@@ -4444,8 +4127,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 23,
+          "fused_score": 0.041667,
+          "rank": 13,
           "dropped": null
         },
         {
@@ -4459,8 +4142,8 @@
               "via": null
             }
           ],
-          "fused_score": 0.083333,
-          "rank": 24,
+          "fused_score": 0.041667,
+          "rank": 14,
           "dropped": null
         }
       ],
@@ -4469,18 +4152,18 @@
         "code_search_calls": 0,
         "core_calls": 0,
         "other_calls": 0,
-        "cached_calls": 20,
+        "cached_calls": 18,
         "raw_bytes": 0,
-        "trimmed_bytes": 14844,
+        "trimmed_bytes": 11687,
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.09208297729492188
+        "seconds": 0.07082104682922363
       }
     }
   ],
   "strategy_set": "puzzle",
-  "created_at": "2026-12-16T03:53:35+00:00",
+  "created_at": "2026-12-16T04:00:14+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -4492,6 +4175,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.6815946102142334
+    "seconds": 0.49720048904418945
   }
 }

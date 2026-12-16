@@ -2,7 +2,7 @@
 
 Run pieces matched to docs/test-set.md: 15 of 15 (plans 1, 2, 3).
 
-**9 pick · 1 acceptable · 0 decided-away · 4 outranked · 0 gated · 1 not-found**
+**10 pick · 2 acceptable · 0 decided-away · 3 outranked · 0 gated · 0 not-found**
 
 Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of search-run-1's reasonable alternatives; otherwise the stage that lost it: *decided-away* (score ranked it first, decide chose otherwise), *outranked* (scored below another candidate), *gated* (a hard gate removed it), *not-found* (search never surfaced it). 26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow.
 
@@ -10,7 +10,7 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 |---|---|---|---|---|---|---|---|
 | `1a` | 1a ★ | tt-a1i/archify | depend `tt-a1i/archify` | **pick** | 2 | 1 |  |
 | `1b` | 1b | vercel-labs/agent-desktop | depend `trycua/cua` | **outranked** | 1 | 2 | trycua/cua 0.80 vs 0.74 (fit 0.93, health 0.86, popularity 0.88) |
-| `1c` | 1c | webadderallorg/recordly | reference `CapSoftware/Cap` | **not-found** | – | – |  |
+| `1c` | 1c | webadderallorg/recordly | depend `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
 | `1d` | 1d | heygen-com/hyperframes | depend `remotion-dev/remotion` | **acceptable** | 11 | 5 |  |
 | `2a` | 2a | alastair/python-musicbrainzngs | depend `alastair/python-musicbrainzngs` | **pick** | 4 | 1 |  |
 | `2b` | 2b | quodlibet/mutagen | reference `quodlibet/mutagen` | **pick** | 1 | 1 |  |
@@ -22,4 +22,4 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 | `3b` | 3b | d3/d3, cytoscape/cytoscape.js, vasturiano/force-graph | depend `antvis/G6` | **outranked** | 14 | 4 | antvis/G6 0.41 vs 0.31 (fit 0.57, health 0.70, popularity 0.68) |
 | `3c` | 3c | sparkle-project/Sparkle | depend `sparkle-project/Sparkle` | **pick** | 1 | 1 |  |
 | `3d` | 3d | sindresorhus/KeyboardShortcuts | depend `sindresorhus/KeyboardShortcuts` | **pick** | 1 | 1 |  |
-| `3e` | 3e | ungive/media-control, kirtan-shah/nowplaying-cli | reference `Yvsleyen00941/Needle` | **outranked** | 21 | 2 | Yvsleyen00941/Needle 0.31 vs 0.26 (fit 0.58, health 0.87, popularity 0.39) |
+| `3e` | 3e | ungive/media-control, kirtan-shah/nowplaying-cli | reference `kirtan-shah/nowplaying-cli` | **pick** | 1 | 1 |  |

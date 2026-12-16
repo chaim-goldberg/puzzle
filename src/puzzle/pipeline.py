@@ -14,6 +14,8 @@ from .models import (CallStats, DecisionResult, Ledger, PieceSet, ReadResult, Sc
                      SearchResult)
 from .runstore import STAGE_ORDER, RunStore
 
+FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
+
 
 def _merge_llm(ctx: Context, stats: CallStats, before: CallStats) -> CallStats:
     s = ctx.llm.stats
@@ -51,6 +53,7 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
     pieces: PieceSet = store.load("pieces")  # type: ignore[assignment]
     result, stats = _tracked(ctx, lambda: search(ctx, pieces, strategy_set))
     store.save("search", result, stats)
+    store.file(FIRST_PASS).unlink(missing_ok=True)  # a fresh search is a new first pass
     return result
 
 
@@ -60,7 +63,14 @@ def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
     from .escalate import escalate
 
     pieces = store.load("pieces")
-    sr = store.load("search")
+    # escalation rewrites search.json; score always starts from the original first pass so
+    # rerunning it is idempotent
+    first = store.file(FIRST_PASS)
+    if first.exists():
+        sr = SearchResult.model_validate_json(first.read_text())
+    else:
+        sr = store.load("search")
+        first.write_text(sr.model_dump_json(indent=2))
 
     def go():
         first = score(ctx, pieces, sr)  # type: ignore[arg-type]

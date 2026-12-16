@@ -705,10 +705,10 @@ Install: `.package(url: "https://github.com/elysia395/dsh-wallpaper-engine", fro
 | pieces | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.7 |
 | score | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.1 |
-| read | 0 | 0 | 0 | 248 | 0 | 0 / 0 | 7.4 |
+| read | 0 | 0 | 0 | 248 | 0 | 0 / 0 | 7.1 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **0** | **0** | **0** | **438** | **0** | **0 / 0** | **8.2** |
+| **total** | **0** | **0** | **0** | **438** | **0** | **0 / 0** | **7.9** |
 
 Repo reading pulled about 81,447 tokens of README/LICENSE/manifest/code into context.
 

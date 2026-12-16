@@ -22909,7 +22909,7 @@
             },
             {
               "name": "health",
-              "value": 0.8824,
+              "value": 0.8823,
               "weight": 0.2,
               "detail": "last push 12d ago; 49 contributors; latest release 226d ago; n/a (neutral): issues",
               "evidence": {
@@ -28434,7 +28434,7 @@
     "authenticity": 0.1
   },
   "formula": "fit^1.5 x weighted mean(other parts)",
-  "created_at": "2026-12-16T03:55:07+00:00",
+  "created_at": "2026-12-16T04:00:17+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -28446,6 +28446,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.050637245178222656
+    "seconds": 0.05981087684631348
   }
 }

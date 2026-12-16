@@ -1,6 +1,6 @@
 {
   "project": "music-mapper",
-  "generated_at": "2026-12-16T03:56:45+00:00",
+  "generated_at": "2026-12-16T04:00:13+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -30,7 +30,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -64,7 +64,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -91,7 +91,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -119,7 +119,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -153,7 +153,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -183,7 +183,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -211,7 +211,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -238,7 +238,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -266,7 +266,7 @@
       "obligations": [
         "Clean-room: study ddddxxx/LyricsX for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -294,7 +294,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -331,7 +331,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -362,7 +362,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -389,14 +389,14 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     },
     {
       "component": "Screen recording with automatic smooth zoom, exporting MP4",
       "piece_id": "screen-recorder",
-      "mode": "depend",
+      "mode": "reference",
       "source_repo_url": "https://github.com/NickeManarin/ScreenToGif",
       "source_repo_id": 64713769,
       "commit_sha": "a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd",
@@ -411,11 +411,13 @@
       "modified": false,
       "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-16T04:00:13+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
     },
     {
       "component": "Assemble clips and title card into one video from a script",
@@ -439,7 +441,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:56:45+00:00",
+      "date": "2026-12-16T04:00:13+00:00",
       "source_role": "depends on",
       "notes": []
     }

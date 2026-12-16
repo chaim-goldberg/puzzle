@@ -309,7 +309,7 @@
       "depth": "deep",
       "tokens_estimate": 2042,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -404,7 +404,7 @@
       "depth": "shallow",
       "tokens_estimate": 733,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -515,7 +515,7 @@
       "depth": "shallow",
       "tokens_estimate": 1052,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -694,7 +694,7 @@
       "depth": "deep",
       "tokens_estimate": 1665,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -953,7 +953,7 @@
         "pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability",
         "pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability"
       ],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1130,7 +1130,7 @@
       "depth": "deep",
       "tokens_estimate": 2361,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1238,7 +1238,7 @@
       "depth": "shallow",
       "tokens_estimate": 1816,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1314,7 +1314,7 @@
       "depth": "shallow",
       "tokens_estimate": 1694,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1554,7 +1554,7 @@
       "depth": "deep",
       "tokens_estimate": 3292,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1648,7 +1648,7 @@
       "depth": "shallow",
       "tokens_estimate": 1912,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1875,7 +1875,7 @@
       "depth": "deep",
       "tokens_estimate": 2963,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:31+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -1966,7 +1966,7 @@
       "depth": "shallow",
       "tokens_estimate": 907,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -2061,7 +2061,7 @@
       "depth": "shallow",
       "tokens_estimate": 1956,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -2167,7 +2167,7 @@
       "depth": "shallow",
       "tokens_estimate": 768,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -2361,7 +2361,7 @@
       "depth": "deep",
       "tokens_estimate": 2508,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T03:59:59+00:00",
       "errors": []
     },
     {
@@ -2477,7 +2477,7 @@
       "depth": "shallow",
       "tokens_estimate": 2065,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -2565,7 +2565,7 @@
       "depth": "shallow",
       "tokens_estimate": 1386,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -2783,7 +2783,7 @@
       "depth": "deep",
       "tokens_estimate": 2888,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -2869,7 +2869,7 @@
       "depth": "shallow",
       "tokens_estimate": 1626,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -2939,7 +2939,7 @@
       "depth": "shallow",
       "tokens_estimate": 465,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3160,7 +3160,7 @@
       "depth": "deep",
       "tokens_estimate": 1910,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3253,7 +3253,7 @@
       "depth": "shallow",
       "tokens_estimate": 1835,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3334,7 +3334,7 @@
       "depth": "shallow",
       "tokens_estimate": 1502,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3556,7 +3556,7 @@
       "depth": "deep",
       "tokens_estimate": 3241,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3641,7 +3641,7 @@
       "depth": "shallow",
       "tokens_estimate": 713,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -3711,7 +3711,7 @@
       "depth": "shallow",
       "tokens_estimate": 1785,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -4003,7 +4003,7 @@
       "depth": "deep",
       "tokens_estimate": 3018,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -4118,7 +4118,7 @@
       "depth": "shallow",
       "tokens_estimate": 2140,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -4185,7 +4185,7 @@
       "depth": "shallow",
       "tokens_estimate": 1815,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -4318,7 +4318,7 @@
       "depth": "shallow",
       "tokens_estimate": 2124,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": [
         "deep read skipped: repo is 201 MB > read.max_clone_mb=200"
       ]
@@ -4441,140 +4441,68 @@
       "depth": "shallow",
       "tokens_estimate": 1464,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
-      "repo_id": 58836534,
-      "full_name": "algorithm-visualizer/algorithm-visualizer",
-      "head_sha": "18de2edf6b629e843ee4bcedfa2208d22b253f0f",
-      "default_branch": "master",
-      "readme_excerpt": "# Algorithm Visualizer\n\n## Introduction\nWelcome to Algorithm Visualizer, an interactive online platform designed to bring algorithms to life through visualization. Whether you're a student, teacher, or professional, our platform provides an engaging way to explore and understand various algorithms.\n\n## Languages and Frameworks Used\n\n## Key Features\n\n### Visualize algorithms from code:\nAlgorithm Visualizer allows you to witness algorithms in action by visualizing code written in various programming languages. This visual approach facilitates a better understanding of algorithmic behavior..\n\n### Learn about Algorithms:\nExplore our collection of tutorials, articles, and videos that serve as valuable resources for learning about algorithms.\n\n## algorithms\nIn this repository, you'll find visualizations of algorithms showcased in the website's side menu. Contributions here directly impact the educational content available on the platform. https://github.com/algorithm-visualizer/algorithms\n\n## tracers\nExplore the various visualization libraries in different programming languages. These libraries extract visualization commands from code.\nhttps://github.com/search?q=topic%3Avisualization-library+org%3Aalgorithm-visualizer&type=Repositories\n\n## Live Demo\nLearning an algorithm gets much easier with visualizing it. Don't get what we mean? Check it out:\n\n**algorithm-visualizer.org**\n\n## Contributing\n\nOur project consists of multiple repositories, each playing a crucial role in the Algorithm Visualizer ecosystem. If you're interested in contributing, check out the guidelines for the specific repository:\n\n- **`algorithm-visualizer`** is a web app written in React. It contains UI components and interprets commands into visualizations. Check out the contributing guidelines.\n\n- **`server`** serves the web app and provides APIs that it needs on the fly. (e.g., GitHub sign in, compiling/running code, etc.)\n\n- **`algorithms`** contains visualizations of algorithms shown on the side menu of the website.\n\n- **`tracers.*`** are visualization libraries written in each supported language. They extract visualizing commands from code.\n\nReady to contribute? Explore the repositories and become part of the Algorithm Visualizer community!",
+      "repo_id": 871279545,
+      "full_name": "fangyuan-ksgk/repo-viewer",
+      "head_sha": "5554fa4927aa969b7ab27aa6c01eec8696a6cd98",
+      "default_branch": "main",
+      "readme_excerpt": "# Repo-Viewer: Watch, Listen, and Explore any Codebase\n\n## Set-up\n\nInclude your OpenAI and Anthropic API keys in the set.sh script\n\n```bash\nbash set.sh\n```\n\n## 🚀 Features\n\nInitialize RepoAgent from any github repo, or your local codebase.\n```python\nfrom tools.agent import *\n\nrepo_url = \"https://github.com/xjdr-alt/entropix.git\"\ntemp_repo = decide_temp_repo(repo_url)\nclone_repo(repo_url, temp_repo)\nagent = RAgent(temp_repo) # temp_repo is local codebase path\n```\n\n### 1. 🎬 Visualize Your Codebase\nWatch your repository come to life with dynamic animations of its file structure:\n\n```python\nagent.visualize_file() # Generate static visualization\nagent.animate_file(frame_count=50, fps=10) # Create dynamic animation\n```\n\n### 2. 🔍 Explore Specific Modules\nZoom in on individual functions, classes, or files with detailed visualizations:\n\n```python\nagent.animate_module(file_name_or_number, frame_count=50, fps=10, cap_node_number=10, depth=3)\nagent.visualize_module(file_name_or_number, cap_node_number=10, depth=3)\n```\n\n### 3. 🎧 Listen to Your Codebase\nTurn your repository into a podcast and listen to its structure and key components:\n\nListen to the codebase podcast\n\n```python\nagent.generate_podcast()\n```\n\n## 🖥️ RepoAgent Question-Answer Interface\n\nRepoAgent dynamically retrieves relevant info from the codebase, including the dependency graph to answer your questions.\n\nGet started with the Streamlit app:\n```bash\nstreamlit run app.py\n```\n\n## Contribution\nInterested in collaborating to make it even better? Let's connect! 🌟💻🔍",
       "licenses": [
         {
-          "spdx": "MIT",
+          "spdx": "Apache-2.0",
           "license_class": "permissive",
           "source": "github-api",
           "confidence": 0.9,
-          "copyright_lines": [
-            "Copyright (c) 2019 Jinseo Jason Park"
-          ],
+          "copyright_lines": [],
           "file_path": "LICENSE",
           "notes": ""
         },
         {
-          "spdx": "MIT",
+          "spdx": "Apache-2.0",
           "license_class": "permissive",
           "source": "license-file-match",
-          "confidence": 0.9,
-          "copyright_lines": [
-            "Copyright (c) 2019 Jinseo Jason Park"
-          ],
+          "confidence": 0.95,
+          "copyright_lines": [],
           "file_path": "LICENSE",
           "notes": ""
-        },
-        {
-          "spdx": "MIT",
-          "license_class": "permissive",
-          "source": "manifest",
-          "confidence": 0.8,
-          "copyright_lines": [],
-          "file_path": "package.json",
-          "notes": "license field: MIT"
         }
       ],
       "license": {
-        "spdx": "MIT",
+        "spdx": "Apache-2.0",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
-        "confidence": 0.99,
-        "copyright_lines": [
-          "Copyright (c) 2019 Jinseo Jason Park"
-        ],
+        "source": "github-api+license-file-match",
+        "confidence": 0.95,
+        "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, license-file-match"
       },
-      "manifests": [
-        {
-          "path": "package.json",
-          "ecosystem": "npm",
-          "package_name": "@algorithm-visualizer/algorithm-visualizer",
-          "version": "2.0.0",
-          "dependencies": [
-            "@fortawesome/fontawesome",
-            "@fortawesome/fontawesome-free-brands",
-            "@fortawesome/fontawesome-free-solid",
-            "@fortawesome/fontawesome-svg-core",
-            "@fortawesome/react-fontawesome",
-            "axios",
-            "bluebird",
-            "brace",
-            "chart.js",
-            "js-cookie",
-            "node-sass",
-            "query-string",
-            "raw-loader",
-            "react",
-            "react-ace",
-            "react-chartjs-2",
-            "react-dom",
-            "react-helmet",
-            "react-input-autosize",
-            "react-input-range",
-            "react-markdown",
-            "react-redux",
-            "react-router",
-            "react-router-dom",
-            "react-router-redux",
-            "react-scripts",
-            "react-toastify",
-            "redbox-react",
-            "redux",
-            "redux-actions",
-            "remove-markdown",
-            "screenfull",
-            "sprintf-js",
-            "uuid"
-          ],
-          "license_field": "MIT"
-        }
-      ],
-      "package_names": {
-        "npm": "@algorithm-visualizer/algorithm-visualizer"
-      },
-      "file_count": 106,
-      "source_file_count": 54,
-      "approx_source_kb": 92,
+      "manifests": [],
+      "package_names": {},
+      "file_count": 30,
+      "source_file_count": 1,
+      "approx_source_kb": 3,
       "tree_summary": [
-        "source: 54 files, 92 KB (javascript 90 KB, java 1 KB, cpp 1 KB)",
-        "src/ (84)",
-        "public/ (7)",
-        "branding/ (5)",
-        ".github/ (1)",
-        "files: CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, README.md, jsconfig.json, package-lock.json, package.json ..."
+        "source: 1 files, 3 KB (python 3 KB)",
+        "tools/ (17)",
+        "sandbox/ (7)",
+        "files: LICENSE, README.md, app.py, repoview.ipynb, set.sh"
       ],
       "entry_points": [
-        "src/index.js",
-        "src/apis/index.js",
-        "src/components/index.js",
-        "src/files/index.js",
-        "src/reducers/index.js",
-        "src/components/App/index.js",
-        "src/components/BaseComponent/index.js",
-        "src/components/Button/index.js",
-        "src/components/CodeEditor/index.js"
+        "app.py"
       ],
       "repo_map": [],
       "repo_map_method": "none",
       "files_read": [
         "README.md",
-        "LICENSE",
-        "package.json"
+        "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1197,
+      "tokens_estimate": 664,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:00+00:00",
       "errors": []
     },
     {
@@ -4834,7 +4762,7 @@
       "depth": "deep",
       "tokens_estimate": 3310,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:32+00:00",
+      "fetched_at": "2026-12-16T04:00:01+00:00",
       "errors": []
     },
     {
@@ -4946,7 +4874,7 @@
       "depth": "shallow",
       "tokens_estimate": 1502,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     },
     {
@@ -5012,7 +4940,7 @@
       "depth": "shallow",
       "tokens_estimate": 1702,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     },
     {
@@ -5070,85 +4998,7 @@
       "depth": "deep",
       "tokens_estimate": 692,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
-      "errors": []
-    },
-    {
-      "repo_id": 41589439,
-      "full_name": "MathewSachin/Captura",
-      "head_sha": "3fdf41529bf4d50cd7a85aedd856f30e34279a47",
-      "default_branch": "master",
-      "readme_excerpt": "# Captura\n\n> # This repository is no longer actively maintained.\n> # However, I've built a modern, browser-based spiritual successor that requires no installation.\n# 👉 **Try Captura Web Recorder**\n>\n\n&copy; Copyright 2019 Mathew Sachin\n\n:link: <https://mathewsachin.github.io/Captura/>\n\nCapture Screen, WebCam, Audio, Cursor, Mouse Clicks and Keystrokes.\n\n## Features\n\n- Take ScreenShots\n- Capture ScreenCasts (Avi/Gif/Mp4)\n- Capture with/without Mouse Cursor\n- Capture Specific Regions, Screens or Windows\n- Capture Mouse Clicks or Keystrokes\n- Mix Audio recorded from Microphone and Speaker Output\n- Capture from WebCam.\n- Can be used from Command-line (*BETA*).\n- Available in multiple languages\n- Configurable Hotkeys\n\n## Installation\n\nPortable and Setup builds for the latest release can be downloaded from [here][latest].\n\n### Chocolatey\n\n```powershell\nchoco install captura -y\n```\n\n### Dev Builds\n\nSee the Continuous Integration page.\n\n## Docs\nBuild Notes | System Requirements | Contributing\n\nScreenShots | Command-line | Hotkeys\n\nFAQ | Code of Conduct | Changelog\n\nContinuous Integration | FFmpeg\n\n## License\n\nMIT License\n\nCheck here for licenses of dependencies.",
-      "licenses": [
-        {
-          "spdx": "MIT",
-          "license_class": "permissive",
-          "source": "readme",
-          "confidence": 0.7,
-          "copyright_lines": [],
-          "file_path": "README.md",
-          "notes": "MIT License Check here for licenses of dependencies."
-        },
-        {
-          "spdx": "MIT",
-          "license_class": "permissive",
-          "source": "github-api",
-          "confidence": 0.9,
-          "copyright_lines": [
-            "Copyright (c) 2020 Mathew Sachin"
-          ],
-          "file_path": "LICENSE.md",
-          "notes": ""
-        },
-        {
-          "spdx": "MIT",
-          "license_class": "permissive",
-          "source": "license-file-match",
-          "confidence": 0.9,
-          "copyright_lines": [
-            "Copyright (c) 2020 Mathew Sachin"
-          ],
-          "file_path": "LICENSE.md",
-          "notes": ""
-        }
-      ],
-      "license": {
-        "spdx": "MIT",
-        "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
-        "confidence": 0.99,
-        "copyright_lines": [
-          "Copyright (c) 2020 Mathew Sachin"
-        ],
-        "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, readme"
-      },
-      "manifests": [],
-      "package_names": {},
-      "file_count": 724,
-      "source_file_count": 496,
-      "approx_source_kb": 840,
-      "tree_summary": [
-        "source: 496 files, 840 KB (csharp 840 KB)",
-        "src/ (656)",
-        "docs/ (25)",
-        "licenses/ (20)",
-        ".github/ (5)",
-        "scripts/ (5)",
-        "choco/ (2)",
-        "files: CODE_OF_CONDUCT.md, CONTRIBUTING.md, Inno.iss, LICENSE.md, README.md, SUPPORT.md, appveyor.yml, build.cake ..."
-      ],
-      "entry_points": [],
-      "repo_map": [],
-      "repo_map_method": "none",
-      "files_read": [
-        "README.md",
-        "LICENSE.md"
-      ],
-      "depth": "shallow",
-      "tokens_estimate": 674,
-      "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     },
     {
@@ -5291,7 +5141,129 @@
       "depth": "shallow",
       "tokens_estimate": 892,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
+      "errors": []
+    },
+    {
+      "repo_id": 309123651,
+      "full_name": "alyssaxuu/screenity",
+      "head_sha": "e9abefcaa486b4d8e530a3bd12f9b6deecbf42bf",
+      "default_branch": "master",
+      "readme_excerpt": "# Screenity\n\n> _✨ Screenity's open source work is sponsored by_\n> ### Recall.ai - API for desktop recording\n>\n> If you’re looking for a hosted desktop recording API, consider checking out Recall.ai, an API that records Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.\n\nThe free and privacy-friendly screen recorder with no limits 🎥\n\nGet it now - it's free!\n\nScreenity is a powerful privacy-friendly screen recorder and annotation tool to make better videos for work, education, and more. You can create stunning product demos, tutorials, presentations, or share feedback with your team - all for free.\n\n> Want to support the project (and the solo developer behind it)?\n>\n> Check out **Screenity Pro**: a privacy-friendly, EU-hosted platform with link sharing, multi-scene editing, zoom keyframes, captions, and more ❤️\n\nMade by Alyssa X\n\n## Features\n\n🎥 Make unlimited recordings of your tab, a specific area, desktop, any application, or camera\n🎙️ Record your microphone or internal audio, and use features like push to talk\n✏️ Annotate by drawing anywhere on the screen, adding text, arrows, shapes, and more\n✨ Use AI-powered camera backgrounds or blur to enhance your recordings\n🔎 Zoom in smoothly in your recordings to focus on specific areas\n🪄 Blur out any sensitive content of any page to keep it private\n✂️ Remove or add audio, cut, trim, or crop your recordings with a comprehensive editor\n👀 Highlight your clicks and cursor, and go in spotlight mode\n⏱️ Set up alarms to automatically stop your recording\n💾 Export as mp4, gif, and webm, or save the video directly to Google Drive to share a link\n⚙️ Set a countdown, hide parts of the UI, or move it anywhere\n🔒 Only you can see your videos, we don’t collect any of your data. You can even go offline!\n💙 No limits, make as many videos as you want, for as long as you want …and much more - all for free & no sign in needed!\n\n## Self-hosting Screenity\n> 🛠️ Note: When self-hosted, the extension runs entirely in local-only mode.\n> No API calls, sign-in flows, or platform features are enabled, nothing is sent anywhere.\n> Some internal code paths connect to Screenity Pro, but these are only active in the official Chrome Store version.\n\nYou can run Screenity locally without having to install it from the Chrome Store. Here's how:\n\n1. Download the latest Build.zip from the releases page\n2. Load the extension by pasting `chrome://extensions/` in the address bar, and enabling developer mode.\n3. Drag the folder that contains the code (make sure it's a folder and not a ZIP file, so unzip first), or click on the \"Load unpacked\" button and locate the folder.\n4. That's it, you should now be able to use Screenity locally. Follow these instructions to set up the Google Drive integration.\n\nSelf-hosting is totally fine for personal, educational, or internal use.\nIf you’re thinking of building a commercial product from this, feel free to reach out, I’m open to chatting 💜\n\n## Creating a development version\n\n> ❗️ Note that the license has changed to GPLv3 for the current MV3 version (Screenity version 3.0.0 and higher). Make sure to read the license and the Terms of Service regarding intellectual property.\n\n1. Check if your Node.js version is >= **14**.\n2. Clone this repository.\n3. Run `npm install` to install dependencies.\n4. Run `npm start` to start the local development server.\n5. Open `chrome://extensions/` in your browser and enable developer mode.\n6. Click **Load unpacked** and select the `build` folder.\n7. The extension should now be available locally.\nTo rebuild after code changes, run `npm run build`.\n\n### Enabling Save to Google Drive\n\nTo enable the Google Drive Upload (authorization consent screen) you must change the client_id in the manifest.json file with your linked extension key.\n\nYou can create it accessing Google Cloud Console and selecting Create Credential > OAuth Client ID > Chrome App. To create a persistent extension key, you can follow the steps detailed here.",
+      "licenses": [
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-api",
+          "confidence": 0.9,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        },
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "license-file-match",
+          "confidence": 0.95,
+          "copyright_lines": [],
+          "file_path": "LICENSE",
+          "notes": ""
+        }
+      ],
+      "license": {
+        "spdx": "GPL-3.0",
+        "license_class": "strong_copyleft",
+        "source": "github-api+license-file-match",
+        "confidence": 0.95,
+        "copyright_lines": [],
+        "file_path": "LICENSE",
+        "notes": "agreed by github-api, license-file-match; NOTICE file(s): THIRD_PARTY_NOTICES.md"
+      },
+      "manifests": [
+        {
+          "path": "package.json",
+          "ecosystem": "npm",
+          "package_name": "screenity",
+          "version": "4.8.2",
+          "dependencies": [
+            "@babel/plugin-transform-react-jsx",
+            "@mediabunny/aac-encoder",
+            "@mediapipe/tasks-vision",
+            "@radix-ui/react-alert-dialog",
+            "@radix-ui/react-collapsible",
+            "@radix-ui/react-dropdown-menu",
+            "@radix-ui/react-popover",
+            "@radix-ui/react-select",
+            "@radix-ui/react-slider",
+            "@radix-ui/react-switch",
+            "@radix-ui/react-tabs",
+            "@radix-ui/react-toast",
+            "@radix-ui/react-toggle",
+            "@radix-ui/react-toggle-group",
+            "@radix-ui/react-toolbar",
+            "@radix-ui/react-tooltip",
+            "@sentry/browser",
+            "@uiw/color-convert",
+            "@uiw/react-color-wheel",
+            "axios",
+            "concurrently",
+            "dotenv",
+            "driver.js",
+            "fabric",
+            "fix-webm-duration",
+            "gif.js",
+            "jszip",
+            "localforage",
+            "mediabunny",
+            "patch-package",
+            "plyr",
+            "plyr-react",
+            "querystring",
+            "raw-loader",
+            "react",
+            "react-advanced-cropper",
+            "react-dom",
+            "react-hotkeys-hook",
+            "react-rnd",
+            "react-shadow"
+          ],
+          "license_field": null
+        }
+      ],
+      "package_names": {
+        "npm": "screenity"
+      },
+      "file_count": 750,
+      "source_file_count": 437,
+      "approx_source_kb": 3531,
+      "tree_summary": [
+        "source: 437 files, 3531 KB (javascript 3475 KB, typescript 56 KB)",
+        "src/ (722)",
+        "scripts/ (7)",
+        "utils/ (5)",
+        ".github/ (1)",
+        "patches/ (1)",
+        "files: CODE_OF_CONDUCT.md, LICENSE, README.md, THIRD_PARTY_NOTICES.md, custom.config.js, eslint.config.mjs, package-lock.json, package.json ...",
+        "vendored: src/assets/vendor/ (1)"
+      ],
+      "entry_points": [
+        "src/pages/Background/index.js",
+        "src/pages/Content/index.js",
+        "src/pages/LocalPlaybackBridge/index.js",
+        "src/pages/RemuxOffscreen/index.js"
+      ],
+      "repo_map": [],
+      "repo_map_method": "none",
+      "files_read": [
+        "README.md",
+        "LICENSE",
+        "THIRD_PARTY_NOTICES.md",
+        "package.json"
+      ],
+      "depth": "shallow",
+      "tokens_estimate": 1607,
+      "vulns": [],
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     },
     {
@@ -5392,7 +5364,7 @@
       "depth": "shallow",
       "tokens_estimate": 1008,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": [
         "deep read skipped: repo is 556 MB > read.max_clone_mb=200"
       ]
@@ -5505,7 +5477,7 @@
       "depth": "shallow",
       "tokens_estimate": 2124,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     },
     {
@@ -5722,22 +5694,22 @@
       "depth": "shallow",
       "tokens_estimate": 2485,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:56:37+00:00",
+      "fetched_at": "2026-12-16T04:00:06+00:00",
       "errors": []
     }
   ],
-  "created_at": "2026-12-16T03:56:38+00:00",
+  "created_at": "2026-12-16T04:00:06+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
-    "core_calls": 0,
+    "core_calls": 4,
     "other_calls": 0,
-    "cached_calls": 240,
-    "raw_bytes": 0,
+    "cached_calls": 237,
+    "raw_bytes": 28505,
     "trimmed_bytes": 0,
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 6.610790967941284
+    "seconds": 7.629141807556152
   }
 }

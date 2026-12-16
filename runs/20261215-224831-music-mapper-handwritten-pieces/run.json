@@ -38,7 +38,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.6823298931121826
+      "seconds": 0.49814486503601074
     },
     "score": {
       "search_calls": 0,
@@ -48,23 +48,23 @@
       "cached_calls": 59,
       "raw_bytes": 0,
       "trimmed_bytes": 56040,
-      "llm_calls": 3,
-      "llm_input_tokens": 14020,
-      "llm_output_tokens": 6509,
-      "seconds": 10.657352924346924
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.2233717441558838
     },
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
       "core_calls": 0,
       "other_calls": 0,
-      "cached_calls": 255,
+      "cached_calls": 254,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 1.4908509254455566
+      "seconds": 2.0536389350891113
     },
     "decide": {
       "search_calls": 0,
@@ -74,10 +74,10 @@
       "cached_calls": 0,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
-      "llm_calls": 3,
-      "llm_input_tokens": 23218,
-      "llm_output_tokens": 2201,
-      "seconds": 8.497313976287842
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.009447813034057617
     },
     "report": {
       "search_calls": 0,
@@ -90,10 +90,10 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0018582344055175781
+      "seconds": 0.0016639232635498047
     }
   },
   "notes": [
-    "escalated search for weak pieces: 1a (best fit 0.75), 1c (best fit 0.69), 3b (best fit 0.69), 3e (best fit 0.68)"
+    "escalated search for weak pieces: 1a (best fit 0.75 -> 0.92, rating 2 -> 3: kept); 1c (best fit 0.69 -> 0.68, rating 2 -> 2: nothing better, first pass kept); 3b (best fit 0.44 -> 0.69, rating 1 -> 2: kept); 3e (best fit 0.68 -> 0.65, rating 2 -> 2: nothing better, first pass kept)"
   ]
 }

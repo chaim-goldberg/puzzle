@@ -38,33 +38,33 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.627363920211792
+      "seconds": 0.7024509906768799
     },
     "score": {
       "search_calls": 2,
       "code_search_calls": 0,
-      "core_calls": 0,
-      "other_calls": 0,
-      "cached_calls": 42,
-      "raw_bytes": 112455,
-      "trimmed_bytes": 46426,
-      "llm_calls": 4,
-      "llm_input_tokens": 17862,
-      "llm_output_tokens": 7962,
-      "seconds": 21.378487825393677
+      "core_calls": 3,
+      "other_calls": 1,
+      "cached_calls": 62,
+      "raw_bytes": 116290,
+      "trimmed_bytes": 66064,
+      "llm_calls": 1,
+      "llm_input_tokens": 4699,
+      "llm_output_tokens": 2216,
+      "seconds": 14.997099876403809
     },
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
-      "core_calls": 0,
+      "core_calls": 4,
       "other_calls": 0,
-      "cached_calls": 240,
-      "raw_bytes": 0,
+      "cached_calls": 237,
+      "raw_bytes": 28505,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 6.610856056213379
+      "seconds": 7.629207134246826
     },
     "decide": {
       "search_calls": 0,
@@ -74,10 +74,10 @@
       "cached_calls": 0,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
-      "llm_calls": 4,
-      "llm_input_tokens": 32568,
-      "llm_output_tokens": 2586,
-      "seconds": 7.152270078659058
+      "llm_calls": 1,
+      "llm_input_tokens": 7479,
+      "llm_output_tokens": 764,
+      "seconds": 6.559087753295898
     },
     "report": {
       "search_calls": 0,
@@ -90,10 +90,10 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.002009153366088867
+      "seconds": 0.0016210079193115234
     }
   },
   "notes": [
-    "escalated search for weak pieces: fuzzy-matching (best fit 0.69), app-updater (best fit 0.64), screen-recorder (best fit 0.67)"
+    "escalated search for weak pieces: fuzzy-matching (best fit 0.69 -> 0.69, rating 2 -> 2: nothing better, first pass kept); app-updater (best fit 0.64 -> 0.90, rating 2 -> 3: kept); architecture-animation (best fit 0.67 -> 0.85, rating 2 -> 3: kept); screen-recorder (best fit 0.67 -> 0.67, rating 2 -> 2: nothing better, first pass kept)"
   ]
 }

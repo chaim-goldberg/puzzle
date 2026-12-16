@@ -1,0 +1,3823 @@
+{
+  "pieces": [
+    {
+      "piece_id": "1a",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 903700733,
+          "full_name": "ahmedkhaleel2004/gitdiagram",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "codebase diagram stars:>=5000",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "diagram video",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:architecture-diagram",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:code-visualization",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.416964,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 1211139949,
+          "full_name": "tt-a1i/archify",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "codebase diagram stars:>=5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "diagram video",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:architecture-diagram",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.3625,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 962871560,
+          "full_name": "CodeBoarding/CodeBoarding",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:code-visualization",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.223843,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 1188669909,
+          "full_name": "oh-my-mermaid/oh-my-mermaid",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 1102151800,
+          "full_name": "ArcadeAI/blueprint-mcp",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 168193073,
+          "full_name": "dyatko/arkit",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 1142506620,
+          "full_name": "unslop-xyz/noodles",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 956154070,
+          "full_name": "admica/FileScopeMCP",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.076923,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1152686761,
+          "full_name": "alexanderop/walkthrough",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.071429,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 577079024,
+          "full_name": "jesse-r-s-hines/CodeBaseRelationshipVisualizer",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "codebase diagram",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.066667,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 237791077,
+          "full_name": "mingrammer/diagrams",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "architecture diagram",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.038889,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 58836534,
+          "full_name": "algorithm-visualizer/algorithm-visualizer",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "code visualization",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.038889,
+          "rank": 12,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 9,
+        "raw_bytes": 0,
+        "trimmed_bytes": 13446,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.019826173782348633
+      }
+    },
+    {
+      "piece_id": "1b",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 1161958643,
+          "full_name": "vercel-labs/agent-desktop",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "computer use",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "computer use stars:>=5000",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "desktop automation",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:computer-use",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:desktop-automation",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.330754,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 925270205,
+          "full_name": "trycua/cua",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "computer use stars:>=5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:computer-use",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:desktop-automation",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.233333,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 978411532,
+          "full_name": "google-gemini/computer-use-preview",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "computer use",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 1213220459,
+          "full_name": "iFurySt/open-computer-use",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "computer use",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:desktop-automation",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.162088,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 139664351,
+          "full_name": "alandtse/alexa_media_player",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:frenck/awesome-home-assistant,sindresorhus/awesome",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 90902132,
+          "full_name": "flameshot-org/flameshot",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "computer use stars:>=5000",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 131915802,
+          "full_name": "custom-components/places",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:frenck/awesome-home-assistant,sindresorhus/awesome",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 881448795,
+          "full_name": "e2b-dev/open-computer-use",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "computer use",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1197569406,
+          "full_name": "NanmiCoder/cc-haha",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "computer use stars:>=5000",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:computer-use",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.119231,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 23515024,
+          "full_name": "octalmage/robotjs",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "desktop automation",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 881458615,
+          "full_name": "browser-use/browser-use",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:computer-use",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 15,
+        "raw_bytes": 0,
+        "trimmed_bytes": 10443,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.019622325897216797
+      }
+    },
+    {
+      "piece_id": "1c",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 64713769,
+          "full_name": "NickeManarin/ScreenToGif",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.333333,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 65411043,
+          "full_name": "wulkano/Kap",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.303968,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 309123651,
+          "full_name": "alyssaxuu/screenity",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.295455,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 720209383,
+          "full_name": "CapSoftware/Cap",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "screen recording",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.172222,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 789761983,
+          "full_name": "lihaoyun6/QuickRecorder",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 27183399,
+          "full_name": "yrom/ScreenRecorder",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 414027423,
+          "full_name": "xushengfeng/eSearch",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.124242,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 48430079,
+          "full_name": "phw/peek",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "screen recorder stars:>=5000",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 13233158,
+          "full_name": "obsproject/obs-studio",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "screen recording",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 78352864,
+          "full_name": "myrao/ScreenRecorder",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "screen recorder",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 13428264,
+          "full_name": "ShareX/ShareX",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:screen-recorder",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 7,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7103,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.012873172760009766
+      }
+    },
+    {
+      "piece_id": "1d",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 274495425,
+          "full_name": "remotion-dev/remotion",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "programmatic video stars:>=5000",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.333333,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 1250822765,
+          "full_name": "nexu-io/html-video",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "programmatic video stars:>=5000",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:programmatic-video",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.291667,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 430744346,
+          "full_name": "dmtrKovalenko/fframes",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "programmatic video stars:>=5000",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285714,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 169445376,
+          "full_name": "RiotGames/leaguedirector",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:strift/awesome-esports",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 12052630,
+          "full_name": "Zulko/moviepy",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "video editing",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:video-editing",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.117857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 678805749,
+          "full_name": "robbyant-research/CoDeF",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "video editing",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 1430606320,
+          "full_name": "0xS4N4TG/kinetograph",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:programmatic-video",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.115909,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 1141555193,
+          "full_name": "wshuyi/remotion-video-skill",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1196547101,
+          "full_name": "ybouane/VideoFlow",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1110269961,
+          "full_name": "jhartquist/claude-remotion-kickstart",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "programmatic video",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:programmatic-video",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.089286,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 1177402105,
+          "full_name": "heygen-com/hyperframes",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:video-editing",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 9,
+        "raw_bytes": 0,
+        "trimmed_bytes": 9190,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.014433145523071289
+      }
+    },
+    {
+      "piece_id": "2a",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 827590,
+          "full_name": "beetbox/beets",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "musicbrainz language:python stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.545238,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2218679,
+          "full_name": "metabrainz/picard",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "musicbrainz language:python stars:>=500",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.339286,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 1235232619,
+          "full_name": "pydantic/httpx2",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 1353407,
+          "full_name": "alastair/python-musicbrainzngs",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 21579007,
+          "full_name": "metabrainz/picard-plugins",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz language:python",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.132479,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 771493255,
+          "full_name": "TheWicklowWolf/Lidify",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "musicbrainz language:python stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 1056267820,
+          "full_name": "DevMatei/make-a-wrapped",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "musicbrainz api language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz language:python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.120833,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 77701232,
+          "full_name": "metabrainz/mbdata",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 2897133,
+          "full_name": "lalinsky/musicbrainz-bot",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 19737788,
+          "full_name": "metabrainz/mbspotify",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "musicbrainz language:python",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz language:python",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 23515634,
+          "full_name": "Julian/txmusicbrainz",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "musicbrainz client language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "musicbrainz api language:python",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.097222,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 8,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7775,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.012534141540527344
+      }
+    },
+    {
+      "piece_id": "2b",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 55713112,
+          "full_name": "quodlibet/mutagen",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:id3 language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.451488,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 16282952,
+          "full_name": "tinytag/tinytag",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "id3 tags language:python",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio tags language:python",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:id3 language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.438889,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 989499651,
+          "full_name": "NeptuneHub/AudioMuse-AI",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.267857,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 84681664,
+          "full_name": "macr0dev/Audiobooks.bundle",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.22619,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 1191930807,
+          "full_name": "wiltodelta/remove-ai-watermarks",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 153808196,
+          "full_name": "thebigmunch/audio-metadata",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:id3 language:python",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:audio-metadata language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.144481,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 2218679,
+          "full_name": "metabrainz/picard",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "id3 tags language:python",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio tags language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:id3 language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.130556,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 2276852,
+          "full_name": "supermihi/pytaglib",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio metadata language:python",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio tags language:python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.127083,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 6309729,
+          "full_name": "librosa/librosa",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 610913221,
+          "full_name": "zanllp/infinite-image-browsing",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "audio metadata language:python stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 9157563,
+          "full_name": "robbeofficial/spotifyripper",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "id3 tags language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 35347329,
+          "full_name": "puddletag/puddletag",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "audio tags language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 12,
+          "dropped": null
+        },
+        {
+          "repo_id": 642690774,
+          "full_name": "bbye98/minim",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:audio-metadata language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 13,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 15,
+        "raw_bytes": 0,
+        "trimmed_bytes": 12294,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.01675891876220703
+      }
+    },
+    {
+      "piece_id": "2c",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 10285301,
+          "full_name": "scaperot/the-BPM-detector-python",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "bpm language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 6309729,
+          "full_name": "librosa/librosa",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 717547469,
+          "full_name": "jtlicardo/bpmn-assistant",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "bpm language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 535360445,
+          "full_name": "ultralytics/ultralytics",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 55053771,
+          "full_name": "KrzyHonk/bpmn-python",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "bpm language:python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 184089065,
+          "full_name": "google-deepmind/Temporal-3D-Pose-Kinetics",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "tempo estimation language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 827590,
+          "full_name": "beetbox/beets",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 102726162,
+          "full_name": "pyNLSE/bpm",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "bpm language:python",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 189355186,
+          "full_name": "olivesgatech/Estimation-of-acoustic-impedance-from-seismic-data-using-temporal-convolutional-network",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "tempo estimation language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 531857248,
+          "full_name": "Gervasiolab/OpenBPMD",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "bpm language:python",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 290497530,
+          "full_name": "Music-and-Culture-Technology-Lab/omnizart",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:music-information-retrieval language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 619521008,
+          "full_name": "RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:audio-analysis language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 12,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 9,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7417,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.01738882064819336
+      }
+    },
+    {
+      "piece_id": "2d",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 14512299,
+          "full_name": "worldveil/dejavu",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "audio fingerprinting stars:>=5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio recognition",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.366667,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2796453,
+          "full_name": "AddictedCS/soundfingerprinting",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "acoustic fingerprint",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.158333,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 569959091,
+          "full_name": "modelscope/FunASR",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 20173379,
+          "full_name": "dpwe/audfprint",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 670777098,
+          "full_name": "AhmadHassan-BTed/NaSuno-SongHumanizer",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "audio fingerprinting stars:>=5000",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 1625818,
+          "full_name": "acoustid/chromaprint",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:audio-fingerprinting",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.132479,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 155220641,
+          "full_name": "huggingface/transformers",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 21687353,
+          "full_name": "JiahuiYu/audio_recognition",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "audio recognition",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.123333,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 498011141,
+          "full_name": "huggingface/diffusers",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 112503170,
+          "full_name": "adblockradio/stream-audio-fingerprint",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "audio fingerprinting",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 19057465,
+          "full_name": "Uberi/speech_recognition",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "audio recognition",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.038889,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 280750641,
+          "full_name": "sbousseaden/PCAP-ATTACK",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "sample detection",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.038889,
+          "rank": 12,
+          "dropped": null
+        },
+        {
+          "repo_id": 289562557,
+          "full_name": "JorenSix/Olaf",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "acoustic fingerprint",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:audio-fingerprinting",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.080556,
+          "rank": 13,
+          "dropped": null
+        },
+        {
+          "repo_id": 30638861,
+          "full_name": "fingerprintjs/fingerprintjs",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:audio-fingerprinting",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 14,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 15,
+        "raw_bytes": 0,
+        "trimmed_bytes": 9779,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.011140823364257812
+      }
+    },
+    {
+      "piece_id": "2e",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 243985373,
+          "full_name": "rapidfuzz/RapidFuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy string language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:string-matching language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.485417,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2019626,
+          "full_name": "seatgeek/fuzzywuzzy",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy string language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.391667,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 344908284,
+          "full_name": "seatgeek/thefuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy string language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.303968,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 314748658,
+          "full_name": "MaartenGr/PolyFuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy string language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:string-matching language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285714,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 4087724,
+          "full_name": "dedupeio/dedupe",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy matching language:python stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.242857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 282515178,
+          "full_name": "Christopher-Thornton/hmni",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.10119,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 272294049,
+          "full_name": "gandersen101/spaczz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.09359,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 3411543,
+          "full_name": "axiak/fuzzyset",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 521839063,
+          "full_name": "databricks-industry-solutions/fuzzy-item-matching",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.071429,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 673561945,
+          "full_name": "google/unisim",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy matching language:python",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.066667,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 56736232,
+          "full_name": "anhaidgroup/py_stringsimjoin",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "string similarity language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 223420284,
+          "full_name": "moj-analytical-services/splink",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 12,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 8,
+        "raw_bytes": 0,
+        "trimmed_bytes": 8818,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0103607177734375
+      }
+    },
+    {
+      "piece_id": "2f",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 827590,
+          "full_name": "beetbox/beets",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "music tagger stars:>=5000",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "music library manager",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:music-library",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.683333,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2218679,
+          "full_name": "metabrainz/picard",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "music tagger stars:>=5000",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:musicbrainz",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.321429,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 6309729,
+          "full_name": "librosa/librosa",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 439200258,
+          "full_name": "NickvisionApps/Tagger",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 32232341,
+          "full_name": "quodlibet/quodlibet",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "music library manager",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:music-library",
+              "rank": 9,
+              "via": null
+            }
+          ],
+          "fused_score": 0.117857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 136780445,
+          "full_name": "kitao/pyxel",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 2277561,
+          "full_name": "Bilalh/Tagger",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 65070034,
+          "full_name": "keunwoochoi/music-auto_tagging-keras",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 351472666,
+          "full_name": "Marekkon5/onetagger",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "music tagger",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1388234142,
+          "full_name": "chrisle/rbxport",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "music library manager",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.0875,
+          "rank": 10,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 9,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7720,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.010120868682861328
+      }
+    },
+    {
+      "piece_id": "3a",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 19838428,
+          "full_name": "pixelogik/ColorCube",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "color extraction stars:>=500",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "dominant color",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.348413,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 832211416,
+          "full_name": "Achno/gowall",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "color extraction stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.238095,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 1206647162,
+          "full_name": "2dubu/PaletteKit",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:color-extraction",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:dominant-colors",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.191667,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 37709600,
+          "full_name": "jathu/UIImageColors",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "dominant color",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 36865911,
+          "full_name": "codrops/ColorExtraction",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 113425264,
+          "full_name": "dqhieu/UIGradient",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 304367933,
+          "full_name": "morawi/FashionColor-0",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:color-extraction",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.127778,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 469386335,
+          "full_name": "zygisS22/color-palette-extraction",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1326632318,
+          "full_name": "KeplSiv/FolderForge",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 3006168,
+          "full_name": "tj/palette",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "color extraction",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 28288326,
+          "full_name": "indragiek/DominantColor",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "dominant color",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 2688455,
+          "full_name": "lokesh/color-thief",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "color palette",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 12,
+          "dropped": null
+        },
+        {
+          "repo_id": 68206487,
+          "full_name": "obskyr/colorgram.py",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:color-extraction",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 13,
+          "dropped": null
+        },
+        {
+          "repo_id": 242843513,
+          "full_name": "Boris-Em/ColorKit",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:dominant-colors",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 14,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 17,
+        "raw_bytes": 0,
+        "trimmed_bytes": 9952,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.10322690010070801
+      }
+    },
+    {
+      "piece_id": "3b",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 2992074,
+          "full_name": "brendangregg/FlameGraph",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "graph visualization",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "graph visualization stars:>=5000",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.309524,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 81810486,
+          "full_name": "antvis/G6",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "graph visualization",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "graph visualization stars:>=5000",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:graph-visualization",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285218,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 453717720,
+          "full_name": "AykutSarac/jsoncrack.com",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "graph visualization stars:>=5000",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 83266972,
+          "full_name": "vasturiano/3d-force-graph",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "force graph",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:force-directed-graphs",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.158333,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 1456387440,
+          "full_name": "yangcc-lab/histcite-mac",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 1241734389,
+          "full_name": "ShiinaLabs/wifi-lens",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 82952002,
+          "full_name": "swimlane/ngx-graph",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "graph visualization",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 14579099,
+          "full_name": "plotly/plotly.py",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "graph visualization stars:>=5000",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 67929234,
+          "full_name": "eisman/neo4jd3",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "graph visualization",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:graph-visualization",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.120833,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 449811452,
+          "full_name": "dominikbraun/graph",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "graph visualization",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:graph-visualization",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.115909,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 1166102148,
+          "full_name": "DeusData/codebase-memory-mcp",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:graph-visualization",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 17,
+        "raw_bytes": 0,
+        "trimmed_bytes": 9815,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.08718013763427734
+      }
+    },
+    {
+      "piece_id": "3c",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 274782,
+          "full_name": "sparkle-project/Sparkle",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "macos updater",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "macos updater stars:>=5000",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "software update",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:software-update",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.461905,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 119410226,
+          "full_name": "kizitonwose/PodsUpdater",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "macos updater",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.240909,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 35998691,
+          "full_name": "electron-userland/electron-builder",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "macos updater stars:>=5000",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 80851256,
+          "full_name": "iffy/electron-updater-example",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "macos updater",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 467582,
+          "full_name": "vslavik/winsparkle",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "macos updater",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:software-update",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.138889,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 103784142,
+          "full_name": "MonitorControl/MonitorControl",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 82684956,
+          "full_name": "mangerlahn/Latest",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "macos updater",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 14466698,
+          "full_name": "sbabic/swupdate",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "software update",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:software-update",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.11875,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1439400544,
+          "full_name": "chengffei/uptick",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 31374735,
+          "full_name": "fwupd/fwupd",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "software update",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 31792824,
+          "full_name": "flutter/flutter",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:macos",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 40092232,
+          "full_name": "mas-cli/mas",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:software-update",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 12,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 17,
+        "raw_bytes": 0,
+        "trimmed_bytes": 8321,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.11811399459838867
+      }
+    },
+    {
+      "piece_id": "3d",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 262082775,
+          "full_name": "sindresorhus/KeyboardShortcuts",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "keyboard shortcuts language:swift stars:>=500",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "global hotkey language:swift",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:keyboard-shortcuts language:swift",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.527083,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 292346804,
+          "full_name": "zenangst/KeyboardCowboy",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "keyboard shortcuts language:swift stars:>=500",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.311111,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 193162629,
+          "full_name": "rxhanson/Rectangle",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "keyboard shortcuts language:swift stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285714,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 97940973,
+          "full_name": "soffes/HotKey",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "keyboard shortcuts language:swift stars:>=500",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "global hotkey language:swift",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.269444,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 103784142,
+          "full_name": "MonitorControl/MonitorControl",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "keyboard shortcuts language:swift stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.266667,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 1411356942,
+          "full_name": "rahatsagor/CmdPalm",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 1296838287,
+          "full_name": "keytyapp/Keyty",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 1187709284,
+          "full_name": "mikusnuz/nudge",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1269329918,
+          "full_name": "Wunderlandmedia/HotkeyClash",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:keyboard-shortcuts language:swift",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.097917,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 205003656,
+          "full_name": "fnesveda/ExternalDisplayBrightness",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "keyboard shortcuts language:swift",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 1356972218,
+          "full_name": "nimitbhargava/luna-screen-recorder",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "hotkey recorder language:swift",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 63053090,
+          "full_name": "deseven/iCanHazShortcut",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:hotkeys language:swift",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 12,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 17,
+        "raw_bytes": 0,
+        "trimmed_bytes": 12557,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.11010098457336426
+      }
+    },
+    {
+      "piece_id": "3e",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 596442217,
+          "full_name": "kirtan-shah/nowplaying-cli",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 1336114531,
+          "full_name": "elysia395/dsh-wallpaper-engine",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "now playing macos stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 71269236,
+          "full_name": "HarshilShah/DeckTransition",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "now playing",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.155495,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 1148084013,
+          "full_name": "nickustinov/itsytv-macos",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 159327622,
+          "full_name": "ivanvorobei/SPStorkController",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "now playing",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.144318,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 158112711,
+          "full_name": "davicorreiajr/spotify-now-playing",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 180037988,
+          "full_name": "wsmd/github-now-playing",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:now-playing",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.133838,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 370598141,
+          "full_name": "paced/now-playing",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "now playing macos",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1451077694,
+          "full_name": "Yvsleyen00941/Needle",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:mediaremote",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.104545,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1485912893,
+          "full_name": "bvrtu/bartu",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:iCHAIT/awesome-macOS,jaywcjlove/awesome-mac,matteocrippa/awesome-swift,serhii-londar/open-source-mac-os-apps",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 136518558,
+          "full_name": "jonashcroft/Nowify",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "now playing",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 561209625,
+          "full_name": "geekau/mediastack",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "media remote",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 12,
+          "dropped": null
+        },
+        {
+          "repo_id": 58446387,
+          "full_name": "tanguyantoine/react-native-music-control",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:now-playing",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 13,
+          "dropped": null
+        },
+        {
+          "repo_id": 1298615048,
+          "full_name": "ozgurdesign/nowplaying-for-tidal",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:mediaremote",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 14,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 18,
+        "raw_bytes": 0,
+        "trimmed_bytes": 11687,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.0989220142364502
+      }
+    }
+  ],
+  "strategy_set": "puzzle",
+  "created_at": "2026-12-16T04:00:17+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 190,
+    "raw_bytes": 0,
+    "trimmed_bytes": 146317,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.6626031398773193
+  }
+}

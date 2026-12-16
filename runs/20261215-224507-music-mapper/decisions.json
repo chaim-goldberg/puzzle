@@ -190,16 +190,16 @@
       "pick_repo_id": 243985373,
       "runner_up": "seatgeek/thefuzz",
       "runner_up_repo_id": 344908284,
-      "reason": "RapidFuzz is a small, focused, MIT-licensed package that does the fuzzy scoring. It was pushed today, had a release 15 days ago, has 4,246 stars and 5,374 dependents, and shows no vulnerabilities or flags. It doesn't normalize accents, feat./ft. or remaster suffixes (fit 0.69). That is a short preprocessing step: unicodedata NFKD, a regex to strip suffixes, then pass it as the `processor` argument. Copying or adapting a 1 MB C++-backed codebase would be worse. thefuzz is stale (last push 652 days ago) and wraps rapidfuzz, so it adds nothing.",
+      "reason": "RapidFuzz is the top match for this piece, with fit 0.69 and search rank #1. It's a C++-backed fuzzy matcher with token ratios and a `processor` hook, so it covers the \"fast\" requirement. It's MIT, so depending on it is allowed. It is well maintained: last push 0 days ago, a release 15 days ago, 5,374 dependents, 4,246 stars, no vulnerabilities and no flags. It doesn't do accent folding or strip feat./remaster suffixes itself, but a small normalization step (Unicode NFKD, regex for feat./ft. and remaster suffixes) passed as the processor handles that. thefuzz is stale and just wraps RapidFuzz, and PolyFuzz is heavy.",
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [
-        "Accent, feat./ft. and remaster normalization must be written by us as a processor function",
-        "OpenSSF scorecard is only 5.6/10",
-        "Requires Python 3.11 or later; this is fine if the project targets it",
-        "Fuzzy thresholds need tuning to avoid false matches between similar track titles"
+        "RapidFuzz has no built-in accent folding or feat./remaster stripping; we must write a normalization function ourselves.",
+        "Native C++ extension: needs prebuilt wheels or a compiler on unusual platforms, and requires Python 3.11 or later.",
+        "Issue response is slow (median close time about 1201 days), so we shouldn't count on upstream fixes.",
+        "OpenSSF scorecard is only 5.6/10."
       ],
       "install_hint": "uv add RapidFuzz",
-      "confidence": 0.9,
+      "confidence": 0.92,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -502,22 +502,23 @@
       "pick_repo_id": 1211139949,
       "runner_up": "ahmedkhaleel2004/gitdiagram",
       "runner_up_repo_id": 903700733,
-      "reason": "tt-a1i/archify has the best fit (0.87). Its README describes codebase architecture diagrams and story walkthroughs with 1080p video, and the rules' LLM check scored it 3/3. Health is strong: it was pushed today, has 114 contributors, closes issues in about 4 days, and had a release 10 days ago. It is permissive (Apache-2.0 OR MIT), so it is compatible with our MIT public project, and it is published on npm as @tt-a1i/archify-dsh, so installing it is the cheapest route. gitdiagram is a weaker fit (0.67) and ships as a hosted web app with no registry package, so it is a better reference than a dependency.",
+      "reason": "archify has the best fit (0.85, LLM 3/3). It generates codebase architecture diagrams and story walkthroughs with 1080p video. It is also actively maintained: last push today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. Its license is permissive (Apache-2.0 OR MIT), which is compatible with our MIT public project, and it ships as the npm package @tt-a1i/archify-dsh, so installing it is cheaper than copying or adapting a 8.8 MB source tree. gitdiagram fits less well (0.72), has no registry package, and is built as a hosted web app, so it would need copying or adapting.",
       "license_consequence": "Apache-2.0 OR MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
       "risks": [
         "License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers.",
         "Reading the repo was incomplete (1 error(s)); evidence is partial.",
-        "The npm package shows 0 dependents, so little real-world use as a library",
-        "It is built mainly as an AI-agent tool that produces interactive HTML, so the animated captioned output may need wrapping or configuration to fit our pipeline",
-        "The repo is large (309 source files, 8.8 MB) and changes fast, so API or version churn is possible",
-        "The star count and fork ratio could not be verified with stargazer dates (weak authenticity check)"
+        "The npm package has 0 dependents, so little real-world adoption is visible.",
+        "The README describes an AI-agent-driven workflow, so it may not generate animated module and data-flow diagrams automatically from code. This should be checked.",
+        "The 111k star count could not be verified because stargazer dates were unavailable (weak authenticity check).",
+        "The repo is very large (8.8 MB, 309 source files, many extras), so only the published package should be used.",
+        "Captions and animation may need custom glue code around the package."
       ],
       "install_hint": "npm i archify-repository",
-      "confidence": 0.78,
+      "confidence": 0.68,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
-          "effect": "tt-a1i/archify: fit 0.87 >= 0.35, total 0.70 >= 0.25 -> reuse possible"
+          "effect": "tt-a1i/archify: fit 0.85 >= 0.35, total 0.67 >= 0.25 -> reuse possible"
         },
         {
           "rule": "2 license x policy",
@@ -525,7 +526,7 @@
         },
         {
           "rule": "3 size class",
-          "effect": "big unusual, but a direct match fits well (fit 0.87 >= 0.8) -> depend on it whole; order: depend, adapt, reference"
+          "effect": "big unusual, but a direct match fits well (fit 0.85 >= 0.8) -> depend on it whole; order: depend, adapt, reference"
         },
         {
           "rule": "llm",
@@ -587,26 +588,26 @@
     },
     {
       "piece_id": "screen-recorder",
-      "mode": "depend",
+      "mode": "reference",
       "pick": "NickeManarin/ScreenToGif",
       "pick_repo_id": 64713769,
-      "runner_up": "MathewSachin/Captura",
-      "runner_up_repo_id": 41589439,
-      "reason": "ScreenToGif is the healthiest and most active candidate: last push 3 days ago, 121 contributors, 28k stars and a permissive MS-PL license. It records a screen area and exports video, which covers the capture and export parts of the piece. It doesn't do automatic smooth zoom, so that part will need our own code. Captura fits slightly better, since it records mouse clicks and exports MP4, but its README says it is no longer maintained and its last release was about 6.7 years ago. Kap is stale, with its last push 764 days ago. The size rule says to depend on the leader whole for a big standard piece.",
-      "license_consequence": "MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "runner_up": "wulkano/Kap",
+      "runner_up_repo_id": 65411043,
+      "reason": "ScreenToGif is the best and healthiest match (fit 0.67, pushed 3 days ago, 121 contributors, MS-PL). It is a standalone .NET 9 WPF desktop app with no registry package (packages is empty), so there is nothing to install as a dependency. Its README and the fit note also don't mention click-triggered smooth zoom, which is the core of this piece. Kap has the same gap and is stale (last push 764 days ago), and Screenity is GPL-3.0, so it is reference-only. I would read ScreenToGif's capture and MP4 export code for the approach and write our own zoom logic.",
+      "license_consequence": "MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
       "risks": [
-        "No candidate provides automatic smooth zoom, so a zoom layer must be built separately.",
-        "ScreenToGif is a WPF desktop app, not a library. It has no registry package, so using it as a dependency means integrating or shelling out to an app.",
-        "It needs the .NET 9 Desktop Runtime and runs only on Windows.",
-        "Its OpenSSF scorecard is low, at 3.3/10.",
-        "Fit is only 0.60, so the dependency may not cover the whole job."
+        "Neither top candidate states automatic click-follow zoom, so the key feature must be built ourselves.",
+        "ScreenToGif is a Windows-only WPF app, which may not match the target platform, and it can't be used as a library.",
+        "The rules answer was depend; I am deviating because there is no package to depend on.",
+        "Kap is stale (764 days since last push, 1510 days since last release) and is macOS-focused.",
+        "The fit scores are LLM-judged from the README only, so they may be off."
       ],
-      "install_hint": "no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif",
+      "install_hint": null,
       "confidence": 0.55,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
-          "effect": "NickeManarin/ScreenToGif: fit 0.60 >= 0.35, total 0.39 >= 0.25 -> reuse possible"
+          "effect": "NickeManarin/ScreenToGif: fit 0.67 >= 0.35, total 0.45 >= 0.25 -> reuse possible"
         },
         {
           "rule": "2 license x policy",
@@ -618,7 +619,7 @@
         },
         {
           "rule": "llm",
-          "effect": "LLM agreed with the rules"
+          "effect": "LLM chose reference NickeManarin/ScreenToGif (rules said depend NickeManarin/ScreenToGif); within allowed modes, accepted"
         }
       ],
       "allowed_modes": [
@@ -683,7 +684,7 @@
     "allow_gpl_dependencies": false,
     "allow_agpl": false
   },
-  "created_at": "2026-12-16T03:56:45+00:00",
+  "created_at": "2026-12-16T04:00:13+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

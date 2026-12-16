@@ -4952,9 +4952,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.6427,
+              "value": 0.694,
               "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #5 -> 0.63; LLM 2/3: Records screen area, then edits and exports video; editing base, no auto-zoom.",
+              "detail": "lexical 0.57 (matched screen, record, video); search rank #1 -> 1.00; LLM 2/3: Records selected screen areas and includes an editor for exporting video or GIF.",
               "evidence": {
                 "coverage": 0.397,
                 "matched": {
@@ -4969,9 +4969,9 @@
                   "polish",
                   "zoom"
                 ],
-                "rank": 5,
-                "fused_score": 0.1667,
-                "rank_score": 0.634,
+                "rank": 1,
+                "fused_score": 0.3333,
+                "rank_score": 1.0,
                 "strategies": [
                   "D",
                   "E-scaled"
@@ -4979,7 +4979,7 @@
                 "llm": "rated by claude-cli",
                 "lexical": 0.575,
                 "llm_rating": 2,
-                "llm_why": "Records screen area, then edits and exports video; editing base, no auto-zoom.",
+                "llm_why": "Records selected screen areas and includes an editor for exporting video or GIF.",
                 "deep_checked": true
               }
             },
@@ -5068,7 +5068,7 @@
               }
             }
           ],
-          "total": 0.4265,
+          "total": 0.4785,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -5078,182 +5078,6 @@
           ],
           "license_class": "permissive",
           "flags": []
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 720209383,
-          "full_name": "CapSoftware/Cap",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "NOASSERTION (unknown)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "26,621 stars vs 5,000 floor for big_standard"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.6525,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #3 -> 0.85; LLM 2/3: Loom alternative making polished, shareable recordings; closest product match, auto-zoom unstated.",
-              "evidence": {
-                "coverage": 0.294,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "video",
-                  "zoom"
-                ],
-                "rank": 3,
-                "fused_score": 0.2222,
-                "rank_score": 0.846,
-                "strategies": [
-                  "alt",
-                  "topic"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.48,
-                "llm_rating": 2,
-                "llm_why": "Loom alternative making polished, shareable recordings; closest product match, auto-zoom unstated.",
-                "deep_checked": true
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.9,
-              "weight": 0.2,
-              "detail": "last push 0d ago; 178 contributors; latest release 2d ago; n/a (neutral): issues",
-              "evidence": {
-                "push_days": 0,
-                "release_days": 2,
-                "contributors": 178,
-                "issue_median_days": null,
-                "issue_n": 0,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": 1.0,
-                  "issues": null,
-                  "release": 1.0
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.8631,
-              "weight": 0.15,
-              "detail": "26,621 stars, above the 5,000 floor for this size",
-              "evidence": {
-                "stars": 26621,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.3,
-              "weight": 0.1,
-              "detail": "no registry package built from this repo",
-              "evidence": {
-                "dependents": null,
-                "dependents_version": null,
-                "scorecard": null,
-                "maintained": null,
-                "primary_package": null,
-                "packages": []
-              }
-            },
-            {
-              "name": "license",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile.",
-              "evidence": {
-                "spdx": "NOASSERTION",
-                "class": "unknown",
-                "modes": [
-                  "depend",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazer dates unavailable; 0.098 forks per star looks normal (weak check)",
-              "evidence": {
-                "pages": [],
-                "last_page": null,
-                "capped": false,
-                "stars_sampled": 0,
-                "median_rate": 0.0,
-                "max_rate": 0.0,
-                "ratio": 0.0,
-                "launch_only": false,
-                "ghosts_checked": 0,
-                "ghosts": 0,
-                "ghost_ratio": null,
-                "suspicious": false,
-                "reason": "stargazer list unavailable from GitHub",
-                "bursts": [],
-                "forks": 2613,
-                "stars": 26621,
-                "forks_per_star": 0.0982
-              }
-            }
-          ],
-          "total": 0.3807,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "reference"
-          ],
-          "license_class": "unknown",
-          "flags": [
-            "license-unclear"
-          ]
         },
         {
           "piece_id": "1c",
@@ -5306,9 +5130,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.6741,
+              "value": 0.6618,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #1 -> 1.00; LLM 2/3: Open-source screen recorder with export; lacks stated auto-zoom or polish features.",
+              "detail": "lexical 0.48 (matched screen, record); search rank #2 -> 0.91; LLM 2/3: Open-source screen recorder with export; a solid base, though no auto-zoom stated.",
               "evidence": {
                 "coverage": 0.294,
                 "matched": {
@@ -5323,19 +5147,18 @@
                   "video",
                   "zoom"
                 ],
-                "rank": 1,
-                "fused_score": 0.2627,
-                "rank_score": 1.0,
+                "rank": 2,
+                "fused_score": 0.304,
+                "rank_score": 0.912,
                 "strategies": [
                   "D",
                   "E-scaled",
-                  "readme",
                   "topic"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.48,
                 "llm_rating": 2,
-                "llm_why": "Open-source screen recorder with export; lacks stated auto-zoom or polish features.",
+                "llm_why": "Open-source screen recorder with export; a solid base, though no auto-zoom stated.",
                 "deep_checked": true
               }
             },
@@ -5424,7 +5247,7 @@
               }
             }
           ],
-          "total": 0.3636,
+          "total": 0.3537,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -5488,9 +5311,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.6804,
+              "value": 0.678,
               "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #2 -> 0.90; LLM 2/3: Screen recorder with editor and ffmpeg; strong base, but no auto-zoom stated.",
+              "detail": "lexical 0.57 (matched screen, record, video); search rank #3 -> 0.89; LLM 2/3: Screen recorder with editor, annotation, and ffmpeg export; a strong base.",
               "evidence": {
                 "coverage": 0.397,
                 "matched": {
@@ -5505,37 +5328,37 @@
                   "polish",
                   "zoom"
                 ],
-                "rank": 2,
-                "fused_score": 0.2371,
-                "rank_score": 0.903,
+                "rank": 3,
+                "fused_score": 0.2955,
+                "rank_score": 0.886,
                 "strategies": [
                   "D",
                   "E-scaled",
-                  "readme",
                   "topic"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.575,
                 "llm_rating": 2,
-                "llm_why": "Screen recorder with editor and ffmpeg; strong base, but no auto-zoom stated."
+                "llm_why": "Screen recorder with editor, annotation, and ffmpeg export; a strong base.",
+                "deep_checked": true
               }
             },
             {
               "name": "health",
-              "value": 0.7,
+              "value": 0.7531,
               "weight": 0.2,
-              "detail": "last push 20d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 20d ago; 1 contributors; issues closed in ~22d (median of 19); latest release 20d ago",
               "evidence": {
                 "push_days": 20,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
+                "release_days": 20,
+                "contributors": 1,
+                "issue_median_days": 22.32,
+                "issue_n": 19,
                 "sub_values": {
                   "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
+                  "contributors": 0.169,
+                  "issues": 0.805,
+                  "release": 1.0
                 }
               }
             },
@@ -5551,10 +5374,17 @@
             },
             {
               "name": "adoption",
-              "value": 0.5,
+              "value": 0.294,
               "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
+              "detail": "OpenSSF scorecard 2.9/10; no registry package built from this repo",
+              "evidence": {
+                "dependents": null,
+                "dependents_version": null,
+                "scorecard": 2.9,
+                "maintained": 10,
+                "primary_package": null,
+                "packages": []
+              }
             },
             {
               "name": "license",
@@ -5573,11 +5403,29 @@
               "name": "authenticity",
               "value": 0.8,
               "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
+              "detail": "stargazer dates unavailable; 0.082 forks per star looks normal (weak check)",
+              "evidence": {
+                "pages": [],
+                "last_page": null,
+                "capped": false,
+                "stars_sampled": 0,
+                "median_rate": 0.0,
+                "max_rate": 0.0,
+                "ratio": 0.0,
+                "launch_only": false,
+                "ghosts_checked": 0,
+                "ghosts": 0,
+                "ghost_ratio": null,
+                "suspicious": false,
+                "reason": "stargazer list unavailable from GitHub",
+                "bursts": [],
+                "forks": 1563,
+                "stars": 19062,
+                "forks_per_star": 0.082
+              }
             }
           ],
-          "total": 0.3571,
+          "total": 0.3467,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -5589,8 +5437,8 @@
         },
         {
           "piece_id": "1c",
-          "repo_id": 111583593,
-          "full_name": "Genymobile/scrcpy",
+          "repo_id": 720209383,
+          "full_name": "CapSoftware/Cap",
           "gates": [
             {
               "name": "archived",
@@ -5620,13 +5468,13 @@
               "name": "license",
               "passed": true,
               "hard": false,
-              "detail": "Apache-2.0 (permissive)"
+              "detail": "NOASSERTION (unknown)"
             },
             {
               "name": "star_floor",
               "passed": true,
               "hard": false,
-              "detail": "158,207 stars vs 5,000 floor for big_standard"
+              "detail": "26,621 stars vs 5,000 floor for big_standard"
             },
             {
               "name": "superseded",
@@ -5638,160 +5486,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.3841,
+              "value": 0.6065,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #9 -> 0.48; LLM 1/3: Android mirroring and recording tool; not a demo video editor or auto-zoom.",
-              "evidence": {
-                "coverage": 0.294,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "video",
-                  "zoom"
-                ],
-                "rank": 9,
-                "fused_score": 0.125,
-                "rank_score": 0.476,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.48,
-                "llm_rating": 1,
-                "llm_why": "Android mirroring and recording tool; not a demo video editor or auto-zoom."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 1d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 1,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 1.0,
-              "weight": 0.15,
-              "detail": "158,207 stars, above the 5,000 floor for this size",
-              "evidence": {
-                "stars": 158207,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "Apache-2.0",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1904,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": []
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 41589439,
-          "full_name": "MathewSachin/Captura",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "10,909 stars vs 5,000 floor for big_standard"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.4072,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #4 -> 0.64; LLM 1/3: Records screen with cursor, clicks, and keystrokes, which could feed zoom; no editing.",
+              "detail": "lexical 0.48 (matched screen, record); search rank #4 -> 0.52; LLM 2/3: Loom alternative producing polished, shareable recordings; close to the demo goal.",
               "evidence": {
                 "coverage": 0.294,
                 "matched": {
@@ -5807,32 +5504,31 @@
                   "zoom"
                 ],
                 "rank": 4,
-                "fused_score": 0.1683,
-                "rank_score": 0.641,
+                "fused_score": 0.1722,
+                "rank_score": 0.517,
                 "strategies": [
                   "alt",
-                  "readme",
                   "topic"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.48,
-                "llm_rating": 1,
-                "llm_why": "Records screen with cursor, clicks, and keystrokes, which could feed zoom; no editing."
+                "llm_rating": 2,
+                "llm_why": "Loom alternative producing polished, shareable recordings; close to the demo goal."
               }
             },
             {
               "name": "health",
-              "value": 0.6489,
+              "value": 0.7,
               "weight": 0.2,
-              "detail": "last push 205d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 0d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 205,
+                "push_days": 0,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.872,
+                  "recency": 1.0,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -5841,11 +5537,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.6694,
+              "value": 0.8631,
               "weight": 0.15,
-              "detail": "10,909 stars, above the 5,000 floor for this size",
+              "detail": "26,621 stars, above the 5,000 floor for this size",
               "evidence": {
-                "stars": 10909,
+                "stars": 26621,
                 "floor": 5000
               }
             },
@@ -5858,16 +5554,14 @@
             },
             {
               "name": "license",
-              "value": 1.0,
+              "value": 0.5,
               "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
+              "detail": "NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile.",
               "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
+                "spdx": "NOASSERTION",
+                "class": "unknown",
                 "modes": [
                   "depend",
-                  "copy",
-                  "adapt",
                   "reference"
                 ]
               }
@@ -5880,16 +5574,16 @@
               "evidence": {}
             }
           ],
-          "total": 0.184,
+          "total": 0.3266,
           "eligible": true,
           "allowed_modes": [
             "depend",
-            "copy",
-            "adapt",
             "reference"
           ],
-          "license_class": "permissive",
-          "flags": []
+          "license_class": "unknown",
+          "flags": [
+            "license-unclear"
+          ]
         },
         {
           "piece_id": "1c",
@@ -5942,9 +5636,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.4135,
+              "value": 0.3793,
               "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #7 -> 0.54; LLM 1/3: Mature screen recorder, but focused on streaming; no auto-zoom or demo polish.",
+              "detail": "lexical 0.57 (matched screen, record, video); search rank #9 -> 0.30; LLM 1/3: Mature recording and streaming tool, but no auto-zoom or demo polish built in.",
               "evidence": {
                 "coverage": 0.397,
                 "matched": {
@@ -5959,16 +5653,16 @@
                   "polish",
                   "zoom"
                 ],
-                "rank": 7,
-                "fused_score": 0.1429,
-                "rank_score": 0.544,
+                "rank": 9,
+                "fused_score": 0.1,
+                "rank_score": 0.3,
                 "strategies": [
                   "alt"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.575,
                 "llm_rating": 1,
-                "llm_why": "Mature screen recorder, but focused on streaming; no auto-zoom or demo polish."
+                "llm_why": "Mature recording and streaming tool, but no auto-zoom or demo polish built in."
               }
             },
             {
@@ -6028,7 +5722,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.182,
+          "total": 0.1599,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -6036,311 +5730,6 @@
           "license_class": "strong_copyleft",
           "flags": [
             "gpl"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 1316443307,
-          "full_name": "microsoft/skill-recorder",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "6,026 stars vs 5,000 floor for big_standard"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3663,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #17 -> 0.35; LLM 1/3: Records work sessions into skills; not a polished demo video exporter.",
-              "evidence": {
-                "coverage": 0.294,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "video",
-                  "zoom"
-                ],
-                "rank": 17,
-                "fused_score": 0.0917,
-                "rank_score": 0.349,
-                "strategies": [
-                  "E-scaled",
-                  "readme"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.48,
-                "llm_rating": 1,
-                "llm_why": "Records work sessions into skills; not a polished demo video exporter."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 21d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 21,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.5406,
-              "weight": 0.15,
-              "detail": "6,026 stars, above the 5,000 floor for this size",
-              "evidence": {
-                "stars": 6026,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1539,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": []
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 22424133,
-          "full_name": "muaz-khan/RecordRTC",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "6,913 stars vs 5,000 floor for big_standard"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3907,
-              "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #13 -> 0.38; LLM 1/3: Browser WebRTC library for screen recording; no editing, zoom, or export polish.",
-              "evidence": {
-                "coverage": 0.397,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0,
-                  "video": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "zoom"
-                ],
-                "rank": 13,
-                "fused_score": 0.1,
-                "rank_score": 0.381,
-                "strategies": [
-                  "readme"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.575,
-                "llm_rating": 1,
-                "llm_why": "Browser WebRTC library for screen recording; no editing, zoom, or export polish."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.3973,
-              "weight": 0.2,
-              "detail": "last push 947d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 947,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.243,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.5704,
-              "weight": 0.15,
-              "detail": "6,913 stars, above the 5,000 floor for this size",
-              "evidence": {
-                "stars": 6913,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1484,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "stale"
           ]
         },
         {
@@ -6394,9 +5783,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.3618,
+              "value": 0.3524,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #20 -> 0.32; LLM 1/3: Captures and records screen areas with uploads; no auto-zoom or editing polish.",
+              "detail": "lexical 0.48 (matched screen, record); search rank #11 -> 0.25; LLM 1/3: Area capture and recording with upload focus; no editing or auto-zoom indicated.",
               "evidence": {
                 "coverage": 0.294,
                 "matched": {
@@ -6411,16 +5800,16 @@
                   "video",
                   "zoom"
                 ],
-                "rank": 20,
+                "rank": 11,
                 "fused_score": 0.0833,
-                "rank_score": 0.317,
+                "rank_score": 0.25,
                 "strategies": [
                   "topic"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.48,
                 "llm_rating": 1,
-                "llm_why": "Captures and records screen areas with uploads; no auto-zoom or editing polish."
+                "llm_why": "Area capture and recording with upload focus; no editing or auto-zoom indicated."
               }
             },
             {
@@ -6480,7 +5869,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.1472,
+          "total": 0.1415,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -6492,1074 +5881,8 @@
         },
         {
           "piece_id": "1c",
-          "repo_id": 209131941,
-          "full_name": "Isvisoft/flutter_screen_recording",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "172 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3767,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #11 -> 0.42; LLM 1/3: Flutter plugin for mobile screen recording; minimal part, no polish or zoom.",
-              "evidence": {
-                "coverage": 0.294,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "video",
-                  "zoom"
-                ],
-                "rank": 11,
-                "fused_score": 0.1111,
-                "rank_score": 0.423,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.48,
-                "llm_rating": 1,
-                "llm_why": "Flutter plugin for mobile screen recording; minimal part, no polish or zoom."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 11d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 11,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "172 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 172,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1327,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 2230794,
-          "full_name": "rdp/screen-capture-recorder-to-video-windows-free",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "NOASSERTION (unknown)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "2,300 stars vs 5,000 floor for big_standard"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3869,
-              "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #16 -> 0.35; LLM 1/3: Windows virtual capture device for recording desktop; no zoom or polish.",
-              "evidence": {
-                "coverage": 0.397,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0,
-                  "video": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "zoom"
-                ],
-                "rank": 16,
-                "fused_score": 0.093,
-                "rank_score": 0.354,
-                "strategies": [
-                  "D",
-                  "readme"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.575,
-                "llm_rating": 1,
-                "llm_why": "Windows virtual capture device for recording desktop; no zoom or polish."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.5504,
-              "weight": 0.2,
-              "detail": "last push 427d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 427,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.626,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.3315,
-              "weight": 0.15,
-              "detail": "2,300 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 2300,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile.",
-              "evidence": {
-                "spdx": "NOASSERTION",
-                "class": "unknown",
-                "modes": [
-                  "depend",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1258,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "reference"
-          ],
-          "license_class": "unknown",
-          "flags": [
-            "license-unclear",
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 202295008,
-          "full_name": "HBiSoft/HBRecorder",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "507 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3858,
-              "weight": 0.35,
-              "detail": "lexical 0.57 (matched screen, record, video); search rank #18 -> 0.35; LLM 1/3: Android screen recording library; mobile-only and no demo polish features.",
-              "evidence": {
-                "coverage": 0.397,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0,
-                  "video": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "zoom"
-                ],
-                "rank": 18,
-                "fused_score": 0.0909,
-                "rank_score": 0.346,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.575,
-                "llm_rating": 1,
-                "llm_why": "Android screen recording library; mobile-only and no demo polish features."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.4564,
-              "weight": 0.2,
-              "detail": "last push 713d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 713,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.391,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "507 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 507,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1196,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor",
-            "stale"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 36962272,
-          "full_name": "saki4510t/ScreenRecordingSample",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "Apache-2.0 (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "192 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3708,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched screen, record); search rank #14 -> 0.38; LLM 1/3: Android sample capturing screen and audio via MediaCodec; no zoom or editing.",
-              "evidence": {
-                "coverage": 0.294,
-                "matched": {
-                  "screen": 1.0,
-                  "record": 1.0
-                },
-                "missed": [
-                  "auto",
-                  "demo",
-                  "export",
-                  "polish",
-                  "video",
-                  "zoom"
-                ],
-                "rank": 14,
-                "fused_score": 0.1,
-                "rank_score": 0.381,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.48,
-                "llm_rating": 1,
-                "llm_why": "Android sample capturing screen and audio via MediaCodec; no zoom or editing."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.3335,
-              "weight": 0.2,
-              "detail": "last push 1819d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 1819,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.084,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "192 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 192,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "Apache-2.0",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1041,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor",
-            "dead"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 617864263,
-          "full_name": "v8hid/infinite-zoom-automatic1111-webui",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "671 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1769,
-              "weight": 0.35,
-              "detail": "lexical 0.42 (matched auto, zoom); search rank #6 -> 0.63; LLM 0/3: AI image infinite zoom extension; unrelated to screen recording.",
-              "evidence": {
-                "coverage": 0.235,
-                "matched": {
-                  "auto": 0.6,
-                  "zoom": 1.0
-                },
-                "missed": [
-                  "demo",
-                  "export",
-                  "polish",
-                  "record",
-                  "screen",
-                  "video"
-                ],
-                "rank": 6,
-                "fused_score": 0.1667,
-                "rank_score": 0.634,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.42,
-                "llm_rating": 0,
-                "llm_why": "AI image infinite zoom extension; unrelated to screen recording."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.6018,
-              "weight": 0.2,
-              "detail": "last push 311d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 311,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.755,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.0642,
-              "weight": 0.15,
-              "detail": "671 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 671,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0412,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 291059793,
-          "full_name": "Anish-Malla/Zoom-Automation-Python",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "66 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1643,
-              "weight": 0.35,
-              "detail": "lexical 0.42 (matched auto, zoom); search rank #8 -> 0.54; LLM 0/3: Automates joining Zoom meetings; unrelated to recording or video export.",
-              "evidence": {
-                "coverage": 0.235,
-                "matched": {
-                  "auto": 0.6,
-                  "zoom": 1.0
-                },
-                "missed": [
-                  "demo",
-                  "export",
-                  "polish",
-                  "record",
-                  "screen",
-                  "video"
-                ],
-                "rank": 8,
-                "fused_score": 0.1429,
-                "rank_score": 0.544,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.42,
-                "llm_rating": 0,
-                "llm_why": "Automates joining Zoom meetings; unrelated to recording or video export."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.3836,
-              "weight": 0.2,
-              "detail": "last push 1001d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 1001,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.209,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "66 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 66,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0317,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor",
-            "stale"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 289550686,
-          "full_name": "raman325/ha-zoom-automation",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "67 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1366,
-              "weight": 0.35,
-              "detail": "lexical 0.42 (matched auto, zoom); search rank #19 -> 0.35; LLM 0/3: Home Assistant Zoom call tracking component; unrelated to screen recording.",
-              "evidence": {
-                "coverage": 0.235,
-                "matched": {
-                  "auto": 0.6,
-                  "zoom": 1.0
-                },
-                "missed": [
-                  "demo",
-                  "export",
-                  "polish",
-                  "record",
-                  "screen",
-                  "video"
-                ],
-                "rank": 19,
-                "fused_score": 0.0909,
-                "rank_score": 0.346,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.42,
-                "llm_rating": 0,
-                "llm_why": "Home Assistant Zoom call tracking component; unrelated to screen recording."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 55d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 55,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "67 stars, below the 5,000 floor for this size",
-              "evidence": {
-                "stars": 67,
-                "floor": 5000
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.029,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "1c",
-          "repo_id": 255071698,
-          "full_name": "prashanth-up/Zoom-Automation",
+          "repo_id": 414027423,
+          "full_name": "xushengfeng/eSearch",
           "gates": [
             {
               "name": "archived",
@@ -7593,9 +5916,9 @@
             },
             {
               "name": "star_floor",
-              "passed": false,
+              "passed": true,
               "hard": false,
-              "detail": "82 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
+              "detail": "7,631 stars vs 5,000 floor for big_standard"
             },
             {
               "name": "superseded",
@@ -7607,48 +5930,49 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1474,
+              "value": 0.3697,
               "weight": 0.35,
-              "detail": "lexical 0.42 (matched auto, zoom); search rank #12 -> 0.42; LLM 0/3: Automatically joins scheduled Zoom meetings; unrelated to recording or video.",
+              "detail": "lexical 0.48 (matched screen, record); search rank #7 -> 0.37; LLM 1/3: Screenshot and OCR suite where screen recording is just one minor feature.",
               "evidence": {
-                "coverage": 0.235,
+                "coverage": 0.294,
                 "matched": {
-                  "auto": 0.6,
-                  "zoom": 1.0
+                  "screen": 1.0,
+                  "record": 1.0
                 },
                 "missed": [
+                  "auto",
                   "demo",
                   "export",
                   "polish",
-                  "record",
-                  "screen",
-                  "video"
+                  "video",
+                  "zoom"
                 ],
-                "rank": 12,
-                "fused_score": 0.1111,
-                "rank_score": 0.423,
+                "rank": 7,
+                "fused_score": 0.1242,
+                "rank_score": 0.373,
                 "strategies": [
-                  "alt"
+                  "E-scaled",
+                  "topic"
                 ],
                 "llm": "rated by claude-cli",
-                "lexical": 0.42,
-                "llm_rating": 0,
-                "llm_why": "Automatically joins scheduled Zoom meetings; unrelated to recording or video."
+                "lexical": 0.48,
+                "llm_rating": 1,
+                "llm_why": "Screenshot and OCR suite where screen recording is just one minor feature."
               }
             },
             {
               "name": "health",
-              "value": 0.3588,
+              "value": 0.7,
               "weight": 0.2,
-              "detail": "last push 1127d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 26d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 1127,
+                "push_days": 26,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.147,
+                  "recency": 1.0,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -7657,11 +5981,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.02,
+              "value": 0.5918,
               "weight": 0.15,
-              "detail": "82 stars, below the 5,000 floor for this size",
+              "detail": "7,631 stars, above the 5,000 floor for this size",
               "evidence": {
-                "stars": 82,
+                "stars": 7631,
                 "floor": 5000
               }
             },
@@ -7693,22 +6017,20 @@
               "evidence": {}
             }
           ],
-          "total": 0.02,
+          "total": 0.1327,
           "eligible": true,
           "allowed_modes": [
             "reference"
           ],
           "license_class": "strong_copyleft",
           "flags": [
-            "gpl",
-            "below-floor",
-            "dead"
+            "gpl"
           ]
         },
         {
           "piece_id": "1c",
-          "repo_id": 290372939,
-          "full_name": "Mizan-Ali/Zoom_Automation",
+          "repo_id": 789761983,
+          "full_name": "lihaoyun6/QuickRecorder",
           "gates": [
             {
               "name": "archived",
@@ -7736,15 +6058,15 @@
             },
             {
               "name": "license",
-              "passed": false,
+              "passed": true,
               "hard": false,
-              "detail": "no license: reference only"
+              "detail": "AGPL-3.0 (network_copyleft)"
             },
             {
               "name": "star_floor",
-              "passed": false,
+              "passed": true,
               "hard": false,
-              "detail": "93 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
+              "detail": "8,867 stars vs 5,000 floor for big_standard"
             },
             {
               "name": "superseded",
@@ -7756,48 +6078,49 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1548,
+              "value": 0.3828,
               "weight": 0.35,
-              "detail": "lexical 0.42 (matched auto, zoom); search rank #10 -> 0.48; LLM 0/3: Script auto-joining Zoom meetings; unrelated to screen recording.",
+              "detail": "lexical 0.46 (matched screen, record); search rank #5 -> 0.50; LLM 1/3: Lightweight macOS recorder; capture only, with no editing or auto-zoom indicated.",
               "evidence": {
-                "coverage": 0.235,
+                "coverage": 0.272,
                 "matched": {
-                  "auto": 0.6,
-                  "zoom": 1.0
+                  "screen": 0.85,
+                  "record": 1.0
                 },
                 "missed": [
+                  "auto",
                   "demo",
                   "export",
                   "polish",
-                  "record",
-                  "screen",
-                  "video"
+                  "video",
+                  "zoom"
                 ],
-                "rank": 10,
-                "fused_score": 0.125,
-                "rank_score": 0.476,
+                "rank": 5,
+                "fused_score": 0.1667,
+                "rank_score": 0.5,
                 "strategies": [
-                  "alt"
+                  "D",
+                  "E-scaled"
                 ],
                 "llm": "rated by claude-cli",
-                "lexical": 0.42,
-                "llm_rating": 0,
-                "llm_why": "Script auto-joining Zoom meetings; unrelated to screen recording."
+                "lexical": 0.458,
+                "llm_rating": 1,
+                "llm_why": "Lightweight macOS recorder; capture only, with no editing or auto-zoom indicated."
               }
             },
             {
               "name": "health",
-              "value": 0.32,
+              "value": 0.4968,
               "weight": 0.2,
-              "detail": "last push 2302d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 553d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 2302,
+                "push_days": 553,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.05,
+                  "recency": 0.492,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -7806,11 +6129,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.02,
+              "value": 0.6244,
               "weight": 0.15,
-              "detail": "93 stars, below the 5,000 floor for this size",
+              "detail": "8,867 stars, above the 5,000 floor for this size",
               "evidence": {
-                "stars": 93,
+                "stars": 8867,
                 "floor": 5000
               }
             },
@@ -7823,12 +6146,12 @@
             },
             {
               "name": "license",
-              "value": 0.1,
+              "value": 0.25,
               "weight": 0.1,
-              "detail": "no license (none): No license: all rights reserved. Reference only (learn the approach, write our own).",
+              "detail": "AGPL-3.0 (network_copyleft): AGPL and the project will be published: reference only.",
               "evidence": {
-                "spdx": null,
-                "class": "none",
+                "spdx": "AGPL-3.0",
+                "class": "network_copyleft",
                 "modes": [
                   "reference"
                 ]
@@ -7842,22 +6165,22 @@
               "evidence": {}
             }
           ],
-          "total": 0.0194,
+          "total": 0.1268,
           "eligible": true,
           "allowed_modes": [
             "reference"
           ],
-          "license_class": "none",
+          "license_class": "network_copyleft",
           "flags": [
-            "no-license",
-            "below-floor",
-            "dead"
+            "gpl",
+            "agpl",
+            "stale"
           ]
         },
         {
           "piece_id": "1c",
-          "repo_id": 49857195,
-          "full_name": "Carbs0126/AutoZoomInImageView",
+          "repo_id": 27183399,
+          "full_name": "yrom/ScreenRecorder",
           "gates": [
             {
               "name": "archived",
@@ -7893,7 +6216,7 @@
               "name": "star_floor",
               "passed": false,
               "hard": false,
-              "detail": "98 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
+              "detail": "1,903 stars vs 5,000 floor for big_standard"
             },
             {
               "name": "superseded",
@@ -7905,48 +6228,48 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1541,
+              "value": 0.3775,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched auto, zoom); search rank #15 -> 0.38; LLM 0/3: Android ImageView auto-zoom for images; not screen recording or video.",
+              "detail": "lexical 0.48 (matched screen, record); search rank #6 -> 0.43; LLM 1/3: Android screen capture demo; recording only, not a desktop demo pipeline.",
               "evidence": {
                 "coverage": 0.294,
                 "matched": {
-                  "auto": 1.0,
-                  "zoom": 1.0
+                  "screen": 1.0,
+                  "record": 1.0
                 },
                 "missed": [
+                  "auto",
                   "demo",
                   "export",
                   "polish",
-                  "record",
-                  "screen",
-                  "video"
+                  "video",
+                  "zoom"
                 ],
-                "rank": 15,
-                "fused_score": 0.1,
-                "rank_score": 0.381,
+                "rank": 6,
+                "fused_score": 0.1429,
+                "rank_score": 0.429,
                 "strategies": [
-                  "alt"
+                  "D"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.48,
-                "llm_rating": 0,
-                "llm_why": "Android ImageView auto-zoom for images; not screen recording or video."
+                "llm_rating": 1,
+                "llm_why": "Android screen capture demo; recording only, not a desktop demo pipeline."
               }
             },
             {
               "name": "health",
-              "value": 0.32,
+              "value": 0.343,
               "weight": 0.2,
-              "detail": "last push 3530d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 1561d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 3530,
+                "push_days": 1561,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.05,
+                  "recency": 0.107,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -7955,11 +6278,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.02,
+              "value": 0.2903,
               "weight": 0.15,
-              "detail": "98 stars, below the 5,000 floor for this size",
+              "detail": "1,903 stars, below the 5,000 floor for this size",
               "evidence": {
-                "stars": 98,
+                "stars": 1903,
                 "floor": 5000
               }
             },
@@ -7991,7 +6314,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.0193,
+          "total": 0.09,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -8001,6 +6324,298 @@
             "no-license",
             "below-floor",
             "dead"
+          ]
+        },
+        {
+          "piece_id": "1c",
+          "repo_id": 78352864,
+          "full_name": "myrao/ScreenRecorder",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": "not archived"
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": "original repo"
+            },
+            {
+              "name": "template",
+              "passed": true,
+              "hard": true,
+              "detail": "not a template"
+            },
+            {
+              "name": "is_software",
+              "passed": true,
+              "hard": true,
+              "detail": "looks like software"
+            },
+            {
+              "name": "license",
+              "passed": false,
+              "hard": false,
+              "detail": "no license: reference only"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "503 stars vs 5,000 floor for big_standard; under 0.25x the floor, so not as a dependency"
+            },
+            {
+              "name": "superseded",
+              "passed": true,
+              "hard": false,
+              "detail": "no deprecation notice seen"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.3765,
+              "weight": 0.35,
+              "detail": "lexical 0.56 (matched screen, record, demo); search rank #10 -> 0.30; LLM 1/3: Small Android screen recording demo; covers only the raw capture step.",
+              "evidence": {
+                "coverage": 0.382,
+                "matched": {
+                  "screen": 1.0,
+                  "record": 1.0,
+                  "demo": 0.85
+                },
+                "missed": [
+                  "auto",
+                  "export",
+                  "polish",
+                  "video",
+                  "zoom"
+                ],
+                "rank": 10,
+                "fused_score": 0.1,
+                "rank_score": 0.3,
+                "strategies": [
+                  "D"
+                ],
+                "llm": "rated by claude-cli",
+                "lexical": 0.561,
+                "llm_rating": 1,
+                "llm_why": "Small Android screen recording demo; covers only the raw capture step."
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.32,
+              "weight": 0.2,
+              "detail": "last push 2821d ago; deep checks not run (neutral contributors/issues/release)",
+              "evidence": {
+                "push_days": 2821,
+                "release_days": null,
+                "contributors": null,
+                "issue_median_days": null,
+                "issue_n": null,
+                "sub_values": {
+                  "recency": 0.05,
+                  "contributors": null,
+                  "issues": null,
+                  "release": null
+                }
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.02,
+              "weight": 0.15,
+              "detail": "503 stars, below the 5,000 floor for this size",
+              "evidence": {
+                "stars": 503,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "deps.dev not checked (neutral)",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.1,
+              "weight": 0.1,
+              "detail": "no license (none): No license: all rights reserved. Reference only (learn the approach, write our own).",
+              "evidence": {
+                "spdx": null,
+                "class": "none",
+                "modes": [
+                  "reference"
+                ]
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "stargazers not checked (not a finalist); presumed fine",
+              "evidence": {}
+            }
+          ],
+          "total": 0.0736,
+          "eligible": true,
+          "allowed_modes": [
+            "reference"
+          ],
+          "license_class": "none",
+          "flags": [
+            "no-license",
+            "below-floor",
+            "dead"
+          ]
+        },
+        {
+          "piece_id": "1c",
+          "repo_id": 48430079,
+          "full_name": "phw/peek",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": false,
+              "hard": true,
+              "detail": "archived (read-only, unmaintained)"
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": "original repo"
+            },
+            {
+              "name": "template",
+              "passed": true,
+              "hard": true,
+              "detail": "not a template"
+            },
+            {
+              "name": "is_software",
+              "passed": true,
+              "hard": true,
+              "detail": "looks like software"
+            },
+            {
+              "name": "license",
+              "passed": true,
+              "hard": false,
+              "detail": "GPL-3.0 (strong_copyleft)"
+            },
+            {
+              "name": "star_floor",
+              "passed": true,
+              "hard": false,
+              "detail": "10,537 stars vs 5,000 floor for big_standard"
+            },
+            {
+              "name": "superseded",
+              "passed": true,
+              "hard": false,
+              "detail": "no deprecation notice seen"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.408,
+              "weight": 0.35,
+              "detail": "lexical 0.46 (matched screen, record); search rank #8 -> 0.33",
+              "evidence": {
+                "coverage": 0.272,
+                "matched": {
+                  "screen": 0.85,
+                  "record": 1.0
+                },
+                "missed": [
+                  "auto",
+                  "demo",
+                  "export",
+                  "polish",
+                  "video",
+                  "zoom"
+                ],
+                "rank": 8,
+                "fused_score": 0.1111,
+                "rank_score": 0.333,
+                "strategies": [
+                  "E-scaled"
+                ],
+                "llm": "not among the top candidates sent to the LLM",
+                "lexical": 0.458
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.5411,
+              "weight": 0.2,
+              "detail": "last push 448d ago; deep checks not run (neutral contributors/issues/release)",
+              "evidence": {
+                "push_days": 448,
+                "release_days": null,
+                "contributors": null,
+                "issue_median_days": null,
+                "issue_n": null,
+                "sub_values": {
+                  "recency": 0.603,
+                  "contributors": null,
+                  "issues": null,
+                  "release": null
+                }
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.6619,
+              "weight": 0.15,
+              "detail": "10,537 stars, above the 5,000 floor for this size",
+              "evidence": {
+                "stars": 10537,
+                "floor": 5000
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "deps.dev not checked (neutral)",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 0.25,
+              "weight": 0.1,
+              "detail": "GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL.",
+              "evidence": {
+                "spdx": "GPL-3.0",
+                "class": "strong_copyleft",
+                "modes": [
+                  "reference"
+                ]
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "stargazers not checked (not a finalist); presumed fine",
+              "evidence": {}
+            }
+          ],
+          "total": 0.1453,
+          "eligible": false,
+          "allowed_modes": [],
+          "license_class": "strong_copyleft",
+          "flags": [
+            "gpl"
           ]
         }
       ]
@@ -30705,169 +29320,6 @@
       "scores": [
         {
           "piece_id": "3e",
-          "repo_id": 1451077694,
-          "full_name": "Yvsleyen00941/Needle",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "5 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.6519,
-              "weight": 0.35,
-              "detail": "lexical 0.74 (matched now, play, maco, appl, music, mediaremot); search rank #10 -> 0.44; LLM 2/3: Swift macOS widget showing Apple Music now-playing title, artist, and cover.",
-              "evidence": {
-                "coverage": 0.612,
-                "matched": {
-                  "now": 1.0,
-                  "play": 1.0,
-                  "maco": 1.0,
-                  "appl": 1.0,
-                  "music": 1.0,
-                  "mediaremot": 1.0
-                },
-                "missed": [
-                  "info",
-                  "media",
-                  "os",
-                  "read",
-                  "remot"
-                ],
-                "rank": 10,
-                "fused_score": 0.1273,
-                "rank_score": 0.444,
-                "strategies": [
-                  "awesome",
-                  "topic"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.745,
-                "llm_rating": 2,
-                "llm_why": "Swift macOS widget showing Apple Music now-playing title, artist, and cover.",
-                "deep_checked": true
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.775,
-              "weight": 0.2,
-              "detail": "last push 4d ago; 3 contributors; latest release 37d ago; n/a (neutral): issues",
-              "evidence": {
-                "push_days": 4,
-                "release_days": 37,
-                "contributors": 3,
-                "issue_median_days": null,
-                "issue_n": 0,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": 0.5,
-                  "issues": null,
-                  "release": 1.0
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.02,
-              "weight": 0.15,
-              "detail": "5 stars, below the 500 floor for this size",
-              "evidence": {
-                "stars": 5,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "no deps.dev record for this repo (neutral, not a penalty)",
-              "evidence": {
-                "found": false,
-                "error": null
-              }
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (under 300 stars); presumed fine",
-              "evidence": {
-                "reason": "under 300 stars",
-                "bursts": []
-              }
-            }
-          ],
-          "total": 0.3142,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
           "repo_id": 596442217,
           "full_name": "kirtan-shah/nowplaying-cli",
           "gates": [
@@ -30917,9 +29369,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.5803,
+              "value": 0.6795,
               "weight": 0.35,
-              "detail": "lexical 0.51 (matched play, maco, media, os); search rank #21 -> 0.29; LLM 2/3: macOS CLI retrieving current media playback info; strong base, but Objective-C.",
+              "detail": "lexical 0.51 (matched play, maco, media, os); search rank #1 -> 1.00; LLM 2/3: macOS CLI that retrieves current media info; strong base, though not Apple Music-specific.",
               "evidence": {
                 "coverage": 0.321,
                 "matched": {
@@ -30937,16 +29389,16 @@
                   "read",
                   "remot"
                 ],
-                "rank": 21,
-                "fused_score": 0.0833,
-                "rank_score": 0.291,
+                "rank": 1,
+                "fused_score": 0.1667,
+                "rank_score": 1.0,
                 "strategies": [
                   "D"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.506,
                 "llm_rating": 2,
-                "llm_why": "macOS CLI retrieving current media playback info; strong base, but Objective-C.",
+                "llm_why": "macOS CLI that retrieves current media info; strong base, though not Apple Music-specific.",
                 "deep_checked": true
               }
             },
@@ -31028,7 +29480,7 @@
               }
             }
           ],
-          "total": 0.2642,
+          "total": 0.3348,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -31036,6 +29488,169 @@
           "license_class": "strong_copyleft",
           "flags": [
             "gpl",
+            "below-floor"
+          ]
+        },
+        {
+          "piece_id": "3e",
+          "repo_id": 1451077694,
+          "full_name": "Yvsleyen00941/Needle",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": "not archived"
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": "original repo"
+            },
+            {
+              "name": "template",
+              "passed": true,
+              "hard": true,
+              "detail": "not a template"
+            },
+            {
+              "name": "is_software",
+              "passed": true,
+              "hard": true,
+              "detail": "looks like software"
+            },
+            {
+              "name": "license",
+              "passed": true,
+              "hard": false,
+              "detail": "MIT (permissive)"
+            },
+            {
+              "name": "star_floor",
+              "passed": false,
+              "hard": false,
+              "detail": "5 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency"
+            },
+            {
+              "name": "superseded",
+              "passed": true,
+              "hard": false,
+              "detail": "no deprecation notice seen"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.6776,
+              "weight": 0.35,
+              "detail": "lexical 0.74 (matched now, play, maco, appl, music, mediaremot); search rank #9 -> 0.63; LLM 2/3: Swift Mac now-playing widget that explicitly works with Apple Music.",
+              "evidence": {
+                "coverage": 0.612,
+                "matched": {
+                  "now": 1.0,
+                  "play": 1.0,
+                  "maco": 1.0,
+                  "appl": 1.0,
+                  "music": 1.0,
+                  "mediaremot": 1.0
+                },
+                "missed": [
+                  "info",
+                  "media",
+                  "os",
+                  "read",
+                  "remot"
+                ],
+                "rank": 9,
+                "fused_score": 0.1045,
+                "rank_score": 0.627,
+                "strategies": [
+                  "awesome",
+                  "topic"
+                ],
+                "llm": "rated by claude-cli",
+                "lexical": 0.745,
+                "llm_rating": 2,
+                "llm_why": "Swift Mac now-playing widget that explicitly works with Apple Music.",
+                "deep_checked": true
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.775,
+              "weight": 0.2,
+              "detail": "last push 4d ago; 3 contributors; latest release 37d ago; n/a (neutral): issues",
+              "evidence": {
+                "push_days": 4,
+                "release_days": 37,
+                "contributors": 3,
+                "issue_median_days": null,
+                "issue_n": 0,
+                "sub_values": {
+                  "recency": 1.0,
+                  "contributors": 0.5,
+                  "issues": null,
+                  "release": 1.0
+                }
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.02,
+              "weight": 0.15,
+              "detail": "5 stars, below the 500 floor for this size",
+              "evidence": {
+                "stars": 5,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "no deps.dev record for this repo (neutral, not a penalty)",
+              "evidence": {
+                "found": false,
+                "error": null
+              }
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
+              "evidence": {
+                "spdx": "MIT",
+                "class": "permissive",
+                "modes": [
+                  "depend",
+                  "copy",
+                  "adapt",
+                  "reference"
+                ]
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "stargazers not checked (under 300 stars); presumed fine",
+              "evidence": {
+                "reason": "under 300 stars",
+                "bursts": []
+              }
+            }
+          ],
+          "total": 0.3329,
+          "eligible": true,
+          "allowed_modes": [
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": [
             "below-floor"
           ]
         },
@@ -31090,9 +29705,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.6118,
+              "value": 0.606,
               "weight": 0.35,
-              "detail": "lexical 0.66 (matched now, play, maco, music, mediaremot); search rank #24 -> 0.29; LLM 2/3: Swift macOS app reading now-playing via MediaRemote; targets TIDAL, not Apple Music.",
+              "detail": "lexical 0.66 (matched now, play, maco, music, mediaremot); search rank #14 -> 0.25; LLM 2/3: Swift macOS app reading now-playing via MediaRemote; same technique, but for TIDAL.",
               "evidence": {
                 "coverage": 0.495,
                 "matched": {
@@ -31110,16 +29725,16 @@
                   "read",
                   "remot"
                 ],
-                "rank": 24,
-                "fused_score": 0.0833,
-                "rank_score": 0.291,
+                "rank": 14,
+                "fused_score": 0.0417,
+                "rank_score": 0.25,
                 "strategies": [
                   "topic"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.656,
                 "llm_rating": 2,
-                "llm_why": "Swift macOS app reading now-playing via MediaRemote; targets TIDAL, not Apple Music.",
+                "llm_why": "Swift macOS app reading now-playing via MediaRemote; same technique, but for TIDAL.",
                 "deep_checked": true
               }
             },
@@ -31187,7 +29802,7 @@
               }
             }
           ],
-          "total": 0.2396,
+          "total": 0.2362,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -31200,8 +29815,8 @@
         },
         {
           "piece_id": "3e",
-          "repo_id": 895392825,
-          "full_name": "Widdit/now-playing-service",
+          "repo_id": 71269236,
+          "full_name": "HarshilShah/DeckTransition",
           "gates": [
             {
               "name": "archived",
@@ -31237,7 +29852,7 @@
               "name": "star_floor",
               "passed": true,
               "hard": false,
-              "detail": "993 stars vs 500 floor for small_focused"
+              "detail": "2,171 stars vs 500 floor for small_focused"
             },
             {
               "name": "superseded",
@@ -31249,51 +29864,52 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.3896,
+              "value": 0.4753,
               "weight": 0.35,
-              "detail": "lexical 0.49 (matched now, play, music); search rank #7 -> 0.50; LLM 1/3: Java tool detecting many music apps for streaming overlays; not macOS Swift.",
+              "detail": "lexical 0.61 (matched now, play, appl, music, os); search rank #3 -> 0.93; LLM 1/3: Recreates the Apple Music now-playing modal transition UI; does not read playback data.",
               "evidence": {
-                "coverage": 0.306,
+                "coverage": 0.438,
                 "matched": {
-                  "now": 1.0,
-                  "play": 1.0,
-                  "music": 1.0
+                  "now": 0.85,
+                  "play": 0.85,
+                  "appl": 1.0,
+                  "music": 1.0,
+                  "os": 0.85
                 },
                 "missed": [
-                  "appl",
                   "info",
                   "maco",
                   "media",
                   "mediaremot",
-                  "os",
                   "read",
                   "remot"
                 ],
-                "rank": 7,
-                "fused_score": 0.1429,
-                "rank_score": 0.498,
+                "rank": 3,
+                "fused_score": 0.1555,
+                "rank_score": 0.933,
                 "strategies": [
-                  "alt"
+                  "alt",
+                  "awesome"
                 ],
                 "llm": "rated by claude-cli",
-                "lexical": 0.492,
+                "lexical": 0.61,
                 "llm_rating": 1,
-                "llm_why": "Java tool detecting many music apps for streaming overlays; not macOS Swift."
+                "llm_why": "Recreates the Apple Music now-playing modal transition UI; does not read playback data."
               }
             },
             {
               "name": "health",
-              "value": 0.7,
+              "value": 0.4483,
               "weight": 0.2,
-              "detail": "last push 3d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 1673d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 3,
+                "push_days": 1673,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 1.0,
+                  "recency": 0.371,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -31302,11 +29918,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.6492,
+              "value": 0.8189,
               "weight": 0.15,
-              "detail": "993 stars, above the 500 floor for this size",
+              "detail": "2,171 stars, above the 500 floor for this size",
               "evidence": {
-                "stars": 993,
+                "stars": 2171,
                 "floor": 500
               }
             },
@@ -31341,7 +29957,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.1749,
+          "total": 0.2231,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -31350,12 +29966,14 @@
             "reference"
           ],
           "license_class": "permissive",
-          "flags": []
+          "flags": [
+            "dead"
+          ]
         },
         {
           "piece_id": "3e",
-          "repo_id": 568411396,
-          "full_name": "solstice23/refined-now-playing-netease",
+          "repo_id": 158112711,
+          "full_name": "davicorreiajr/spotify-now-playing",
           "gates": [
             {
               "name": "archived",
@@ -31391,7 +30009,7 @@
               "name": "star_floor",
               "passed": false,
               "hard": false,
-              "detail": "447 stars vs 500 floor for small_focused"
+              "detail": "214 stars vs 500 floor for small_focused"
             },
             {
               "name": "superseded",
@@ -31403,49 +30021,51 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.386,
+              "value": 0.47,
               "weight": 0.35,
-              "detail": "lexical 0.39 (matched now, play); search rank #14 -> 0.39",
+              "detail": "lexical 0.63 (matched now, play, maco, music, os); search rank #6 -> 0.86; LLM 1/3: macOS menu-bar now-playing popup, but Spotify-specific and written in JavaScript.",
               "evidence": {
-                "coverage": 0.204,
+                "coverage": 0.469,
                 "matched": {
                   "now": 1.0,
-                  "play": 1.0
+                  "play": 1.0,
+                  "maco": 1.0,
+                  "music": 1.0,
+                  "os": 0.85
                 },
                 "missed": [
                   "appl",
                   "info",
-                  "maco",
                   "media",
                   "mediaremot",
-                  "music",
-                  "os",
                   "read",
                   "remot"
                 ],
-                "rank": 14,
-                "fused_score": 0.1111,
-                "rank_score": 0.387,
+                "rank": 6,
+                "fused_score": 0.1429,
+                "rank_score": 0.857,
                 "strategies": [
-                  "alt"
+                  "D"
                 ],
-                "llm": "not among the top candidates sent to the LLM",
-                "lexical": 0.385
+                "llm": "rated by claude-cli",
+                "lexical": 0.635,
+                "llm_rating": 1,
+                "llm_why": "macOS menu-bar now-playing popup, but Spotify-specific and written in JavaScript."
               }
             },
             {
               "name": "health",
-              "value": 0.4892,
+              "value": 0.4731,
               "weight": 0.2,
-              "detail": "last push 1053d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1221d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 1053,
+                "push_days": 1221,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.473,
+                  "recency": 0.433,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -31454,11 +30074,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.4762,
+              "value": 0.3167,
               "weight": 0.15,
-              "detail": "447 stars, below the 500 floor for this size",
+              "detail": "214 stars, below the 500 floor for this size",
               "evidence": {
-                "stars": 447,
+                "stars": 214,
                 "floor": 500
               }
             },
@@ -31493,7 +30113,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.1473,
+          "total": 0.1845,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -31504,308 +30124,7 @@
           "license_class": "permissive",
           "flags": [
             "below-floor",
-            "stale"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 159973040,
-          "full_name": "Musish/Musish",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "AGPL-3.0 (network_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "3,227 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.3789,
-              "weight": 0.35,
-              "detail": "lexical 0.39 (matched appl, music); search rank #5 -> 0.58; LLM 1/3: Apple Music web client via MusicKit JS; not local macOS playback reading.",
-              "evidence": {
-                "coverage": 0.204,
-                "matched": {
-                  "appl": 1.0,
-                  "music": 1.0
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "now",
-                  "os",
-                  "play",
-                  "read",
-                  "remot"
-                ],
-                "rank": 5,
-                "fused_score": 0.1667,
-                "rank_score": 0.581,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.385,
-                "llm_rating": 1,
-                "llm_why": "Apple Music web client via MusicKit JS; not local macOS playback reading."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.5796,
-              "weight": 0.2,
-              "detail": "last push 635d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
-              "evidence": {
-                "push_days": 635,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.699,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.905,
-              "weight": 0.15,
-              "detail": "3,227 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 3227,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "AGPL-3.0 (network_copyleft): AGPL and the project will be published: reference only.",
-              "evidence": {
-                "spdx": "AGPL-3.0",
-                "class": "network_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1459,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "network_copyleft",
-          "flags": [
-            "gpl",
-            "agpl",
-            "stale"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 795878522,
-          "full_name": "WorldObservationLog/AppleMusicDecrypt",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "AGPL-3.0 (network_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "739 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.386,
-              "weight": 0.35,
-              "detail": "lexical 0.39 (matched appl, music); search rank #16 -> 0.39",
-              "evidence": {
-                "coverage": 0.204,
-                "matched": {
-                  "appl": 1.0,
-                  "music": 1.0
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "now",
-                  "os",
-                  "play",
-                  "read",
-                  "remot"
-                ],
-                "rank": 16,
-                "fused_score": 0.1111,
-                "rank_score": 0.387,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "not among the top candidates sent to the LLM",
-                "lexical": 0.385
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 44d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 44,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.5851,
-              "weight": 0.15,
-              "detail": "739 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 739,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "AGPL-3.0 (network_copyleft): AGPL and the project will be published: reference only.",
-              "evidence": {
-                "spdx": "AGPL-3.0",
-                "class": "network_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.1412,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "network_copyleft",
-          "flags": [
-            "gpl",
-            "agpl"
+            "dead"
           ]
         },
         {
@@ -31859,9 +30178,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.3886,
+              "value": 0.4518,
               "weight": 0.35,
-              "detail": "lexical 0.58 (matched now, play, maco, music); search rank #17 -> 0.35; LLM 1/3: TypeScript profile widget that fetches listening data from macOS players and services.",
+              "detail": "lexical 0.58 (matched now, play, maco, music); search rank #7 -> 0.80; LLM 1/3: Shows listening status on GitHub profiles in TypeScript; not a macOS Apple Music reader.",
               "evidence": {
                 "coverage": 0.408,
                 "matched": {
@@ -31879,9 +30198,9 @@
                   "read",
                   "remot"
                 ],
-                "rank": 17,
-                "fused_score": 0.101,
-                "rank_score": 0.352,
+                "rank": 7,
+                "fused_score": 0.1338,
+                "rank_score": 0.803,
                 "strategies": [
                   "D",
                   "topic"
@@ -31889,7 +30208,7 @@
                 "llm": "rated by claude-cli",
                 "lexical": 0.584,
                 "llm_rating": 1,
-                "llm_why": "TypeScript profile widget that fetches listening data from macOS players and services."
+                "llm_why": "Shows listening status on GitHub profiles in TypeScript; not a macOS Apple Music reader."
               }
             },
             {
@@ -31952,7 +30271,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.1253,
+          "total": 0.1571,
           "eligible": true,
           "allowed_modes": [
             "copy",
@@ -32016,9 +30335,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.3603,
+              "value": 0.3779,
               "weight": 0.35,
-              "detail": "lexical 0.37 (matched maco, music); search rank #19 -> 0.35",
+              "detail": "lexical 0.37 (matched maco, music); search rank #10 -> 0.60; LLM 1/3: Mac notch app with a music module; may touch now-playing but is broader.",
               "evidence": {
                 "coverage": 0.189,
                 "matched": {
@@ -32036,14 +30355,16 @@
                   "read",
                   "remot"
                 ],
-                "rank": 19,
+                "rank": 10,
                 "fused_score": 0.1,
-                "rank_score": 0.349,
+                "rank_score": 0.6,
                 "strategies": [
                   "awesome"
                 ],
-                "llm": "not among the top candidates sent to the LLM",
-                "lexical": 0.368
+                "llm": "rated by claude-cli",
+                "lexical": 0.368,
+                "llm_rating": 1,
+                "llm_why": "Mac notch app with a music module; may touch now-playing but is broader."
               }
             },
             {
@@ -32106,7 +30427,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.1241,
+          "total": 0.1333,
           "eligible": true,
           "allowed_modes": [
             "copy",
@@ -32116,777 +30437,6 @@
           "license_class": "permissive",
           "flags": [
             "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 159327622,
-          "full_name": "ivanvorobei/SPStorkController",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "2,718 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.2571,
-              "weight": 0.35,
-              "detail": "lexical 0.56 (matched now, play, appl, music); search rank #1 -> 1.00; LLM 0/3: iOS modal presentation controller; does not read playback state.",
-              "evidence": {
-                "coverage": 0.378,
-                "matched": {
-                  "now": 0.85,
-                  "play": 0.85,
-                  "appl": 1.0,
-                  "music": 1.0
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "os",
-                  "read",
-                  "remot"
-                ],
-                "rank": 1,
-                "fused_score": 0.2867,
-                "rank_score": 1.0,
-                "strategies": [
-                  "alt",
-                  "awesome"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.557,
-                "llm_rating": 0,
-                "llm_why": "iOS modal presentation controller; does not read playback state."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.4625,
-              "weight": 0.2,
-              "detail": "last push 1415d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
-              "evidence": {
-                "push_days": 1415,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.406,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.8677,
-              "weight": 0.15,
-              "detail": "2,718 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 2718,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0908,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "dead"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 71269236,
-          "full_name": "HarshilShah/DeckTransition",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "2,171 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.2284,
-              "weight": 0.35,
-              "detail": "lexical 0.61 (matched now, play, appl, music, os); search rank #2 -> 0.72; LLM 0/3: Recreates the Apple Music transition animation; does not read playback state.",
-              "evidence": {
-                "coverage": 0.438,
-                "matched": {
-                  "now": 0.85,
-                  "play": 0.85,
-                  "appl": 1.0,
-                  "music": 1.0,
-                  "os": 0.85
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "read",
-                  "remot"
-                ],
-                "rank": 2,
-                "fused_score": 0.2055,
-                "rank_score": 0.717,
-                "strategies": [
-                  "alt",
-                  "awesome"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.61,
-                "llm_rating": 0,
-                "llm_why": "Recreates the Apple Music transition animation; does not read playback state."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.4483,
-              "weight": 0.2,
-              "detail": "last push 1673d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
-              "evidence": {
-                "push_days": 1673,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.371,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.8189,
-              "weight": 0.15,
-              "detail": "2,171 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 2171,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0743,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "dead"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 1148084013,
-          "full_name": "nickustinov/itsytv-macos",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "677 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1883,
-              "weight": 0.35,
-              "detail": "lexical 0.55 (matched maco, remot, appl, os); search rank #6 -> 0.52; LLM 0/3: Apple TV remote app; unrelated to reading Apple Music playback.",
-              "evidence": {
-                "coverage": 0.367,
-                "matched": {
-                  "maco": 1.0,
-                  "remot": 1.0,
-                  "appl": 1.0,
-                  "os": 0.85
-                },
-                "missed": [
-                  "info",
-                  "media",
-                  "mediaremot",
-                  "music",
-                  "now",
-                  "play",
-                  "read"
-                ],
-                "rank": 6,
-                "fused_score": 0.15,
-                "rank_score": 0.523,
-                "strategies": [
-                  "awesome"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.548,
-                "llm_rating": 0,
-                "llm_why": "Apple TV remote app; unrelated to reading Apple Music playback."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 1d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 1,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.5661,
-              "weight": 0.15,
-              "detail": "677 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 677,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0572,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": []
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 4351624,
-          "full_name": "xbmc/Official-Kodi-Remote-iOS",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "NOASSERTION (unknown)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "263 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1882,
-              "weight": 0.35,
-              "detail": "lexical 0.61 (matched now, play, media, remot, os); search rank #12 -> 0.44; LLM 0/3: Kodi remote for iOS; unrelated to Apple Music on macOS.",
-              "evidence": {
-                "coverage": 0.434,
-                "matched": {
-                  "now": 0.85,
-                  "play": 0.85,
-                  "media": 0.85,
-                  "remot": 1.0,
-                  "os": 1.0
-                },
-                "missed": [
-                  "appl",
-                  "info",
-                  "maco",
-                  "mediaremot",
-                  "music",
-                  "read"
-                ],
-                "rank": 12,
-                "fused_score": 0.125,
-                "rank_score": 0.436,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.606,
-                "llm_rating": 0,
-                "llm_why": "Kodi remote for iOS; unrelated to Apple Music on macOS."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 14d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 14,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.3613,
-              "weight": 0.15,
-              "detail": "263 stars, below the 500 floor for this size",
-              "evidence": {
-                "stars": 263,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile.",
-              "evidence": {
-                "spdx": "NOASSERTION",
-                "class": "unknown",
-                "modes": [
-                  "depend",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.047,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "reference"
-          ],
-          "license_class": "unknown",
-          "flags": [
-            "license-unclear",
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 302603001,
-          "full_name": "qier222/YesPlayMusic",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "GPL-3.0 (strong_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "34,049 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1639,
-              "weight": 0.35,
-              "detail": "lexical 0.55 (matched play, maco, music, os); search rank #18 -> 0.35; LLM 0/3: Third-party music player app; does not read Apple Music playback.",
-              "evidence": {
-                "coverage": 0.367,
-                "matched": {
-                  "play": 1.0,
-                  "maco": 1.0,
-                  "music": 1.0,
-                  "os": 0.85
-                },
-                "missed": [
-                  "appl",
-                  "info",
-                  "media",
-                  "mediaremot",
-                  "now",
-                  "read",
-                  "remot"
-                ],
-                "rank": 18,
-                "fused_score": 0.1,
-                "rank_score": 0.349,
-                "strategies": [
-                  "readme"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.548,
-                "llm_rating": 0,
-                "llm_why": "Third-party music player app; does not read Apple Music playback."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 1d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 1,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 1.0,
-              "weight": 0.15,
-              "detail": "34,049 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 34049,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL.",
-              "evidence": {
-                "spdx": "GPL-3.0",
-                "class": "strong_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0454,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "strong_copyleft",
-          "flags": [
-            "gpl"
           ]
         },
         {
@@ -32940,9 +30490,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1469,
+              "value": 0.2462,
               "weight": 0.35,
-              "detail": "lexical 0.51 (matched now, play, maco, os); search rank #22 -> 0.29; LLM 0/3: Wallpaper Engine web UI plugin; unrelated.",
+              "detail": "lexical 0.51 (matched now, play, maco, os); search rank #2 -> 1.00; LLM 0/3: Wallpaper Engine web wallpaper rendering; unrelated to reading Apple Music.",
               "evidence": {
                 "coverage": 0.321,
                 "matched": {
@@ -32960,16 +30510,16 @@
                   "read",
                   "remot"
                 ],
-                "rank": 22,
-                "fused_score": 0.0833,
-                "rank_score": 0.291,
+                "rank": 2,
+                "fused_score": 0.1667,
+                "rank_score": 1.0,
                 "strategies": [
                   "E-scaled"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.506,
                 "llm_rating": 0,
-                "llm_why": "Wallpaper Engine web UI plugin; unrelated."
+                "llm_why": "Wallpaper Engine web wallpaper rendering; unrelated to reading Apple Music."
               }
             },
             {
@@ -33032,7 +30582,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.045,
+          "total": 0.0977,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -33042,6 +30592,317 @@
           ],
           "license_class": "permissive",
           "flags": []
+        },
+        {
+          "piece_id": "3e",
+          "repo_id": 1148084013,
+          "full_name": "nickustinov/itsytv-macos",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": "not archived"
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": "original repo"
+            },
+            {
+              "name": "template",
+              "passed": true,
+              "hard": true,
+              "detail": "not a template"
+            },
+            {
+              "name": "is_software",
+              "passed": true,
+              "hard": true,
+              "detail": "looks like software"
+            },
+            {
+              "name": "license",
+              "passed": true,
+              "hard": false,
+              "detail": "MIT (permissive)"
+            },
+            {
+              "name": "star_floor",
+              "passed": true,
+              "hard": false,
+              "detail": "677 stars vs 500 floor for small_focused"
+            },
+            {
+              "name": "superseded",
+              "passed": true,
+              "hard": false,
+              "detail": "no deprecation notice seen"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.2411,
+              "weight": 0.35,
+              "detail": "lexical 0.55 (matched maco, remot, appl, os); search rank #4 -> 0.90; LLM 0/3: Apple TV remote control app; unrelated to Apple Music playback.",
+              "evidence": {
+                "coverage": 0.367,
+                "matched": {
+                  "maco": 1.0,
+                  "remot": 1.0,
+                  "appl": 1.0,
+                  "os": 0.85
+                },
+                "missed": [
+                  "info",
+                  "media",
+                  "mediaremot",
+                  "music",
+                  "now",
+                  "play",
+                  "read"
+                ],
+                "rank": 4,
+                "fused_score": 0.15,
+                "rank_score": 0.9,
+                "strategies": [
+                  "awesome"
+                ],
+                "llm": "rated by claude-cli",
+                "lexical": 0.548,
+                "llm_rating": 0,
+                "llm_why": "Apple TV remote control app; unrelated to Apple Music playback."
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.7,
+              "weight": 0.2,
+              "detail": "last push 1d ago; deep checks not run (neutral contributors/issues/release)",
+              "evidence": {
+                "push_days": 1,
+                "release_days": null,
+                "contributors": null,
+                "issue_median_days": null,
+                "issue_n": null,
+                "sub_values": {
+                  "recency": 1.0,
+                  "contributors": null,
+                  "issues": null,
+                  "release": null
+                }
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.5661,
+              "weight": 0.15,
+              "detail": "677 stars, above the 500 floor for this size",
+              "evidence": {
+                "stars": 677,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "deps.dev not checked (neutral)",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
+              "evidence": {
+                "spdx": "MIT",
+                "class": "permissive",
+                "modes": [
+                  "depend",
+                  "copy",
+                  "adapt",
+                  "reference"
+                ]
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "stargazers not checked (not a finalist); presumed fine",
+              "evidence": {}
+            }
+          ],
+          "total": 0.0829,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": []
+        },
+        {
+          "piece_id": "3e",
+          "repo_id": 159327622,
+          "full_name": "ivanvorobei/SPStorkController",
+          "gates": [
+            {
+              "name": "archived",
+              "passed": true,
+              "hard": true,
+              "detail": "not archived"
+            },
+            {
+              "name": "fork",
+              "passed": true,
+              "hard": true,
+              "detail": "original repo"
+            },
+            {
+              "name": "template",
+              "passed": true,
+              "hard": true,
+              "detail": "not a template"
+            },
+            {
+              "name": "is_software",
+              "passed": true,
+              "hard": true,
+              "detail": "looks like software"
+            },
+            {
+              "name": "license",
+              "passed": true,
+              "hard": false,
+              "detail": "MIT (permissive)"
+            },
+            {
+              "name": "star_floor",
+              "passed": true,
+              "hard": false,
+              "detail": "2,718 stars vs 500 floor for small_focused"
+            },
+            {
+              "name": "superseded",
+              "passed": true,
+              "hard": false,
+              "detail": "no deprecation notice seen"
+            }
+          ],
+          "parts": [
+            {
+              "name": "fit",
+              "value": 0.2383,
+              "weight": 0.35,
+              "detail": "lexical 0.56 (matched now, play, appl, music); search rank #5 -> 0.87; LLM 0/3: iOS bottom-sheet presentation controller; does not read playback state.",
+              "evidence": {
+                "coverage": 0.378,
+                "matched": {
+                  "now": 0.85,
+                  "play": 0.85,
+                  "appl": 1.0,
+                  "music": 1.0
+                },
+                "missed": [
+                  "info",
+                  "maco",
+                  "media",
+                  "mediaremot",
+                  "os",
+                  "read",
+                  "remot"
+                ],
+                "rank": 5,
+                "fused_score": 0.1443,
+                "rank_score": 0.866,
+                "strategies": [
+                  "alt",
+                  "awesome"
+                ],
+                "llm": "rated by claude-cli",
+                "lexical": 0.557,
+                "llm_rating": 0,
+                "llm_why": "iOS bottom-sheet presentation controller; does not read playback state."
+              }
+            },
+            {
+              "name": "health",
+              "value": 0.4625,
+              "weight": 0.2,
+              "detail": "last push 1415d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "evidence": {
+                "push_days": 1415,
+                "release_days": null,
+                "contributors": null,
+                "issue_median_days": null,
+                "issue_n": null,
+                "sub_values": {
+                  "recency": 0.406,
+                  "contributors": null,
+                  "issues": null,
+                  "release": null
+                }
+              }
+            },
+            {
+              "name": "popularity",
+              "value": 0.8677,
+              "weight": 0.15,
+              "detail": "2,718 stars, above the 500 floor for this size",
+              "evidence": {
+                "stars": 2718,
+                "floor": 500
+              }
+            },
+            {
+              "name": "adoption",
+              "value": 0.5,
+              "weight": 0.1,
+              "detail": "deps.dev not checked (neutral)",
+              "evidence": {}
+            },
+            {
+              "name": "license",
+              "value": 1.0,
+              "weight": 0.1,
+              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
+              "evidence": {
+                "spdx": "MIT",
+                "class": "permissive",
+                "modes": [
+                  "depend",
+                  "copy",
+                  "adapt",
+                  "reference"
+                ]
+              }
+            },
+            {
+              "name": "authenticity",
+              "value": 0.8,
+              "weight": 0.1,
+              "detail": "stargazers not checked (not a finalist); presumed fine",
+              "evidence": {}
+            }
+          ],
+          "total": 0.081,
+          "eligible": true,
+          "allowed_modes": [
+            "depend",
+            "copy",
+            "adapt",
+            "reference"
+          ],
+          "license_class": "permissive",
+          "flags": [
+            "dead"
+          ]
         },
         {
           "piece_id": "3e",
@@ -33094,9 +30955,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1727,
+              "value": 0.1404,
               "weight": 0.35,
-              "detail": "lexical 0.44 (matched media, remot, mediaremot); search rank #4 -> 0.58; LLM 0/3: Docker media server configs; unrelated to playback detection.",
+              "detail": "lexical 0.44 (matched media, remot, mediaremot); search rank #12 -> 0.35; LLM 0/3: Docker Compose media server configs; unrelated to macOS playback.",
               "evidence": {
                 "coverage": 0.25,
                 "matched": {
@@ -33114,16 +30975,16 @@
                   "play",
                   "read"
                 ],
-                "rank": 4,
-                "fused_score": 0.1667,
-                "rank_score": 0.581,
+                "rank": 12,
+                "fused_score": 0.0583,
+                "rank_score": 0.35,
                 "strategies": [
                   "alt"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.435,
                 "llm_rating": 0,
-                "llm_why": "Docker media server configs; unrelated to playback detection."
+                "llm_why": "Docker Compose media server configs; unrelated to macOS playback."
               }
             },
             {
@@ -33183,7 +31044,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.0432,
+          "total": 0.0317,
           "eligible": true,
           "allowed_modes": [
             "reference"
@@ -33191,312 +31052,6 @@
           "license_class": "none",
           "flags": [
             "no-license"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 122858835,
-          "full_name": "raywo/MMM-NowPlayingOnSpotify",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "MIT (permissive)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "210 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1611,
-              "weight": 0.35,
-              "detail": "lexical 0.48 (matched now, play, music); search rank #11 -> 0.44; LLM 0/3: MagicMirror module for Spotify; unrelated to Apple Music on macOS.",
-              "evidence": {
-                "coverage": 0.291,
-                "matched": {
-                  "now": 1.0,
-                  "play": 1.0,
-                  "music": 0.85
-                },
-                "missed": [
-                  "appl",
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "os",
-                  "read",
-                  "remot"
-                ],
-                "rank": 11,
-                "fused_score": 0.125,
-                "rank_score": 0.436,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.477,
-                "llm_rating": 0,
-                "llm_why": "MagicMirror module for Spotify; unrelated to Apple Music on macOS."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 43d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 43,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.3127,
-              "weight": 0.15,
-              "detail": "210 stars, below the 500 floor for this size",
-              "evidence": {
-                "stars": 210,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 1.0,
-              "weight": 0.1,
-              "detail": "MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice.",
-              "evidence": {
-                "spdx": "MIT",
-                "class": "permissive",
-                "modes": [
-                  "depend",
-                  "copy",
-                  "adapt",
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0415,
-          "eligible": true,
-          "allowed_modes": [
-            "depend",
-            "copy",
-            "adapt",
-            "reference"
-          ],
-          "license_class": "permissive",
-          "flags": [
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 1330968562,
-          "full_name": "kushagrasinghx/BitChord",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "GPL-3.0 (strong_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "8,702 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1431,
-              "weight": 0.35,
-              "detail": "lexical 0.35 (matched appl, music); search rank #9 -> 0.50; LLM 0/3: Kotlin YouTube music client; unrelated to Apple Music playback.",
-              "evidence": {
-                "coverage": 0.173,
-                "matched": {
-                  "appl": 0.85,
-                  "music": 0.85
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "now",
-                  "os",
-                  "play",
-                  "read",
-                  "remot"
-                ],
-                "rank": 9,
-                "fused_score": 0.1429,
-                "rank_score": 0.498,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.35,
-                "llm_rating": 0,
-                "llm_why": "Kotlin YouTube music client; unrelated to Apple Music playback."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.7,
-              "weight": 0.2,
-              "detail": "last push 0d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 0,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 1.0,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 1.0,
-              "weight": 0.15,
-              "detail": "8,702 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 8702,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL.",
-              "evidence": {
-                "spdx": "GPL-3.0",
-                "class": "strong_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0371,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "strong_copyleft",
-          "flags": [
-            "gpl"
           ]
         },
         {
@@ -33550,9 +31105,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1547,
+              "value": 0.1224,
               "weight": 0.35,
-              "detail": "lexical 0.35 (matched now, play); search rank #3 -> 0.58; LLM 0/3: Spotify now-playing screen for Raspberry Pi; unrelated.",
+              "detail": "lexical 0.35 (matched now, play); search rank #11 -> 0.35; LLM 0/3: Spotify now-playing screen for Raspberry Pi in Vue; not Apple Music or macOS.",
               "evidence": {
                 "coverage": 0.173,
                 "matched": {
@@ -33570,16 +31125,16 @@
                   "read",
                   "remot"
                 ],
-                "rank": 3,
-                "fused_score": 0.1667,
-                "rank_score": 0.581,
+                "rank": 11,
+                "fused_score": 0.0583,
+                "rank_score": 0.35,
                 "strategies": [
                   "alt"
                 ],
                 "llm": "rated by claude-cli",
                 "lexical": 0.35,
                 "llm_rating": 0,
-                "llm_why": "Spotify now-playing screen for Raspberry Pi; unrelated."
+                "llm_why": "Spotify now-playing screen for Raspberry Pi in Vue; not Apple Music or macOS."
               }
             },
             {
@@ -33642,7 +31197,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.0361,
+          "total": 0.0254,
           "eligible": true,
           "allowed_modes": [
             "depend",
@@ -33658,14 +31213,14 @@
         },
         {
           "piece_id": "3e",
-          "repo_id": 352326345,
-          "full_name": "shubham1172/remote-play",
+          "repo_id": 370598141,
+          "full_name": "paced/now-playing",
           "gates": [
             {
               "name": "archived",
-              "passed": true,
+              "passed": false,
               "hard": true,
-              "detail": "not archived"
+              "detail": "archived (read-only, unmaintained)"
             },
             {
               "name": "fork",
@@ -33695,7 +31250,7 @@
               "name": "star_floor",
               "passed": false,
               "hard": false,
-              "detail": "36 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency"
+              "detail": "84 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency"
             },
             {
               "name": "superseded",
@@ -33707,51 +31262,49 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.1543,
+              "value": 0.6287,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched play, media, remot); search rank #15 -> 0.39; LLM 0/3: Python PC media remote controller; not Apple Music or Swift.",
+              "detail": "lexical 0.55 (matched now, play, maco, os); search rank #8 -> 0.75",
               "evidence": {
-                "coverage": 0.291,
+                "coverage": 0.367,
                 "matched": {
+                  "now": 1.0,
                   "play": 1.0,
-                  "media": 0.85,
-                  "remot": 1.0
+                  "maco": 1.0,
+                  "os": 0.85
                 },
                 "missed": [
                   "appl",
                   "info",
-                  "maco",
+                  "media",
                   "mediaremot",
                   "music",
-                  "now",
-                  "os",
-                  "read"
+                  "read",
+                  "remot"
                 ],
-                "rank": 15,
-                "fused_score": 0.1111,
-                "rank_score": 0.387,
+                "rank": 8,
+                "fused_score": 0.125,
+                "rank_score": 0.75,
                 "strategies": [
-                  "alt"
+                  "D"
                 ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.477,
-                "llm_rating": 0,
-                "llm_why": "Python PC media remote controller; not Apple Music or Swift."
+                "llm": "not among the top candidates sent to the LLM",
+                "lexical": 0.548
               }
             },
             {
               "name": "health",
-              "value": 0.5599,
+              "value": 0.4534,
               "weight": 0.2,
-              "detail": "last push 726d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1580d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 726,
+                "push_days": 1580,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
                 "issue_n": null,
                 "sub_values": {
-                  "recency": 0.65,
+                  "recency": 0.384,
                   "contributors": null,
                   "issues": null,
                   "release": null
@@ -33760,11 +31313,11 @@
             },
             {
               "name": "popularity",
-              "value": 0.02,
+              "value": 0.1152,
               "weight": 0.15,
-              "detail": "36 stars, below the 500 floor for this size",
+              "detail": "84 stars, below the 500 floor for this size",
               "evidence": {
-                "stars": 36,
+                "stars": 84,
                 "floor": 500
               }
             },
@@ -33799,470 +31352,13 @@
               "evidence": {}
             }
           ],
-          "total": 0.0322,
-          "eligible": true,
-          "allowed_modes": [
-            "copy",
-            "adapt",
-            "reference"
-          ],
+          "total": 0.2592,
+          "eligible": false,
+          "allowed_modes": [],
           "license_class": "permissive",
           "flags": [
             "below-floor",
-            "stale"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 58729773,
-          "full_name": "OwenRay/Remote-MediaServer",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "GPL-3.0 (strong_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "100 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1644,
-              "weight": 0.35,
-              "detail": "lexical 0.45 (matched media, remot, mediaremot); search rank #8 -> 0.50; LLM 0/3: NodeJS media server for movies and shows; unrelated.",
-              "evidence": {
-                "coverage": 0.265,
-                "matched": {
-                  "media": 1.0,
-                  "remot": 1.0,
-                  "mediaremot": 0.6
-                },
-                "missed": [
-                  "appl",
-                  "info",
-                  "maco",
-                  "music",
-                  "now",
-                  "os",
-                  "play",
-                  "read"
-                ],
-                "rank": 8,
-                "fused_score": 0.1429,
-                "rank_score": 0.498,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.451,
-                "llm_rating": 0,
-                "llm_why": "NodeJS media server for movies and shows; unrelated."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.6298,
-              "weight": 0.2,
-              "detail": "last push 406d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 406,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.825,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.1527,
-              "weight": 0.15,
-              "detail": "100 stars, below the 500 floor for this size",
-              "evidence": {
-                "stars": 100,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL.",
-              "evidence": {
-                "spdx": "GPL-3.0",
-                "class": "strong_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0312,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "strong_copyleft",
-          "flags": [
-            "gpl",
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 189596906,
-          "full_name": "busybox11/NowPlaying-for-Spotify",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": true,
-              "hard": false,
-              "detail": "GPL-3.0 (strong_copyleft)"
-            },
-            {
-              "name": "star_floor",
-              "passed": false,
-              "hard": false,
-              "detail": "197 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.1521,
-              "weight": 0.35,
-              "detail": "lexical 0.49 (matched now, play, music); search rank #20 -> 0.35; LLM 0/3: Spotify Connect visualizer website; unrelated to Apple Music on macOS.",
-              "evidence": {
-                "coverage": 0.306,
-                "matched": {
-                  "now": 1.0,
-                  "play": 1.0,
-                  "music": 1.0
-                },
-                "missed": [
-                  "appl",
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "os",
-                  "read",
-                  "remot"
-                ],
-                "rank": 20,
-                "fused_score": 0.1,
-                "rank_score": 0.349,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.492,
-                "llm_rating": 0,
-                "llm_why": "Spotify Connect visualizer website; unrelated to Apple Music on macOS."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.6248,
-              "weight": 0.2,
-              "detail": "last push 428d ago; deep checks not run (neutral contributors/issues/release)",
-              "evidence": {
-                "push_days": 428,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.812,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.2988,
-              "weight": 0.15,
-              "detail": "197 stars, below the 500 floor for this size",
-              "evidence": {
-                "stars": 197,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.25,
-              "weight": 0.1,
-              "detail": "GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL.",
-              "evidence": {
-                "spdx": "GPL-3.0",
-                "class": "strong_copyleft",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0296,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "strong_copyleft",
-          "flags": [
-            "gpl",
-            "below-floor"
-          ]
-        },
-        {
-          "piece_id": "3e",
-          "repo_id": 767200591,
-          "full_name": "alacleaker/apple-music-alac-downloader",
-          "gates": [
-            {
-              "name": "archived",
-              "passed": true,
-              "hard": true,
-              "detail": "not archived"
-            },
-            {
-              "name": "fork",
-              "passed": true,
-              "hard": true,
-              "detail": "original repo"
-            },
-            {
-              "name": "template",
-              "passed": true,
-              "hard": true,
-              "detail": "not a template"
-            },
-            {
-              "name": "is_software",
-              "passed": true,
-              "hard": true,
-              "detail": "looks like software"
-            },
-            {
-              "name": "license",
-              "passed": false,
-              "hard": false,
-              "detail": "no license: reference only"
-            },
-            {
-              "name": "star_floor",
-              "passed": true,
-              "hard": false,
-              "detail": "888 stars vs 500 floor for small_focused"
-            },
-            {
-              "name": "superseded",
-              "passed": true,
-              "hard": false,
-              "detail": "no deprecation notice seen"
-            }
-          ],
-          "parts": [
-            {
-              "name": "fit",
-              "value": 0.142,
-              "weight": 0.35,
-              "detail": "lexical 0.39 (matched appl, music); search rank #13 -> 0.44; LLM 0/3: Go tool downloading ALAC tracks; does not read what is playing.",
-              "evidence": {
-                "coverage": 0.204,
-                "matched": {
-                  "appl": 1.0,
-                  "music": 1.0
-                },
-                "missed": [
-                  "info",
-                  "maco",
-                  "media",
-                  "mediaremot",
-                  "now",
-                  "os",
-                  "play",
-                  "read",
-                  "remot"
-                ],
-                "rank": 13,
-                "fused_score": 0.125,
-                "rank_score": 0.436,
-                "strategies": [
-                  "alt"
-                ],
-                "llm": "rated by claude-cli",
-                "lexical": 0.385,
-                "llm_rating": 0,
-                "llm_why": "Go tool downloading ALAC tracks; does not read what is playing."
-              }
-            },
-            {
-              "name": "health",
-              "value": 0.4972,
-              "weight": 0.2,
-              "detail": "last push 1016d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
-              "evidence": {
-                "push_days": 1016,
-                "release_days": null,
-                "contributors": null,
-                "issue_median_days": null,
-                "issue_n": null,
-                "sub_values": {
-                  "recency": 0.493,
-                  "contributors": null,
-                  "issues": null,
-                  "release": null
-                }
-              }
-            },
-            {
-              "name": "popularity",
-              "value": 0.625,
-              "weight": 0.15,
-              "detail": "888 stars, above the 500 floor for this size",
-              "evidence": {
-                "stars": 888,
-                "floor": 500
-              }
-            },
-            {
-              "name": "adoption",
-              "value": 0.5,
-              "weight": 0.1,
-              "detail": "deps.dev not checked (neutral)",
-              "evidence": {}
-            },
-            {
-              "name": "license",
-              "value": 0.1,
-              "weight": 0.1,
-              "detail": "no license (none): No license: all rights reserved. Reference only (learn the approach, write our own).",
-              "evidence": {
-                "spdx": null,
-                "class": "none",
-                "modes": [
-                  "reference"
-                ]
-              }
-            },
-            {
-              "name": "authenticity",
-              "value": 0.8,
-              "weight": 0.1,
-              "detail": "stargazers not checked (not a finalist); presumed fine",
-              "evidence": {}
-            }
-          ],
-          "total": 0.0274,
-          "eligible": true,
-          "allowed_modes": [
-            "reference"
-          ],
-          "license_class": "none",
-          "flags": [
-            "no-license",
-            "stale"
+            "dead"
           ]
         },
         {
@@ -34316,9 +31412,9 @@
           "parts": [
             {
               "name": "fit",
-              "value": 0.4898,
+              "value": 0.4734,
               "weight": 0.35,
-              "detail": "lexical 0.62 (matched now, play, media, music, os); search rank #23 -> 0.29",
+              "detail": "lexical 0.62 (matched now, play, media, music, os); search rank #13 -> 0.25",
               "evidence": {
                 "coverage": 0.454,
                 "matched": {
@@ -34336,9 +31432,9 @@
                   "read",
                   "remot"
                 ],
-                "rank": 23,
-                "fused_score": 0.0833,
-                "rank_score": 0.291,
+                "rank": 13,
+                "fused_score": 0.0417,
+                "rank_score": 0.25,
                 "strategies": [
                   "topic"
                 ],
@@ -34406,7 +31502,7 @@
               "evidence": {}
             }
           ],
-          "total": 0.2146,
+          "total": 0.2039,
           "eligible": false,
           "allowed_modes": [],
           "license_class": "permissive",
@@ -34426,7 +31522,7 @@
     "authenticity": 0.1
   },
   "formula": "fit^1.5 x weighted mean(other parts)",
-  "created_at": "2026-12-16T03:56:45+00:00",
+  "created_at": "2026-12-16T04:00:14+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -34438,6 +31534,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.03915095329284668
+    "seconds": 0.031803131103515625
   }
 }

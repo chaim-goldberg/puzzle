@@ -130,7 +130,7 @@
       "depth": "shallow",
       "tokens_estimate": 2124,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:07+00:00",
+      "fetched_at": "2026-12-16T04:00:17+00:00",
       "errors": [
         "deep read skipped: repo is 201 MB > read.max_clone_mb=200"
       ]
@@ -253,7 +253,7 @@
       "depth": "shallow",
       "tokens_estimate": 1464,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:07+00:00",
+      "fetched_at": "2026-12-16T04:00:18+00:00",
       "errors": []
     },
     {
@@ -419,7 +419,7 @@
       "depth": "shallow",
       "tokens_estimate": 2239,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:07+00:00",
+      "fetched_at": "2026-12-16T04:00:18+00:00",
       "errors": []
     },
     {
@@ -740,7 +740,7 @@
       "depth": "deep",
       "tokens_estimate": 3291,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:07+00:00",
+      "fetched_at": "2026-12-16T04:00:18+00:00",
       "errors": []
     },
     {
@@ -869,7 +869,7 @@
       "depth": "shallow",
       "tokens_estimate": 2063,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -981,7 +981,7 @@
       "depth": "shallow",
       "tokens_estimate": 1502,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1039,7 +1039,7 @@
       "depth": "deep",
       "tokens_estimate": 692,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1161,7 +1161,7 @@
       "depth": "shallow",
       "tokens_estimate": 1607,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1304,7 +1304,7 @@
       "depth": "shallow",
       "tokens_estimate": 892,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1543,7 +1543,7 @@
       "depth": "deep",
       "tokens_estimate": 3136,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:12+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1760,7 +1760,7 @@
       "depth": "shallow",
       "tokens_estimate": 2485,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -1861,7 +1861,7 @@
       "depth": "shallow",
       "tokens_estimate": 993,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -2113,7 +2113,7 @@
         "pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability",
         "pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability"
       ],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:23+00:00",
       "errors": []
     },
     {
@@ -2224,7 +2224,7 @@
       "depth": "shallow",
       "tokens_estimate": 1052,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2313,7 +2313,7 @@
       "depth": "shallow",
       "tokens_estimate": 1778,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2431,7 +2431,7 @@
         "pypi:tinytag PYSEC-2026-3386 / CVE-2026-32889: Denial of service via non-terminating SYLT frame parsing loop in tinytag",
         "pypi:tinytag GHSA-f4rq-2259-hv29 / CVE-2026-32889: Denial of service via non-terminating SYLT frame parsing loop in tinytag"
       ],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2520,7 +2520,7 @@
       "depth": "shallow",
       "tokens_estimate": 604,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2603,7 +2603,7 @@
       "depth": "shallow",
       "tokens_estimate": 1903,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2773,7 +2773,7 @@
       "depth": "deep",
       "tokens_estimate": 2285,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -2876,7 +2876,7 @@
       "vulns": [
         "pypi:ultralytics PYSEC-2024-154: A number of releases of ultralytics contained malicious crypto miner software."
       ],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3116,7 +3116,7 @@
       "depth": "deep",
       "tokens_estimate": 3292,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3258,7 +3258,7 @@
       "depth": "shallow",
       "tokens_estimate": 1927,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3334,7 +3334,7 @@
       "depth": "shallow",
       "tokens_estimate": 1822,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3534,7 +3534,7 @@
       "depth": "deep",
       "tokens_estimate": 2844,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3625,7 +3625,7 @@
       "depth": "shallow",
       "tokens_estimate": 907,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3720,7 +3720,7 @@
       "depth": "shallow",
       "tokens_estimate": 1956,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -3821,7 +3821,7 @@
       "depth": "shallow",
       "tokens_estimate": 849,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4067,7 +4067,7 @@
       "depth": "deep",
       "tokens_estimate": 3515,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:13+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4134,7 +4134,7 @@
       "depth": "shallow",
       "tokens_estimate": 1268,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4227,7 +4227,7 @@
       "depth": "shallow",
       "tokens_estimate": 1601,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4451,7 +4451,7 @@
       "depth": "deep",
       "tokens_estimate": 2563,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4540,7 +4540,7 @@
       "depth": "shallow",
       "tokens_estimate": 1287,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4584,7 +4584,7 @@
       "depth": "shallow",
       "tokens_estimate": 1753,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4850,7 +4850,7 @@
       "depth": "deep",
       "tokens_estimate": 2870,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -4965,7 +4965,7 @@
       "depth": "shallow",
       "tokens_estimate": 2140,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5069,7 +5069,7 @@
       "depth": "shallow",
       "tokens_estimate": 2045,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5291,7 +5291,7 @@
       "depth": "deep",
       "tokens_estimate": 3241,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5361,7 +5361,7 @@
       "depth": "shallow",
       "tokens_estimate": 1785,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5446,7 +5446,7 @@
       "depth": "shallow",
       "tokens_estimate": 713,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5783,7 +5783,7 @@
       "depth": "deep",
       "tokens_estimate": 2446,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:24+00:00",
       "errors": []
     },
     {
@@ -5866,7 +5866,7 @@
       "depth": "shallow",
       "tokens_estimate": 1356,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:25+00:00",
       "errors": []
     },
     {
@@ -5942,11 +5942,11 @@
       "depth": "shallow",
       "tokens_estimate": 1873,
       "vulns": [],
-      "fetched_at": "2026-12-16T03:55:14+00:00",
+      "fetched_at": "2026-12-16T04:00:25+00:00",
       "errors": []
     }
   ],
-  "created_at": "2026-12-16T03:55:14+00:00",
+  "created_at": "2026-12-16T04:00:25+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -5958,6 +5958,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 7.4282166957855225
+    "seconds": 7.129799842834473
   }
 }

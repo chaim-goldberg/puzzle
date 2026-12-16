@@ -1,6 +1,6 @@
 {
   "project": "music-mapper-handwritten-pieces",
-  "generated_at": "2026-12-16T03:57:06+00:00",
+  "generated_at": "2026-12-16T04:00:16+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -30,7 +30,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -58,38 +58,33 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
     {
       "component": "Record the screen with auto-zoom and export a polished demo video",
       "piece_id": "1c",
-      "mode": "reference",
-      "source_repo_url": "https://github.com/CapSoftware/Cap",
-      "source_repo_id": 720209383,
-      "commit_sha": "ab926cd3fcdbfd83e6f52e276f8e8ff03cf9153c",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/NickeManarin/ScreenToGif",
+      "source_repo_id": 64713769,
+      "commit_sha": "a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "AGPL-3.0",
+      "spdx_root": "MS-PL",
       "spdx_files": {
-        "README.md": "MIT",
-        "LICENSE": "AGPL-3.0"
+        "LICENSE.txt": "MS-PL"
       },
-      "license_source": "license-file-match",
-      "copyright": [
-        "Copyright (c) 2023-present Cap Software, Inc."
-      ],
+      "license_source": "github-api",
+      "copyright": [],
       "modified": false,
       "package": null,
       "obligations": [
-        "Clean-room: study CapSoftware/Cap for the approach only; write our own code and do not paste or closely paraphrase it."
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
-      "source_role": "learned from",
-      "notes": [
-        "Studied, not copied: no notice required while nothing is copied."
-      ]
+      "date": "2026-12-16T04:00:16+00:00",
+      "source_role": "depends on",
+      "notes": []
     },
     {
       "component": "Join video clips and a title card into one video from code",
@@ -113,7 +108,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -145,7 +140,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -176,7 +171,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -205,7 +200,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -233,7 +228,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -267,7 +262,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -297,7 +292,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -326,7 +321,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -354,7 +349,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -391,7 +386,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -417,7 +412,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -425,25 +420,27 @@
       "component": "Read what's playing in Apple Music on macOS",
       "piece_id": "3e",
       "mode": "reference",
-      "source_repo_url": "https://github.com/Yvsleyen00941/Needle",
-      "source_repo_id": 1451077694,
-      "commit_sha": "773f14e4b3fd3d7df4211865f50ea5d3637eb0e5",
+      "source_repo_url": "https://github.com/kirtan-shah/nowplaying-cli",
+      "source_repo_id": 596442217,
+      "commit_sha": "8c8c1fa4820681fd4bbd6a17ce0a5655e1f4ebe7",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "MIT",
+      "spdx_root": "GPL-3.0",
       "spdx_files": {
-        "LICENSE": "MIT"
+        "README.md": "BSD-3-Clause",
+        "LICENSE": "GPL-3.0"
       },
       "license_source": "github-api+license-file-match",
       "copyright": [
-        "Copyright (c) 2026 Yorben Vander Sleyen"
+        "Copyright (c) 2025, Jonas van den Berg and contributors",
+        "Copyright (c) 2025 Jonas van den Berg"
       ],
       "modified": false,
       "package": null,
       "obligations": [
-        "Clean-room: study Yvsleyen00941/Needle for the approach only; write our own code and do not paste or closely paraphrase it."
+        "Clean-room: study kirtan-shah/nowplaying-cli for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:57:06+00:00",
+      "date": "2026-12-16T04:00:16+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."

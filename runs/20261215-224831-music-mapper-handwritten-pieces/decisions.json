@@ -94,27 +94,26 @@
     },
     {
       "piece_id": "1c",
-      "mode": "reference",
-      "pick": "CapSoftware/Cap",
-      "pick_repo_id": 720209383,
-      "runner_up": "NickeManarin/ScreenToGif",
-      "runner_up_repo_id": 64713769,
-      "reason": "The piece is about auto-zoom into the action and a polished exported demo. Cap is the closest product match (fit 0.65, LLM notes auto-zoom, Studio Mode editing), and it is very healthy (pushed 0d ago, release 2d ago). Its license is AGPL-3.0 (network copyleft, low-confidence detection, license-unclear flag), so the rules allow only reference. That means we can learn how it does zoom and export but must write our own code. ScreenToGif is permissive and healthy, but it is a Windows WPF desktop app with no registry package, and its fit detail says it has no auto-zoom. Depending on it would not do the whole job.",
-      "license_consequence": "AGPL-3.0 (network_copyleft; project license MIT, public). AGPL and the project will be published: reference only. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "mode": "depend",
+      "pick": "NickeManarin/ScreenToGif",
+      "pick_repo_id": 64713769,
+      "runner_up": "wulkano/Kap",
+      "runner_up_repo_id": 65411043,
+      "reason": "ScreenToGif has the best fit (0.69, search rank #1) and is clearly maintained: the last push was 3 days ago, it has 121 contributors, issues close in about 12 days, and it has 28k stars. It records a screen area and exports video, and its MS-PL license is permissive, so using it whole is allowed under the MIT project policy. Kap is a close second on fit (0.66), but its last push was 764 days ago and its last release 1510 days ago, so it is stale. Screenity is GPL-3.0 and reference-only. None of the three states auto-zoom, so that part will need our own code on top.",
+      "license_consequence": "MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [
-        "Copyleft license (network copyleft): copying or adapting would make a published project carry the same license.",
-        "License findings disagree (AGPL-3.0, MIT, NOASSERTION): check per-file headers.",
-        "Writing our own auto-zoom and export code costs more than installing a package.",
-        "Cap's license detection is low-confidence (NOASSERTION vs AGPL-3.0), so read the real license before reusing anything beyond ideas.",
-        "ScreenToGif is a standalone Windows app, not a library, so it would be hard to drive from an agent pipeline.",
-        "The rules' choice (depend on ScreenToGif) is overridden here, and it may be right if auto-zoom turns out to be optional."
+        "No candidate mentions auto-zoom, so zoom-into-action will probably need custom code or post-processing.",
+        "ScreenToGif is a Windows-only WPF app that needs the .NET 9 runtime, and no registry package is built from the repo. 'Depend' means bundling or driving the app, not installing a library.",
+        "It may not be scriptable by an agent-driven walkthrough, which could force a fallback to reference or build for the capture step.",
+        "OpenSSF scorecard is low (3.3/10).",
+        "MS-PL has its own notice requirements for redistribution."
       ],
-      "install_hint": null,
+      "install_hint": "no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif",
       "confidence": 0.55,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
-          "effect": "NickeManarin/ScreenToGif: fit 0.64 >= 0.35, total 0.43 >= 0.25 -> reuse possible"
+          "effect": "NickeManarin/ScreenToGif: fit 0.69 >= 0.35, total 0.48 >= 0.25 -> reuse possible"
         },
         {
           "rule": "2 license x policy",
@@ -126,10 +125,13 @@
         },
         {
           "rule": "llm",
-          "effect": "LLM chose reference CapSoftware/Cap (rules said depend NickeManarin/ScreenToGif); within allowed modes, accepted"
+          "effect": "LLM agreed with the rules"
         }
       ],
       "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
         "reference",
         "build"
       ],
@@ -637,33 +639,35 @@
     {
       "piece_id": "3e",
       "mode": "reference",
-      "pick": "Yvsleyen00941/Needle",
-      "pick_repo_id": 1451077694,
-      "runner_up": "kirtan-shah/nowplaying-cli",
-      "runner_up_repo_id": 596442217,
-      "reason": "Needle is a Swift macOS now-playing widget (MIT, fit 0.65, pushed 4d ago) that reads Apple Music and other players through a MediaRemote bridge (Bridge/NeedleBridge.m, Player/NowPlaying.swift). That is the same job as this piece. At about 194 KB of source it is a full app and too big to copy for a small focused piece. It also has only 5 stars and needs macOS 26. The sensible choice is to learn the bridge approach and write our own small reader. nowplaying-cli is GPL-3.0, so it can only be used as a reference, and it is Objective-C.",
-      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "pick": "kirtan-shah/nowplaying-cli",
+      "pick_repo_id": 596442217,
+      "runner_up": "Yvsleyen00941/Needle",
+      "runner_up_repo_id": 1451077694,
+      "reason": "nowplaying-cli has the best fit (0.68, search rank #1) and solid health (0.87, 6 contributors, issues closed in about 6 days). It is GPL-3.0 and our MIT project is public, so reference is the only allowed mode. Its roughly 75 KB of Objective-C is also too big to copy for a small piece. Needle is MIT but is a 194 KB widget app with 5 stars, so it is too large and too immature to copy or adapt. We should learn from nowplaying-cli's approach and write our own small Swift reader.",
+      "license_consequence": "GPL-3.0 (strong_copyleft; project license MIT, public). GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. If we reference: Write our own code; do not paste or closely paraphrase the source.",
       "risks": [
         "Below the star floor for its size class: niche, verify quality by reading it.",
-        "MediaRemote is a private framework and can break with macOS updates",
-        "Needle has only 5 stars and is a young project",
-        "Needle targets macOS 26 or later, which may be narrower than our target",
-        "A simpler route (ScriptingBridge or AppleScript to Music.app) may avoid private APIs and is not covered by any candidate"
+        "Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license.",
+        "License findings disagree (BSD-3-Clause, GPL-3.0): check per-file headers.",
+        "nowplaying-cli uses private MediaRemote frameworks that may break on macOS updates, so our own code needs a fallback",
+        "The reference is not Apple Music-specific, so the Music app's ScriptingBridge or AppleScript interface may be more stable and simpler",
+        "GPL code must not be copied into the MIT project, so write the implementation independently",
+        "Needle requires macOS 26 or later and has very low adoption (5 stars)"
       ],
       "install_hint": null,
       "confidence": 0.72,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
-          "effect": "Yvsleyen00941/Needle: fit 0.65 >= 0.35, total 0.31 >= 0.25 -> reuse possible"
+          "effect": "kirtan-shah/nowplaying-cli: fit 0.68 >= 0.35, total 0.33 >= 0.25 -> reuse possible"
         },
         {
           "rule": "2 license x policy",
-          "effect": "Yvsleyen00941/Needle is permissive -> allowed: copy, adapt, reference"
+          "effect": "kirtan-shah/nowplaying-cli is strong_copyleft -> allowed: reference"
         },
         {
           "rule": "3 size class",
-          "effect": "small focused but ~194 KB of source > 60 KB -> too big to copy; no package found, reference it; order: reference, depend"
+          "effect": "small focused but ~75 KB of source > 60 KB -> too big to copy; no package found, reference it; order: reference, depend"
         },
         {
           "rule": "llm",
@@ -671,8 +675,6 @@
         }
       ],
       "allowed_modes": [
-        "copy",
-        "adapt",
         "reference",
         "build"
       ],
@@ -685,7 +687,7 @@
     "allow_gpl_dependencies": false,
     "allow_agpl": false
   },
-  "created_at": "2026-12-16T03:57:06+00:00",
+  "created_at": "2026-12-16T04:00:16+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

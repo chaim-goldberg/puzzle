@@ -2,13 +2,13 @@
 
 Run `20261215-224831-music-mapper-handwritten-pieces` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 9 depend · 1 copy · 5 reference**
+**15 pieces: 10 depend · 1 copy · 4 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 OR MIT | `ahmedkhaleel2004/gitdiagram` |
 | `1b` | Let a coding agent click through and control a desktop app | big, standard | **depend** | `trycua/cua` ★ 36k | MIT | `vercel-labs/agent-desktop` |
-| `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `CapSoftware/Cap` ★ 27k | AGPL-3.0 | `NickeManarin/ScreenToGif` |
+| `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **depend** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `wulkano/Kap` |
 | `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `remotion-dev/remotion` ★ 80k | MIT-0 | `Zulko/moviepy` |
 | `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | BSD-2-Clause | `beetbox/beets` |
 | `2b` | Read and write audio file tags (ID3, MP4, FLAC) | small, focused | **reference** | `quodlibet/mutagen` ★ 2.0k | GPL-2.0-or-later | `puddletag/puddletag` |
@@ -20,7 +20,7 @@ Run `20261215-224831-music-mapper-handwritten-pieces` · 2026-12-16 · plan `exa
 | `3b` | Interactive graph view of artist and sample relationships | big, standard | **depend** | `antvis/G6` ★ 12k | MIT | `vasturiano/3d-force-graph` |
 | `3c` | Auto-update a Mac app shipped outside the App Store | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `electron-userland/electron-builder` |
 | `3d` | User-set global keyboard shortcuts in a Mac app | small, focused | **depend** | `sindresorhus/KeyboardShortcuts` ★ 2.7k | MIT | `soffes/HotKey` |
-| `3e` | Read what's playing in Apple Music on macOS | small, focused | **reference** | `Yvsleyen00941/Needle` ★ 5 | MIT | `kirtan-shah/nowplaying-cli` |
+| `3e` | Read what's playing in Apple Music on macOS | small, focused | **reference** | `kirtan-shah/nowplaying-cli` ★ 307 | GPL-3.0 | `Yvsleyen00941/Needle` |
 
 ## Pieces
 
@@ -135,56 +135,46 @@ _big, standard · needs `1b`_
 
 Why it matters: Captures the agent-driven walkthrough with zoom into the action.
 
-**Decision: REFERENCE** · `CapSoftware/Cap` (★ 27k, AGPL-3.0) · confidence 0.55 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.55 · decided by rules+llm:claude-cli
 
-The piece is about auto-zoom into the action and a polished exported demo. Cap is the closest product match (fit 0.65, LLM notes auto-zoom, Studio Mode editing), and it is very healthy (pushed 0d ago, release 2d ago). Its license is AGPL-3.0 (network copyleft, low-confidence detection, license-unclear flag), so the rules allow only reference. That means we can learn how it does zoom and export but must write our own code. ScreenToGif is permissive and healthy, but it is a Windows WPF desktop app with no registry package, and its fit detail says it has no auto-zoom. Depending on it would not do the whole job.
+ScreenToGif has the best fit (0.69, search rank #1) and is clearly maintained: the last push was 3 days ago, it has 121 contributors, issues close in about 12 days, and it has 28k stars. It records a screen area and exports video, and its MS-PL license is permissive, so using it whole is allowed under the MIT project policy. Kap is a close second on fit (0.66), but its last push was 764 days ago and its last release 1510 days ago, so it is stale. Screenity is GPL-3.0 and reference-only. None of the three states auto-zoom, so that part will need our own code on top.
 
-**License consequence:** AGPL-3.0 (network_copyleft; project license MIT, public). AGPL and the project will be published: reference only. If we reference: Write our own code; do not paste or closely paraphrase the source.
+Install: `no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif`
 
-**Obligations:** Clean-room: study CapSoftware/Cap for the approach only; write our own code and do not paste or closely paraphrase it.
+**License consequence:** MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- Copyleft license (network copyleft): copying or adapting would make a published project carry the same license.
-- License findings disagree (AGPL-3.0, MIT, NOASSERTION): check per-file headers.
-- Writing our own auto-zoom and export code costs more than installing a package.
-- Cap's license detection is low-confidence (NOASSERTION vs AGPL-3.0), so read the real license before reusing anything beyond ideas.
-- ScreenToGif is a standalone Windows app, not a library, so it would be hard to drive from an agent pipeline.
-- The rules' choice (depend on ScreenToGif) is overridden here, and it may be right if auto-zoom turns out to be optional.
+- No candidate mentions auto-zoom, so zoom-into-action will probably need custom code or post-processing.
+- ScreenToGif is a Windows-only WPF app that needs the .NET 9 runtime, and no registry package is built from the repo. 'Depend' means bundling or driving the app, not installing a library.
+- It may not be scriptable by an agent-driven walkthrough, which could force a fallback to reference or build for the capture step.
+- OpenSSF scorecard is low (3.3/10).
+- MS-PL has its own notice requirements for redistribution.
 
-**Why the pick scored 0.381:**
+**Why the pick scored 0.478:**
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.65 | 0.35 | lexical 0.48 (matched screen, record); search rank #3 -&gt; 0.85; LLM 2/3: Loom alternative making polished, shareable recordings; closest product match, auto-zoom unstated. |
-| health | 0.90 | 0.2 | last push 0d ago; 178 contributors; latest release 2d ago; n/a (neutral): issues |
-| popularity | 0.86 | 0.15 | 26,621 stars, above the 5,000 floor for this size |
-| adoption | 0.30 | 0.1 | no registry package built from this repo |
-| license | 0.50 | 0.1 | NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. |
-| authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.098 forks per star looks normal (weak check) |
+| fit | 0.69 | 0.35 | lexical 0.57 (matched screen, record, video); search rank #1 -&gt; 1.00; LLM 2/3: Records selected screen areas and includes an editor for exporting video or GIF. |
+| health | 0.97 | 0.2 | last push 3d ago; 121 contributors; issues closed in ~12d (median of 15); latest release 140d ago |
+| popularity | 0.87 | 0.15 | 28,090 stars, above the 5,000 floor for this size |
+| adoption | 0.32 | 0.1 | OpenSSF scorecard 3.3/10; no registry package built from this repo |
+| license | 1.00 | 0.1 | MS-PL (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
+| authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.085 forks per star looks normal (weak check) |
 
-Caveats on the pick: flag `license-unclear`.
-
-**Runner-up:** `NickeManarin/ScreenToGif` (★ 28k, MS-PL), score 0.426
+**Runner-up:** `wulkano/Kap` (★ 19k, MIT), score 0.354
 
 **Also considered:**
-- `wulkano/Kap`: ★ 19k, MIT, score 0.364, `stale`. An open-source screen recorder built with web technology
-- `alyssaxuu/screenity`: ★ 19k, GPL-3.0, score 0.357, `gpl`. The free and privacy-friendly screen recorder with no limits 🎥
-- `Genymobile/scrcpy`: ★ 158k, Apache-2.0, score 0.190. Display and control your Android device
-- `MathewSachin/Captura`: ★ 11k, MIT, score 0.184. Capture Screen, Audio, Cursor, Mouse Clicks and Keystrokes
-- `obsproject/obs-studio`: ★ 81k, GPL-2.0, score 0.182, `gpl`. OBS Studio - Free and open source software for live streaming and screen recording
-- `microsoft/skill-recorder`: ★ 6.0k, MIT, score 0.154. Desktop app that records your on-screen work session and uses the GitHub Copilot SDK to r…
-- `muaz-khan/RecordRTC`: ★ 6.9k, MIT, score 0.148, `stale`. RecordRTC is WebRTC JavaScript library for audio/video as well as screen activity recordi…
-- `ShareX/ShareX`: ★ 42k, GPL-3.0, score 0.147, `gpl`. ShareX is a free and open-source application that enables users to capture or record any…
-- `Isvisoft/flutter_screen_recording`: ★ 172, MIT, score 0.133, `below-floor`. A new Flutter plugin for record the screen.
-- `rdp/screen-capture-recorder-to-video-windows-free`: ★ 2.3k, NOASSERTION, score 0.126, `license-unclear`, `below-floor`. a free open source windows "screen capture" device and recorder (also allows VLC/ffmpeg a…
-- `HBiSoft/HBRecorder`: ★ 507, MIT, score 0.120, `below-floor`, `stale`. Lightweight screen recording Android library
-- `saki4510t/ScreenRecordingSample`: ★ 192, Apache-2.0, score 0.104, `below-floor`, `dead`. Simultaneous audio and screen recording sample using MediaCodec/MediaMuxer/VirtualDisplay
-- `v8hid/infinite-zoom-automatic1111-webui`: ★ 671, MIT, score 0.041, `below-floor`. infinite zoom effect extension for AUTOMATIC1111's webui - stable diffusion
-- `Anish-Malla/Zoom-Automation-Python`: ★ 66, MIT, score 0.032, `below-floor`, `stale`. This project sign into your zoom meetings / classes on time automatically for you.
-- `raman325/ha-zoom-automation`: ★ 67, MIT, score 0.029, `below-floor`. Custom Home Assistant component for Zoom. Tracks when you are connected to a Zoom call by…
-- `prashanth-up/Zoom-Automation`: ★ 82, GPL-3.0, score 0.020, `gpl`, `below-floor`, `dead`. An Automation script to automatically join a scheduled zoom meeting at a specific time wi…
-- `Mizan-Ali/Zoom_Automation`: ★ 93, no license, score 0.019, `no-license`, `below-floor`, `dead`. A python script that automatically joins a zoom meeting based on your timetable.
-- `Carbs0126/AutoZoomInImageView`: ★ 98, no license, score 0.019, `no-license`, `below-floor`, `dead`. an imageview which can auto zoom in by keeping center of the content draw at the center o…
+- `alyssaxuu/screenity`: ★ 19k, GPL-3.0, score 0.347, `gpl`. The free and privacy-friendly screen recorder with no limits 🎥
+- `CapSoftware/Cap`: ★ 27k, NOASSERTION, score 0.327, `license-unclear`. Open source Loom alternative. Beautiful, shareable screen recordings.
+- `obsproject/obs-studio`: ★ 81k, GPL-2.0, score 0.160, `gpl`. OBS Studio - Free and open source software for live streaming and screen recording
+- `ShareX/ShareX`: ★ 42k, GPL-3.0, score 0.141, `gpl`. ShareX is a free and open-source application that enables users to capture or record any…
+- `xushengfeng/eSearch`: ★ 7.6k, GPL-3.0, score 0.133, `gpl`. 截屏 离线OCR 搜索翻译 以图搜图 贴图 录屏 万向滚动截屏 屏幕翻译 Screenshot Offline OCR Search Translate Search for p…
+- `lihaoyun6/QuickRecorder`: ★ 8.9k, AGPL-3.0, score 0.127, `gpl`, `agpl`, `stale`. A lightweight screen recorder based on ScreenCapture Kit for macOS / 基于 ScreenCapture Kit…
+- `yrom/ScreenRecorder`: ★ 1.9k, no license, score 0.090, `no-license`, `below-floor`, `dead`. Implement screen capture without root on Android 5.0+ by using MediaProjectionManager, Vi…
+- `myrao/ScreenRecorder`: ★ 503, no license, score 0.074, `no-license`, `below-floor`, `dead`. A demo of Android screen recorder, no root but SDK version should more than Android 5.0 A…
+- `phw/peek`: ★ 11k, GPL-3.0, score 0.145, ineligible, `gpl`. Simple animated GIF screen recorder with an easy to use interface
 
 ### `1d` · Join video clips and a title card into one video from code
 
@@ -735,67 +725,58 @@ _small, focused · swift_
 
 Why it matters: Highlights the current song in the graph.
 
-**Decision: REFERENCE** · `Yvsleyen00941/Needle` (★ 5, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `kirtan-shah/nowplaying-cli` (★ 307, GPL-3.0) · confidence 0.72 · decided by rules+llm:claude-cli
 
-Needle is a Swift macOS now-playing widget (MIT, fit 0.65, pushed 4d ago) that reads Apple Music and other players through a MediaRemote bridge (Bridge/NeedleBridge.m, Player/NowPlaying.swift). That is the same job as this piece. At about 194 KB of source it is a full app and too big to copy for a small focused piece. It also has only 5 stars and needs macOS 26. The sensible choice is to learn the bridge approach and write our own small reader. nowplaying-cli is GPL-3.0, so it can only be used as a reference, and it is Objective-C.
+nowplaying-cli has the best fit (0.68, search rank #1) and solid health (0.87, 6 contributors, issues closed in about 6 days). It is GPL-3.0 and our MIT project is public, so reference is the only allowed mode. Its roughly 75 KB of Objective-C is also too big to copy for a small piece. Needle is MIT but is a 194 KB widget app with 5 stars, so it is too large and too immature to copy or adapt. We should learn from nowplaying-cli's approach and write our own small Swift reader.
 
-**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
+**License consequence:** GPL-3.0 (strong_copyleft; project license MIT, public). GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
-**Obligations:** Clean-room: study Yvsleyen00941/Needle for the approach only; write our own code and do not paste or closely paraphrase it.
+**Obligations:** Clean-room: study kirtan-shah/nowplaying-cli for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
 - Below the star floor for its size class: niche, verify quality by reading it.
-- MediaRemote is a private framework and can break with macOS updates
-- Needle has only 5 stars and is a young project
-- Needle targets macOS 26 or later, which may be narrower than our target
-- A simpler route (ScriptingBridge or AppleScript to Music.app) may avoid private APIs and is not covered by any candidate
+- Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license.
+- License findings disagree (BSD-3-Clause, GPL-3.0): check per-file headers.
+- nowplaying-cli uses private MediaRemote frameworks that may break on macOS updates, so our own code needs a fallback
+- The reference is not Apple Music-specific, so the Music app's ScriptingBridge or AppleScript interface may be more stable and simpler
+- GPL code must not be copied into the MIT project, so write the implementation independently
+- Needle requires macOS 26 or later and has very low adoption (5 stars)
 
-**Why the pick scored 0.314:**
+**Why the pick scored 0.335:**
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.65 | 0.35 | lexical 0.74 (matched now, play, maco, appl, music, mediaremot); search rank #10 -&gt; 0.44; LLM 2/3: Swift macOS widget showing Apple Music now-playing title, artist, and cover. |
-| health | 0.78 | 0.2 | last push 4d ago; 3 contributors; latest release 37d ago; n/a (neutral): issues |
-| popularity | 0.02 | 0.15 | 5 stars, below the 500 floor for this size |
+| fit | 0.68 | 0.35 | lexical 0.51 (matched play, maco, media, os); search rank #1 -&gt; 1.00; LLM 2/3: macOS CLI that retrieves current media info; strong base, though not Apple Music-specific. |
+| health | 0.87 | 0.2 | last push 254d ago; 6 contributors; issues closed in ~6d (median of 19); latest release 254d ago |
+| popularity | 0.39 | 0.15 | 307 stars, below the 500 floor for this size |
 | adoption | 0.50 | 0.1 | no deps.dev record for this repo (neutral, not a penalty) |
-| license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
-| authenticity | 0.80 | 0.1 | stargazers not checked (under 300 stars); presumed fine |
+| license | 0.25 | 0.1 | GPL-3.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. |
+| authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.068 forks per star looks normal (weak check) |
 
-Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency); flag `below-floor`.
+Caveats on the pick: gate `star_floor` failed (307 stars vs 500 floor for small_focused); flag `gpl`; flag `below-floor`.
 
-**Runner-up:** `kirtan-shah/nowplaying-cli` (★ 307, GPL-3.0), score 0.264; 307 stars vs 500 floor for small_focused
+**Runner-up:** `Yvsleyen00941/Needle` (★ 5, MIT), score 0.333; 5 stars vs 500 floor for small_focused; under 0.25x the floor, so not as a dependency
 
 **Also considered:**
-- `ozgurdesign/nowplaying-for-tidal`: ★ 31, BSD-3-Clause, score 0.240, `license-unclear`, `below-floor`. A Mac menu-bar app that shows the track playing in TIDAL.
-- `Widdit/now-playing-service`: ★ 993, MIT, score 0.175. 一款全能的「正在播放」歌曲展示工具。支持检测 20+ 款音乐软件的歌曲信息，内置精美歌曲组件、歌词组件、播放器，提供 API 接口。适配 OBS 等直播软件以及日常桌面使用。
-- `solstice23/refined-now-playing-netease`: ★ 447, MIT, score 0.147, `below-floor`, `stale`. 🎵 网易云音乐沉浸式播放界面、歌词动画 - BetterNCM 插件
-- `Musish/Musish`: ★ 3.2k, AGPL-3.0, score 0.146, `gpl`, `agpl`, `stale`. Apple Music...ish
-- `WorldObservationLog/AppleMusicDecrypt`: ★ 739, AGPL-3.0, score 0.141, `gpl`, `agpl`. Apple Music decryption tool, inspired by zhaarey/apple-music-alac-atmos-downloader
-- `wsmd/github-now-playing`: ★ 76, MIT, score 0.125, `below-floor`, `dead`. 🎵 Display what you're listening to right on your Github profile
-- `bvrtu/bartu`: ★ 2, MIT, score 0.124, `below-floor`. A free, open-source Dynamic Island for the Mac notch: notifications, music, live activiti…
-- `ivanvorobei/SPStorkController`: ★ 2.7k, MIT, score 0.091, `dead`. Now playing controller from Apple Music, Mail & Podcasts Apple's apps.
-- `HarshilShah/DeckTransition`: ★ 2.2k, MIT, score 0.074, `dead`. A library to recreate the iOS Apple Music now playing transition
-- `nickustinov/itsytv-macos`: ★ 677, MIT, score 0.057. The missing Apple TV remote app for macOS
-- `xbmc/Official-Kodi-Remote-iOS`: ★ 263, NOASSERTION, score 0.047, `license-unclear`, `below-floor`. Full-featured remote control for XBMC Media Center. It features library browsing, now pla…
-- `qier222/YesPlayMusic`: ★ 34k, GPL-3.0, score 0.045, `gpl`. All your music, in one refined player. An open-source desktop music player for macOS, Win…
-- `elysia395/dsh-wallpaper-engine`: ★ 9.9k, MIT, score 0.045. 把本机 Wallpaper Engine 的壁纸搬进 DSH 网页界面：场景壁纸由内置 MIT 开源引擎 WebWallGL 实时 WebGL 渲染（粒子 / puppet 骨骼…
-- `geekau/mediastack`: ★ 1.9k, no license, score 0.043, `no-license`. The ultimate Docker Compose files and configs to build your desired media stack, quickly…
-- `raywo/MMM-NowPlayingOnSpotify`: ★ 210, MIT, score 0.042, `below-floor`. A module for MagicMirror displaying the song currently playing on Spotify.
-- `kushagrasinghx/BitChord`: ★ 8.7k, GPL-3.0, score 0.037, `gpl`. BitChord - A modern YouTube music client with clean aesthetics inspired from Apple Music
-- `jonashcroft/Nowify`: ★ 274, MIT, score 0.036, `below-floor`, `stale`. A Spotify 'Now Playing' screen designed for Raspberry Pi
-- `shubham1172/remote-play`: ★ 36, MIT, score 0.032, `below-floor`, `stale`. Media controller for PC
-- `OwenRay/Remote-MediaServer`: ★ 100, GPL-3.0, score 0.031, `gpl`, `below-floor`. A NodeJS based media server: Manage, watch and share your movies and tv series.
-- `busybox11/NowPlaying-for-Spotify`: ★ 197, GPL-3.0, score 0.030, `gpl`, `below-floor`. A Spotify Connect visualizer
-- `alacleaker/apple-music-alac-downloader`: ★ 888, no license, score 0.027, `no-license`, `stale`. Apple Music ALAC Downloader
-- `tanguyantoine/react-native-music-control`: ★ 694, MIT, score 0.215, ineligible, `dead`. Display and manage media controls on lock screen and notification center for iOS and Andr…
+- `ozgurdesign/nowplaying-for-tidal`: ★ 31, BSD-3-Clause, score 0.236, `license-unclear`, `below-floor`. A Mac menu-bar app that shows the track playing in TIDAL.
+- `HarshilShah/DeckTransition`: ★ 2.2k, MIT, score 0.223, `dead`. A library to recreate the iOS Apple Music now playing transition
+- `davicorreiajr/spotify-now-playing`: ★ 214, MIT, score 0.184, `below-floor`, `dead`. Spotify now playing information and control popup for macOS menu bar
+- `wsmd/github-now-playing`: ★ 76, MIT, score 0.157, `below-floor`, `dead`. 🎵 Display what you're listening to right on your Github profile
+- `bvrtu/bartu`: ★ 2, MIT, score 0.133, `below-floor`. A free, open-source Dynamic Island for the Mac notch: notifications, music, live activiti…
+- `elysia395/dsh-wallpaper-engine`: ★ 9.9k, MIT, score 0.098. 把本机 Wallpaper Engine 的壁纸搬进 DSH 网页界面：场景壁纸由内置 MIT 开源引擎 WebWallGL 实时 WebGL 渲染（粒子 / puppet 骨骼…
+- `nickustinov/itsytv-macos`: ★ 677, MIT, score 0.083. The missing Apple TV remote app for macOS
+- `ivanvorobei/SPStorkController`: ★ 2.7k, MIT, score 0.081, `dead`. Now playing controller from Apple Music, Mail & Podcasts Apple's apps.
+- `geekau/mediastack`: ★ 1.9k, no license, score 0.032, `no-license`. The ultimate Docker Compose files and configs to build your desired media stack, quickly…
+- `jonashcroft/Nowify`: ★ 274, MIT, score 0.025, `below-floor`, `stale`. A Spotify 'Now Playing' screen designed for Raspberry Pi
+- `paced/now-playing`: ★ 84, MIT, score 0.259, ineligible, `below-floor`, `dead`. A macOS application for Spotify notifications and a now playing visual widget!
+- `tanguyantoine/react-native-music-control`: ★ 694, MIT, score 0.204, ineligible, `dead`. Display and manage media controls on lock screen and notification center for iOS and Andr…
 
 ## Build ourselves
 
-- **`1c` Record the screen with auto-zoom and export a polished demo video**: write our own, after studying `CapSoftware/Cap` (reference only, clean-room).
 - **`2b` Read and write audio file tags (ID3, MP4, FLAC)**: write our own, after studying `quodlibet/mutagen` (reference only, clean-room).
 - **`2d` Fingerprint audio to find where one song samples another**: write our own, after studying `worldveil/dejavu` (reference only, clean-room).
 - **`2f` Reference design: a music library manager that tags from MusicBrainz**: write our own, after studying `beetbox/beets` (reference only, clean-room).
-- **`3e` Read what's playing in Apple Music on macOS**: write our own, after studying `Yvsleyen00941/Needle` (reference only, clean-room).
+- **`3e` Read what's playing in Apple Music on macOS**: write our own, after studying `kirtan-shah/nowplaying-cli` (reference only, clean-room).
 
 ## Risks
 
@@ -813,14 +794,13 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - Only a PyPI package (cua-workspace) is listed in the repo read, so confirm which package actually exposes the driver
   - Stargazer dates are unavailable, so the authenticity check is weak
   - Agent-desktop may be a leaner fit if only accessibility-tree control is needed
-- **`1c`** (reference)
-  - pick `CapSoftware/Cap` is AGPL-3.0: reference only, do not copy
-  - Copyleft license (network copyleft): copying or adapting would make a published project carry the same license
-  - License findings disagree (AGPL-3.0, MIT, NOASSERTION): check per-file headers
-  - Writing our own auto-zoom and export code costs more than installing a package
-  - Cap's license detection is low-confidence (NOASSERTION vs AGPL-3.0), so read the real license before reusing anything beyond ideas
-  - ScreenToGif is a standalone Windows app, not a library, so it would be hard to drive from an agent pipeline
-  - The rules' choice (depend on ScreenToGif) is overridden here, and it may be right if auto-zoom turns out to be optional
+- **`1c`** (depend)
+  - runner-up `wulkano/Kap` flagged `stale`
+  - No candidate mentions auto-zoom, so zoom-into-action will probably need custom code or post-processing
+  - ScreenToGif is a Windows-only WPF app that needs the .NET 9 runtime, and no registry package is built from the repo. 'Depend' means bundling or driving the app, not installing a library
+  - It may not be scriptable by an agent-driven walkthrough, which could force a fallback to reference or build for the capture step
+  - OpenSSF scorecard is low (3.3/10)
+  - MS-PL has its own notice requirements for redistribution
 - **`1d`** (depend)
   - License findings disagree (MIT-0, NOASSERTION): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
@@ -899,26 +879,28 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - Issues take a median of about 494 days to close, so bug fixes may be slow
   - Requires macOS 10.15+, and the maintainer says features are limited to his own needs
 - **`3e`** (reference)
-  - runner-up `kirtan-shah/nowplaying-cli` is GPL-3.0: reference only, do not copy
+  - pick `kirtan-shah/nowplaying-cli` is GPL-3.0: reference only, do not copy
   - Below the star floor for its size class: niche, verify quality by reading it
-  - MediaRemote is a private framework and can break with macOS updates
-  - Needle has only 5 stars and is a young project
-  - Needle targets macOS 26 or later, which may be narrower than our target
-  - A simpler route (ScriptingBridge or AppleScript to Music.app) may avoid private APIs and is not covered by any candidate
+  - Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license
+  - License findings disagree (BSD-3-Clause, GPL-3.0): check per-file headers
+  - nowplaying-cli uses private MediaRemote frameworks that may break on macOS updates, so our own code needs a fallback
+  - The reference is not Apple Music-specific, so the Music app's ScriptingBridge or AppleScript interface may be more stable and simpler
+  - GPL code must not be copied into the MIT project, so write the implementation independently
+  - Needle requires macOS 26 or later and has very low adoption (5 stars)
 
 ## Cost
 
 | Stage | Searches | Core calls | Other calls | Cached | LLM calls | LLM tokens (in/out) | Seconds |
 |---|---|---|---|---|---|---|---|
 | pieces | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.7 |
-| score | 0 | 0 | 0 | 59 | 3 | 14,020 / 6,509 | 10.7 |
-| read | 0 | 0 | 0 | 255 | 0 | 0 / 0 | 1.5 |
-| decide | 0 | 0 | 0 | 0 | 3 | 23,218 / 2,201 | 8.5 |
+| search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.5 |
+| score | 0 | 0 | 0 | 59 | 0 | 0 / 0 | 0.2 |
+| read | 0 | 0 | 0 | 254 | 0 | 0 / 0 | 2.1 |
+| decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **0** | **0** | **0** | **504** | **6** | **37,238 / 8,710** | **21.3** |
+| **total** | **0** | **0** | **0** | **503** | **0** | **0 / 0** | **2.8** |
 
-Repo reading pulled about 74,489 tokens of README/LICENSE/manifest/code into context.
+Repo reading pulled about 73,849 tokens of README/LICENSE/manifest/code into context.
 
 ## How to read this
 
