@@ -14,13 +14,13 @@ PERMISSIVE = {
     "MIT", "MIT-0", "BSD-2-Clause", "BSD-3-Clause", "BSD-3-Clause-Clear", "0BSD", "ISC",
     "Apache-2.0", "Unlicense", "Zlib", "BSL-1.0", "CC0-1.0", "PSF-2.0", "Python-2.0",
     "WTFPL", "X11", "NCSA", "UPL-1.0", "BlueOak-1.0.0", "Artistic-2.0", "PostgreSQL",
-    "HPND", "CC-BY-4.0", "AFL-3.0", "MS-PL",
+    "HPND", "CC-BY-4.0", "AFL-3.0",
 }
 WEAK_COPYLEFT = {
     "LGPL-2.0", "LGPL-2.1", "LGPL-3.0", "LGPL-2.0-only", "LGPL-2.1-only", "LGPL-3.0-only",
     "LGPL-2.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-or-later",
     "MPL-1.1", "MPL-2.0", "EPL-1.0", "EPL-2.0", "CDDL-1.0", "CDDL-1.1", "OSL-3.0", "EUPL-1.2",
-    "CC-BY-SA-4.0", "MS-RL",
+    "CC-BY-SA-4.0", "MS-RL", "MS-PL",  # MS-PL: distributed source stays MS-PL
 }
 STRONG_COPYLEFT = {
     "GPL-2.0", "GPL-3.0", "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0-or-later", "GPL-3.0-or-later",

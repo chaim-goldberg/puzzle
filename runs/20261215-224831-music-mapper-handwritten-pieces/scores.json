@@ -653,9 +653,9 @@
               "name": "health",
               "value": 0.7,
               "weight": 0.2,
-              "detail": "last push 7d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 8d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 7,
+                "push_days": 8,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
@@ -2167,9 +2167,9 @@
               "name": "health",
               "value": 0.4817,
               "weight": 0.2,
-              "detail": "last push 612d ago; deep checks not run (neutral contributors/issues/release)",
+              "detail": "last push 613d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
-                "push_days": 612,
+                "push_days": 613,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
@@ -9948,7 +9948,7 @@
             },
             {
               "name": "health",
-              "value": 0.4718,
+              "value": 0.4717,
               "weight": 0.2,
               "detail": "last push 1246d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
@@ -10431,10 +10431,10 @@
               "name": "health",
               "value": 0.8768,
               "weight": 0.2,
-              "detail": "last push 0d ago; 66 contributors; issues closed in ~195d (median of 25); latest release 11d ago",
+              "detail": "last push 0d ago; 66 contributors; issues closed in ~195d (median of 25); latest release 12d ago",
               "evidence": {
                 "push_days": 0,
-                "release_days": 11,
+                "release_days": 12,
                 "contributors": 66,
                 "issue_median_days": 194.89,
                 "issue_n": 25,
@@ -13919,7 +13919,7 @@
             },
             {
               "name": "health",
-              "value": 0.4046,
+              "value": 0.4045,
               "weight": 0.2,
               "detail": "last push 918d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
@@ -17915,9 +17915,9 @@
               "name": "health",
               "value": 0.4699,
               "weight": 0.2,
-              "detail": "last push 1279d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1280d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 1279,
+                "push_days": 1280,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
@@ -24258,7 +24258,7 @@
             },
             {
               "name": "health",
-              "value": 0.3608,
+              "value": 0.3607,
               "weight": 0.2,
               "detail": "last push 1092d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
@@ -26174,7 +26174,7 @@
             },
             {
               "name": "health",
-              "value": 0.673,
+              "value": 0.6729,
               "weight": 0.2,
               "detail": "last push 151d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
@@ -29901,9 +29901,9 @@
               "name": "health",
               "value": 0.4483,
               "weight": 0.2,
-              "detail": "last push 1673d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1674d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 1673,
+                "push_days": 1674,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
@@ -31522,7 +31522,7 @@
     "authenticity": 0.1
   },
   "formula": "fit^1.5 x weighted mean(other parts)",
-  "created_at": "2026-12-16T04:00:14+00:00",
+  "created_at": "2026-12-16T04:17:24+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -31534,6 +31534,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.031803131103515625
+    "seconds": 0.026969194412231445
   }
 }

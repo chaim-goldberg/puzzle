@@ -9,8 +9,8 @@ This file lists third-party code this project depends on, copies or adapts, with
 - **Source:** [tt-a1i/archify](https://github.com/tt-a1i/archify) (repo id 1211139949)
 - **Use:** depend · package `npm:archify-repository`
 - **Commit:** `694919b8b402137380e97b4f65f0f9ae244cf622`
-- **License:** Apache-2.0 OR MIT (established by github-api+license-file-match+manifest+readme)
-- **Per-file licenses:** `LICENSE` Apache-2.0, `LICENSE-MIT` MIT, `archify/package.json` Apache-2.0
+- **License:** Apache-2.0 (established by github-api+github-repo-field+license-file-match+manifest+readme)
+- **Per-file licenses:** `LICENSE-MIT` MIT
 - **Copyright:**
   - Copyright (c) 2026 tt-a1i (Archify)
   - Copyright (c) 2025 Cocoon AI
@@ -430,7 +430,7 @@ ownership of a user's authored content, business data, or source repository.
 - **Source:** [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop) (repo id 1161958643)
 - **Use:** depend · package `npm:agent-desktop`
 - **Commit:** `6c6c965c00d4f96180b9a8bbf56e03994d8d7a46`
-- **License:** Apache-2.0 (established by github-api+license-file-match+manifest+readme)
+- **License:** Apache-2.0 (established by github-api+github-repo-field+license-file-match+manifest+readme)
 - **Copyright:** TODO: no copyright line found; copy it from the upstream LICENSE.
 
 **License text** (`LICENSE`):
@@ -642,56 +642,12 @@ ownership of a user's authored content, business data, or source repository.
 
 _Apache-2.0: no upstream NOTICE file recorded._
 
-## Record the screen with auto-zoom and export a polished demo video
-
-- **Source:** [NickeManarin/ScreenToGif](https://github.com/NickeManarin/ScreenToGif) (repo id 64713769)
-- **Use:** depend
-- **Commit:** `a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd`
-- **License:** MS-PL (established by github-api)
-- **Copyright:** TODO: no copyright line found; copy it from the upstream LICENSE.
-
-**License text** (`LICENSE.txt`):
-
-```text
-Microsoft Public License (Ms-PL)
-
-This license governs use of the accompanying software. If you use the software, you accept this license. If you do not accept the license, do not use the software.
-
-1. Definitions
-
-The terms "reproduce," "reproduction," "derivative works," and "distribution" have the same meaning here as under U.S. copyright law.
-
-A "contribution" is the original software, or any additions or changes to the software.
-
-A "contributor" is any person that distributes its contribution under this license.
-
-"Licensed patents" are a contributor's patent claims that read directly on its contribution.
-
-2. Grant of Rights
-
-(A) Copyright Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free copyright license to reproduce its contribution, prepare derivative works of its contribution, and distribute its contribution or any derivative works that you create.
-
-(B) Patent Grant- Subject to the terms of this license, including the license conditions and limitations in section 3, each contributor grants you a non-exclusive, worldwide, royalty-free license under its licensed patents to make, have made, use, sell, offer for sale, import, and/or otherwise dispose of its contribution in the software or derivative works of the contribution in the software.
-
-3. Conditions and Limitations
-
-(A) No Trademark License- This license does not grant you rights to use any contributors' name, logo, or trademarks.
-
-(B) If you bring a patent claim against any contributor over patents that you claim are infringed by the software, your patent license from such contributor to the software ends automatically.
-
-(C) If you distribute any portion of the software, you must retain all copyright, patent, trademark, and attribution notices that are present in the software.
-
-(D) If you distribute any portion of the software in source code form, you may do so only under this license by including a complete copy of this license with your distribution. If you distribute any portion of the software in compiled or object code form, you may only do so under a license that complies with this license.
-
-(E) The software is licensed "as-is." You bear the risk of using it. The contributors give no express warranties, guarantees or conditions. You may have additional consumer rights under your local laws which this license cannot change. To the extent permitted under your local laws, the contributors exclude the implied warranties of merchantability, fitness for a particular purpose and non-infringement.
-```
-
 ## Join video clips and a title card into one video from code
 
 - **Source:** [nexu-io/html-video](https://github.com/nexu-io/html-video) (repo id 1250822765)
 - **Use:** depend · package `npm:html-video-monorepo`
 - **Commit:** `ae9a8cd3a7ec07daaf36d91e5f8ae020f971b631`
-- **License:** Apache-2.0 (established by github-api+license-file-match+manifest+readme)
+- **License:** Apache-2.0 (established by github-api+github-repo-field+license-file-match+manifest+readme)
 - **Copyright:** TODO: no copyright line found; copy it from the upstream LICENSE.
 
 **License text** (`LICENSE`):
@@ -979,7 +935,7 @@ When forking a new third-party template:
 - **Source:** [beetbox/beets](https://github.com/beetbox/beets) (repo id 827590)
 - **Use:** depend · package `pypi:beets`
 - **Commit:** `53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7`
-- **License:** MIT (established by github-api+license-file-match+manifest)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest)
 - **Copyright:**
   - Copyright (c) 2010-2016 Adrian Sampson
   - copyright = "2016, Adrian Sampson"  # noqa: A001
@@ -1017,7 +973,7 @@ THE SOFTWARE.
 - **Source:** [tinytag/tinytag](https://github.com/tinytag/tinytag) (repo id 16282952)
 - **Use:** depend · package `pypi:tinytag`
 - **Commit:** `9410e127bcc6ceccbba31a2795ebb161f435bc38`
-- **License:** MIT (established by github-api+license-file-match+spdx-header)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+spdx-header)
 - **Copyright:**
   - Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode), et al.
 
@@ -1052,7 +1008,7 @@ SOFTWARE.
 - **Source:** [librosa/librosa](https://github.com/librosa/librosa) (repo id 6309729)
 - **Use:** depend · package `pypi:librosa`
 - **Commit:** `052e15f59e858bc32effb31323284a73314eb0c3`
-- **License:** ISC (established by github-api+license-file-match+manifest)
+- **License:** ISC (established by github-api+github-repo-field+license-file-match+manifest)
 - **Copyright:**
   - Copyright (c) 2013--2026, librosa development team.
 
@@ -1081,7 +1037,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 - **Source:** [rapidfuzz/RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) (repo id 243985373)
 - **Use:** depend · package `pypi:RapidFuzz`
 - **Commit:** `706efe16d589e0de2a4cba83eacfb5d28d8c7db1`
-- **License:** MIT (established by github-api+license-file-match+manifest+spdx-header)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest+spdx-header)
 - **Copyright:**
   - Copyright © 2020-present Max Bachmann
   - Copyright © 2011 Adam Cohen
@@ -1120,7 +1076,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - **Source:** [beetbox/beets](https://github.com/beetbox/beets) (repo id 827590)
 - **Use:** depend · package `pypi:beets`
 - **Commit:** `53172a1e2ba1b4d9d038b5dc47cbbc7a947af0d7`
-- **License:** MIT (established by github-api+license-file-match+manifest)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest)
 - **Copyright:**
   - Copyright (c) 2010-2016 Adrian Sampson
   - copyright = "2016, Adrian Sampson"  # noqa: A001
@@ -1158,7 +1114,7 @@ THE SOFTWARE.
 - **Source:** [Achno/gowall](https://github.com/Achno/gowall) (repo id 832211416)
 - **Use:** depend · package `go:github.com/Achno/gowall`
 - **Commit:** `67fc0bf8c92a7f5b5ed52179c03d12d0e35501a8`
-- **License:** MIT (established by github-api+license-file-match)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match)
 - **Copyright:**
   - Copyright (c) 2024 Achno
   - Copyright © 2024 Achnologia &lt;EMAIL ADDRESS&gt;
@@ -1198,7 +1154,7 @@ SOFTWARE.
 - **Source:** [antvis/G6](https://github.com/antvis/G6) (repo id 81810486)
 - **Use:** depend · package `npm:g6`
 - **Commit:** `875fd0508f7cfcdc2f214d935f38ff8e45f56f3b`
-- **License:** MIT (established by github-api+license-file-match)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match)
 - **Copyright:**
   - Copyright (c) 2018 Alipay.inc
 
@@ -1392,7 +1348,7 @@ POSSIBILITY OF SUCH DAMAGE.
 - **Source:** [sindresorhus/KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) (repo id 262082775)
 - **Use:** depend · package `swiftpm:https://github.com/sindresorhus/KeyboardShortcuts`
 - **Commit:** `772133d9dbe800fdac0473226822994c5c162c58`
-- **License:** MIT (established by github-api+license-file-match)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match)
 - **Copyright:**
   - Copyright (c) Sindre Sorhus &lt;sindresorhus@gmail.com&gt; (https://sindresorhus.com)
 
@@ -1415,7 +1371,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - **Source:** [elysia395/dsh-wallpaper-engine](https://github.com/elysia395/dsh-wallpaper-engine) (repo id 1336114531)
 - **Use:** depend · package `npm:dsh-plugin-wallpaper-engine`
 - **Commit:** `9257566004597970cbc533974d67c6e057d03acd`
-- **License:** MIT (established by github-api+license-file-match+manifest)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest)
 - **Copyright:**
   - Copyright (c) 2026 elysia395
 
@@ -1527,4 +1483,5 @@ export function createNotice(log, name) {
 
 These sources informed our design. No code was copied from them, so no notice is legally required; they are listed for transparency.
 
+- **Record the screen with auto-zoom and export a polished demo video**: [NickeManarin/ScreenToGif](https://github.com/NickeManarin/ScreenToGif) at `a4d0a67c2131`, MS-PL
 - **Fingerprint audio to find where one song samples another**: [worldveil/dejavu](https://github.com/worldveil/dejavu) at `e56a4a221ad2`, MIT

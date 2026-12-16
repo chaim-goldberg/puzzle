@@ -31,6 +31,8 @@ Pipeline eval on Music Mapper (15 pieces, `runs/*/TESTSET_CHECK.md`):
 | `20261215-224831-music-mapper-handwritten-pieces` (YAML pieces, LLM fit + decide) | 10 | 2 | 3 |
 | `20261215-225021-music-mapper-no-llm` (YAML pieces, rules only) | 8 | 1 | 6 |
 
+Where each run picked worse than the known-good answer, and why: `runs/20261215-224507-music-mapper/NOTES.md`.
+
 Earlier iterations are in `runs/_archive/`; `runs/_sample/` is the report stage's hand-made fixture run.
 
 ## How to resume

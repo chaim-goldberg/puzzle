@@ -67,7 +67,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 - **Source:** [librosa/librosa](https://github.com/librosa/librosa) (repo id 6309729)
 - **Use:** depend · package `pypi:librosa`
 - **Commit:** `052e15f59e858bc32effb31323284a73314eb0c3`
-- **License:** ISC (established by github-api+license-file-match+manifest)
+- **License:** ISC (established by github-api+github-repo-field+license-file-match+manifest)
 - **Copyright:**
   - Copyright (c) 2013--2026, librosa development team.
 
@@ -96,7 +96,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 - **Source:** [rapidfuzz/RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) (repo id 243985373)
 - **Use:** depend · package `pypi:RapidFuzz`
 - **Commit:** `706efe16d589e0de2a4cba83eacfb5d28d8c7db1`
-- **License:** MIT (established by github-api+license-file-match+manifest+spdx-header)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+manifest+spdx-header)
 - **Copyright:**
   - Copyright © 2020-present Max Bachmann
   - Copyright © 2011 Adam Cohen
@@ -135,7 +135,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - **Source:** [antvis/G6](https://github.com/antvis/G6) (repo id 81810486)
 - **Use:** depend · package `npm:g6`
 - **Commit:** `875fd0508f7cfcdc2f214d935f38ff8e45f56f3b`
-- **License:** MIT (established by github-api+license-file-match)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match)
 - **Copyright:**
   - Copyright (c) 2018 Alipay.inc
 
@@ -170,7 +170,7 @@ SOFTWARE.
 - **Source:** [2dubu/PaletteKit](https://github.com/2dubu/PaletteKit) (repo id 1206647162)
 - **Use:** copy
 - **Commit:** `5f3c976d4bc7e9f240974eb43b60ca355a1d3546`
-- **License:** MIT (established by github-api+license-file-match+readme)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match+readme)
 - **Copyright:**
   - Copyright (c) 2026 Geonwoo Lee
 - **Files:** TODO: record copied file paths here and in the ledger after assembly.
@@ -206,7 +206,7 @@ SOFTWARE.
 - **Source:** [sindresorhus/KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) (repo id 262082775)
 - **Use:** depend · package `swiftpm:https://github.com/sindresorhus/KeyboardShortcuts`
 - **Commit:** `772133d9dbe800fdac0473226822994c5c162c58`
-- **License:** MIT (established by github-api+license-file-match)
+- **License:** MIT (established by github-api+github-repo-field+license-file-match)
 - **Copyright:**
   - Copyright (c) Sindre Sorhus &lt;sindresorhus@gmail.com&gt; (https://sindresorhus.com)
 
@@ -388,8 +388,8 @@ POSSIBILITY OF SUCH DAMAGE.
 - **Source:** [tt-a1i/archify](https://github.com/tt-a1i/archify) (repo id 1211139949)
 - **Use:** depend · package `npm:archify-repository`
 - **Commit:** `694919b8b402137380e97b4f65f0f9ae244cf622`
-- **License:** Apache-2.0 OR MIT (established by github-api+license-file-match+manifest+readme)
-- **Per-file licenses:** `LICENSE` Apache-2.0, `LICENSE-MIT` MIT, `archify/package.json` Apache-2.0
+- **License:** Apache-2.0 (established by github-api+github-repo-field+license-file-match+manifest+readme)
+- **Per-file licenses:** `LICENSE-MIT` MIT
 - **Copyright:**
   - Copyright (c) 2026 tt-a1i (Archify)
   - Copyright (c) 2025 Cocoon AI
@@ -809,7 +809,7 @@ ownership of a user's authored content, business data, or source repository.
 - **Source:** [vercel-labs/agent-desktop](https://github.com/vercel-labs/agent-desktop) (repo id 1161958643)
 - **Use:** depend · package `npm:agent-desktop`
 - **Commit:** `6c6c965c00d4f96180b9a8bbf56e03994d8d7a46`
-- **License:** Apache-2.0 (established by github-api+license-file-match+manifest+readme)
+- **License:** Apache-2.0 (established by github-api+github-repo-field+license-file-match+manifest+readme)
 - **Copyright:** TODO: no copyright line found; copy it from the upstream LICENSE.
 
 **License text** (`LICENSE`):

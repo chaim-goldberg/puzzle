@@ -38,7 +38,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.49814486503601074
+      "seconds": 0.44328808784484863
     },
     "score": {
       "search_calls": 0,
@@ -51,20 +51,20 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.2233717441558838
+      "seconds": 0.19571304321289062
     },
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
       "core_calls": 0,
       "other_calls": 0,
-      "cached_calls": 254,
+      "cached_calls": 255,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 2.0536389350891113
+      "seconds": 1.7642838954925537
     },
     "decide": {
       "search_calls": 0,
@@ -74,10 +74,10 @@
       "cached_calls": 0,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
-      "llm_calls": 0,
-      "llm_input_tokens": 0,
-      "llm_output_tokens": 0,
-      "seconds": 0.009447813034057617
+      "llm_calls": 1,
+      "llm_input_tokens": 7688,
+      "llm_output_tokens": 840,
+      "seconds": 8.757967233657837
     },
     "report": {
       "search_calls": 0,
@@ -90,7 +90,7 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0016639232635498047
+      "seconds": 0.005681037902832031
     }
   },
   "notes": [

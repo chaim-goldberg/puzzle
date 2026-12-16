@@ -1,6 +1,6 @@
 {
   "project": "music-mapper-handwritten-pieces",
-  "generated_at": "2026-12-16T04:00:16+00:00",
+  "generated_at": "2026-12-16T04:18:47+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -12,14 +12,14 @@
       "commit_sha": "694919b8b402137380e97b4f65f0f9ae244cf622",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "Apache-2.0 OR MIT",
+      "spdx_root": "Apache-2.0",
       "spdx_files": {
-        "README.md": "Apache-2.0 OR MIT",
+        "README.md": "Apache-2.0",
         "LICENSE": "Apache-2.0",
         "LICENSE-MIT": "MIT",
         "archify/package.json": "Apache-2.0"
       },
-      "license_source": "github-api+license-file-match+manifest+readme",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+readme",
       "copyright": [
         "Copyright (c) 2026 tt-a1i (Archify)",
         "Copyright (c) 2025 Cocoon AI"
@@ -30,7 +30,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -49,7 +49,7 @@
         "LICENSE.md": "MIT",
         "pyproject.toml": "MIT"
       },
-      "license_source": "github-api+license-file-match+manifest+readme",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+readme",
       "copyright": [
         "Copyright (c) 2025 Cua AI, Inc."
       ],
@@ -58,14 +58,14 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
     {
       "component": "Record the screen with auto-zoom and export a polished demo video",
       "piece_id": "1c",
-      "mode": "depend",
+      "mode": "reference",
       "source_repo_url": "https://github.com/NickeManarin/ScreenToGif",
       "source_repo_id": 64713769,
       "commit_sha": "a4d0a67c2131cd048ceec86cd40afc2f1a06f2fd",
@@ -75,16 +75,18 @@
       "spdx_files": {
         "LICENSE.txt": "MS-PL"
       },
-      "license_source": "github-api",
+      "license_source": "github-api+github-repo-field",
       "copyright": [],
       "modified": false,
       "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-16T04:18:47+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
     },
     {
       "component": "Join video clips and a title card into one video from code",
@@ -108,7 +110,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -140,7 +142,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -158,7 +160,7 @@
         "COPYING": "GPL-2.0",
         "pyproject.toml": "GPL-2.0-or-later"
       },
-      "license_source": "github-api+license-file-match+manifest",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest",
       "copyright": [
         "Copyright (C) 2005  Michael Urman",
         "Copyright (C) 2014  Evan Purkhiser",
@@ -171,7 +173,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -191,7 +193,7 @@
         "LICENSE.md": "ISC",
         "pyproject.toml": "ISC"
       },
-      "license_source": "github-api+license-file-match+manifest",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest",
       "copyright": [
         "Copyright (c) 2013--2026, librosa development team."
       ],
@@ -200,7 +202,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -218,7 +220,7 @@
         "LICENSE.md": "MIT",
         "setup.py": "MIT"
       },
-      "license_source": "github-api+license-file-match+manifest",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest",
       "copyright": [
         "Copyright (c) 2013 Will Drevo",
         "Copyright (c) 2015, Warren Weckesser"
@@ -228,7 +230,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -249,7 +251,7 @@
         "pyproject.toml": "MIT",
         "src/rapidfuzz/_common_py.py": "MIT"
       },
-      "license_source": "github-api+license-file-match+manifest+spdx-header",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+spdx-header",
       "copyright": [
         "Copyright © 2020-present Max Bachmann",
         "Copyright © 2011 Adam Cohen",
@@ -262,7 +264,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -280,7 +282,7 @@
         "LICENSE": "MIT",
         "pyproject.toml": "MIT"
       },
-      "license_source": "github-api+license-file-match+manifest",
+      "license_source": "github-api+github-repo-field+license-file-match+manifest",
       "copyright": [
         "Copyright (c) 2010-2016 Adrian Sampson",
         "copyright = \"2016, Adrian Sampson\"  # noqa: A001",
@@ -292,7 +294,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -312,7 +314,7 @@
         "README.md": "MIT",
         "LICENSE": "MIT"
       },
-      "license_source": "github-api+license-file-match+readme",
+      "license_source": "github-api+github-repo-field+license-file-match+readme",
       "copyright": [
         "Copyright (c) 2026 Geonwoo Lee"
       ],
@@ -321,7 +323,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -340,7 +342,7 @@
       "spdx_files": {
         "LICENSE": "MIT"
       },
-      "license_source": "github-api+license-file-match",
+      "license_source": "github-api+github-repo-field+license-file-match",
       "copyright": [
         "Copyright (c) 2018 Alipay.inc"
       ],
@@ -349,7 +351,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -386,7 +388,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -403,7 +405,7 @@
       "spdx_files": {
         "license": "MIT"
       },
-      "license_source": "github-api+license-file-match",
+      "license_source": "github-api+github-repo-field+license-file-match",
       "copyright": [
         "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
       ],
@@ -412,7 +414,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -430,7 +432,7 @@
         "README.md": "BSD-3-Clause",
         "LICENSE": "GPL-3.0"
       },
-      "license_source": "github-api+license-file-match",
+      "license_source": "github-api+github-repo-field+license-file-match",
       "copyright": [
         "Copyright (c) 2025, Jonas van den Berg and contributors",
         "Copyright (c) 2025 Jonas van den Berg"
@@ -440,7 +442,7 @@
       "obligations": [
         "Clean-room: study kirtan-shah/nowplaying-cli for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T04:00:16+00:00",
+      "date": "2026-12-16T04:18:47+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."

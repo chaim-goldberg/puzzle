@@ -8,13 +8,22 @@
       "readme_excerpt": "Turn anything you want to understand, plan, or share into an interactive visual.\n\nOfficial channels： archify.si · GitHub Archify is free and open source. Third-party online services and paid plans are operated by their respective providers and do not represent Archify. Service details →\n\nStart with an idea, a question, or a plan. Describe it to your AI agent, and Archify turns it into an interactive HTML you can explore, customize, and share. From travel itineraries and learning maps to complex systems—make it your own.\n\n10 diagram types · One-page answers in 4 styles · Architecture Diagnosis · Story walkthroughs with 1080p video · PR/MR walkthroughs\n\nSee what the community is creating—and imagine what you could make next.\n\n Live demos &nbsp;·&nbsp;\n Get started &nbsp;·&nbsp;\n Scenario guide &nbsp;·&nbsp;\n Community &nbsp;·&nbsp;\n 简体中文 &nbsp;·&nbsp;\n 日本語 &nbsp;·&nbsp;\n 한국어\n\n❤️ Partners & sponsors: Devin · OpenLux\n\n## See Archify in action\n\nhttps://github.com/user-attachments/assets/6a0d6637-e3af-43af-a733-4b4b53da0542\n\n**One sentence. Your repo, mapped.** Watch the 60-second tour: map a whole repository, put the findings on your architecture diagram, walk through a real PR, and export it as video. Try the interactive examples ↗ · Inspect a demo PR walkthrough ↗\n\n### Install, then describe your idea\n\nWorks with Cursor, Claude Code, Codex CLI, and OpenCode. See installation options below for additional integrations.\n\n**With an AI agent.** Paste this:\n\n```text\nInstall Archify for me by reading https://raw.githubusercontent.com/tt-a1i/archify/main/llms.txt\n```\n\nSend this to your agent:\n\n```text\nUse Archify to diagram a web request: Browser calls the API,\nthe API checks Redis, and a cache miss queries PostgreSQL and fills the cache.\n```\n\nThen continue: “Add authentication”, “Highlight the cache-miss path”, or “Switch to the light theme”.\n\n**No repository is required:** start with a description, or ask your agent to read a repository for a source-backed architecture diagram.\n\nChoose your agent · Installation details and update checks · Create and check diagrams with your agent · Compare Mermaid, draw.io, D2 and Archify · Cache-miss sequence example\n\n## Ask a question, get a one-page answer\n\nNot every answer is one diagram. Ask your agent to answer as a page and Archify builds an **explainer**: the conclusion first, then one panel per question, with tables, steps, charts, code and validated diagrams.\n\n- **Conclusion first.** The answer and its reasons lead; every panel takes one question.\n- **Diagrams that explain.** Steps sit beside the diagram they walk through and light its parts as you read. Click any node to open the full interactive view.\n- **Easy to check.** Claims cite numbered sources; repository excerpts are pinned to a commit and open in a source card.\n- **Easy to share.** One HTML file with four styles and light or dark themes. Export a PNG, WebP or JPG long image, or print to PDF. Ask about any panel to get a follow-up your agent can use to revise just that panel.\n\n```text\nUse Archify to answer as one page: our API's P99 went from 80 ms to 600 ms\nwhile the mean barely moved. What is the likely cause, and how should we investigate?\n```\n\nThe default `offer` mode answers in chat first and may suggest an Explainer once per conversation for a complex flow, a diagnosis, a comparison or a report. Ask for an Explainer or a page to create it directly.\n\nTo change the default, tell your agent or add a line to its global rules file (such as `~/.codex/AGENTS.md` or `~/.claude/CLAUDE.md`). Use `[archify explainer: on-demand]` to silence offers, `[archify explainer: proactive]` to make pages automatically for eligible complex answers, or `[archify explainer: always-on]` to add a compact page to each eligible reply that reaches a conclusion. Remove the line to restore `offer`.\n\nLive examples: First HTTPS visit · P99 latency (Chinese) · How Archify finalize keeps the last good file, read from this repository (Chinese) · First rental checklist (Chinese)\n\n## Show what matters\n\n| Explain an agent workflow | Follow a cache miss | Explore service relationships |\n|---|---|---|\n| | | |\n| Trace everything downstream of one step. | Highlight the path from web app to database. | Focus on authored backend and database connections. |\n\nThe Proof Lab contains all 11 checked-in scenarios, their JSON sources, and validation receipts.\n\n### Understand a real repository\n\nCODE → DIAGRAM · A source-backed system map\n\nArchify traced `mco-org/mco` at `9f1a1cf` and produced this checked map. **Open it ↗** · read the MCO case · Dify plugin sandbox case · trace reach ↗ · typed source\n\n### Diagnose a repository\n\nCODE ANALYSIS · Built into the Skill, no extra install\n\n| Dependency star map | 3D model of the same run |\n|---|---|\n| | |\n\n**Architecture Diagnosis** reads a repository and shows how it actually hangs together: dependency cycles, tightly coupled modules, complexity hotspots and layer-rule breaks, each linked to the source behind it, with a fix task you can hand back to your agent. Pair it with an architecture diagram and every component shows its issue count. JS/TS, Python, Java, Go, Rust, C and C++ are supported; the result is one offline HTML file.\n\n```text\nUse archify Code Analysis on this repository: show module coupling, dependency cycles and hotspots.\n```\n\nCode Analysis guide\n\n### Walk through it as a story, or a pull request\n\nSTORY · PR WALKTHROUGH\n[...]",
       "licenses": [
         {
-          "spdx": "Apache-2.0 OR MIT",
+          "spdx": "Apache-2.0",
           "license_class": "permissive",
           "source": "readme",
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "Apache-2.0 — free to use, modify, and distribute. Historical MIT grants remain in effect; see NOTICE and LICENSE-MIT. Third-party components retain their own li"
+          "notes": "Apache-2.0 — free to use, modify, and distribute."
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "Apache-2.0",
@@ -57,16 +66,16 @@
         }
       ],
       "license": {
-        "spdx": "Apache-2.0 OR MIT",
+        "spdx": "Apache-2.0",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
-        "confidence": 0.99,
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
+        "confidence": 0.55,
         "copyright_lines": [
           "Copyright (c) 2026 tt-a1i (Archify)",
           "Copyright (c) 2025 Cocoon AI"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, readme; NOTICE file(s): NOTICE, THIRD_PARTY_NOTICES.md, archify/NOTICE"
+        "notes": "conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): NOTICE, THIRD_PARTY_NOTICES.md, archify/NOTICE"
       },
       "manifests": [
         {
@@ -128,9 +137,9 @@
         "archify/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2124,
+      "tokens_estimate": 2158,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:17+00:00",
+      "fetched_at": "2026-12-16T04:18:47+00:00",
       "errors": [
         "deep read skipped: repo is 201 MB > read.max_clone_mb=200"
       ]
@@ -142,6 +151,15 @@
       "default_branch": "main",
       "readme_excerpt": "Visualize any codebase: turn any public or private GitHub repository into an interactive architecture diagram, or watch it explained in a one-minute narrated video. AI agents can use it too, through the MCP server or the Markdown version of any diagram (`gitdiagram.com/owner/repo.md`).\n\n**Try GitDiagram →** · Or replace `hub` with `diagram` in any GitHub repository URL.\n\n> **Ad space** · Advertise your product here.\n\n## New: explainer videos\n\nGitDiagram can now turn a repository into a narrated video of about a minute. The video starts with what the project is for and what people do with it, then shows briefly how its main parts fit together and one decision under the hood.\n\n- **Watch the gallery →** or add `/video` to any diagram URL, such as `gitdiagram.com/owner/repo/video`.\n- **Download an MP4** in landscape or vertical (9:16), with captions burned in.\n- **Making new videos is in early access.** Anyone can watch videos that already exist.\n\n## Features\n\n- **Watch a repository explained** in a narrated video, or press **Video** on any diagram page.\n- **Explore the architecture** with an AI-generated diagram and streamed explanation.\n- **Jump to the code** by clicking any component's linked file or directory.\n- **Use private repositories** with a GitHub token via **Private Repos** in the header.\n- **Export diagrams** as PNG or copy the Mermaid source.\n\n## Use GitDiagram from AI agents\n\nGitDiagram is a remote MCP server at `https://gitdiagram.com/mcp` (no key or sign-in). Agents can read a public repository's architecture explanation, components, connections and Mermaid source, search the stored diagrams, and get explainer videos.\n\n```bash\n# Claude Code: the plugin adds the MCP server and a /gitdiagram skill\nclaude plugin marketplace add ahmedkhaleel2004/gitdiagram\nclaude plugin install gitdiagram@gitdiagram\n# ...or just the MCP server\nclaude mcp add --transport http gitdiagram https://gitdiagram.com/mcp\n\n# Codex\ncodex mcp add gitdiagram --url https://gitdiagram.com/mcp\n\n# Gemini CLI\ngemini extensions install https://github.com/ahmedkhaleel2004/gitdiagram\n\n# GitHub Copilot CLI\ncopilot mcp add --transport http gitdiagram https://gitdiagram.com/mcp\n```\n\nIn other clients (ChatGPT, Windsurf, Zed, LM Studio, Goose and more), add a remote MCP server with the URL `https://gitdiagram.com/mcp`. Then ask something like \"how is fastapi/fastapi structured?\".\n\n## Run locally\n\nRequires Bun, Cloudflare R2, a Redis-compatible HTTP endpoint, and an OpenAI or OpenRouter API key. See the setup guide for prerequisites and configuration.\n\n```bash\ngit clone https://github.com/ahmedkhaleel2004/gitdiagram.git\ncd gitdiagram\nbun install\ncp .env.example .env\n```\n\nFill in `.env` using the configuration guide, then start the app:\n\n```bash\nbun run dev\n```\n\nOpen localhost:3000.\n\nExplainer videos are off by default. To turn them on, set `VIDEO_EXPLAINER_ENABLED=1`, `NEXT_PUBLIC_VIDEO_EXPLAINER=1`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `OPENROUTER_API_KEY` (for the voice) in `.env`. See `.env.example` for the other video settings.\n\n## Development\n\nBuilt with Next.js, React, TypeScript, Tailwind CSS, and Mermaid. Videos use Claude or GPT for the script and scenes and OpenRouter (Gemini 3.8 Flash TTS) for the voice. Deployed on Cloudflare Workers.\n\n- Architecture — generation pipeline, storage, and API\n- Development guide — setup, checks, and deployment\n- Deployment recovery — Railway/Docker fallback\n\nContributions are welcome. Open an issue or pull request with a focused description and verification notes.\n\nInspired by Romain Courtois's Gitingest.",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -168,13 +186,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) 2024 Ahmed Khaleel"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -251,9 +269,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1464,
+      "tokens_estimate": 1517,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:18+00:00",
+      "fetched_at": "2026-12-16T04:18:47+00:00",
       "errors": []
     },
     {
@@ -271,6 +289,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "The analysis engine and CLI in this repository are released under the MIT License."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -307,13 +334,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2025 CodeBoarding"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
       },
       "manifests": [
         {
@@ -417,9 +444,9 @@
         "pyproject.toml"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2239,
+      "tokens_estimate": 2291,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:18+00:00",
+      "fetched_at": "2026-12-16T04:18:47+00:00",
       "errors": []
     },
     {
@@ -437,6 +464,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "Apache-2.0"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "Apache-2.0",
@@ -469,11 +505,11 @@
       "license": {
         "spdx": "Apache-2.0",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
       },
       "manifests": [
         {
@@ -738,9 +774,9 @@
         "clone@2274bad33e57: 60 files mapped, 400 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3291,
+      "tokens_estimate": 3345,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:18+00:00",
+      "fetched_at": "2026-12-16T04:18:47+00:00",
       "errors": []
     },
     {
@@ -758,6 +794,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "Everything outside Cua Spaces and Cua Driver Bench is MIT-licensed (LICENSE): the cua SDK and its Python, TypeScript, Swift and Kotlin packages, the `cua` comma"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -794,13 +839,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2025 Cua AI, Inc."
         ],
         "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, manifest, readme; NOTICE file(s): legal/THIRD_PARTY_NOTICES.md"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme; NOTICE file(s): legal/THIRD_PARTY_NOTICES.md"
       },
       "manifests": [
         {
@@ -867,9 +912,9 @@
         "pyproject.toml"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2063,
+      "tokens_estimate": 2115,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:52+00:00",
       "errors": []
     },
     {
@@ -887,6 +932,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "MIT"
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -914,13 +968,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2026 Leo"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, readme; NOTICE file(s): THIRD_PARTY_NOTICES.md"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme; NOTICE file(s): THIRD_PARTY_NOTICES.md"
       },
       "manifests": [
         {
@@ -979,9 +1033,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1502,
+      "tokens_estimate": 1554,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -993,7 +1047,16 @@
       "licenses": [
         {
           "spdx": "MS-PL",
-          "license_class": "permissive",
+          "license_class": "weak_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
+        {
+          "spdx": "MS-PL",
+          "license_class": "weak_copyleft",
           "source": "github-api",
           "confidence": 0.9,
           "copyright_lines": [],
@@ -1003,8 +1066,8 @@
       ],
       "license": {
         "spdx": "MS-PL",
-        "license_class": "permissive",
-        "source": "github-api",
+        "license_class": "weak_copyleft",
+        "source": "github-api+github-repo-field",
         "confidence": 0.85,
         "copyright_lines": [],
         "file_path": "LICENSE.txt",
@@ -1037,9 +1100,9 @@
         "clone@a4d0a67c2131: 0 files mapped, 400 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 692,
+      "tokens_estimate": 743,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1049,6 +1112,15 @@
       "default_branch": "master",
       "readme_excerpt": "# Screenity\n\n> _✨ Screenity's open source work is sponsored by_\n> ### Recall.ai - API for desktop recording\n>\n> If you’re looking for a hosted desktop recording API, consider checking out Recall.ai, an API that records Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.\n\nThe free and privacy-friendly screen recorder with no limits 🎥\n\nGet it now - it's free!\n\nScreenity is a powerful privacy-friendly screen recorder and annotation tool to make better videos for work, education, and more. You can create stunning product demos, tutorials, presentations, or share feedback with your team - all for free.\n\n> Want to support the project (and the solo developer behind it)?\n>\n> Check out **Screenity Pro**: a privacy-friendly, EU-hosted platform with link sharing, multi-scene editing, zoom keyframes, captions, and more ❤️\n\nMade by Alyssa X\n\n## Features\n\n🎥 Make unlimited recordings of your tab, a specific area, desktop, any application, or camera\n🎙️ Record your microphone or internal audio, and use features like push to talk\n✏️ Annotate by drawing anywhere on the screen, adding text, arrows, shapes, and more\n✨ Use AI-powered camera backgrounds or blur to enhance your recordings\n🔎 Zoom in smoothly in your recordings to focus on specific areas\n🪄 Blur out any sensitive content of any page to keep it private\n✂️ Remove or add audio, cut, trim, or crop your recordings with a comprehensive editor\n👀 Highlight your clicks and cursor, and go in spotlight mode\n⏱️ Set up alarms to automatically stop your recording\n💾 Export as mp4, gif, and webm, or save the video directly to Google Drive to share a link\n⚙️ Set a countdown, hide parts of the UI, or move it anywhere\n🔒 Only you can see your videos, we don’t collect any of your data. You can even go offline!\n💙 No limits, make as many videos as you want, for as long as you want …and much more - all for free & no sign in needed!\n\n## Self-hosting Screenity\n> 🛠️ Note: When self-hosted, the extension runs entirely in local-only mode.\n> No API calls, sign-in flows, or platform features are enabled, nothing is sent anywhere.\n> Some internal code paths connect to Screenity Pro, but these are only active in the official Chrome Store version.\n\nYou can run Screenity locally without having to install it from the Chrome Store. Here's how:\n\n1. Download the latest Build.zip from the releases page\n2. Load the extension by pasting `chrome://extensions/` in the address bar, and enabling developer mode.\n3. Drag the folder that contains the code (make sure it's a folder and not a ZIP file, so unzip first), or click on the \"Load unpacked\" button and locate the folder.\n4. That's it, you should now be able to use Screenity locally. Follow these instructions to set up the Google Drive integration.\n\nSelf-hosting is totally fine for personal, educational, or internal use.\nIf you’re thinking of building a commercial product from this, feel free to reach out, I’m open to chatting 💜\n\n## Creating a development version\n\n> ❗️ Note that the license has changed to GPLv3 for the current MV3 version (Screenity version 3.0.0 and higher). Make sure to read the license and the Terms of Service regarding intellectual property.\n\n1. Check if your Node.js version is >= **14**.\n2. Clone this repository.\n3. Run `npm install` to install dependencies.\n4. Run `npm start` to start the local development server.\n5. Open `chrome://extensions/` in your browser and enable developer mode.\n6. Click **Load unpacked** and select the `build` folder.\n7. The extension should now be available locally.\nTo rebuild after code changes, run `npm run build`.\n\n### Enabling Save to Google Drive\n\nTo enable the Google Drive Upload (authorization consent screen) you must change the client_id in the manifest.json file with your linked extension key.\n\nYou can create it accessing Google Cloud Console and selecting Create Credential > OAuth Client ID > Chrome App. To create a persistent extension key, you can follow the steps detailed here.",
       "licenses": [
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "GPL-3.0",
           "license_class": "strong_copyleft",
@@ -1071,11 +1143,11 @@
       "license": {
         "spdx": "GPL-3.0",
         "license_class": "strong_copyleft",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match; NOTICE file(s): THIRD_PARTY_NOTICES.md"
+        "notes": "agreed by github-api, github-repo-field, license-file-match; NOTICE file(s): THIRD_PARTY_NOTICES.md"
       },
       "manifests": [
         {
@@ -1159,9 +1231,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1607,
+      "tokens_estimate": 1662,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1171,6 +1243,15 @@
       "default_branch": "main",
       "readme_excerpt": "Kap\nAn open-source screen recorder built with web technology\n\n## Get Kap\n\nDownload the latest release:\n\n- Apple silicon\n- Intel\n\nOr install with Homebrew-Cask:\n\n```sh\nbrew install --cask kap\n```\n\n## How To Use Kap\n\nClick the menu bar icon to bring up the screen recorder. After selecting what portion of the screen you'd like to record, hit the record button to start recording. Click the menu bar icon again to stop the recording.\n\n> Tip: While recording, Option-click the menu bar icon to pause or right-click for more options.\n\n## Contribute\n\nRead the contribution guide.\n\n## Plugins\n\nFor more info on how to create plugins, read the plugins docs.\n\n## Dev builds\n\nDownload `main` or builds for any other branch using: `https://kap-artifacts.now.sh/<branch>`. Note that these builds are unsupported and may have issues.\n\n## Related Repositories\n\n- Website\n- Aperture\n\n## Newsletter\n\nSubscribe",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -1206,13 +1287,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) Wulkano hello@wulkano.com (https://wulkano.com)"
         ],
         "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -1302,9 +1383,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 892,
+      "tokens_estimate": 945,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1322,6 +1403,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "Apache-2.0"
+        },
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "Apache-2.0",
@@ -1354,11 +1444,11 @@
       "license": {
         "spdx": "Apache-2.0",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, readme; NOTICE file(s): templates/NOTICE.md"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme; NOTICE file(s): templates/NOTICE.md"
       },
       "manifests": [
         {
@@ -1541,9 +1631,9 @@
         "clone@ae9a8cd3a7ec: 36 files mapped, 65 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3136,
+      "tokens_estimate": 3190,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1561,6 +1651,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "fframes is released under the MIT License."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -1597,13 +1696,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2025-2026 Dmitriy Kovalenko"
         ],
         "file_path": "LICENSE.txt",
-        "notes": "agreed by github-api, license-file-match, manifest, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
       },
       "manifests": [
         {
@@ -1758,9 +1857,9 @@
         "fframes-editor/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2485,
+      "tokens_estimate": 2538,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1861,7 +1960,7 @@
       "depth": "shallow",
       "tokens_estimate": 993,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -1871,6 +1970,15 @@
       "default_branch": "master",
       "readme_excerpt": "beets\n\nBeets is the media library management system for obsessive music geeks.\n\nThe purpose of beets is to get your music collection right once and for all. It\ncatalogs your collection, automatically improving its metadata as it goes. It\nthen provides a suite of tools for manipulating and accessing your music.\n\nHere's an example of beets' brainy tag corrector doing its thing:\n\n $ beet import ~/music/ladytron\n Tagging:\n Ladytron - Witching Hour\n (Similarity: 98.4%)\n * Last One Standing -> The Last One Standing\n * Beauty -> Beauty*2\n * White Light Generation -> Whitelightgenerator\n * All the Way -> All the Way...\n\nBecause beets is designed as a library, it can do almost anything you can\nimagine for your music collection. Via plugins_, beets becomes a panacea:\n\n- Fetch or calculate all the metadata you could possibly need: `album art`_,\nlyrics_, genres_, tempos_, ReplayGain_ levels, or `acoustic fingerprints`_.\n- Get metadata from MusicBrainz_, Discogs_, and Beatport_. Or guess metadata\nusing songs' filenames or their acoustic fingerprints.\n- `Transcode audio`_ to any format you like.\n- Check your library for `duplicate tracks and albums`_ or for `albums that are\nmissing tracks`_.\n- Clean up crufty tags left behind by other, less-awesome tools.\n- Embed and extract album art from files' metadata.\n- Browse your music library graphically through a Web browser and play it in any\nbrowser that supports `HTML5 Audio`_.\n- Analyze music files' metadata from the command line.\n- Listen to your library with a music player that speaks the MPD_ protocol and\nworks with a staggering variety of interfaces.\n\nIf beets doesn't do what you want yet, `writing your own plugin`_ is shockingly\nsimple if you know a little Python.\n\n.. _acoustic fingerprints: https://beets.readthedocs.org/page/plugins/chroma.html\n\n.. _album art: https://beets.readthedocs.org/page/plugins/fetchart.html\n\n.. _albums that are missing tracks: https://beets.readthedocs.org/page/plugins/missing.html\n\n.. _beatport: https://www.beatport.com\n\n.. _discogs: https://www.discogs.com/\n\n.. _duplicate tracks and albums: https://beets.readthedocs.org/page/plugins/duplicates.html\n\n.. _genres: https://beets.readthedocs.org/page/plugins/lastgenre.html\n\n.. _html5 audio: https://html.spec.whatwg.org/multipage/media.html#the-audio-element\n\n.. _lyrics: https://beets.readthedocs.org/page/plugins/lyrics.html\n\n.. _mpd: https://www.musicpd.org/\n\n.. _musicbrainz: https://musicbrainz.org/\n\n.. _musicbrainz music collection: https://musicbrainz.org/doc/Collections/\n\n.. _plugins: https://beets.readthedocs.org/page/plugins/\n\n.. _replaygain: https://beets.readthedocs.org/page/plugins/replaygain.html\n\n.. _tempos: https://beets.readthedocs.org/page/plugins/acousticbrainz.html\n\n.. _transcode audio: https://beets.readthedocs.org/page/plugins/convert.html\n\n.. _writing your own plugin: https://beets.readthedocs.org/page/dev/plugins/index.html\n\nInstall\n\nYou can install beets by typing ``pip install beets`` or directly from Github\n(see details here_). Beets has also been packaged in the `software\nrepositories`_ of several distributions. Check out the `Getting Started`_ guide\nfor more information.\n\n.. _getting started: https://beets.readthedocs.org/page/guides/main.html\n\n.. _here: https://beets.readthedocs.io/en/latest/faq.html#run-the-latest-source-version-of-beets\n\n.. _software repositories: https://repology.org/project/beets/versions\n\nContribute\n\nThank you for considering contributing to ``beets``! Whether you're a programmer\nor not, you should be able to find all the info you need at CONTRIBUTING.rst_.\n\n.. _contributing.rst: https://github.com/beetbox/beets/blob/master/CONTRIBUTING.rst\n\nRead More\n\nLearn more about beets at `its Web site`_. Follow `@b33ts`_ on Mastodon for news\nand updates.\n\n.. _@b33ts: https://fosstodon.org/@beets\n\n.. _its web site: https://beets.io/\n\nContact\n\n- Encountered a bug you'd like to report? Check out our `issue tracker`_!\n\n- If your issue hasn't already been reported, please `open a new ticket`_ and\n we'll be in touch with you shortly.\n- If you'd like to vote on a feature/bug, simply give a :+1: on issues you'd\n like to see prioritized over others.\n- Need help/support, would like to start a discussion, have an idea for a new\n feature, or would just like to introduce yourself to the team? Check out\n `GitHub Discussions`_!\n\n.. _github discussions: https://github.com/beetbox/beets/discussions\n\n.. _issue tracker: https://github.com/beetbox/beets/issues\n\n.. _open a new ticket: https://github.com/beetbox/beets/issues/new/choose\n\nAuthors\n\nBeets is by `Adrian Sampson`_ with a supporting cast of thousands.\n\n.. _adrian sampson: https://www.cs.cornell.edu/~asampson/",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -1919,13 +2027,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2010-2016 Adrian Sampson"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2108,12 +2216,12 @@
         "clone@53172a1e2ba1: 60 files mapped, 310 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2989,
+      "tokens_estimate": 3042,
       "vulns": [
         "pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability",
         "pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerability"
       ],
-      "fetched_at": "2026-12-16T04:00:23+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2123,6 +2231,15 @@
       "default_branch": "master",
       "readme_excerpt": "# MusicBrainz Picard\n\nMusicBrainz Picard is a cross-platform (Linux, macOS, Windows) audio tagging application. It is the official MusicBrainz tagger.\n\nPicard supports the majority of audio file formats, is capable of using audio fingerprints (AcoustIDs), performing CD lookups and disc ID submissions, and it has excellent Unicode support. Additionally, there are several plugins available that extend Picard's features.\n\nWhen tagging files, Picard uses an album-oriented approach. This approach allows it to utilize the MusicBrainz data as effectively as possible and correctly tag your music. For more information, see the illustrated quick start guide to tagging and the documentation.\n\n## Features\n\n- **Multiple formats:** Picard supports all popular music formats,\nincluding MP3, FLAC, OGG, M4A, WMA, WAV, and more.\n- **AcoustID:** Picard uses AcoustID\naudio fingerprints, allowing files to be identified by the actual\nmusic, even if they have no metadata.\n- **Comprehensive database:** Picard uses the open and\ncommunity-maintained MusicBrainz database\nto provide accurate information about millions of music releases.\n- **CD lookups:** Picard can lookup entire music CDs with a click.\n- **Plugin support:** If you need a particular feature, you can choose\nfrom a selection of available plugins or\nwrite your own.\n- **Scripting:** A flexible and powerful, yet easy to learn, scripting language\nallows you to exactly specify how your music files will be named and how the\ntags will look like.\n- **Cover Art:** Picard can find and download the correct cover art for your albums.\n- **Open Source:** Picard is licensed under the\nGNU General Public License 2.0\nor later, and is hosted on GitHub where it is actively\ndeveloped.\n\n## Installation\n\nBinary downloads are available on the Picard download page.\n\nINSTALL.md has instructions on building this codebase.\n\n## Support and issue reporting\n\nPlease report all bugs and feature requests in the MusicBrainz issue tracker. If you need support in using Picard please read the documentation first and have a look at the MusicBrainz community forums.\n\n## Trivia\n\nPicard is named after Captain Jean-Luc Picard from the TV series Star Trek: The Next Generation.",
       "licenses": [
+        {
+          "spdx": "GPL-2.0",
+          "license_class": "strong_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "GPL-2.0",
           "license_class": "strong_copyleft",
@@ -2154,11 +2271,11 @@
       "license": {
         "spdx": "GPL-2.0-or-later",
         "license_class": "strong_copyleft",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "COPYING.txt",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2222,9 +2339,9 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1052,
+      "tokens_estimate": 1107,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2234,6 +2351,15 @@
       "default_branch": "develop",
       "readme_excerpt": "# 🎧 make a wrapped\n\n**spotify wrapped style recaps for listenbrainz, last.fm, libre.fm, sonosphere, navidrome, jellyfin, maloja, koito and rocksky.**\nfree, open source, no account, and you don't have to wait for december.\n\nmake yours ·\napi docs ·\ntemplates ·\nself-host ·\nsupport it\n\nthere's a discord too, come say hi, post your wrapped, report bugs, whatever\n\n## 💡 what it does\n\n* **nine services plus custom:** listenbrainz, last.fm, libre.fm, sonosphere, navidrome, jellyfin, maloja, koito and rocksky. public stats need no login, and navidrome and jellyfin run fully in your browser so your server password never touches mine. jellyfin only keeps a play count and last played date per song, so a song counts toward a time frame with all its plays if you last played it there. no supported service? pick custom and type your own top artists, tracks, minutes and genre\n* **any time frame:** this year, last year, last 12 months, this month, last month, a specific month or all time. no waiting for december\n* **artist art that actually shows up:** tries last.fm first, then musicbrainz and wikidata. if all of that fails, upload your own and zoom/position it by hand\n* **templates:** built-in themes plus community ones from the template library, and a visual editor to make your own without touching code (both **beta**)\n* **readme badges:** your top artist, track, genre or minutes as a live svg for your github profile\n* **an api:** render posters server side from your own app (docs), with clients on npm and pypi\n* **self-hostable:** one docker compose file, rate limits so your box doesn't get nuked, and optional multi server failover\n* officially listed on the listenbrainz enabled applications page :D\n\n> [!NOTE]\n> **libre.fm** support is **beta**. libre.fm throttles hard per ip and its api is less predictable than last.fm's, so it can be slow or flaky. treat it as experimental.\n\n## 🏷️ readme badges\n\nput your top artist on your github profile or website. it's a live svg, cached server side for a few hours so it won't hammer anything:\n\n```markdown\n\n```\n\n| param | values | default |\n| --- | --- | --- |\n| `type` | `artist`, `track`, `genre`, `minutes` | `artist` |\n| `service` | `listenbrainz`, `sonosphere`, `lastfm`, `librefm` | `listenbrainz` |\n| `range` | `this_year`, `last_year`, `last_12_months`, `last_6_months`, `this_month`, `last_month`, `custom` (with `start` and `end` as `YYYY-MM-DD`), `all_time` | `this_year` |\n| `color` | hex without the `#` | `c084fc` |\n\n```markdown\n\n```\n\n**navidrome, jellyfin, maloja, koito, rocksky and custom badges** work differently, since your server credentials never touch this app. make your wrapped, hit \"copy readme badge\", and your browser publishes just the final numbers (top artist, track, genre, minutes, nothing else) under a private key kept in your browser. the badge url stays the same when you regenerate, only you can update it, and it expires after 60 days unless you refresh it.\n\n## 🔌 developer api (beta)\n\nturn stats into a finished poster from your own app. no account, no api key, png or svg back. try it in the browser on the developers page, or grab the openapi spec:\n\n```sh\ncurl --fail-with-body https://wrapped.devmatei.com/api/v1/wrapped \\\n -H 'Content-Type: application/json' \\\n -d '{\"source\": {\"type\": \"provider\", \"provider\": \"listenbrainz\", \"username\": \"YOUR_USERNAME\"}}' \\\n --output wrapped.png\n```\n\nthere's also a read-only template catalog with preview images, so you can show the library on your own site. everything is in the api guide.\n\n## ☕ support it\n\nmake a wrapped is free, has no paywalls and no accounts, and it's going to stay that way. it runs on my homelab, which still costs power, a domain and a lot of my free time (i'm broke lol). if it gave you a good wrapped, a coffee genuinely helps keep it online.\n\nno money? a ⭐ on the repo, a bug report, or posting your wrapped in the discord helps too.\n\n## 📣 advertise here\n\nthere's a small ad slot on the site and it's cheap. if you've got a project, a tool or a server music nerds would like, grab a spot on sponsor.devmatei.com. it shows up next to the generator and the money goes straight into hosting.\n\n## ⚡ self-hosting\n\n### docker (easiest)\n\n```bash\ngit clone https://github.com/DevMatei/make-a-wrapped.git && cd make-a-wrapped\ncp .env.example .env # add your LASTFM_API_KEY at least\ndocker compose up -d\n```\n\nthe app ends up on port `8000` (change it in `docker-compose.yml`). compose also starts a small redis so rate limits are shared between workers, and keeps counters, uploads and approved templates in `./data`.\n\n### bare metal\n\nneeds python 3 and, for the api and template previews, node 20+.\n\n```bash\npython3 -m venv .venv && source .venv/bin/activate\npip install -r requirements.txt\nnpm ci\ncp .env.example .env\n```\n\nthen either run the dev server (port comes from `PORT`, default `5000`):\n\n```bash\npython wrapped-fm.py\n```\n\nor gunicorn for real traffic:\n\n```bash\ngunicorn -w 4 -b 0.0.0.0:8000 wrapped-fm:app\n```\n\nwith more than one worker, set `RATE_LIMIT_STORAGE` to a redis url, otherwise every worker keeps its own rate limit counts.\n\n## ⚙️ config\n\neverything goes in `.env`. `.env.example` has the common ones filled in, and every value has a sane default, so you only really need `LASTFM_API_KEY`.\n\nservices and integrations\n[...]",
       "licenses": [
+        {
+          "spdx": "AGPL-3.0",
+          "license_class": "network_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "AGPL-3.0",
           "license_class": "network_copyleft",
@@ -2265,11 +2391,11 @@
       "license": {
         "spdx": "AGPL-3.0-only",
         "license_class": "network_copyleft",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2311,9 +2437,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1778,
+      "tokens_estimate": 1834,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2323,6 +2449,15 @@
       "default_branch": "master",
       "readme_excerpt": "# tinytag\n\ntinytag is a Python library for reading audio file metadata\n\n## Install\n\n```\npython3 -m pip install tinytag\n```\n\n## Features\n\n* Read tags, images and properties of audio files\n* Supported formats:\n * ID3 v1, v1.1, v2.2, v2.3, v2.4\n * MP3 / MP2 / MP1\n * MP4 (MPEG-4 Audio / AAC / ALAC)\n * WAVE / WAV\n * OGG (FLAC / Opus / Speex / Vorbis)\n * FLAC\n * ASF (WMA)\n * AIFF / AIFF-C\n* Same API for all formats\n* Small, portable library\n* High code coverage\n* Pure Python, no dependencies\n* Supports Python 3.7 or higher\n\n> [!IMPORTANT]\n> Support for changing/writing metadata will not be added. Use another library\n> such as Mutagen or pytaglib\n> for this.\n\n## Usage\n\ntinytag only provides the minimum needed for _reading_ metadata, and presents\nit in a simple format. It can determine track number, total tracks, title,\nartist, album, year, duration and more.\n\n```python\nfrom tinytag import TinyTag\ntag: TinyTag = TinyTag.get('/some/music.mp3')\n\nprint(f'This track is by {tag.artist}.')\nprint(f'It is {tag.duration:.2f} seconds long.')\n```\n\n> [!WARNING]\n> The `ignore_errors` parameter of `TinyTag.get()` is obsolete as of tinytag\n> 2.0.0, and will be removed in the future.\n\nAlternatively you can use tinytag directly on the command line:\n\n```console\n$ python3 -m tinytag /some/music.mp3\n{\n \"filename\": \"/some/music.mp3\",\n \"filesize\": 3243226,\n \"mime_type\": \"audio/mpeg\",\n \"is_lossless\": false,\n \"duration\": 173.52,\n \"channels\": 2,\n \"bitrate\": 128,\n \"samplerate\": 44100,\n \"artist\": [\n \"artist name\"\n ],\n \"album\": [\n \"album name\"\n ...\n```\n\nCheck `python3 -m tinytag --help` for all CLI options, for example other\noutput formats.\n\n### File-like Objects\n\nTo use a file-like object (e.g. BytesIO) instead of a file path, pass a\n`file_obj` keyword argument:\n\n```python\ntag: TinyTag = TinyTag.get(file_obj=your_file_obj)\n```\n\n### Supported Files\n\nTo receive a tuple of file extensions tinytag supports, use the\n`SUPPORTED_FILE_EXTENSIONS` constant:\n\n```python\nTinyTag.SUPPORTED_FILE_EXTENSIONS\n```\n\nAlternatively, check if a file is supported by providing its path:\n\n```python\nis_supported = TinyTag.is_supported('/some/music.mp3')\n```\n\n### Common Metadata\n\ntinytag provides some common attributes, which always contain a single value.\nThese are helpful when you need quick access to common metadata.\n\n#### File/Audio Properties\n\n```python\ntag.filename: str | None # file name\ntag.filesize: int # file size in bytes\ntag.bitdepth: int | None # audio bit depth\ntag.bitrate: float | None # audio bitrate in kbps\ntag.channels: int | None # number of audio channels\ntag.duration: float | None # audio duration in seconds\ntag.is_lossless: bool | None # is audio lossless? (added in tinytag 2.3.0)\ntag.mime_type: str | None # audio MIME type (added in tinytag 2.3.0)\ntag.samplerate: int | None # audio samples per second\n```\n\n> [!WARNING]\n> The `tag.audio_offset` attribute is obsolete as of tinytag 2.0.0, and will\n> be removed in the future.\n\n#### Metadata Fields\n\n```python\ntag.album: str | None # album name\ntag.albumartist: str | None # album artist name\ntag.artist: str | None # artist name\ntag.comment: str | None # file comment\ntag.composer: str | None # composer name\ntag.disc: int | None # disc number\ntag.disc_total: int | None # total number of discs\ntag.genre: str | None # genre\ntag.title: str | None # title\ntag.track: int | None # track number\ntag.track_total: int | None # total number of tracks\ntag.year: str | None # year/date\n```\n\n#### Audio MIME Types\n\nAt present, tinytag may return the audio MIME types documented in this section.\nWhen available, a `codecs` parameter as described in the RFC 6381\nstandard is included.\n\nFor standard codec values, see:\n* `audio/mp4`: RFC 6381\n* `audio/ogg`: RFC 5334\n and RFC 7845\n* `audio/wav`: RFC 2361\n\nNo official standards exists for `codecs` values for the\n`application/vnd.ms-asf` and `audio/aiff` MIME types. The most appropriate\nvalue provided by the format is used.\n\n # ASF\n application/vnd.ms-asf\n application/vnd.ms-asf; codecs=\"<1..>\" # WAVE format tag, e.g. \"161\" (WMA)\n\n # AIFF\n audio/aiff\n audio/aiff; codecs=\"<FourCC>\" # AIFF-C compression type, e.g. \"alaw\"\n\n # FLAC\n audio/flac\n\n # MP4\n audio/mp4\n audio/mp4; codecs=\"alac\"\n audio/mp4; codecs=\"mp4a.oo[.A]\" # E.g. \"mp4a.40.2\" for AAC-LC\n\n # MP3 / MP2 / MP1\n audio/mpeg\n\n # OGG\n audio/ogg\n audio/ogg; codecs=\"flac\"\n audio/ogg; codecs=\"opus\"\n audio/ogg; codecs=\"speex\"\n audio/ogg; codecs=\"vorbis\"\n\n # WAV\n audio/wav\n audio/wav; codecs=\"<1..>\" # WAVE format tag, e.g. \"1\" for PCM\n\n### Additional Metadata\n\nFor additional values of the same field type, uncommon metadata fields, or\nmetadata specific to certain file formats, use `other`:\n\n```python\ntag.other: OtherFields # a dictionary of additional fields\n```\n\n> [!WARNING]\n> The `other` dictionary has replaced the `extra` dictionary in tinytag 2.0.0.\n> The latter will be removed in a future release.\n\nThe following `other` field names are standardized in tinytag, and optionally\npresent when files provide such metadata:\n\n barcode\n bpm\n catalog_number\n conductor\n copyright\n director\n encoded_by\n encoder_settings\n grouping\n initial_key\n isrc\n language\n license\n lyricist\n lyrics\n media\n movement\n movement_name\n movement_total\n publisher\n set_subtitle\n show_movement\n url\n work\n xmp\n\nAdditional `other` field names not documented above may be present, but are\nformat-specific and may change or disappear in future tinytag releases. If\ntinytag does not expose metadata you need, or you wish to standardize more\nfield names, open a feature request on GitHub for discussion.\n\n`other` values are always provided as strings, and are not guaranteed to be\nvalid. Should e.g. the `bpm` value in the file contain non-numeric characters,\ntinytag will provide the string as-is. It is your responsibility to handle\npossible exceptions, e.g. when converting the value to an integer.\n\nMultiple values of the same field type are provided if a file contains them.\nValues are always provided as a list, even when only a single value exists.\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -2360,13 +2495,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+spdx-header",
+        "source": "github-api+github-repo-field+license-file-match+spdx-header",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode), et al."
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, spdx-header"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, spdx-header"
       },
       "manifests": [
         {
@@ -2425,13 +2560,13 @@
         "clone@9410e127bcc6: 1 files mapped, 8 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2305,
+      "tokens_estimate": 2358,
       "vulns": [
         "pypi:tinytag GHSA-24cc-9352-h2pg / CVE-2026-104266: tinytag: Infinite loop when parsing certain M4A files containing invalid atoms",
         "pypi:tinytag PYSEC-2026-3386 / CVE-2026-32889: Denial of service via non-terminating SYLT frame parsing loop in tinytag",
         "pypi:tinytag GHSA-f4rq-2259-hv29 / CVE-2026-32889: Denial of service via non-terminating SYLT frame parsing loop in tinytag"
       ],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2441,6 +2576,15 @@
       "default_branch": "main",
       "readme_excerpt": "Mutagen is a Python module to handle audio metadata. It supports ASF, FLAC,\nMP4, Monkey's Audio, MP3, Musepack, Ogg Opus, Ogg FLAC, Ogg Speex, Ogg Theora,\nOgg Vorbis, True Audio, WavPack, OptimFROG, and AIFF audio files. All\nversions of ID3v2 are supported, and all standard ID3v2.4 frames are parsed.\nIt can read Xing headers to accurately calculate the bitrate and length of\nMP3s. ID3 and APEv2 tags can be edited regardless of audio format. It can also\nmanipulate Ogg streams on an individual packet/page level.\n\nMutagen works with Python 3.10+ (CPython and PyPy) on Linux, Windows and macOS,\nand has no dependencies outside the Python standard library. Mutagen is licensed\nunder `the GPL version 2 or\nlater <https://spdx.org/licenses/GPL-2.0-or-later.html>`__.\n\nFor more information visit https://mutagen.readthedocs.org",
       "licenses": [
+        {
+          "spdx": "GPL-2.0",
+          "license_class": "strong_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "GPL-2.0",
           "license_class": "strong_copyleft",
@@ -2472,11 +2616,11 @@
       "license": {
         "spdx": "GPL-2.0-or-later",
         "license_class": "strong_copyleft",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "COPYING",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2518,9 +2662,9 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 604,
+      "tokens_estimate": 659,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2530,6 +2674,15 @@
       "default_branch": "main",
       "readme_excerpt": "⭐ Leave a star on this project: One shines alone; together, they make it visible and keep it alive.\n\n💛 Donate to AudioMuse-AI this Christmas\n\n**Over 2,854 Navidrome users rely on AudioMuse-AI today** (based on Navidrome anonymous usage statistics), and that's before counting all our Jellyfin, Emby, Plex, LMS and Lyrion users.\n\nWhat started as a personal project now powers music libraries all over the world. AudioMuse-AI will always remain free and open source because I believe sonic analysis should be accessible to everyone, regardless of their budget. No ads, no paywalls, no subscriptions. Your music library is analyzed on your own server, keeping your data completely under your control.\n\nHowever, keeping the project alive and moving forward takes ongoing resources: AI licenses, homelab infrastructure, research, and countless hours spent on releases and user support.\n\n**If you choose to donate €10, or whatever feels right for you, you will help keep AudioMuse-AI alive and growing throughout 2027.**\n\nEvery single contribution makes a difference.\n\nThank you,\n\nNeptuneHub\n\nMaintainer of AudioMuse-AI\n\n# **AudioMuse-AI - Where Music Takes Shape**\n\nAudioMuse-AI is an opensource and self-hosted tool that uses sonic analysis to rediscover forgotten songs in your music library and generate groove-aware playlists that also capture the meaning behind each track, without relying on metadata or external APIs.\n\nYou can run it locally with Docker Compose or Podman, deploy it at scale in a Kubernetes cluster (**AMD64** and **ARM64** supported), or use native applications available for **macOS, Windows, and Linux**. It integrates with major self-hosted music servers including Navidrome, Jellyfin, LMS, Lyrion, Emby, and Plex, with more integrations planned.\n\n> **Prefer not to self-host?** Elestio offers AudioMuse-AI as a managed cloud service, and their YouTube video is a good introduction to the project and its features.\n\nAudioMuse-AI lets you explore your music library in innovative ways, just **start with an initial analysis**, and you’ll unlock features like:\n* **Multiple Music Servers** (from `v3.0.0`): connect several media servers - any mix of Navidrome, Jellyfin, LMS, Lyrion, Emby and Plex - to a **single AudioMuse-AI deployment**. Built-in duplicate detection recognizes the same song across servers, so each track is **analyzed only once** and every server shares the result.\n* **Clustering**: Automatically groups sonically similar songs, creating genre-defying playlists based on the music's actual sound.\n* **Instant Playlists**: Simply tell the AI what you want to hear-like \"high-tempo, low-energy music\" and it will instantly generate a playlist for you.\n* **Music Map**: Discover your music collection visually with a vibrant, genre-based 2D map.\n* **Playlist from Similar Songs**: Pick a track you love, and AudioMuse-AI will find all the songs in your library that share its sonic signature, creating a new discovery playlist.\n* **Song Paths**: Create a seamless listening journey between two songs. AudioMuse-AI finds the perfect tracks to bridge the sonic gap.\n* **Sonic Fingerprint**: Generates playlists based on your listening habits, finding tracks similar to what you've been playing most often.\n* **Song Alchemy**: Mix your ideal vibe, mark tracks as \"ADD\" or \"SUBTRACT\" to get a curated playlist and a 2D preview. Export the final selection directly to your media server.\n* **Text Search**: search your song with simple text that can contains mood, instruments and genre like calm piano songs.\n* **Lyrics Search**: search your library by theme, story or meaning, like love songs, not just the sound.\n* **Search by Recording**: record 20 seconds of whatever is playing around you, or upload a clip, and find which song in your library it is; or pick a song of the library and find its other recordings.\n\n> **Lyrics language support:** the Lyrics Search feature works only with the **72 languages** listed below.\n>\n>\n> Show the 72 supported languages\n>\n> Afrikaans, Albanian, Arabic, Armenian, Azerbaijani, Basque, Belarusian, Bengali, Bulgarian, Burmese, Catalan, Chinese, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, Galician, Georgian, German, Greek, Gujarati, Haitian Creole, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Italian, Japanese, Javanese, Kannada, Kazakh, Khmer, Korean, Lao, Latvian, Lithuanian, Macedonian, Malay, Malayalam, Marathi, Mongolian, Nepali, Norwegian, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian, Sinhala, Slovak, Slovenian, Somali, Spanish, Swahili, Swedish, Tagalog, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Welsh, Yoruba.\n>\n>\n\nMore information can be found in the docs folder: ARCHITECTURE, ALGORITHM DESCRIPTION, MULTIPLE MUSIC SERVERS, DEPLOYMENT STRATEGY, NAVIDROME SETUP, GPU DEPLOYMENT, CONFIGURATION PARAMETERS, AUTHENTICATION, PLUGINS, ERROR CODES and FAQ.\n\n**The full list of AudioMuse-AI related repository are:**\n> * AudioMuse-AI: the core application, it run Flask and Worker containers to actually run all the feature;\n> * AudioMuse-AI Helm Chart: helm chart for easy installation on Kubernetes;\n> * AudioMuse-AI Plugin for Navidrome: Navidrome Plugin;\n> * AudioMuse-AI Plugin for Jellyfin: Jellyfin Plugin;\n> * AudioMuse-AI MusicServer: Open Subosnic like Music Sever with integrated sonic functionality;\n> * AudioMuse-AI-Local-Bridge: Let AudioMuse-AI analyze the music directly on your computer;\n> * AudioMuse-AI-plugins: AudioMuse-AI third party plugins catalog;\n> * AudioMuse-AI Music Assistant Provider: Use AudioMuse-AI as sonic analysis provider for Music Assistant v2.11+\n> * AudioMuse-AI-Jellyfin-SDK: Typed client for the AudioMuse AI endpoints exposed by its Jellyfin plugin, built on @jellyfin/sdk;\n> * lyrion-audiomuseai-plugin: Unofficial Lyrion Plugin by JameZUK;\n> * ha-audiomuse: Unofficial Home Assistant Plugin by Colfin22.\n[...]",
       "licenses": [
+        {
+          "spdx": "AGPL-3.0",
+          "license_class": "network_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "AGPL-3.0",
           "license_class": "network_copyleft",
@@ -2552,11 +2705,11 @@
       "license": {
         "spdx": "AGPL-3.0",
         "license_class": "network_copyleft",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
       "package_names": {},
@@ -2601,9 +2754,9 @@
         "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1903,
+      "tokens_estimate": 1958,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:53+00:00",
       "errors": []
     },
     {
@@ -2613,6 +2766,15 @@
       "default_branch": "main",
       "readme_excerpt": "# librosa\n\n`librosa` is a Python library for audio and music signal processing. It provides the foundational algorithms and tools required for building music information retrieval (MIR) systems.\n\n## Documentation\n\nFull documentation is available at:\n\n* https://librosa.org/doc/\n\nIf you're new to librosa, we recommend starting with the\ntutorials.\n\nIf you're looking for API details, head directly to the API reference.\n\nTo see what's new, check out the change log.\n\n## Installation\n\n### Using PyPI\n\nThe latest stable release is available on PyPI, and you can install it by the command\n```\npip install librosa\n```\n\n### Using conda\n\nAnaconda users can install using `conda-forge`:\n```\nconda install -c conda-forge librosa\n```\n\nFor optional dependencies and advanced setup, see the guide in the documentation.\n\n---\n\n## Citing\n\nThere are two ways to cite librosa in scholarly work, depending on whether you are citing it for its use in your work\nor for its design and motivation.\n\nWe additionally encourage you to cite the original publications describing the methods implemented in librosa, in addition to citing librosa itself. References can often be found within function documentation.\n\n### Citing for use\n\nIf you are citing for use in your own work, please cite the version you used by retrieving the appropriate DOI and citation information from Zenodo.\n\nThis ensures that all contributing authors are credited for the work you are building on.\n\nFrom librosa version 0.10.2 or later, you can also use `librosa.cite()` to get the DOI link for any version of librosa:\n\n```python\nimport librosa\nlibrosa.cite()\n```\n\nAnd from 1.0 onward, you can directly retrieve the BibTeX entry for the version you are using:\n\n```python\nprint(librosa.cite(bib=True))\n```\n\n### Citing for design\n\nIf you wish to cite librosa for its design, motivation, etc., please cite the paper\npublished at SciPy 2015:\n\n McFee, Brian, Colin Raffel, Dawen Liang, Daniel PW Ellis, Matt McVicar, Eric Battenberg, and Oriol Nieto.\n \"librosa: Audio and music signal analysis in python.\"\n In Proceedings of the 14th python in science conference, pp. 18-25. 2015.\n\nAs a rule of thumb:\n\n- Use a versioned librosa citation to document the software implementation used in your experiments.\n- Cite the original methodological papers for the algorithms that are central to your work.\n- Cite the SciPy paper when discussing librosa itself, its design, or its contribution as a software library.",
       "licenses": [
+        {
+          "spdx": "ISC",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "ISC",
           "license_class": "permissive",
@@ -2648,13 +2810,13 @@
       "license": {
         "spdx": "ISC",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2013--2026, librosa development team."
         ],
         "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2771,9 +2933,9 @@
         "clone@052e15f59e85: 34 files mapped, 116 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2285,
+      "tokens_estimate": 2338,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -2783,6 +2945,15 @@
       "default_branch": "main",
       "readme_excerpt": "中文 | 한국어 | 日本語 | Русский | Deutsch | Français | Español | Português | Italiano | Türkçe | Tiếng Việt | العربية\n\nUltralytics creates cutting-edge, state-of-the-art (SOTA) YOLO models built on years of foundational research in computer vision and AI. Constantly updated for performance and flexibility, our models are **fast**, **accurate**, and **easy to use**. They excel at object detection, instance segmentation, semantic segmentation, depth estimation, image classification, pose estimation, and oriented object detection tasks, and can track detected objects across video frames.\n\nFind detailed documentation in the Ultralytics Docs. Get support via GitHub Issues. Join discussions on Discord, Reddit, and the Ultralytics Community Forums!\n\nRequest an Enterprise License for commercial use at Ultralytics Licensing.\n\n## 📄 Documentation\n\nSee below for quickstart installation and usage examples. For comprehensive guidance on training, validation, prediction, and deployment, refer to our full Ultralytics Docs.\n\nInstall\n\nInstall the `ultralytics` package, including all requirements, in a **Python>=3.8** environment with **PyTorch>=1.8**.\n\n```bash\npip install ultralytics\n```\n\nFor alternative installation methods, including Conda, Docker, and building from source via Git, please consult the Quickstart Guide.\n\nUsage\n\n### CLI\n\nYou can use Ultralytics YOLO directly from the Command Line Interface (CLI) with the `yolo` command:\n\n```bash\n# Predict using a pretrained YOLO model (e.g., YOLO26n) on an image\nyolo predict model=yolo26n.pt source='https://ultralytics.com/images/bus.jpg'\n```\n\nThe `yolo` command supports various tasks and modes, accepting additional arguments like `imgsz=640`. Explore the YOLO CLI Docs for more examples.\n\n### Python\n\nUltralytics YOLO can also be integrated directly into your Python projects. It accepts the same configuration arguments as the CLI:\n\n```python\nfrom ultralytics import YOLO\n\n# Load a pretrained YOLO26n model\nmodel = YOLO(\"yolo26n.pt\")\n\n# Train the model on the COCO8 dataset for 100 epochs\ntrain_results = model.train(\n data=\"coco8.yaml\", # Path to dataset configuration file\n epochs=100, # Number of training epochs\n imgsz=640, # Image size for training\n device=\"cpu\", # Device to run on (e.g., 'cpu', 0, [0,1,2,3])\n)\n\n# Evaluate the model's performance on the validation set\nmetrics = model.val()\n ...\n```\n\nDiscover more examples in the YOLO Python Docs.\n\n## ✨ Models\n\n> **YOLO27 — Coming Soon:** Preview the upcoming family, currently undergoing final R&D. Models are not yet available, and no launch date is set.\n\nUltralytics supports a wide range of YOLO models, from early versions like YOLOv3 to the latest YOLO26. The tables below showcase YOLO26 models for every supported task: Detection and Segmentation models are pretrained on COCO, Semantic Segmentation models on Cityscapes, Depth Estimation models on a broad multi-dataset mix (evaluated on NYU Depth V2), Classification models on ImageNet, Pose Estimation models on COCO-Pose, and OBB models on DOTAv1. Tracking mode is compatible with Detection, Segmentation, Pose, and OBB models. The listed pretrained models download automatically from the latest Ultralytics release on first use.\n\nDetection (COCO)\n\nExplore the Detection Docs for usage examples. These models are trained on the COCO dataset, featuring 80 object classes.\n\n| Model | size (pixels) | mAP val 50-95 | mAP val 50-95 (e2e) | Speed CPU ONNX(ms) | Speed T4 TensorRT10(ms) | params (M) | FLOPs (B) |\n| ---------------------------------------------------------------------- | --------------------------- | --------------------------------- | ------------------------------------------ | ------------------------------------ | ----------------------------------------- | ------------------------ | ----------------------- |\n| YOLO26n | 640 | 40.9 | 40.1 | 38.9 ± 0.7 | 1.7 ± 0.0 | 2.4 | 5.5 |\n| YOLO26s | 640 | 48.6 | 47.8 | 87.2 ± 0.9 | 2.5 ± 0.0 | 9.5 | 20.9 |\n| YOLO26m | 640 | 53.1 | 52.5 | 220.0 ± 1.4 | 4.7 ± 0.1 | 20.4 | 68.4 |\n| YOLO26l | 640 | 55.0 | 54.4 | 286.2 ± 2.0 | 6.2 ± 0.2 | 24.8 | 86.8 |\n| YOLO26x | 640 | 57.5 | 56.9 | 525.8 ± 4.0 | 11.8 ± 0.2 | 55.7 | 194.4 |\n\n- **mAP val ** values refer to single-model single-scale performance on the COCO val2017 dataset. See YOLO Performance Metrics for details. Reproduce with `yolo detect val data=coco.yaml device=0`. Add `nms=False` to reproduce the e2e column.\n- **Speed** metrics are averaged over COCO val images with ONNX on CPU and TensorRT10 on an NVIDIA T4 GPU.\n\nSegmentation (COCO)\n\nRefer to the Segmentation Docs for usage examples. These models are trained on COCO-Seg, including 80 classes.\n\n| Model | size (pixels) | mAP box 50-95 (e2e) | mAP mask 50-95 (e2e) | Speed CPU ONNX(ms) | Speed T4 TensorRT10(ms) | params (M) | FLOPs (B) |\n| ------------------------------------------------------------------------------ | --------------------------- | ------------------------------------------ | ------------------------------------------- | ------------------------------------ | ----------------------------------------- | ------------------------ | ----------------------- |\n| YOLO26n-seg | 640 | 39.6 | 33.9 | 53.3 ± 0.5 | 2.1 ± 0.0 | 2.7 | 9.3 |\n| YOLO26s-seg | 640 | 47.3 | 40.0 | 118.4 ± 0.9 | 3.3 ± 0.0 | 10.4 | 34.5 |\n| YOLO26m-seg | 640 | 52.5 | 44.1 | 328.2 ± 2.4 | 6.7 ± 0.1 | 23.6 | 121.7 |\n| YOLO26l-seg | 640 | 54.4 | 45.5 | 387.0 ± 3.7 | 8.0 ± 0.1 | 28.0 | 140.1 |\n| YOLO26x-seg | 640 | 56.5 | 47.0 | 787.0 ± 6.8 | 16.4 ± 0.1 | 62.8 | 314.0 |\n\n- **mAP val ** values are for single-model single-scale on the COCO val2017 dataset. See YOLO Performance Metrics for details. Reproduce with `yolo segment val data=coco.yaml device=0 nms=False`\n- **Speed** metrics are averaged over COCO val images with ONNX on CPU and TensorRT10 on an NVIDIA T4 GPU.\n\nSemantic Segmentation (Cityscapes)\n\nSee the Semantic Segmentation Docs for usage examples. These models are trained on Cityscapes, including 19 classes.\n[...]",
       "licenses": [
+        {
+          "spdx": "AGPL-3.0",
+          "license_class": "network_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "AGPL-3.0",
           "license_class": "network_copyleft",
@@ -2814,11 +2985,11 @@
       "license": {
         "spdx": "AGPL-3.0",
         "license_class": "network_copyleft",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -2872,11 +3043,11 @@
         "pyproject.toml"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1990,
+      "tokens_estimate": 2045,
       "vulns": [
         "pypi:ultralytics PYSEC-2024-154: A number of releases of ultralytics contained malicious crypto miner software."
       ],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -2886,6 +3057,15 @@
       "default_branch": "master",
       "readme_excerpt": "dejavu\n\nAudio fingerprinting and recognition algorithm implemented in Python, see the explanation here:\nHow it works\n\nDejavu can memorize audio by listening to it once and fingerprinting it. Then by playing a song and recording microphone input or reading from disk, Dejavu attempts to match the audio against the fingerprints held in the database, returning the song being played.\n\nNote: for voice recognition, *Dejavu is not the right tool!* Dejavu excels at recognition of exact signals with reasonable amounts of noise.\n\n## Quickstart with Docker\n\nFirst, install Docker.\n\n```shell\n# build and then run our containers\n$ docker-compose build\n$ docker-compose up -d\n\n# get a shell inside the container\n$ docker-compose run python /bin/bash\nStarting dejavu_db_1 ... done\nroot@f9ea95ce5cea:/code# python example_docker_postgres.py\nFingerprinting channel 1/2 for test/woodward_43s.wav\nFingerprinting channel 1/2 for test/sean_secs.wav\n...\n\n# connect to the database and poke around\nroot@f9ea95ce5cea:/code# psql -h db -U postgres dejavu\nPassword for user postgres: # type \"password\", as specified in the docker-compose.yml !\n ...\n```\n\nIf you want to be able to use the microphone with the Docker container, you'll need to do a little extra work. I haven't had the time to write this up, but if anyone wants to make a PR, I'll happily merge.\n\n## Docker alternative on local machine\n\nFollow instructions in INSTALLATION.md\n\nNext, you'll need to create a MySQL database where Dejavu can store fingerprints. For example, on your local setup:\n\n\t$ mysql -u root -p\n\tEnter password: **********\n\tmysql> CREATE DATABASE IF NOT EXISTS dejavu;\n\nNow you're ready to start fingerprinting your audio collection!\n\nYou may also use Postgres, of course. The same method applies.\n\n## Fingerprinting\n\nLet's say we want to fingerprint all of July 2013's VA US Top 40 hits.\n\nStart by creating a Dejavu object with your configurations settings (Dejavu takes an ordinary Python dictionary for the settings).\n\n```python\n>>> from dejavu import Dejavu\n>>> config = {\n... \"database\": {\n... \"host\": \"127.0.0.1\",\n... \"user\": \"root\",\n... \"password\": <password above>,\n... \"database\": <name of the database you created above>,\n... }\n... }\n>>> djv = Dejavu(config)\n```\n\nNext, give the `fingerprint_directory` method three arguments:\n* input directory to look for audio files\n* audio extensions to look for in the input directory\n* number of processes (optional)\n\n```python\n>>> djv.fingerprint_directory(\"va_us_top_40/mp3\", [\".mp3\"], 3)\n```\n\nFor a large amount of files, this will take a while. However, Dejavu is robust enough you can kill and restart without affecting progress: Dejavu remembers which songs it fingerprinted and converted and which it didn't, and so won't repeat itself.\n\nYou'll have a lot of fingerprints once it completes a large folder of mp3s:\n```python\n>>> print djv.db.get_num_fingerprints()\n5442376\n```\n\nAlso, any subsequent calls to `fingerprint_file` or `fingerprint_directory` will fingerprint and add those songs to the database as well. It's meant to simulate a system where as new songs are released, they are fingerprinted and added to the database seemlessly without stopping the system.\n\n## Configuration options\n\nThe configuration object to the Dejavu constructor must be a dictionary.\n\nThe following keys are mandatory:\n\n* `database`, with a value as a dictionary with keys that the database you are using will accept. For example with MySQL, the keys must can be anything that the `MySQLdb.connect()` function will accept.\n\nThe following keys are optional:\n\n* `fingerprint_limit`: allows you to control how many seconds of each audio file to fingerprint. Leaving out this key, or alternatively using `-1` and `None` will cause Dejavu to fingerprint the entire audio file. Default value is `None`.\n* `database_type`: `mysql` (the default value) and `postgres` are supported. If you'd like to add another subclass for `BaseDatabase` and implement a new type of database, please fork and send a pull request!\n\nAn example configuration is as follows:\n\n```python\n>>> from dejavu import Dejavu\n>>> config = {\n... \"database\": {\n... \"host\": \"127.0.0.1\",\n... \"user\": \"root\",\n... \"password\": \"Password123\",\n... \"database\": \"dejavu_db\",\n... },\n... \"database_type\" : \"mysql\",\n... \"fingerprint_limit\" : 10\n... }\n>>> djv = Dejavu(config)\n```\n\n## Tuning\n\nInside `config/settings.py`, you may want to adjust following parameters (some values are given below).\n\n FINGERPRINT_REDUCTION = 30\n PEAK_SORT = False\n DEFAULT_OVERLAP_RATIO = 0.4\n DEFAULT_FAN_VALUE = 5\n DEFAULT_AMP_MIN = 10\n PEAK_NEIGHBORHOOD_SIZE = 10\n\nThese parameters are described within the file in detail. Read that in-order to understand the impact of changing these values.\n\n## Recognizing\n\nThere are two ways to recognize audio using Dejavu. You can recognize by reading and processing files on disk, or through your computer's microphone.\n\n### Recognizing: On Disk\n\nThrough the terminal:\n\n```bash\n$ python dejavu.py --recognize file sometrack.wav\n{'total_time': 2.863781690597534, 'fingerprint_time': 2.4306554794311523, 'query_time': 0.4067542552947998, 'align_time': 0.007731199264526367, 'results': [{'song_id': 1, 'song_name': 'Taylor Swift - Shake It Off', 'input_total_hashes': 76168, 'fingerprinted_hashes_in_db': 4919, 'hashes_matched_in_input': 794, 'input_confidence': 0.01, 'fingerprinted_confidence': 0.16, 'offset': -924, 'offset_seconds': -30.00018, 'file_sha1': b'3DC269DF7B8DB9B30D2604DA80783155912593E8'}, {...}, ...]}\n```\n\nor in scripting, assuming you've already instantiated a Dejavu object:\n\n```python\n>>> from dejavu.logic.recognizer.file_recognizer import FileRecognizer\n>>> song = djv.recognize(FileRecognizer, \"va_us_top_40/wav/Mirrors - Justin Timberlake.wav\")\n```\n\n### Recognizing: Through a Microphone\n\nWith scripting:\n\n```python\n>>> from dejavu.logic.recognizer.microphone_recognizer import MicrophoneRecognizer\n>>> song = djv.recognize(MicrophoneRecognizer, seconds=10) # Defaults to 10 seconds.\n```\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -2932,13 +3112,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2013 Will Drevo"
         ],
         "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -3114,9 +3294,9 @@
         "clone@e56a4a221ad2: 12 files mapped, 25 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3292,
+      "tokens_estimate": 3344,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3133,7 +3313,16 @@
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "- FunASR toolkit source code in this repository: MIT License. - Pretrained model weights are licensed separately. Check the license shown on each model card; wh"
+          "notes": "- FunASR toolkit source code in this repository: MIT License."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -3170,13 +3359,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+readme",
+        "source": "github-api+github-repo-field+license-file-match+manifest+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2025 FunASR"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, readme"
       },
       "manifests": [
         {
@@ -3256,9 +3445,9 @@
         "web-pages/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1927,
+      "tokens_estimate": 1954,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3275,7 +3464,16 @@
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "The framework is provided under MIT license agreement. &copy; Soundfingerprinting, 2010-2025, sergiu@emysound.com [emy-nuget]: https://www.nuget.org/packages/So"
+          "notes": "The framework is provided under MIT license agreement."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -3303,13 +3501,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright 2021 Sergiu Ciumac"
         ],
         "file_path": "license.txt",
-        "notes": "agreed by github-api, license-file-match, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
       "package_names": {},
@@ -3332,9 +3530,9 @@
         "license.txt"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1822,
+      "tokens_estimate": 1848,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3344,6 +3542,15 @@
       "default_branch": "main",
       "readme_excerpt": "Fuzzy string matching and edit distances at C++ speed\n\nDocumentation\n\n---\n\n## Why RapidFuzz\n\nRapidFuzz is a Python library for comparing strings and finding the closest matches in large collections.\n\n- **Many metrics:** Levenshtein, Damerau-Levenshtein, OSA, Indel, LCSseq, Hamming, Jaro and Jaro-Winkler, plus fuzzy ratios\n- **Edit operations:** extract editops / opcodes to see exactly how two strings differ\n- **Built for batches:** compare one string, or many, against whole lists of choices, with optional multithreading\n- **Fast:** C++ core with algorithmic optimizations and SIMD\n\n## Installation\n\n```bash\npip install rapidfuzz\n```\n\nor with conda:\n\n```bash\nconda install -c conda-forge rapidfuzz\n```\n\nPython 3.11 or later is required. Pre-built wheels are available for the common platforms. Installing from source requires a C++17 capable compiler:\n\n```bash\ngit clone --recursive https://github.com/rapidfuzz/rapidfuzz.git\ncd rapidfuzz\npip install .\n```\n\n## Quickstart\n\n### Compare two strings\n\n```pycon\n>>> from rapidfuzz import fuzz\n>>> from rapidfuzz.distance import Levenshtein\n>>> fuzz.ratio(\"this is a test\", \"this is a test!\")\n96.55172413793103\n>>> Levenshtein.distance(\"kitten\", \"sitting\")\n3\n```\n\n### Find the best match in a list\n\n`process.Matcher` (requires `numpy`) preprocesses the choices once and answers any number of queries against them. Create it once and reuse it:\n\n```pycon\n>>> from rapidfuzz import process, fuzz, utils\n>>> choices = [\"Atlanta Falcons\", \"New York Jets\", \"New York Giants\", \"Dallas Cowboys\"]\n>>> matcher = process.Matcher(choices, fuzz.WRatio, processor=utils.default_process)\n>>> queries = [\"cowboys\", \"new york\"]\n>>> result = matcher.best(queries)\n>>> [\n... (queries[q], matcher.choices[c], float(s))\n... for q, c, s in zip(result.query_indices, result.indices, result.scores)\n... ]\n[('cowboys', 'Dallas Cowboys', 90.0), ('new york', 'New York Jets', 90.0), ('new york', 'New York Giants', 90.0)]\n```\n\n`result.query_indices` tells you which query each match belongs to. A query can appear more than once: \"new york\" is equally close to two choices, so both are returned.\n\n| You want | Use |\n| --- | --- |\n| The best match per query | `Matcher.best` |\n| The k best matches per query | `Matcher.topk` |\n| All matches above a threshold | `Matcher.within` |\n| The score of every pair | `Matcher.all` |\n\nSee the Matcher guide for cutoffs, deduplication, sparse results and parallelism. `Matcher.all` builds the full `queries x choices` matrix, so prefer the other methods unless you need every score.\n\n### Preprocessing\n\nStrings are compared as they are. Differences in case or punctuation change the score. Pass `processor=utils.default_process` to lower-case strings and strip non-alphanumeric characters before comparing. Use `utils.default_process_with_marks` instead for scripts where Unicode marks (e.g. vowel signs) are part of the word and must be kept:\n\n```pycon\n>>> fuzz.WRatio(\"this is a word\", \"THIS IS A WORD\")\n21.42857142857143\n>>> fuzz.WRatio(\"this is a word\", \"THIS IS A WORD\", processor=utils.default_process)\n100.0\n```\n\n### Where to go next\n\n| Module | Contents |\n| --- | --- |\n| `rapidfuzz.fuzz` | Fuzzy ratios (`ratio`, `partial_ratio`, `token_sort_ratio`, `WRatio`, ...) |\n| `rapidfuzz.distance` | Edit distances, similarities and edit operations |\n| `rapidfuzz.process` | Matching against lists of choices: `Matcher`, `extractOne`, `cdist` and `cpdist` |\n| `rapidfuzz.utils` | String preprocessing |\n\n## Benchmark\n\nLevenshtein distance between 1,000 queries and 100,000 strings (100 million comparisons), computed three ways:\n\n- **One call per pair:** `Levenshtein.distance` called separately for every pair from Python. Already fast, since the scorer is optimized C++.\n- **`Matcher.all`, one worker:** a single call for the whole batch. It avoids the per-call Python overhead and can use SIMD kernels. The time includes constructing the `Matcher`, i.e. preprocessing the choices.\n- **`Matcher.all`, all cores:** the same with `workers=-1`, spreading the work over every CPU core.\n\nAbsolute numbers depend on string lengths, the metric and hardware. The chart is generated by bench/benchmark_readme.py, and benchmarks for the individual metrics are in the documentation.\n\n## Support the project\n\nRapidFuzz is maintained in spare time. If it saves you time or runs in your production systems, sponsoring helps pay for bug fixes, reviews, releases and new features.\n\n- GitHub Sponsors (monthly or one-time)\n- PayPal\n\nCompanies that depend on RapidFuzz are especially welcome to sponsor.",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -3394,14 +3601,14 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest+spdx-header",
+        "source": "github-api+github-repo-field+license-file-match+manifest+spdx-header",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright © 2020-present Max Bachmann",
           "Copyright © 2011 Adam Cohen"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest, spdx-header"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest, spdx-header"
       },
       "manifests": [
         {
@@ -3532,9 +3739,9 @@
         "clone@706efe16d589: 33 files mapped, 110 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2844,
+      "tokens_estimate": 2897,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3544,6 +3751,15 @@
       "default_branch": "master",
       "readme_excerpt": "TheFuzz\n\nFuzzy string matching like a boss. It uses `Levenshtein Distance <https://en.wikipedia.org/wiki/Levenshtein_distance>`_ to calculate the differences between sequences in a simple-to-use package.\n\nRequirements\n\n- Python 3.8 or higher\n- `rapidfuzz <https://github.com/maxbachmann/RapidFuzz/>`_\n\nFor testing\n~~~~~~~~~~~\n- pycodestyle\n- hypothesis\n- pytest\n\nInstallation\n============\n\nUsing pip via PyPI\n\n.. code:: bash\n\n pip install thefuzz\n\nUsing pip via GitHub\n ...\n~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.ratio(\"this is a test\", \"this is a test!\")\n 97\n\nPartial Ratio\n~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.partial_ratio(\"this is a test\", \"this is a test!\")\n 100\n\nToken Sort Ratio\n~~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.ratio(\"fuzzy wuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 91\n >>> fuzz.token_sort_ratio(\"fuzzy wuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 100\n\nToken Set Ratio\n~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.token_sort_ratio(\"fuzzy was a bear\", \"fuzzy fuzzy was a bear\")\n 84\n >>> fuzz.token_set_ratio(\"fuzzy was a bear\", \"fuzzy fuzzy was a bear\")\n 100\n\nPartial Token Sort Ratio\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n.. code:: python\n\n >>> fuzz.token_sort_ratio(\"fuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 84\n >>> fuzz.partial_token_sort_ratio(\"fuzzy was a bear\", \"wuzzy fuzzy was a bear\")\n 100\n\nProcess\n~~~~~~~\n\n.. code:: python\n\n >>> choices = [\"Atlanta Falcons\", \"New York Jets\", \"New York Giants\", \"Dallas Cowboys\"]\n >>> process.extract(\"new york jets\", choices, limit=2)\n [('New York Jets', 100), ('New York Giants', 78)]\n >>> process.extractOne(\"cowboys\", choices)\n (\"Dallas Cowboys\", 90)\n\nYou can also pass additional parameters to ``extractOne`` method to make it use a specific scorer. A typical use case is to match file paths:\n\n.. code:: python\n\n >>> process.extractOne(\"System of a down - Hypnotize - Heroin\", songs)\n ('/music/library/good/System of a Down/2005 - Hypnotize/01 - Attack.mp3', 86)\n ...",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -3579,13 +3795,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2014 SeatGeek"
         ],
         "file_path": "LICENSE.txt",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -3623,9 +3839,9 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 907,
+      "tokens_estimate": 960,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3635,6 +3851,15 @@
       "default_branch": "master",
       "readme_excerpt": "**`PolyFuzz`** performs fuzzy string matching, string grouping, and contains extensive evaluation functions.\nPolyFuzz is meant to bring fuzzy string matching techniques together within a single framework.\n\nCurrently, methods include a variety of edit distance measures, a character-based n-gram TF-IDF, word embedding\ntechniques such as FastText and GloVe, and 🤗 transformers embeddings.\n\nCorresponding medium post can be found here.\n\n## Installation\nYou can install **`PolyFuzz`** via pip:\n\n```bash\npip install polyfuzz\n```\n\nYou may want to install more depending on the transformers and language backends that you will be using. The possible installations are:\n\n```python\npip install polyfuzz[sbert]\npip install polyfuzz[flair]\npip install polyfuzz[gensim]\npip install polyfuzz[spacy]\npip install polyfuzz[use]\n```\n\nIf you want to speed up the cosine similarity comparison and decrease memory usage when using embedding models,\nyou can use `sparse_dot_topn` which is installed via:\n\n```bash\npip install polyfuzz[fast]\n```\n\nInstallation Issues\n\nYou might run into installation issues with `sparse_dot_topn`. If so, one solution that has worked for many\nis by installing it via conda first before installing PolyFuzz:\n\n```bash\nconda install -c conda-forge sparse_dot_topn\n```\n\nIf that does not work, I would advise you to look through their\nissues](https://github.com/ing-bank/sparse_dot_topn/issues) page or continue to use PolyFuzz without `sparse_dot_topn`.\n\n## Getting Started\n\nFor an in-depth overview of the possibilities of `PolyFuzz`\nyou can check the full documentation here or you can follow along\nwith the notebook here.\n\n### Quick Start\n\nThe main goal of `PolyFuzz` is to allow the user to perform different methods for matching strings.\nWe start by defining two lists, one to map from and one to map to. We are going to be using `TF-IDF` to create\nn-grams on a character level in order to compare similarity between strings. Then, we calculate the similarity\nbetween strings by calculating the cosine similarity between vector representations.\n\nWe only have to instantiate `PolyFuzz` with `TF-IDF` and match the lists:\n\n```python\nfrom polyfuzz import PolyFuzz\n\nfrom_list = [\"apple\", \"apples\", \"appl\", \"recal\", \"house\", \"similarity\"]\nto_list = [\"apple\", \"apples\", \"mouse\"]\n\nmodel = PolyFuzz(\"TF-IDF\")\nmodel.match(from_list, to_list)\n```\n\nThe resulting matches can be accessed through `model.get_matches()`:\n\n```python\n>>> model.get_matches()\n From To Similarity\n0 apple apple 1.000000\n1 apples apples 1.000000\n2 appl apple 0.783751\n3 recal None 0.000000\n4 house mouse 0.587927\n5 similarity None 0.000000\n\n```\n\n**NOTE 1**: If you want to compare distances within a single list, you can simply pass that list as such: `model.match(from_list)`\n\n**NOTE 2**: When instantiating `PolyFuzz` we also could have used \"EditDistance\" or \"Embeddings\" to quickly\naccess Levenshtein and FastText (English) respectively.\n\n### Production\nThe `.match` function allows you to quickly extract similar strings. However, after selecting the right models to be used, you may want to use PolyFuzz\nin production to match incoming strings. To do so, we can make use of the familiar `fit`, `transform`, and `fit_transform` functions.\n\nLet's say that we have a list of words that we know to be correct called `train_words`. We want to any incoming word to mapped to one of the words in `train_words`.\nIn other words, we `fit` on `train_words` and we use `transform` on any incoming words:\n\n```python\nfrom sklearn.datasets import fetch_20newsgroups\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom polyfuzz import PolyFuzz\n\ntrain_words = [\"apple\", \"apples\", \"appl\", \"recal\", \"house\", \"similarity\"]\nunseen_words = [\"apple\", \"apples\", \"mouse\"]\n\n# Fit\nmodel = PolyFuzz(\"TF-IDF\")\nmodel.fit(train_words)\n\n# Transform\nresults = model.transform(unseen_words)\n```\n\nIn the above example, we are using `fit` on `train_words` to calculate the TF-IDF representation of those words which are saved to be used again in `transform`.\nThis speeds up `transform` quite a bit since all TF-IDF representations are stored when applying `fit`.\n\nThen, we apply save and load the model as follows to be used in production:\n\n```python\n# Save the model\nmodel.save(\"my_model\")\n\n# Load the model\nloaded_model = PolyFuzz.load(\"my_model\")\n```\n\n### Group Matches\nWe can group the matches `To` as there might be significant overlap in strings in our to_list.\nTo do this, we calculate the similarity within strings in to_list and use `single linkage` to then\ngroup the strings with a high similarity.\n\nWhen we extract the new matches, we can see an additional column `Group` in which all the `To` matches were grouped to:\n\n```python\n>>> model.group(link_min_similarity=0.75)\n>>> model.get_matches()\n From\tTo Similarity\tGroup\n0 apple\tapple\t1.000000\tapples\n1 apples\tapples\t1.000000\tapples\n2 appl\tapple\t0.783751\tapples\n3 recal\tNone\t0.000000\tNone\n4 house\tmouse\t0.587927\tmouse\n5\tsimilarity\tNone\t0.000000\tNone\n```\n\nAs can be seen above, we grouped apple and apples together to `apple` such that when a string is mapped to `apple` it\nwill fall in the cluster of `[apples, apple]` and will be mapped to the first instance in the cluster which is `apples`.\n\n### Precision-Recall Curve\nNext, we would like to see how well our model is doing on our data. We express our results as\n**`precision`** and **`recall`** where precision is defined as the minimum similarity score before a match is correct and\nrecall the percentage of matches found at a certain minimum similarity score.\n\nCreating the visualizations is as simple as:\n\n```\nmodel.visualize_precision_recall()\n```\n\n## Models\nCurrently, the following models are implemented in PolyFuzz:\n* TF-IDF\n* EditDistance (you can use any distance measure, see documentation)\n* FastText and GloVe\n* 🤗 Transformers\n\nWith `Flair`, we can use all 🤗 Transformers models.\nWe simply have to instantiate any Flair WordEmbedding method and pass it through PolyFuzzy.\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -3670,13 +3895,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2020, Maarten P. Grootendorst"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -3718,9 +3943,9 @@
         "setup.py"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1956,
+      "tokens_estimate": 2008,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3730,6 +3955,15 @@
       "default_branch": "master",
       "readme_excerpt": "The ultimate cross-platform tagger for DJs\n\nWebsite | Latest Release\n\nCross-platform music tagger.\nIt can fetch metadata from Beatport, Traxsource, Juno Download, Discogs, Musicbrainz and Spotify.\nIt is also able to fetch Spotify's Audio Features based on ISRC & exact match.\nThere is a manual tag editor and quick tag editor which lets you use keyboard shortcuts. Written in Rust, Vue.js and Quasar.\n\nMP3, AIFF, FLAC, M4A (AAC, ALAC) supported.\n\n*For more info and tutorials check out our website.*\n\nhttps://user-images.githubusercontent.com/15169286/193469224-cbf3af71-f6d7-4ecd-bdbf-5a1dca2d99c8.mp4\n\n## Installing\n\nYou can download latest binaries from releases\n\n## Credits\nBas Curtiz - UI, Idea, Help\nSongRec (Shazam support) - https://github.com/marin-m/SongRec\n\n## Support\nYou can support this project by donating on PayPal or Patreon\n\n## Compilling\n\n### Linux & Mac\nInstall dependencies: rustup, node, pnpm\n\n**Install remaining dependencies**\n```\nsudo apt install -y lld autogen libasound2-dev pkg-config make libssl-dev gcc g++ curl wget git libwebkit2gtk-4.1-dev\n```\n\n**Compile UI**\n```\ncd client\npnpm i\npnpm run build\ncd ..\n```\n\n**Compile**\n```\ncargo build --release\n```\nOutput will be in: `target/release/onetagger`\n\n### Windows\nYou need to install dependencies: rustup, nodejs, Visual Studio 2019 Build Tools, pnpm\n\n**Compile UI:**\n```\ncd client\npnpm i\npnpm run build\ncd ..\n```\n\n**Compile OneTagger:**\n```\ncargo build --release\n```\n\nOutput will be inside `target\\release` folder.",
       "licenses": [
+        {
+          "spdx": "GPL-3.0",
+          "license_class": "strong_copyleft",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "GPL-3.0",
           "license_class": "strong_copyleft",
@@ -3752,11 +3986,11 @@
       "license": {
         "spdx": "GPL-3.0",
         "license_class": "strong_copyleft",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -3819,9 +4053,9 @@
         "client/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 849,
+      "tokens_estimate": 904,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -3831,6 +4065,15 @@
       "default_branch": "main",
       "readme_excerpt": "###### * Design By Achno *\n\n&ensp;   Overview   &ensp;\n&ensp;   Installation   &ensp;\n&ensp;   Contributions   &ensp;\n\n---\n\n# Overview :framed_picture:\n\nGowall started as a tool to convert an image ( specifically a wallpaper ) to any color-scheme / palette you like!\nIt has now evolved to a swiss army knife of image prosessing offering (OCR,Image upsacling,image compression and a lot more)\n\n## Docs\nGowall is really well documented with **visual examples**: Gowall Docs\n\n---\n\n## Features\n\n❗ Although Gowall is a CLI tool, it has an `Image preview` feature that allows\nprinting images directly in the terminal. See Gowall Terminal Image preview\n\n- **Convert Wallpaper's theme** – Recolor an image to match your favorite + (Custom) themes (Catppuccin...).\n- **Image compression** - Reduce the size of png,jpeg,jpg,webp images.\n- **OCR** - Extract text from images and pdfs', supporting 9+ providers (Traditional OCR, Visual Language Models and hybrid methods).\n- **AI Image Upscaling** - Increase the resolution of the image while preserving or improving its quality.\n- **Convert Icon's theme** (svg,ico) - Recolor your icons to match a theme.\n- Support for Unix pipes/redirection - Read from stdin and write to stdout.\n- Image to pixel art - Transforms your image to the typical blocky appearance of pixel art.\n- Replace a specific color in an image - Pretty self explanatory.\n- Create a gif from images - Use the images as frames and specify a delay and the number of loops.\n- Extract color palette - Extracts all the dominant colors in an image (like pywal).\n- Change Image format - Ex. change format from .webp to .png.\n- Invert image colors - Pretty self explanatory.\n- Draw on the Image - Draw borders,grids on the image\n- Remove the background of the image - Pretty self explanatory.\n- Effects - Mirror,Flip,Grayscale,change brightness and more to come!\n- Daily wallpapers - Explore community-voted wallpapers that reset daily.\n\n---\n\n---\n\n# Themes :art:\n\nYou can check the section here on how to create a **Custom Theme**.\n\nThe currently supported themes are featured below, if your favourite theme is missing open an issue or a pull request\nAll themes can be shown (both default and user-created via `~/.config/gowall/config.yml`) by `gowall list`.\n\n- **Catppuccin flavors**\n- **Dracula**\n- **Everforest**\n- **Gruvbox**\n- **Nord**\n- **Onedark**\n- **Solarized**\n- **Tokyo-dark/storm/moon**\n\n Click to see more themes\n\n Arc Dark\n Atom Dark\n Atom One Light\n Cat Frappe/latte\n Cyberpunk\n Github Light (black & white)\n Kanagawa\n Material\n Melange (Dark & Light)\n Night Owl\n Oceanic Next\n Rose Pine\n Shades of Purple\n Sunset Aurant\n Sunset Saffron\n Sunset Tangerine\n Sweet\n Synthwave 84\n\n---\n\n# Installation :package:\n\nMake sure to do `gowall -v` and compare it against the release page version,\nsince the docs only show the commands/flags and capabilities of the latest released version.\n\n### Grab the binary from the release section (Stable Release) 🢀 **Prefered Method**\n\n- If the installation options do not cover your package manager of your distro/OS\n- If gowall in your package manager is not up to date as per the release section's latest version\n- If you don't know how to install gowall and don't want to build the project.\n\nHead over to the release section\n\nChoose the latest version of gowall. You should see a `.tar.gz` for your operating system and architecture. Simply Extract the binary inside named `gowall` and place it inside your `$PATH`\n\n```sh\nsudo cp gowall /usr/local/bin/\n```\n\n### MacOS (Homebrew) - currently on v0.2.0\n\n```sh\nbrew install gowall\n```\n\nThank you to `chenrui333`. You can find the ruby formula there.\n\n### Arch linux - AUR\n\n```sh\nyay -S gowall\n```\n### Fedora - COPR\n\n```sh\nsudo dnf copr enable achno/gowall\nsudo dnf install gowall\n```\n\n### NixOS - ( Maintainer : Emily Trau)\n\n```yaml\n environment.systemPackages = [\n pkgs.gowall\n ];\n```\n\nMore installation options : here\n\n### Void Linux - ( Maintainer : elbachir-one)\n\n```sh\nsudo xbps-install -S gowall\n```\n\n### Build from source (Cutting Edge)\n\nIf you are a normal user, consider using using the method above for a stable gowall release.\n\n> If you want to contribute to the project\n>\n> Or have all the latest features that have not been released yet then\n\n🔨 Clone the repo, build the project and move it inside your `$PATH`\n\n```sh\ngit clone https://github.com/Achno/gowall\ncd gowall\ngo build\nsudo cp gowall /usr/local/bin/\ngowall\n```\n\nIf this threw any errors while building simply follow the solution below.\n\n#### Windows (Or any OS if git cloning and go build did not work)\n\nFor Windows we need to install `zig` & `go` to build it. I advise you to use a package manager like scoop to install it. Obviously you can just go the zig website and download the installer, it doesn't really matter, the zig binary needs to be in your `$PATH`.\n\n```bash\nscoop install main/zig # or just go to the website and download zig if you don't want to use a package manager\n```\n\n```bash\ngit clone https://github.com/Achno/gowall\ncd gowall\n\nexport CGO_ENABLED=1 # if you are using powershell : $env:CGO_ENABLED=1\nexport CC=\"zig cc\" # if you are using powershell : $env:CC=\"zig cc\"\nexport CXX=\"zig c++\" # if you are using powershell : $env:CXX=\"zig c++\"\n\ngo clean -cache\ngo build -v\n\n# then simply add the binary to your PATH\n```\n\n---\n\n# Contributions :handshake:\n\nIf you wish to contribute by adding a new theme please open an `issue`\nI would also be very happy if you can provide the `rgb values` of your theme as well :) but not required if it's popular\n\nFeel free to suggest any cool features that would improve gowall even further by opening an `issue`\n\n# Community\n\n## Community Extensions\n\nThe following are **third-party projects** built by the community that extend or integrate with `gowall`.\n\n>[!Warning]\n>These tools are **not officially affiliated with the `gowall` project**. Please audit/inspects scripts before running them.\n\n### 🔗 Projects\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -3872,13 +4115,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) 2024 Achno"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -4065,9 +4308,9 @@
         "clone@67fc0bf8c92a: 60 files mapped, 134 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3515,
+      "tokens_estimate": 3567,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4077,6 +4320,15 @@
       "default_branch": "master",
       "readme_excerpt": "ColorCube\n\nIn a current iOS project I needed to get dominant colors from images. Some hints were going into some code that tried to mimic iTunes way of doing it, but they did not work for me. So I did this thing, called ColorCube.\n\nIt performs fast and easy color extraction from RGB images on iOS using a 3d histogram (\"color cube\"). It is fast because in order to extract colors you can downscale your image if it is too large and still get nice colors.\n\nWe use this at New Forest for in-house projects.\n\nI just added a Python version of the algorithm, used by marvel. Marvel builds great mobile & web prototyping tools, check it out!\n\n### The algorithm goes like this:\n\n1. All pixels of the image are projected into the 3d histogram grid.\n2. Local maxima of the hit count (\"pixels in cell\") in this grid are searched for.\n3. These local maxima are then sorted by hit count (highest first = \"color frequency\").\n4. The average color of each maximum cell is used in the resulting array.\n\n### The methods support different options via flags:\n\n- CCOnlyBrightColors: Ignore all pixels that are darker than a threshold\n- CCOnlyDarkColors: Ignore all pixels that are brighter than a threshold\n- CCOnlyDistinctColors: Filters the result array so that only distinct colors are returned\n- CCOrderByBrightness: Orders the result array by color brightness\n- CCOrderByDarkness: Orders the result array by color darkness\n- CCAvoidWhite: Removes colors from the result if they are too close to white\n- CCAvoidBlack: Removes colors from the result if they are too close to black\n\n### Most simple usage:\n\n // Get four dominant colors from the image, but avoid the background color of our UI\n CCColorCube *colorCube = [[CCColorCube alloc] init];\n UIImage *img = [UIImage imageNamed:@\"test2.jpg\"];\n NSArray *imgColors = [colorCube extractColorsFromImage:img avoidColor:myBackgroundColor count:4];\n\n### Demo:\n\nThis project contains the core classes (CCColorCube and CCLocalMaximum) and some demo code, an iPhone app, that shows a table of images with their corresponding four \"palette\" colors, extracted using CCColorCube.\n\nThe demo app has a segmented control at the bottom for three different configurations of the method. They all extract four bright colors from the images. The second method also tries to avoid colors too close to white. The third method does the same with blue. Avoiding the background color of your UI is handy to make the extracted colors stand out.\n\n### The algorithm:\n\nA RGB color image is nothing but a set of points in five dimensional vector space (ignoring alpha here). The dimensions are\n\n- x position in image grid\n- y position in image grid\n- red color component\n- green color component\n- blue color component\n\nWhen extracting dominant colors we are only interested in the three color dimensions.\n\nI figured that finding dominant colors is nothing but looking for local maxima in the density distribution of the color space. To model the density a 3d histogram is used, that is a 3d grid, in each axis going from 0 to 1, here visualized in 2d (green crosss are image pixel):\n\nAfter projecting all pixels into individual cells of the grid, local maxima are found by checking differences in density to all neighbours cells. If all neighbours of a cell have a lower density (\"hit count\" = \"pixels in that cell\"), then the particular cell is a local maximum:\n\nFinally the detected local maxima are ordered by density (\"hit count\") and for each the average color of the pixels within is computed. This results in an array of colors with the first color being the most dominant in the image.\n\nWith some images this results in many colors. Sometimes you only want distinct colors. If that option is used the algorithm makes sure that no color in the result set is too close to any of the other colors:",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -4103,13 +4355,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) 2015 Ole Krause-Sparmann"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
       "package_names": {},
@@ -4132,9 +4384,9 @@
         "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1268,
+      "tokens_estimate": 1321,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4151,7 +4403,16 @@
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "PaletteKit is available under the MIT license. See LICENSE."
+          "notes": "PaletteKit is available under the MIT license."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -4179,13 +4440,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2026 Geonwoo Lee"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [
         {
@@ -4225,9 +4486,9 @@
         "Package.swift"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1601,
+      "tokens_estimate": 1651,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4237,6 +4498,15 @@
       "default_branch": "v5",
       "readme_excerpt": "English | 简体中文\n\nG6: A Graph Visualization Framework in TypeScript\n\nAPI\n\nG6 is a graph visualization engine. It provides basic capabilities for graph visualization and analysis such as drawing, layout, analysis, interaction, animation, themes, and plugins. With G6, users can quickly build their own graph visualization and analysis applications, making relational data simple, transparent, and meaningful.\n\n## ✨ Features\n\nG6, as a professional graph visualization engine, boasts the following features:\n\n- **Rich Elements**: It comes with a variety of built-in node, edge, and Combo UI elements with extensive style configurations, supports data callbacks, and has a flexible mechanism for extending custom elements.\n- **Controllable Interactions**: It includes more than 10 built-in interaction behaviors and offers a rich array of events, facilitating the expansion of custom interactive behaviors.\n- **High-Performance Layout**: The engine features more than 10 common graph layouts, some of which leverage GPU and Rust parallel computing for enhanced performance, and it supports custom layout development.\n- **Convenient Plugins**: Optimized built-in plugin functionality and performance, with flexible extensibility, making it easier to implement customized business capabilities.\n- **Multiple Theme and Palettes**: Provides two sets of built-in themes, light and dark, that integrate over 20 popular community color palettes based on the AntV new color scheme.\n- **Multi-Environment Rendering**: Harnessing the power of G, it supports rendering in Canvas, SVG, and WebGL, as well as server-side rendering with Node.js; it also offers plugin packages that provide powerful 3D rendering and spatial interactions based on WebGL.\n- **React Ecosystem**: By utilizing the React front-end ecosystem, it supports React nodes, significantly enriching the presentational styles of G6 nodes.\n\n## 🔨 Getting Started\n\nG6 is usually installed via a package manager such as npm or Yarn.\n\n```bash\n$ npm install @antv/g6\n```\n\nThe `Graph` object then can be imported from G6.\n\n```html\n\n```\n\n```js\nimport { Graph } from '@antv/g6';\n\n// Get the Data.\nconst data = {\n nodes: [\n /* your nodes data */\n ],\n edges: [\n /* your edges data */\n ],\n};\n\n// Create the Graph instance.\nconst graph = new Graph({\n container: 'container',\n ...\n```\n\nAll goes well, you can get the following lovely graph!\n\n## 🌍 Ecosystem\n\n- **Ant Design Charts**: A React chart library based on G2, G6, X6, L7.\n- **Graphin**: A simple React wrapper based on G6, as well as an SDK for developing graph visualization applications.\n\nFor more ecosystem open-source projects, contributions are welcome. Please feel free to submit a PR for inclusion.\n\n## 📮 Contributing\n\nThis project exists thanks to all the people who contribute.\n\nAnd thank you to all our backers! 🙏\n\n- **Issue Reporting**: If you encounter any issues with G6 during use, please feel free to submit an issue, along with the minimal sample code that can reproduce the problem.\n- **Contribution Guide**: Information on how to get involved in the development and contribution to G6.\n- **Ideas Discussion**: Discuss your ideas on GitHub Discussions or in the DingTalk group.\n\n## 📄 License\n\nMIT.",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -4263,13 +4533,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) 2018 Alipay.inc"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -4449,9 +4719,9 @@
         "clone@875fd0508f7c: 44 files mapped, 400 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2563,
+      "tokens_estimate": 2615,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4461,6 +4731,15 @@
       "default_branch": "main",
       "readme_excerpt": "JSON Crack\n\n The open-source JSON Editor.\n\n Learn more »\n\n ToDiagram\n Discord\n Website\n Issues\n VS Code\n Chrome\n\n## About the Project\n\n## Visualize JSON into interactive graphs\n\nJSON Crack is a tool for visualizing JSON data in a structured, interactive graphs, making it easier to explore, format, and validate JSON. It offers features like converting JSON to other formats (CSV, YAML), generating JSON Schema, executing queries, and exporting visualizations as images. Designed for both readability and usability.\n\n* **Visualizer**: Instantly convert JSON, YAML, CSV, and XML into interactive graphs or trees in dark or light mode.\n* **Convert**: Seamlessly transform data formats, like JSON to CSV or XML to JSON, for easy sharing.\n* **Format & Validate**: Beautify and validate JSON, YAML, and CSV for clear and accurate data.\n* **Code Generation**: Generate TypeScript interfaces, Golang structs, Kotlin data classes, Rust serde types, and JSON Schema.\n* **JSON Schema**: Create and validate JSON Schema.\n* **Advanced Tools**: Run jq and JSON path queries.\n* **Export Image**: Download your visualization as PNG, JPEG, or SVG.\n* **Privacy**: All data processing is local; nothing is stored on our servers.\n\n## Recognition\n\n## Integrations\n\n- VS Code Extension\n- Chrome Extension\n- npm Package (`jsoncrack-react`)\n\n## Contributing\n\n- Found a bug or missing feature? Open an issue on GitHub Issues.\n- Want to contribute code or docs? Start with our contribution guide.\n\n## Stay Up-to-Date\n\nJSON Crack officially launched as v1.0 on the 17th of February 2022 and we've come a long way so far. Watch **releases** of this repository to be notified of future updates:\n\n## Getting Started\n\nTo get a local copy up and running, please follow these simple steps.\n\n### Prerequisites\n\nHere is what you need to be able to run JSON Crack.\n\n- Node.js (Version: >=24.x)\n- pnpm (Version: >=10)\n\n## Development\n\n### Setup\n\n1. Clone the repo into a public GitHub repository (or fork https://github.com/AykutSarac/jsoncrack.com/fork). If you plan to distribute the code, read the `LICENSE` for additional details.\n\n```sh\n git clone https://github.com/AykutSarac/jsoncrack.com.git\n```\n\n2. Go to the project folder\n\n```sh\n cd jsoncrack.com\n```\n\n3. Install packages\n\n```sh\n pnpm install\n```\n\n4. Run the web app\n\n```sh\n pnpm dev:www\n\n # Running on http://localhost:3000/\n```\n\n### Useful Commands\n\nFrom repository root:\n\n```sh\n# Web app\npnpm dev:www\npnpm build:www\n\n# VS Code extension\npnpm dev:vscode\npnpm build:vscode\npnpm lint:vscode\npnpm lint:fix:vscode\n\n# Chrome extension\npnpm dev:chrome\npnpm build:chrome\npnpm lint:chrome\n\n ...\n```\n\n### Debug VS Code Extension\n\n1. Open repository root in VS Code.\n2. Press `F5`.\n3. Select `Run VSCode Extension (apps/vscode)` when prompted.\n4. In the Extension Development Host window, open a `.json` file and run:\n`JSON Crack: Enable JSON Crack visualization`.\n\n### Docker\n\n🐳 Docker assets are in `apps/www`.\nIf you want to run JSON Crack locally:\n\n```console\ncd apps/www\n\n# Build a Docker image with:\ndocker compose build\n\n# Run locally with docker compose\ndocker compose up\n\n# Go to http://localhost:8888\n```\n\n## Configuration\n\nThe supported node limit can be changed by editing `NEXT_PUBLIC_NODE_LIMIT` in `apps/www/.env`.\n\n## License\n\nSee `LICENSE` for more information.",
       "licenses": [
+        {
+          "spdx": "Apache-2.0",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "Apache-2.0",
           "license_class": "permissive",
@@ -4496,13 +4775,13 @@
       "license": {
         "spdx": "Apache-2.0",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright 2025 Aykut Saraç"
         ],
         "file_path": "LICENSE.md",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -4538,9 +4817,9 @@
         "package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1287,
+      "tokens_estimate": 1341,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4584,7 +4863,7 @@
       "depth": "shallow",
       "tokens_estimate": 1753,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4850,7 +5129,7 @@
       "depth": "deep",
       "tokens_estimate": 2870,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:54+00:00",
       "errors": []
     },
     {
@@ -4860,6 +5139,15 @@
       "default_branch": "master",
       "readme_excerpt": "# electron-builder\nA complete solution to package and build a ready for distribution Electron app for macOS, Windows and Linux with “auto update” support out of the box. 📦\n\nAlways looking for community contributions! 👀 Setting up a dev environment is easy to do 🪩\n\n## Documentation\n\nSee the full documentation on electron.build.\n\n* NPM packages management:\n * Native application dependencies compilation (including Yarn support).\n * Development dependencies are never included. You don't need to ignore them explicitly.\n * Two package.json structure is supported, but you are not forced to use it even if you have native production dependencies.\n* Code Signing on a CI server or development machine.\n* Auto Update ready application packaging.\n* Numerous target formats:\n * All platforms: `7z`, `zip`, `tar.xz`, `tar.7z`, `tar.lz`, `tar.gz`, `tar.bz2`, `dir` (unpacked directory).\n * macOS: `dmg`, `pkg`, `mas`.\n * Linux: AppImage, snap, debian package (`deb`), `rpm`, `freebsd`, `pacman`, `p5p`, `apk`.\n * Windows: `nsis` (Installer), `nsis-web` (Web installer), `portable` (portable app without installation), AppX (Windows Store), MSI, Squirrel.Windows.\n* Publishing artifacts to GitHub Releases, Amazon S3 and DigitalOcean Spaces.\n* Advanced building:\n * Pack in a distributable format (already packaged app).\n * Separate build steps.\n * Build and publish in parallel, using hard links on CI server to reduce IO and disk space usage.\n* Docker images to build Electron app for Linux or Windows on any platform.\n* Downloads all required tool files on demand automatically (e.g., to code sign a Windows application, to make AppX), no setup required.\n\n| Question | Answer |\n| -------------------------------------- | --------------------------------------------------------------------------------- |\n| “I want to configure electron-builder” | See options |\n| “I found a bug or I have a question” | Open an issue |\n| “I want to support development” | Donate |\n\n## Requirements\n\n**Node.js >=22.12.0** is required for v27.\n\n> **⚠️ Upgrading from v26?** v27 is a major release with breaking changes (native ESM, Node >=22.12, and removed deprecated APIs). Start with **What's New in v27** for the highlights and the silent default changes, then **read the full breaking changes** before upgrading.\n>\n> Then run the automated migration command — it rewrites your config in place:\n> ```bash\n> electron-builder migrate-schema\n> ```\n> Step-by-step walkthrough: **v26 → v27 migration guide** · electron.build/docs/migration/v26-to-v27\n\n## Installation\n```\nyarn add electron-builder --dev\n// or npm, pnpm, bun\n```\n\n### Note for Yarn 3\n\nYarn 3 uses PnP by default, but electron-builder still needs node-modules (ref: yarnpkg/berry#4804). Add configuration in the `.yarnrc.yaml` as follows:\n```\nnodeLinker: \"node-modules\"\n```\nThis instructs Yarn to use node-modules instead of PnP.\n\n## Quick Setup Guide\n\nelectron-quick-start is the official minimal starter for a new Electron application.\n\n1. Clone the starter and add electron-builder:\n```bash\n git clone https://github.com/electron/electron-quick-start\n cd electron-quick-start\n npm install\n npm install electron-builder --save-dev\n```\n\n2. Specify the standard fields in the application `package.json` — `name`, `description`, `version` and author.\n\n3. Specify the build configuration in the `package.json` as follows:\n```json\n \"build\": {\n \"appId\": \"your.id\",\n \"mac\": {\n \"category\": \"your.app.category.type\"\n }\n }\n```\nSee all options. Option files to indicate which files should be packed in the final application, including the entry file, maybe required.\nYou can also use separate configuration files, such as `js`, `ts`, `yml`, and `json`/`json5`. See read-config-file for supported extensions. JS Example for programmatic API\n\n4. Add icons.\n\n5. Add the scripts key to the development `package.json`:\n```json\n \"scripts\": {\n \"app:dir\": \"electron-builder --dir\",\n \"app:dist\": \"electron-builder\"\n }\n```\n Then you can run `yarn app:dist` (to package in a distributable format (e.g. dmg, windows installer, deb package)) or `yarn app:dir` (only generates the package directory without really packaging it. This is useful for testing purposes).\n\n To ensure your native dependencies are always matched electron version, simply add script `\"postinstall\": \"electron-builder install-app-deps\"` to your `package.json`.\n\n6. If you have native addons of your own that are part of the application (not as a dependency), set nativeModules.nodeGypRebuild to `true`.\n\nPlease note that everything is packaged into an asar archive by default.\n\nFor an app that will be shipped to production, you should sign your application. See Where to buy code signing certificates.\n\n## Programmatic Usage\nTypeScript types are provided and can be found here. See the full programmatic usage guide.\n\n```js\n// ESM (recommended)\nimport { build, Platform } from \"electron-builder\"\n\nawait build({\n targets: Platform.MAC.createTarget(),\n config: {\n // build options — see https://www.electron.build/\n }\n})\n```\n\n```js\n// CommonJS — also works on Node >=22.12.0\nconst { build, Platform } = require(\"electron-builder\")\n\nbuild({ targets: Platform.MAC.createTarget(), config: {} })\n .then(() => { /* done */ })\n .catch(console.error)\n```\n\n## Community Boilerplates\n\n* electron-react-boilerplate A boilerplate for scalable cross-platform desktop apps.\n* electron-vue-vite A real simple Electron + Vue3 + Vite5 boilerplate.\n* vite-electron-builder Secure boilerplate for Electron app based on Vite. Supports multiple frameworks.\n* electronjs-with-nextjs ElectronJS application with NextJS and TypeScript.\n\n## Debug\n\nSet the `DEBUG` environment variable to debug what electron-builder is doing:\n```bash\nDEBUG=electron-builder\n```\n\n`FPM_DEBUG` env to add more details about building linux targets (except snap and appimage).\n\n`DEBUG_DMG=true` env var to add more debugging/verbosity from `hdiutil` (macOS).\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -4895,13 +5183,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2015 Loopline Systems"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest"
       },
       "manifests": [
         {
@@ -4963,9 +5251,9 @@
         "docker/package.json"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2140,
+      "tokens_estimate": 2193,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -4982,7 +5270,16 @@
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "Licensed under the MIT license. Originally created by Andrew Naylor (@argon on GitHub | @argon on X)."
+          "notes": "Licensed under the MIT license."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -5010,13 +5307,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2015 Andrew Naylor, Ross Goldberg"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [
         {
@@ -5067,9 +5364,9 @@
         "Package.swift"
       ],
       "depth": "shallow",
-      "tokens_estimate": 2045,
+      "tokens_estimate": 2080,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5079,6 +5376,15 @@
       "default_branch": "main",
       "readme_excerpt": "This package lets you add support for user-customizable global keyboard shortcuts to your macOS app in minutes. It's fully sandboxed and Mac App Store compatible. And it's used in production by Dato, Jiffy, Plash, and Lungo.\n\nI'm happy to accept more configurability and features. PRs welcome! What you see here is just what I needed for my own apps.\n\n## Requirements\n\nmacOS 10.15+\n\n## Version\n\n3.1.0\n\n## Install\n\nAdd `https://github.com/sindresorhus/KeyboardShortcuts` in the “Swift Package Manager” tab in Xcode.\n\n## Usage\n\nFirst, register a name for the keyboard shortcut.\n\n`Constants.swift`\n\n```swift\nimport KeyboardShortcuts\n\nextension KeyboardShortcuts.Name {\n\tstatic let toggleUnicornMode = Self(\"toggleUnicornMode\")\n}\n```\n\nYou can then refer to this strongly-typed name in other places.\n\nYou will want to make a view where the user can choose a keyboard shortcut.\n\n`SettingsScreen.swift`\n\n```swift\nimport SwiftUI\nimport KeyboardShortcuts\n\nstruct SettingsScreen: View {\n\tvar body: some View {\n Form {\n KeyboardShortcuts.Recorder(\"Toggle Unicorn Mode:\", name: .toggleUnicornMode)\n }\n\t}\n}\n```\n\n*There's also support for Cocoa instead of SwiftUI.*\n\n`KeyboardShortcuts.Recorder` takes care of storing the keyboard shortcut in `UserDefaults` and also warning the user if the chosen keyboard shortcut is already used by the system or the app's main menu.\n\nAdd a listener for when the user presses their chosen keyboard shortcut.\n\n`App.swift`\n\n```swift\nimport SwiftUI\nimport KeyboardShortcuts\n\n@main\nstruct YourApp: App {\n\t@State private var appState = AppState()\n\n\tvar body: some Scene {\n WindowGroup {\n // …\n }\n Settings {\n SettingsScreen()\n }\n\t}\n ...\n```\n\n*You can also listen to key down with `.onKeyDown()`*\n\n**That's all! ✨**\n\nYou can find a complete example in the “Example” directory.\n\nYou can also find a real-world example in my Plash app.\n\n#### Cocoa\n\nUsing `KeyboardShortcuts.RecorderCocoa` instead of `KeyboardShortcuts.Recorder`:\n\n```swift\nimport AppKit\nimport KeyboardShortcuts\n\nfinal class SettingsViewController: NSViewController {\n\toverride func loadView() {\n view = NSView()\n\n let recorder = KeyboardShortcuts.RecorderCocoa(for: .toggleUnicornMode)\n view.addSubview(recorder)\n\t}\n}\n```\n\n## Localization\n\nThis package supports localizations. PRs welcome for more!\n\n1. Fork the repo.\n2. Create a directory that has a name that uses an ISO 639-1 language code and optional designators, followed by the `.lproj` suffix. More here.\n3. Create a file named `Localizable.strings` under the new language directory and then copy the contents of `KeyboardShortcuts/Localization/en.lproj/Localizable.strings` to the new file that you just created.\n4. Localize and make sure to review your localization multiple times. Check for typos.\n5. Try to find someone that speaks your language to review the translation.\n6. Submit a PR.\n\n## API\n\nSee the API docs.\n\n## Tips\n\n#### Show a recorded keyboard shortcut in an `NSMenuItem`\n\nSee `NSMenuItem#setShortcut`.\n\n#### Dynamic keyboard shortcuts\n\nYour app might need to support keyboard shortcuts for user-defined actions. Normally, you would statically register the keyboard shortcuts upfront in `extension KeyboardShortcuts.Name {}`. However, this is not a requirement. It's only for convenience so that you can use dot-syntax when calling various APIs (for example, `.onKeyDown(.unicornMode) {}`). You can create `KeyboardShortcuts.Name`'s dynamically and store them yourself. You can see this in action in the example project.\n\n#### Hard-coded keyboard shortcuts\n\nIf you need a hard-coded global shortcut, you can listen to a `KeyboardShortcuts.Shortcut` directly.\n\n```swift\nimport KeyboardShortcuts\n\nlet shortcut = KeyboardShortcuts.Shortcut(.a, modifiers: [.command])\n\nTask {\n\tfor await eventType in KeyboardShortcuts.events(for: shortcut) where eventType == .keyUp {\n // Do something.\n\t}\n}\n```\n\nPrefer user-customizable shortcuts whenever possible.\n\n#### Repeat while held\n\nIf you need repeated actions while the shortcut is held, use `repeatingKeyDownEvents(for:)`. It emits once on initial press, then repeats using the system key repeat settings. (macOS 13+)\n\n```swift\nimport KeyboardShortcuts\n\nTask {\n\tfor await _ in KeyboardShortcuts.repeatingKeyDownEvents(for: .moveSelectionDown) {\n // Move to the next item.\n\t}\n}\n```\n\n#### Initial keyboard shortcuts\n\nSetting an initial keyboard shortcut can be useful if you're migrating from a different package or just making something for yourself. However, please do not set this for a publicly distributed app. Users find it annoying when random apps steal their existing keyboard shortcuts. It’s generally better to show a welcome screen on the first app launch that lets the user set the shortcut.\n\n```swift\nimport KeyboardShortcuts\n\nextension KeyboardShortcuts.Name {\n\tstatic let toggleUnicornMode = Self(\"toggleUnicornMode\", initial: .init(.k, modifiers: [.command, .option]))\n}\n```\n\n#### Get all keyboard shortcuts\n\nTo get all the keyboard shortcut `Name`'s, conform `KeyboardShortcuts.Name` to `CaseIterable`.\n\n```swift\nimport KeyboardShortcuts\n\nextension KeyboardShortcuts.Name {\n\tstatic let foo = Self(\"foo\")\n\tstatic let bar = Self(\"bar\")\n}\n\nextension KeyboardShortcuts.Name: CaseIterable {\n\tpublic static let allCases: [Self] = [\n .foo,\n .bar\n\t]\n}\n\n// …\n ...\n```\n\nAnd to get all the `Name`'s with a set keyboard shortcut:\n\n```swift\nprint(KeyboardShortcuts.Name.allCases.filter { $0.shortcut != nil })\n```\n\n#### Convert modifier flags to symbols\n\nYou can get a symbolic representation of modifier flags like this:\n\n```swift\nimport KeyboardShortcuts\n\nlet modifiers = NSEvent.ModifierFlags([.command, .shift])\nprint(modifiers.ks_symbolicRepresentation)\n//=> \"⇧⌘\"\n\n// Also works with shortcuts:\nif let shortcut = KeyboardShortcuts.getShortcut(for: .toggleUnicornMode) {\n\tprint(shortcut.modifiers.ks_symbolicRepresentation)\n\t//=> \"⌘⌥\"\n}\n```\n\n## FAQ\n\n#### How is it different from `MASShortcut`?\n[...]",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -5105,13 +5411,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"
         ],
         "file_path": "license",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -5289,9 +5595,9 @@
         "clone@772133d9dbe8: 11 files mapped, 19 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 3241,
+      "tokens_estimate": 3294,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5301,6 +5607,15 @@
       "default_branch": "main",
       "readme_excerpt": "MonitorControl\nControls your external display brightness and volume and shows native OSD.\nUse menubar extra sliders or the keyboard, including native Apple keys!\n\n## Download\n\nGo to Releases and download the latest `.dmg`, or you can install via Homebrew:\n```shell\nbrew install --cask monitorcontrol\n```\n\n## Major features\n\n- Control your display's brightness, volume and contrast!\n- Shows native OSD for brightness and volume.\n- Supports multiple protocols to adjust brightness: DDC for external displays (brightness, contrast, volume), native Apple protocol for Apple and built-in displays, Gamma table control for software dimming, shade control for AirPlay, Sidecar and Display Link devices and other virtual screens.\n- Supports smooth brightness transitions.\n- Seamlessly combined hardware and software dimming extends dimming beyond the minimum brightness available on your display.\n- Synchronize brightness from built-in and Apple screens - replicate Ambient light sensor and touch bar induced changes to a non-Apple external display!\n- Sync up all your displays using a single slider or keyboard shortcuts.\n- Allows dimming to full black.\n- Support for custom keyboard shortcuts as well as standard brightness and media keys on Apple keyboards.\n- Dozens of customization options to tweak the inner workings of the app to suit your hardware and needs (don't forget to enable `Show advanced settings` in app Settings).\n- Simple, unobtrusive UI to blend in to the general aesthetics of macOS.\n- Completely FREE.\n\nFor additional features, more advanced brightness control with XDR/HDR brightness upscaling and support for more Mac models and displays, check out BetterDisplay!\n\n### Screenshots (Settings)\n\n## How to install and use the app\n\n1. Download the app\n2. Copy the MonitorControl app file from the .dmg file to your Applications folder\n3. Click on the `MonitorControl` app\n4. Add the app to `Accessibility` under `System Settings` » `Privacy & Security` as prompted (this is required only if you wish to use the native Apple keyboard brightness and media keys - if this is not the case, you can safely skip this step).\n5. Use your keyboard or the sliders in the app menu (a brightness symbol in the macOS menubar as shown on the screenshot above) to control your displays.\n6. Open `Settings…` for customization options (enable `Show advanced settings` for even more options).\n7. You can set up custom keyboard shortcuts under the `Keyboard` in Settings (the app uses Apple media keys by default).\n8. If you have any questions, go to Discussions!\n\n### macOS compatibility\n\n| MonitorControl version | macOS version |\n| ---------------------- | ----------------- |\n| v4.0.0 | Catalina 10.15* |\n| v3.1.1 | Mojave 10.14 |\n| v2.1.0 | Sierra 10.12 |\n\n_* With some limitations - full functionality available on macOS 11 Big Sur or newer._\n\nFor macOS 27 Golden Gate compatibility v4.4.0 or newer is required!\n\nPlease note that current versions have limited native macOS OSD support on macOS Tahoe - although the Control Center brightness or volume OSD appears, the OSD percentage value will not show or update.\n\n### Supported displays\n\n- Most modern LCD displays from all major manufacturers supported implemented DDC/CI protocol via USB-C, DisplayPort, HDMI, DVI or VGA to allow for hardware backlight and volume control.\n- Apple displays and built-in displays are supported using native protocols.\n- LCD and LED Televisions usually do not implement DDC, these are supported using software alternatives to dim the image.\n- DisplayLink, Airplay, Sidecar and other virtual screens are supported via shade (overlay) control.\n\nNotable exceptions for hardware control compatibility:\n\n- DDC control using the built-in HDMI port of the 2018 Intel Mac mini, the built-in HDMI port of all M1 Macs (MacBook Pro 14\" and 16\", Mac Mini, Mac Studio) and the built-in HDMI port of the entry level M2 Mac mini are not supported. Use USB-C instead or get BetterDisplay for full DDC control over HDMI with these Macs as well for free. Software-only dimming is still available for these connections.\n- Some displays (notably EIZO) use MCCS over USB or an entirely custom protocol for control. These displays are supported with software dimming only.\n- DisplayLink docks and dongles do not allow for DDC control on Macs, only software dimming is available for these connections.\n\n## Contributing to the project\n\n- If you want, you can fork the code, make improvements and submit a pull request to improve the app. Accepting a PR is solely in the hands of the maintainer - before making fundamental changes expecting it to be accepted, please consult the maintainer of the project!\n\n## How to build\n\n### Required\n\n- Xcode\n- Swiftlint\n- SwiftFormat\n- BartyCrouch (for updating localizations)\n\n### Build steps\n\n- Clone the project via this Terminal command:\n\n```sh\ngit clone https://github.com/MonitorControl/MonitorControl.git\n```\n\n- If you want to clone one of the branches, add `--single-branch --branch [branchname]` after the `clone` option.\n- You're all set! Now open the `MonitorControl.xcodeproj` with Xcode! The dependencies will automatically get downloaded once you open the project. If they don't: `File > Packages > Resolve Package Versions`\n\n### Third party dependencies\n\n- MediaKeyTap\n- Settings\n- SimplyCoreAudio\n- KeyboardShortcuts\n- Sparkle\n\n## Credits\n\n- @waydabber, maintainer, developer of BetterDisplay.\n- @the0neyouseek - honorary maintainer\n- @JoniVR - honorary maintainer\n- @alin23 - spearheaded M1 DDC support, developer of Lunar\n- @mathew-kurian (original developer)\n- @Tyilo (fork)\n- @Bensge - (used some code from his project NativeDisplayBrightness)\n- @nhurden (for the original MediaKeyTap)\n- @kfix (for ddcctl)\n- @reitermarkus (for Intel DDC support)\n- javierocasio (app icon background)",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -5327,13 +5642,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright © 2017"
         ],
         "file_path": "License.txt",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
       "package_names": {},
@@ -5359,9 +5674,9 @@
         "License.txt"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1785,
+      "tokens_estimate": 1837,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5371,6 +5686,15 @@
       "default_branch": "main",
       "readme_excerpt": "# HotKey\n\nSimple global shortcuts in macOS. HotKey wraps the Carbon APIs for dealing with global hot keys to make it easy to use in Swift.\n\n## Installation\n\n### Swift Package Manager\n\nFor installation with Swift Package Manager, simply add the following to your `Package.swift`:\n\n``` swift\n.package(url: \"https://github.com/soffes/HotKey\", from: \"0.2.1\")\n```\n\n### Carthage\n\nFor installation with Carthage, simply add the following to your `Cartfile`:\n\n``` ruby\ngithub \"soffes/HotKey\"\n```\n\n### CocoaPods\n\nFor installation with CocoaPods, simply add the following to your `Podfile`:\n\n```ruby\npod 'HotKey'\n```\n\n## Usage\n\nSimply initialize a `HotKey` with a key and modifiers:\n\n```swift\n// Setup hot key for ⌥⌘R\nlet hotKey = HotKey(key: .r, modifiers: [.command, .option])\n```\n\nThis is a convenice initializer that creates a `KeyCombo` for you. You can also initialize with a Carbon key code and Carbon modifier flags if you’re feeling old school.\n\nNow you can set the `keyDownHandler` and get callbacks for when your hot key is pressed:\n\n```swift\nhotKey.keyDownHandler = {\n print(\"Pressed at \\(Date())\")\n}\n```\n\nYou can also implement `hotKey.keyUpHandler` if you’d like.\n\nYou don’t need to think about when handlers are registered and unregistered. This all happens automatically based on the `HotKey` object’s lifecycle.",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -5397,13 +5721,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match",
+        "source": "github-api+github-repo-field+license-file-match",
         "confidence": 0.95,
         "copyright_lines": [
           "Copyright (c) 2017–2019 Sam Soffes, http://soff.es"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match"
+        "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [
         {
@@ -5444,9 +5768,9 @@
         "Package.swift"
       ],
       "depth": "shallow",
-      "tokens_estimate": 713,
+      "tokens_estimate": 765,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5456,6 +5780,15 @@
       "default_branch": "main",
       "readme_excerpt": "把本机 **Wallpaper Engine** 的 Scene、Web 与视频壁纸带进 DSH 对话界面，再配上液态玻璃、字体、吉祥物与可分享的外观预设。插件不向 agent 注册工具、不注入提示文本，**不增加模型 token 开销**。\n\n真实界面演示；历史素材与当前安装版本可能略有不同。\n\n 界面预览 · 主要能力 · 支持哪些壁纸\n 快速开始 · 使用 · 兼容与限制\n 开发与贡献 · 致谢\n 赞赏 · 联系方式\n\n 生鱼的赞赏码\n 项目保持开源，赞赏完全自愿，不影响安装、使用或问题反馈。\n\n- **壁纸**：Scene / Web 实时渲染，Video 直接播放；支持自定义图片 / 视频上传与 WE 项目目录。\n- **外观**：设置窗、对话区与侧栏液态玻璃；配色、透明度、模糊、边框与字体可调。\n- **玻璃子包**：液态玻璃是独立子包行 `wallpaper-engine-glass`，可在插件管理器单独停用；停用后，除内容区壁纸外界面回到宿中原生外观，壁纸、字体与吉祥物等功能不受影响。\n- **扩展**：吉祥物、会话头像、点击 / 拖尾特效、3D 视差；可选桌宠联动 dsh-pet-dshwe（dsh-pet 全量 fork），设置页卡片可一键安装，未装 / 关闭 / 版本过旧时回落原生吉祥物。\n- **壁纸库**：浏览并下载 Steam 创意工坊壁纸（首次扫码登录，之后免密）、筛选、隐藏 / 恢复、删除自己下载的壁纸、自动轮播；外观预设整套导入导出。\n\n| 类型 | 在 DSH 中的路径 | 支持情况 |\n|---|---|---|\n| **Scene（场景）** | 内置 WebWallGL 实时渲染，失败时按降级链回退 | 支持，不需要 WE 在后台运行 |\n| **Web（网页）** | 网页挂载、WE API 注入与沙箱隔离 | 支持；效果取决于网页与浏览器能力 |\n| **Video（视频）** | 浏览器播放，配合转码、帧率上限与暂停控制 | 支持 |\n| **Picture（图片 / 幻灯片项目）** | 读取 WE `preset` 项目的图片目录，按 WE 里设的周期在本机交叉淡化轮播 | 支持；图片不上传、留在本机 |\n| **自定义图片 / 视频** | 上传本地 JPG / PNG / MP4 | 支持，文件保存在本机 |\n\nApplication（应用）类壁纸需要启动第三方程序，**不支持**，也不会进入壁纸库或轮播候选。\n\n前置：**Node.js >= 22.12.0**、**DSH 0.1 / 0.2 / 0.3 内核**（0.1 线自 `0.1.0-rc.2` 起，含 `0.2.0-rc.1+` 与 `0.3.0-rc.1+`）与 **pnpm**。安装前完全退出 DSH。\n\n**npm（推荐）**\n\n```sh\ndsh plugin --profile web add dsh-plugin-wallpaper-engine\n```\n\n桌面端把 `web` 改为 `desktop`。\n\n本仓按**多包发布集**发布：主包与同版本子包一起解析（具体包数、tarball 数与 `publishOrder` 见发布流程，各版本变化见变更记录）。\n\n**源码**\n\n```sh\nnode scripts/install-source.mjs --profile desktop --dsh-home \"<DSH 数据目录>\" --app-closed\n```\n\n源码安装会构建客户端并注册主包与子包；安装后不要移动或删除源码目录。完整说明见 安装与升级 与 贡献指南；没有命令行经验请先看 入门指南。\n\n1. 打开 **设置 → Wallpaper Engine → 壁纸库**，或在聊天顶部从吉祥物拉绳进入壁纸仓库。\n2. 在页内壁纸库选择缩略图，按需调整播放与外观；修改即时生效并保存到宿主端。\n3. 暂停 / 播放只控制当前播放；清除当前壁纸不会删除原文件。\n\n- Windows / macOS / Linux 使用同一份源码；macOS 没有 WE 客户端，可上传图片 / 视频或指向 WE 项目目录。\n- Scene 渲染依赖浏览器 WebGL 与显卡驱动，复杂工坊项目可能存在兼容差异；失败会逐级降级。\n- 遮挡暂停、窗口失焦暂停与音频回环采集按平台适配。\n- 与其他皮肤 / 插件同时启用时，先看 共存说明。\n\n欢迎提交 Bug 复现、平台兼容反馈、文档修正和功能 PR。反馈时请附宿主 / 插件版本、操作系统、壁纸类型、复现步骤与脱敏日志。\n\n- 工作原理 · 故障排查 · 升级指南\n- 更新记录 · 共存说明 · 代码结构\n- 贡献指南 · 发布流程\n\n&nbsp;\n\n感谢所有贡献者对本项目的贡献 ❤️\n\n代码以 MIT License 开源；壁纸、角色与字体素材的授权可能不同，再分发或商用前请核对 素材说明 。",
       "licenses": [
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
+        },
         {
           "spdx": "MIT",
           "license_class": "permissive",
@@ -5491,13 +5824,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+manifest",
+        "source": "github-api+github-repo-field+license-file-match+manifest",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2026 elysia395"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, manifest; NOTICE file(s): lib/notice.js"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, manifest; NOTICE file(s): lib/notice.js"
       },
       "manifests": [
         {
@@ -5781,9 +6114,9 @@
         "clone@925756600459: 57 files mapped, 400 headers scanned, 0 vendored licenses"
       ],
       "depth": "deep",
-      "tokens_estimate": 2446,
+      "tokens_estimate": 2499,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:24+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5800,7 +6133,16 @@
           "confidence": 0.7,
           "copyright_lines": [],
           "file_path": "README.md",
-          "notes": "DeckTransition is available under the MIT license. See the LICENSE file for more info."
+          "notes": "DeckTransition is available under the MIT license."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -5828,13 +6170,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2016 Harshil Shah <harshilshah1910@me.com>"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
       "package_names": {},
@@ -5864,9 +6206,9 @@
         "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1356,
+      "tokens_estimate": 1400,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:25+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     },
     {
@@ -5884,6 +6226,15 @@
           "copyright_lines": [],
           "file_path": "README.md",
           "notes": "MIT License (c) 2026 Nick Ustinov – see LICENSE for details."
+        },
+        {
+          "spdx": "MIT",
+          "license_class": "permissive",
+          "source": "github-repo-field",
+          "confidence": 0.8,
+          "copyright_lines": [],
+          "file_path": null,
+          "notes": "GitHub repo metadata license field"
         },
         {
           "spdx": "MIT",
@@ -5911,13 +6262,13 @@
       "license": {
         "spdx": "MIT",
         "license_class": "permissive",
-        "source": "github-api+license-file-match+readme",
+        "source": "github-api+github-repo-field+license-file-match+readme",
         "confidence": 0.99,
         "copyright_lines": [
           "Copyright (c) 2026 Nick Ustinov"
         ],
         "file_path": "LICENSE",
-        "notes": "agreed by github-api, license-file-match, readme"
+        "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
       "package_names": {},
@@ -5940,24 +6291,24 @@
         "LICENSE"
       ],
       "depth": "shallow",
-      "tokens_estimate": 1873,
+      "tokens_estimate": 1926,
       "vulns": [],
-      "fetched_at": "2026-12-16T04:00:25+00:00",
+      "fetched_at": "2026-12-16T04:18:55+00:00",
       "errors": []
     }
   ],
-  "created_at": "2026-12-16T04:00:25+00:00",
+  "created_at": "2026-12-16T04:18:55+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
     "core_calls": 0,
     "other_calls": 0,
-    "cached_calls": 248,
+    "cached_calls": 249,
     "raw_bytes": 0,
     "trimmed_bytes": 0,
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 7.129799842834473
+    "seconds": 7.586755275726318
   }
 }

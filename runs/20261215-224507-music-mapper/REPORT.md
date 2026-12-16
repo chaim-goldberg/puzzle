@@ -17,7 +17,7 @@ Run `20261215-224507-music-mapper` · 2026-12-16 · plan `examples/plans/music-m
 | `now-playing` | Detect currently playing song in Apple Music | small, focused | **reference** | `ddddxxx/LyricsX` ★ 5.3k | MPL-2.0 | `siliconile/Nook` |
 | `global-shortcuts` | User-configurable global keyboard shortcut with recorder in preferences | small, focused | **depend** | `sindresorhus/KeyboardShortcuts` ★ 2.7k | MIT | `soffes/HotKey` |
 | `app-updater` | Check for and install updates for a signed non-App-Store Mac app | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `electron-userland/electron-builder` |
-| `architecture-animation` | Animated architecture walk-through generated from code, with captions | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 OR MIT | `ahmedkhaleel2004/gitdiagram` |
+| `architecture-animation` | Animated architecture walk-through generated from code, with captions | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `app-automation` | Let a coding agent click through the Mac app | small, focused | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `iFurySt/open-computer-use` |
 | `screen-recorder` | Screen recording with automatic smooth zoom, exporting MP4 | big, standard | **reference** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `wulkano/Kap` |
 | `programmatic-video` | Assemble clips and title card into one video from a script | big, standard | **depend** | `remotion-dev/remotion` ★ 80k | MIT-0 | `heygen-com/hyperframes` |
@@ -30,9 +30,9 @@ _small, focused · python_
 
 Why it matters: Without it the engine cannot read existing tags or write corrected ones across the three formats.
 
-**Decision: REFERENCE** · `quodlibet/mutagen` (★ 2.0k, GPL-2.0-or-later) · confidence 0.72 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `quodlibet/mutagen` (★ 2.0k, GPL-2.0-or-later) · confidence 0.80 · decided by rules+llm:claude-cli
 
-quodlibet/mutagen is the best fit (0.90). It reads and writes MP3, M4A and FLAC tags with artwork, and it is healthy (pushed 43d ago, 1,254 dependents). It is GPL-2.0-or-later, and the project is MIT and public with GPL dependencies disallowed, so only reference is allowed. beetbox/mediafile is MIT and would allow copy or adapt. But its README says it wraps Mutagen, so adapting it would still need the GPL library at runtime. It is also below the popularity floor (121 stars), so I agree with the rules and recommend studying mutagen's approach and writing our own code.
+quodlibet/mutagen is the best fit (0.90): it reads and writes MP3 (ID3), M4A and FLAC tags including artwork, and it is healthy (pushed 43d ago, 1,254 dependents). It is GPL-2.0-or-later and the project is MIT and public with GPL dependencies disallowed, so only reference is allowed. beetbox/mediafile is MIT, but its README says it wraps mutagen. Copying or adapting it would still pull in the GPL library at runtime, so it doesn't solve the license problem. The practical route is to learn mutagen's ID3 (APIC), MP4 (covr) and Vorbis/FLAC picture handling and write our own small tag layer. The MusicBrainz ID goes in a TXXX frame for MP3, a freeform atom for M4A and a Vorbis comment for FLAC.
 
 **License consequence:** GPL-2.0-or-later (strong_copyleft; project license MIT, public). GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -41,11 +41,10 @@ quodlibet/mutagen is the best fit (0.90). It reads and writes MP3, M4A and FLAC 
 **Risks:**
 - Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license.
 - License findings disagree (GPL-2.0, GPL-2.0-or-later): check per-file headers.
-- Writing our own ID3, MP4 atom and FLAC Vorbis comment and picture handling is nontrivial and easy to get subtly wrong (frame versions, unsynchronisation, padding, atom resizing).
-- Copying mutagen code, or adapting mediafile on top of it, would make the project GPL-encumbered.
-- mediafile is MIT but depends on mutagen at runtime, so it is not a clean way around the GPL.
-- If the project later accepts GPL dependencies or relaxes its policy, depending on mutagen directly would be much cheaper.
-- MusicBrainz ID frames are format-specific (ID3 TXXX or UFID, MP4 freeform atoms, Vorbis comment) and need careful testing.
+- Writing our own tag code across three formats risks edge-case bugs such as ID3 versions, M4A freeform atoms and FLAC picture blocks.
+- mediafile imports mutagen, so copying or adapting it would bring in the GPL dependency, and the rules do not allow that.
+- If the project policy later allows GPL dependencies, depending on mutagen directly would be cheaper.
+- Mutagen's own approach must be studied without copying its code.
 
 **Why the pick scored 0.646:**
 
@@ -81,9 +80,9 @@ _small, focused · python_
 
 Why it matters: Without it the engine must hand-roll rate-limited lookups of recordings, artists and relationships.
 
-**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, BSD-2-Clause) · confidence 0.80 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, BSD-2-Clause) · confidence 0.85 · decided by rules+llm:claude-cli
 
-python-musicbrainzngs is a dedicated MusicBrainz /ws/2 client (fit 0.75). Its README shows the required set_useragent call, and it is published on PyPI as musicbrainzngs. The README's license reading is BSD-2-Clause with 0.99 confidence, which is permissive and compatible with an MIT project. That reading outweighs the GitHub NOASSERTION flag. At about 85 KB the source is too big to copy, so depending on the package is cheapest. Beets has a rate-limited MusicBrainz client, but it sits inside a 1.7 MB application, so it is a poor fit. Picard is GPL and allows reference only.
+python-musicbrainzngs fits the piece directly: its README shows set_useragent, which the MusicBrainz access rules require, and the library has built-in request rate limiting and lookups for recordings, releases and artist credits with relationship includes. The repo scan found a BSD-2-Clause license (confidence 0.99) and a PyPI package, `musicbrainzngs`. The NOASSERTION license flag is therefore resolved, and the license is compatible with an MIT project. At about 85 KB of source it is too big to copy, so depending on it is cheapest. Beets only bundles a MusicBrainz client inside a large app (1.7 MB), so it is a poor fit and has open XSS advisories. Picard is GPL and allows reference only.
 
 Install: `uv add musicbrainzngs`
 
@@ -95,10 +94,10 @@ Install: `uv add musicbrainzngs`
 - Below the star floor for its size class: niche, verify quality by reading it.
 - No recent pushes: may be unmaintained; check open issues before relying on it.
 - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers.
-- Last push was 927 days ago, so the library is stale and may lag behind MusicBrainz API changes.
-- GitHub reports the license as NOASSERTION. The BSD-2-Clause reading comes from the license file and README, so check COPYING by hand.
-- Rate limiting is not clearly built in. The README only covers setting the user agent, so the engine may need to add its own throttling of about 1 request per second.
-- Only 296 stars and no registry-linked adoption signal.
+- Last push was 927 days ago, so upstream maintenance is slow and new MusicBrainz API changes may not be handled
+- Rate limiting is basic (it throttles to about 1 request per second), so heavy batch use may need our own throttling or caching
+- The repo is below the popularity floor at 296 stars, and the PyPI package is not tied to this repo by the registry data
+- The license scanner returned NOASSERTION, although the repo scan identified BSD-2-Clause
 
 **Why the pick scored 0.349:**
 
@@ -136,7 +135,7 @@ Why it matters: Tags lack reliable tempo, so the same-tempo edges would be missi
 
 **Decision: DEPEND** · `librosa/librosa` (★ 10k, ISC) · confidence 0.85 · decided by rules+llm:claude-cli
 
-librosa has built-in tempo and beat estimation (librosa/beat.py: beat_track, plp), which covers the BPM piece. It is healthy (last push 0d ago, release 2d ago, 155 contributors), widely adopted (10,127 stars, 427 dependents) and ISC-licensed, so it can be a dependency in an MIT project. beat_this fits well but is below the popularity floor, has only 4 dependents, and its allowed modes exclude depend. It is the fallback if librosa's accuracy is too low.
+librosa provides librosa.beat.beat_track, which returns a tempo estimate directly. It is an ISC-licensed, permissive package on PyPI, so it can be installed under the MIT project policy. Its health is strong: last push 0d ago, 155 contributors, release 2d ago, 10k stars and 427 dependents. It has no flags. CPJKU/beat_this is a more accurate neural beat tracker, but it is below the popularity floor and has only 4 dependents. It also needs PyTorch and model weights, and the rules do not allow depending on it. Tempo within a couple of BPM is a modest requirement that librosa should meet for most tracks.
 
 Install: `uv add librosa`
 
@@ -145,9 +144,9 @@ Install: `uv add librosa`
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- librosa's classical beat_track can make octave errors (half or double tempo), so accuracy within a couple of BPM should be checked on real tracks
+- librosa's beat_track can produce octave errors (half or double tempo) on some tracks, so accuracy within a couple of BPM should be validated on sample data
 - OpenSSF scorecard is low (3.9/10)
-- beat_this needs PyTorch and model weights if it becomes the fallback
+- If accuracy is insufficient, beat_this would have to be adapted or referenced, since depend is not allowed for it, and it adds a heavy PyTorch dependency
 
 **Why the pick scored 0.657:**
 
@@ -180,9 +179,9 @@ _big, unusual · python · central piece_
 
 Why it matters: This is the novel core; without it the graph has only the few sample links MusicBrainz lists.
 
-**Decision: REFERENCE** · `worldveil/dejavu` (★ 6.8k, MIT) · confidence 0.82 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `worldveil/dejavu` (★ 6.8k, MIT) · confidence 0.80 · decided by rules+llm:claude-cli
 
-This is the central, novel piece (big_unusual), so we should own the core and learn from others. Dejavu is the closest fit (fit 0.74, MIT, 6.8k stars). It does spectrogram peak-pair hashing with offset-aligned matching against a library, which is the fingerprint approach the piece describes. It is stale (last push 967d ago), has a weak OpenSSF score (2.9/10) and no releases, and it targets exact-signal recognition of whole songs rather than pitched or stretched samples with timestamps, so depending on it or copying it would not do the whole job. Sony's sampleid (fit 0.59, 35 stars, below the floor) is useful as a second reference for learned, contrastive sample identification that handles mixes. Librosa could be a dependency for feature extraction, but it does no matching.
+Sample detection is the central, novel piece (big_unusual), so we should own the core and learn from existing work rather than copy it. worldveil/dejavu is the closest fit (fit 0.74, LLM 3/3). It uses spectrogram peak hashing with offset matching against a library, which is the approach to study. It is MIT and has 6,795 stars, but it is stale (last push 967d ago), and it matches whole songs, not sub-segments with timestamps. Both facts argue against adopting its code directly. sony/sampleid is a contrastive-learning research repo that handles sampling directly. It is small (35 stars) and below the floor, so it is a second reference, not a base to adapt.
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -190,10 +189,10 @@ This is the central, novel piece (big_unusual), so we should own the core and le
 
 **Risks:**
 - No recent pushes: may be unmaintained; check open issues before relying on it.
-- Dejavu is stale (967d since last push) and has no releases, so its code and dependencies may be outdated.
-- Dejavu's exact-match hashing may fail on pitch-shifted, time-stretched or heavily mixed samples, so we need our own extensions.
-- Sampleid is research code with few stars and 2 contributors, and its learned approach may need training data and models we lack.
-- Scaling fingerprint matching across a whole library needs our own indexing and storage design.
+- dejavu is stale (967d since last push) and its OpenSSF scorecard is weak (2.9/10)
+- dejavu fingerprints are built for exact signals and may not survive the pitch shifts, time stretches and mixing common in samples
+- sampleid is research code with low adoption (35 stars); its learned embeddings need model weights and training data
+- Matching across a whole library needs a scalable index, which is our own engineering work
 
 **Why the pick scored 0.390:**
 
@@ -230,9 +229,9 @@ _small, focused · python_
 
 Why it matters: Without it tag names with accents, feat. variants and remaster suffixes will fail to match MusicBrainz.
 
-**Decision: DEPEND** · `rapidfuzz/RapidFuzz` (★ 4.2k, MIT) · confidence 0.92 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `rapidfuzz/RapidFuzz` (★ 4.2k, MIT) · confidence 0.90 · decided by rules+llm:claude-cli
 
-RapidFuzz is the top match for this piece, with fit 0.69 and search rank #1. It's a C++-backed fuzzy matcher with token ratios and a `processor` hook, so it covers the "fast" requirement. It's MIT, so depending on it is allowed. It is well maintained: last push 0 days ago, a release 15 days ago, 5,374 dependents, 4,246 stars, no vulnerabilities and no flags. It doesn't do accent folding or strip feat./remaster suffixes itself, but a small normalization step (Unicode NFKD, regex for feat./ft. and remaster suffixes) passed as the processor handles that. thefuzz is stale and just wraps RapidFuzz, and PolyFuzz is heavy.
+RapidFuzz is a MIT-licensed, actively maintained package (last push 0d ago, release 15d ago, 58 contributors, 5,374 dependents on PyPI). It is the top search hit and fits the fast-matching core of this piece (fit 0.69). It has no flags or known vulnerabilities, and the license allows depending. It doesn't do accent folding or feat./remaster stripping itself. A small normalization step in our own code, such as unicode NFKD folding and regex stripping of suffixes, can feed its processor argument. thefuzz is stale and just wraps RapidFuzz, so it adds nothing.
 
 Install: `uv add RapidFuzz`
 
@@ -241,10 +240,10 @@ Install: `uv add RapidFuzz`
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- RapidFuzz has no built-in accent folding or feat./remaster stripping; we must write a normalization function ourselves.
-- Native C++ extension: needs prebuilt wheels or a compiler on unusual platforms, and requires Python 3.11 or later.
-- Issue response is slow (median close time about 1201 days), so we shouldn't count on upstream fixes.
-- OpenSSF scorecard is only 5.6/10.
+- RapidFuzz does not normalize accents, feat./ft. or remaster suffixes, so we must write that preprocessing ourselves.
+- Native C++ extension; wheels may be missing on unusual platforms, and Python 3.11+ is required.
+- Issue response time is slow (~1201d median close), so bugs may wait a long time for a fix.
+- OpenSSF scorecard is modest (5.6/10).
 
 **Why the pick scored 0.515:**
 
@@ -279,7 +278,7 @@ Why it matters: Without it the matching confidence and import design is invented
 
 **Decision: REFERENCE** · `beetbox/beets` (★ 16k, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
 
-The piece asks to study how a mature library manager handles imports, match confidence and plugins, not to ship its code, so reference fits better than the rules' depend. beets is the best match: fit 0.92, a similarity-scored import flow in its README, and a plugin and metadata-source design (beets/plugins.py, beets/metadata_plugins.py, beetsplug/musicbrainz.py). It is also healthy (pushed 2d ago, 821 contributors, release 9d ago) and MIT, so reading it carries no license risk. Picard is GPL-2.0, so it can only be used as a reference, and it is a weaker fit at 0.56.
+The piece is a design study of import flow, match confidence and plugins, not a component to install. beets fits it best (fit 0.92). It is a mature MusicBrainz tagger with a visible similarity score, a plugin base class and import stages (beets/plugins.py, beets/ui/commands/import_/, beetsplug/musicbrainz.py). It is MIT, healthy (pushed 2d ago, 821 contributors, 16k stars), so it is safe to read and learn from. The rules' `depend` answer would bring in the whole library without giving us the design knowledge the piece asks for, so I chose `reference` and we write our own code. Picard is GPL-2.0 and reference-only, so it is the runner-up for a second view of matching.
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -287,9 +286,10 @@ The piece asks to study how a mature library manager handles imports, match conf
 
 **Risks:**
 - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
-- The rules' answer was depend. If the project later wants beets' matching at runtime, that would mean taking a large dependency on a full application.
-- beets has open XSS advisories (CVE-2026-42052), which matter only if it is later installed or its web plugin is used.
-- Reference means writing our own matching and import code, which costs more effort than installing a package.
+- The rules engine suggested depend; if the project really wants beets as a runtime dependency, this choice would need revisiting.
+- beets has open advisories (CVE-2026-42052, XSS), which matter only if it is installed, not if it is only studied.
+- Reading GPL code (Picard) closely and then reimplementing it could raise derivative-work concerns, so take ideas only.
+- beets is a large codebase (1.7 MB), so the matching logic may take effort to find.
 
 **Why the pick scored 0.732:**
 
@@ -321,9 +321,9 @@ _big, standard · javascript_
 
 Why it matters: The main screen is the graph; building a performant one from scratch is large.
 
-**Decision: DEPEND** · `antvis/G6` (★ 12k, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `antvis/G6` (★ 12k, MIT) · confidence 0.78 · decided by rules+llm:claude-cli
 
-antvis/G6 has the best fit (0.87). It is a TypeScript graph engine with built-in drag, zoom and typed edge elements, and it targets large graphs. It is MIT-licensed, so it can be a dependency in a public MIT project. Health is strong: it was pushed 2 days ago and has 231 contributors. At about 1.1 MB of source across many packages, copying parts out would drag in tied-together code, so depending on the whole package is cheapest. Cytoscape.js is a close runner-up with more dependents (6,219 vs 151) and faster issue turnaround.
+antvis/G6 is the best fit (0.87). It is a graph engine with built-in drag, zoom, typed edges and large-graph support. It is MIT licensed, so depending on it is allowed under the project's policy. Health is strong: pushed 2 days ago, 231 contributors, and 12,430 stars. The piece is big and standard, so installing the whole package beats copying parts out. Cytoscape.js is a close second with wider adoption (6,219 dependents), but G6's fit and total score are higher.
 
 Install: `npm i g6`
 
@@ -332,10 +332,11 @@ Install: `npm i g6`
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- G6's latest release is 243 days old, and its OpenSSF scorecard is 4.5/10.
-- G6 has far fewer dependents (151) than Cytoscape.js (6,219), so the community is smaller.
-- G6's default renderer may struggle with several thousand nodes unless WebGL or a performance mode is used. Benchmark early.
-- If G6 performs poorly at scale, Cytoscape.js or sigma.js (WebGL) are fallbacks.
+- Latest G6 release is 243d old, though the repo is actively pushed
+- Issue close time is slow (~72d median)
+- OpenSSF scorecard is low (4.5/10)
+- Canvas/G-based rendering may be slower than WebGL (sigma.js) at many thousands of nodes
+- Only 151 dependents, so less community Q&A than Cytoscape.js
 
 **Why the pick scored 0.672:**
 
@@ -370,7 +371,7 @@ Why it matters: Nodes and detail panel would lack artwork-derived styling.
 
 **Decision: COPY** · `2dubu/PaletteKit` (★ 32, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
 
-PaletteKit matches the job best (fit 0.86). It extracts palettes, dominant colors and swatches from images, which fits artist nodes and the detail panel. It is also actively maintained (last push and release 9 days ago) and MIT-licensed, with no dependencies. The rules block `depend` because it has only 32 stars (below the 500 floor), so copying it with the MIT notice kept is the cheapest trustworthy route. DominantColor is more popular, but it is dead (last push 1324 days ago) and only finds dominant colors, not accents.
+PaletteKit fits best. Its fit score is 0.86, and its README says it extracts palettes, dominant colors and swatches from images, which is the accent-color job for artist nodes and the detail panel. It is healthy (last push 9 days ago, a release 9 days ago) and MIT-licensed, so copying it with the notice kept is fine for an MIT public project. Depending on it isn't allowed by the rules, because it has only 32 stars and falls below the popularity floor. DominantColor allows depend but is dead (last push 1324 days ago), fits less well (0.61, dominant colors only), and has no swatch roles for accents.
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we copy: Keep the original copyright line and license text with the copied files.
 
@@ -378,11 +379,10 @@ PaletteKit matches the job best (fit 0.86). It extracts palettes, dominant color
 
 **Risks:**
 - Below the star floor for its size class: niche, verify quality by reading it.
-- Only 32 stars and 2 contributors, so the project is young and could be abandoned or have its API change.
-- The full source is 188 KB across 52 files, so copying only the extraction, model and color-space parts keeps the footprint small.
-- It requires iOS 17+ or macOS 14+ and Xcode 16+, which may not match the app's deployment target.
-- The MIT copyright and license notice must be kept with the copied code.
-- Copied code will not receive upstream fixes.
+- PaletteKit is young, with only 32 stars and 2 contributors, so upstream fixes may be sparse or the API may change.
+- The full source is 188 KB across 52 files. Copy only the extraction and model files you need, and keep the MIT notice.
+- It needs iOS 17+/macOS 14+ and Xcode 16+, and the UIImage helpers need UIKit, so macOS artwork needs a CGImage or ImageSource path.
+- DominantColor's k-means output is dominant colors, not accent swatches, so it would need extra selection logic.
 
 **Why the pick scored 0.472:**
 
@@ -421,17 +421,17 @@ Why it matters: Highlighting the playing song and jumping to it would not be pos
 
 **Decision: REFERENCE** · `ddddxxx/LyricsX` (★ 5.3k, MPL-2.0) · confidence 0.80 · decided by rules+llm:claude-cli
 
-LyricsX fits best (fit 0.76, LLM 3/3). It tracks the current Apple Music song, and it has 5,266 stars and moderate health (last push 147d ago, 7 contributors). It is MPL-2.0, so only depend or reference is allowed. It publishes no package, and its ~145 KB of source is too large to copy. Reference is therefore the sensible choice: learn how it reads the player state and write a small own implementation. Nook is MIT but has 10 stars, one contributor and 271 KB of source, so it is a weaker runner-up.
+LyricsX has the best fit (0.76): it tracks the currently playing Apple Music song and lets users double-click a line to jump to a position. It also has 5,266 stars and was pushed 147 days ago. It is MPL-2.0 (weak copyleft), so the rules allow only reference. The code is also about 145 KB, too large to copy. Nook and Stanza are MIT but have 10 stars each, fall below the popularity floor, and their source is larger and broader than this small piece needs. Reading how LyricsX handles current-track detection and writing our own small code is the cheapest trustworthy route.
 
 **License consequence:** MPL-2.0 (weak_copyleft; project license MIT, public). Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
 **Obligations:** Clean-room: study ddddxxx/LyricsX for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
-- LyricsX is MPL-2.0, so don't copy its files. Write our own code from the approach.
-- Its last release was 1692 days ago and its OpenSSF scorecard is low (2.5/10).
-- It uses a MusicPlayers abstraction library, so the approach may be more general than we need. Apple Music alone can be read through ScriptingBridge or AppleScript.
-- Reading Apple Music needs macOS automation permission.
+- The rules allow only reference for LyricsX, so we must write the now-playing code ourselves.
+- Apple Music track reading needs ScriptingBridge/AppleScript or MediaRemote, which can break across macOS versions and may need automation permissions.
+- Nook, the MIT runner-up, could be adapted for a small part, but it has only 10 stars and one contributor.
+- LyricsX's latest release is 1692 days old and its OpenSSF score is low (2.5/10).
 
 **Why the pick scored 0.477:**
 
@@ -465,9 +465,9 @@ _small, focused · swift_
 
 Why it matters: Users could not set a shortcut to summon the app and search.
 
-**Decision: DEPEND** · `sindresorhus/KeyboardShortcuts` (★ 2.7k, MIT) · confidence 0.93 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `sindresorhus/KeyboardShortcuts` (★ 2.7k, MIT) · confidence 0.92 · decided by rules+llm:claude-cli
 
-KeyboardShortcuts does the whole job: its README describes user-customizable global shortcuts with a built-in recorder (SwiftUI Recorder and RecorderCocoa), and the LLM fit score was 3/3 (fit 0.93). It is MIT, so it is allowed under the project's policy. It is maintained (last push and release 95 days ago, 36 contributors) and has 2,749 stars. HotKey registers global hotkeys but has no recorder UI, and it is stale (717 days since its last push). Using it would mean building the recorder ourselves.
+sindresorhus/KeyboardShortcuts does the whole job: the LLM fit check scored it 3/3 for user-customizable global shortcuts with a built-in recorder, and it has a SwiftUI Recorder and a Cocoa recorder. It is healthy (last push and release 95 days ago, 36 contributors, 2,749 stars), MIT-licensed, has no flags or known vulnerabilities, and installs through Swift Package Manager. soffes/HotKey only registers global hotkeys with no recorder UI, and it has been stale for about 717 days. Using it would mean writing the recorder ourselves.
 
 Install: `.package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "<latest release tag>")`
 
@@ -476,10 +476,11 @@ Install: `.package(url: "https://github.com/sindresorhus/KeyboardShortcuts", fro
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- OpenSSF scorecard is low at 3.5/10
-- Issues take a median of about 494 days to close, so upstream fixes may be slow
-- Requires macOS 10.15+
-- The package is larger than a bare hotkey wrapper (124 KB of source)
+- OpenSSF scorecard is low (3.5/10)
+- Issues close slowly (median ~494 days)
+- Requires macOS 10.15+, so confirm this fits the app's deployment target
+- Sandbox and Mac App Store behavior should be checked for the chosen shortcut
+- Maintainer says it only covers what he needed for his own apps, so extra features may need PRs or workarounds
 
 **Why the pick scored 0.704:**
 
@@ -511,9 +512,9 @@ _big, standard · swift_
 
 Why it matters: Direct distribution needs a trusted update path.
 
-**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, BSD-2-Clause) · confidence 0.92 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, BSD-2-Clause) · confidence 0.93 · decided by rules+llm:claude-cli
 
-Sparkle is the standard macOS update framework for signed, non-App-Store apps, and the LLM fit check scored it 3/3 (fit 0.90). It is very healthy: pushed today, 236 contributors, a release 2 days ago, and 10,065 stars. It is a big, tightly coupled codebase (about 1.5 MB of mostly Objective-C, with separate installer and autoupdate helper tools), so depending on it whole through SwiftPM is far cheaper than copying parts out. The rules' answer of depend holds. The runner-up, electron-builder, targets Electron and is the wrong stack.
+Sparkle is the standard macOS update framework for non-App-Store apps. Its fit is 0.90 (LLM 3/3). It is actively maintained: last push 0d ago, a release 2d ago, 236 contributors and 10k stars. It ships as a Swift Package, so depending on it whole suits a big standard piece, and copying parts of a 1.5 MB mixed ObjC/C/Swift codebase would drag in tied-together code. The other candidates fit poorly: electron-builder targets Electron and AutoUpdater.NET targets Windows .NET.
 
 Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<latest release tag>")`
 
@@ -523,10 +524,10 @@ Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<la
 
 **Risks:**
 - License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.
-- License detected as NOASSERTION by tools, though the file match says BSD-2-Clause at 0.6 confidence. Sparkle also bundles third-party components, so check the LICENSE file by hand before shipping.
+- License detected as NOASSERTION by tools, though the license-file match suggests BSD-2-Clause at only 0.6 confidence; Sparkle also bundles vendored code with other licenses, so check the license files by hand.
 - OpenSSF scorecard is low (3.8/10).
-- Sparkle is Objective-C with helper XPC services, so sandboxed apps need extra setup, and the appcast feed must be signed and hosted.
-- No registry package is built from the repo, so it is consumed through SwiftPM or a binary release.
+- Sparkle needs EdDSA signing keys and an appcast feed hosted by the project.
+- Sandboxed apps need extra XPC service setup.
 
 **Why the pick scored 0.606:**
 
@@ -572,24 +573,25 @@ _big, unusual_
 
 Why it matters: Otherwise the diagrams must be hand-drawn.
 
-**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0 OR MIT) · confidence 0.68 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.72 · decided by rules+llm:claude-cli
 
-archify has the best fit (0.85, LLM 3/3). It generates codebase architecture diagrams and story walkthroughs with 1080p video. It is also actively maintained: last push today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. Its license is permissive (Apache-2.0 OR MIT), which is compatible with our MIT public project, and it ships as the npm package @tt-a1i/archify-dsh, so installing it is cheaper than copying or adapting a 8.8 MB source tree. gitdiagram fits less well (0.72), has no registry package, and is built as a hosted web app, so it would need copying or adapting.
+archify is the closest match (fit 0.85). Its README lists architecture diagrams, story walkthroughs with 1080p video, and PR walkthroughs, which cover the animated, captioned module and data-flow piece. It is permissive (Apache-2.0, compatible with our MIT project) and healthy: last push today, 114 contributors, a release 10 days ago, and a published npm package. gitdiagram (fit 0.72) is a hosted web app with fewer contributors and no package, so it is a weaker fallback. Depending beats copying or adapting a 8.8 MB codebase.
 
 Install: `npm i archify-repository`
 
-**License consequence:** Apache-2.0 OR MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Risks:**
-- License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers.
+- License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.
+- License findings disagree (Apache-2.0, MIT): check per-file headers.
 - Reading the repo was incomplete (1 error(s)); evidence is partial.
-- The npm package has 0 dependents, so little real-world adoption is visible.
-- The README describes an AI-agent-driven workflow, so it may not generate animated module and data-flow diagrams automatically from code. This should be checked.
-- The 111k star count could not be verified because stargazer dates were unavailable (weak authenticity check).
-- The repo is very large (8.8 MB, 309 source files, many extras), so only the published package should be used.
-- Captions and animation may need custom glue code around the package.
+- License confidence is only 0.55 and the sources disagree slightly, so check the LICENSE file before shipping.
+- Adoption is thin: 0 dependents on the npm package, and star authenticity could only be weakly checked.
+- It is agent-driven (an AI agent produces the visuals), so output quality depends on the agent, and the package may not expose a clean library API.
+- Whether it renders animated data-flow diagrams from code or only from agent prompts needs a quick spike.
+- The repo is large and moves fast, so the API may change between releases.
 
 **Why the pick scored 0.672:**
 
@@ -631,9 +633,9 @@ _small, focused_
 
 Why it matters: Without it the demo recording is manual and not repeatable.
 
-**Decision: DEPEND** · `vercel-labs/agent-desktop` (★ 29k, Apache-2.0) · confidence 0.88 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `vercel-labs/agent-desktop` (★ 29k, Apache-2.0) · confidence 0.90 · decided by rules+llm:claude-cli
 
-vercel-labs/agent-desktop is a CLI that reads the macOS accessibility tree and lets an agent click and type on element refs. That is what this piece needs to drive the Mac app repeatably. It scores fit 0.88 and health 0.93: pushed today, 10 contributors, and a release 6 days ago. It has 29k stars and an Apache-2.0 license, which is compatible with the MIT project. It installs with `npm install -g agent-desktop`, so depending on it is cheaper than copying or adapting a 15 MB Rust codebase. The runner-up, open-computer-use, fits about as well but is packaged as an MCP service, and the third candidate is only a skill that delegates to agent-desktop.
+vercel-labs/agent-desktop does the whole job. It is a CLI that lets an agent read the macOS accessibility tree and click or type on element refs, which fits driving the Mac app repeatably. It is healthy (last push today, 10 contributors, release 6d ago), has 29k stars, and is Apache-2.0, which is compatible with the MIT public project and allows depend. open-computer-use is a close alternative, but it is an MCP service with a lower fit rank, and huashu-mac-use is a skill that itself delegates to agent-desktop.
 
 Install: `npm i agent-desktop`
 
@@ -642,10 +644,10 @@ Install: `npm i agent-desktop`
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Risks:**
-- Needs the macOS Accessibility permission to be granted before it can drive the app
-- Snapshots and screenshots can capture private desktop content, so keep them out of public demo logs
-- Large and fast-moving codebase, so pin the version for repeatable recordings
-- Accessibility-tree control may not reach custom-drawn UI elements in the target app
+- Needs macOS Accessibility permission grant on the recording machine
+- Snapshots and screenshots may contain private desktop content; keep them out of public logs
+- Large codebase and fast release cadence may bring API churn; pin a version
+- Accessibility tree coverage may vary for some Mac app UI elements
 
 **Why the pick scored 0.721:**
 
@@ -680,20 +682,19 @@ _big, standard · needs `app-automation`_
 
 Why it matters: Clean zoomed recordings would need manual editing.
 
-**Decision: REFERENCE** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.55 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.70 · decided by rules+llm:claude-cli
 
-ScreenToGif is the best and healthiest match (fit 0.67, pushed 3 days ago, 121 contributors, MS-PL). It is a standalone .NET 9 WPF desktop app with no registry package (packages is empty), so there is nothing to install as a dependency. Its README and the fit note also don't mention click-triggered smooth zoom, which is the core of this piece. Kap has the same gap and is stale (last push 764 days ago), and Screenity is GPL-3.0, so it is reference-only. I would read ScreenToGif's capture and MP4 export code for the approach and write our own zoom logic.
+ScreenToGif has the best fit (0.67) and strong health (pushed 3d ago, 121 contributors, 28k stars). Its MS-PL license is weak copyleft, so the rules allow only reference. It is a C#/.NET WPF app, so its code wouldn't fit our project directly, and its README doesn't mention click-triggered auto zoom. Kap is MIT and would allow depend or adapt, but it is an end-user Electron app with no published package. It is also stale (last push 764d ago, last release 1510d ago) and doesn't state auto zoom either. Neither candidate does the whole job, so we should learn the capture and export approach from ScreenToGif and write our own zoom logic.
 
-**License consequence:** MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
+**License consequence:** MS-PL (weak_copyleft; project license MIT, public). Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
 **Obligations:** Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
-- Neither top candidate states automatic click-follow zoom, so the key feature must be built ourselves.
-- ScreenToGif is a Windows-only WPF app, which may not match the target platform, and it can't be used as a library.
-- The rules answer was depend; I am deviating because there is no package to depend on.
-- Kap is stale (764 days since last push, 1510 days since last release) and is macOS-focused.
-- The fit scores are LLM-judged from the README only, so they may be off.
+- Neither candidate documents automatic click-follow zoom, so the zoom logic must be written from scratch.
+- ScreenToGif is C#/WPF, so its approach may not carry over to our stack.
+- Kap is stale (764d since last push), so it is a weak base to adapt if we switch to it.
+- The fit scores rest on README text and an LLM guess, not on reading the code.
 
 **Why the pick scored 0.452:**
 
@@ -726,9 +727,9 @@ _big, standard · needs `architecture-animation`, `screen-recorder`_
 
 Why it matters: The video could not be regenerated when the app changes.
 
-**Decision: DEPEND** · `remotion-dev/remotion` (★ 80k, MIT-0) · confidence 0.75 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `remotion-dev/remotion` (★ 80k, MIT-0) · confidence 0.80 · decided by rules+llm:claude-cli
 
-Remotion has the best fit (0.85, LLM 3/3): it builds one video from code, joining clips and title cards, so the video can be re-rendered when the app changes. It is very healthy (last push 0d ago, 544 contributors, issues closed in about 0d, 79,705 stars). The license is flagged unclear (NOASSERTION), but the license read found MIT-0, which is permissive. Depending on it whole fits a big standard piece. Hyperframes (Apache-2.0, fit 0.8) is a close alternative if the Remotion license turns out to be a problem.
+Remotion has the best fit (0.85, LLM 3/3): it is React-based programmatic video that sequences clips and a title card into one MP4. That lets the video be re-rendered from a script whenever the app changes. Health is excellent (last push 0d ago, 544 contributors, release 2d ago, 79,705 stars). The license is detected as MIT-0, which is permissive. The "license-unclear" flag comes from a NOASSERTION tool result, and that only matters for copying. Depending on it whole is the right route for a big standard piece. HyperFrames is a close alternative with a clean Apache-2.0 license, but its fit is lower.
 
 Install: `npm i remotion-monorepo`
 
@@ -739,10 +740,10 @@ Install: `npm i remotion-monorepo`
 **Risks:**
 - License findings disagree (MIT-0, NOASSERTION): check per-file headers.
 - Reading the repo was incomplete (1 error(s)); evidence is partial.
-- Remotion license flagged NOASSERTION; the read says MIT-0 but the LICENSE.md may carry company-use terms, so verify by hand before relying on it
-- Adoption signal is weak (0 dependents, and the package name found is a republished port)
-- Rendering needs a headless Chromium and ffmpeg-style tooling, which adds setup weight in CI
-- React-based, so it adds a React toolchain to the project
+- License flagged unclear (NOASSERTION from tools); file matched as MIT-0, so check LICENSE.md by hand. Remotion's real license has company-use terms that may not be plain MIT.
+- Adoption signal is weak: the npm package matched is a republished port (@ohos-ports/remotion-cli), not the official remotion packages.
+- Rendering needs a headless Chromium and ffmpeg-style tooling, which adds weight to the build environment.
+- React/Node dependency may not match the project's stack.
 
 **Why the pick scored 0.617:**
 
@@ -784,116 +785,115 @@ Caveats on the pick: flag `license-unclear`.
   - pick `quodlibet/mutagen` is GPL-2.0-or-later: reference only, do not copy
   - Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license
   - License findings disagree (GPL-2.0, GPL-2.0-or-later): check per-file headers
-  - Writing our own ID3, MP4 atom and FLAC Vorbis comment and picture handling is nontrivial and easy to get subtly wrong (frame versions, unsynchronisation, padding, atom resizing)
-  - Copying mutagen code, or adapting mediafile on top of it, would make the project GPL-encumbered
-  - mediafile is MIT but depends on mutagen at runtime, so it is not a clean way around the GPL
-  - If the project later accepts GPL dependencies or relaxes its policy, depending on mutagen directly would be much cheaper
-  - MusicBrainz ID frames are format-specific (ID3 TXXX or UFID, MP4 freeform atoms, Vorbis comment) and need careful testing
+  - Writing our own tag code across three formats risks edge-case bugs such as ID3 versions, M4A freeform atoms and FLAC picture blocks
+  - mediafile imports mutagen, so copying or adapting it would bring in the GPL dependency, and the rules do not allow that
+  - If the project policy later allows GPL dependencies, depending on mutagen directly would be cheaper
+  - Mutagen's own approach must be studied without copying its code
 - **`musicbrainz-client`** (depend)
   - pick `alastair/python-musicbrainzngs` flagged `stale`
   - Below the star floor for its size class: niche, verify quality by reading it
   - No recent pushes: may be unmaintained; check open issues before relying on it
   - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers
-  - Last push was 927 days ago, so the library is stale and may lag behind MusicBrainz API changes
-  - GitHub reports the license as NOASSERTION. The BSD-2-Clause reading comes from the license file and README, so check COPYING by hand
-  - Rate limiting is not clearly built in. The README only covers setting the user agent, so the engine may need to add its own throttling of about 1 request per second
-  - Only 296 stars and no registry-linked adoption signal
+  - Last push was 927 days ago, so upstream maintenance is slow and new MusicBrainz API changes may not be handled
+  - Rate limiting is basic (it throttles to about 1 request per second), so heavy batch use may need our own throttling or caching
+  - The repo is below the popularity floor at 296 stars, and the PyPI package is not tied to this repo by the registry data
+  - The license scanner returned NOASSERTION, although the repo scan identified BSD-2-Clause
 - **`tempo-detection`** (depend)
-  - librosa's classical beat_track can make octave errors (half or double tempo), so accuracy within a couple of BPM should be checked on real tracks
+  - librosa's beat_track can produce octave errors (half or double tempo) on some tracks, so accuracy within a couple of BPM should be validated on sample data
   - OpenSSF scorecard is low (3.9/10)
-  - beat_this needs PyTorch and model weights if it becomes the fallback
+  - If accuracy is insufficient, beat_this would have to be adapted or referenced, since depend is not allowed for it, and it adds a heavy PyTorch dependency
 - **`sample-detection`** (reference)
   - pick `worldveil/dejavu` flagged `stale`
   - No recent pushes: may be unmaintained; check open issues before relying on it
-  - Dejavu is stale (967d since last push) and has no releases, so its code and dependencies may be outdated
-  - Dejavu's exact-match hashing may fail on pitch-shifted, time-stretched or heavily mixed samples, so we need our own extensions
-  - Sampleid is research code with few stars and 2 contributors, and its learned approach may need training data and models we lack
-  - Scaling fingerprint matching across a whole library needs our own indexing and storage design
+  - dejavu is stale (967d since last push) and its OpenSSF scorecard is weak (2.9/10)
+  - dejavu fingerprints are built for exact signals and may not survive the pitch shifts, time stretches and mixing common in samples
+  - sampleid is research code with low adoption (35 stars); its learned embeddings need model weights and training data
+  - Matching across a whole library needs a scalable index, which is our own engineering work
 - **`fuzzy-matching`** (depend)
   - runner-up `seatgeek/thefuzz` flagged `stale`
-  - RapidFuzz has no built-in accent folding or feat./remaster stripping; we must write a normalization function ourselves
-  - Native C++ extension: needs prebuilt wheels or a compiler on unusual platforms, and requires Python 3.11 or later
-  - Issue response is slow (median close time about 1201 days), so we shouldn't count on upstream fixes
-  - OpenSSF scorecard is only 5.6/10
+  - RapidFuzz does not normalize accents, feat./ft. or remaster suffixes, so we must write that preprocessing ourselves
+  - Native C++ extension; wheels may be missing on unusual platforms, and Python 3.11+ is required
+  - Issue response time is slow (~1201d median close), so bugs may wait a long time for a fix
+  - OpenSSF scorecard is modest (5.6/10)
 - **`library-manager-reference`** (reference)
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
-  - The rules' answer was depend. If the project later wants beets' matching at runtime, that would mean taking a large dependency on a full application
-  - beets has open XSS advisories (CVE-2026-42052), which matter only if it is later installed or its web plugin is used
-  - Reference means writing our own matching and import code, which costs more effort than installing a package
+  - The rules engine suggested depend; if the project really wants beets as a runtime dependency, this choice would need revisiting
+  - beets has open advisories (CVE-2026-42052, XSS), which matter only if it is installed, not if it is only studied
+  - Reading GPL code (Picard) closely and then reimplementing it could raise derivative-work concerns, so take ideas only
+  - beets is a large codebase (1.7 MB), so the matching logic may take effort to find
 - **`graph-view`** (depend)
-  - G6's latest release is 243 days old, and its OpenSSF scorecard is 4.5/10
-  - G6 has far fewer dependents (151) than Cytoscape.js (6,219), so the community is smaller
-  - G6's default renderer may struggle with several thousand nodes unless WebGL or a performance mode is used. Benchmark early
-  - If G6 performs poorly at scale, Cytoscape.js or sigma.js (WebGL) are fallbacks
+  - Latest G6 release is 243d old, though the repo is actively pushed
+  - Issue close time is slow (~72d median)
+  - OpenSSF scorecard is low (4.5/10)
+  - Canvas/G-based rendering may be slower than WebGL (sigma.js) at many thousands of nodes
+  - Only 151 dependents, so less community Q&A than Cytoscape.js
 - **`artwork-colors`** (copy)
   - runner-up `indragiek/DominantColor` flagged `dead`
   - Below the star floor for its size class: niche, verify quality by reading it
-  - Only 32 stars and 2 contributors, so the project is young and could be abandoned or have its API change
-  - The full source is 188 KB across 52 files, so copying only the extraction, model and color-space parts keeps the footprint small
-  - It requires iOS 17+ or macOS 14+ and Xcode 16+, which may not match the app's deployment target
-  - The MIT copyright and license notice must be kept with the copied code
-  - Copied code will not receive upstream fixes
+  - PaletteKit is young, with only 32 stars and 2 contributors, so upstream fixes may be sparse or the API may change
+  - The full source is 188 KB across 52 files. Copy only the extraction and model files you need, and keep the MIT notice
+  - It needs iOS 17+/macOS 14+ and Xcode 16+, and the UIImage helpers need UIKit, so macOS artwork needs a CGImage or ImageSource path
+  - DominantColor's k-means output is dominant colors, not accent swatches, so it would need extra selection logic
 - **`now-playing`** (reference)
-  - LyricsX is MPL-2.0, so don't copy its files. Write our own code from the approach
-  - Its last release was 1692 days ago and its OpenSSF scorecard is low (2.5/10)
-  - It uses a MusicPlayers abstraction library, so the approach may be more general than we need. Apple Music alone can be read through ScriptingBridge or AppleScript
-  - Reading Apple Music needs macOS automation permission
+  - The rules allow only reference for LyricsX, so we must write the now-playing code ourselves
+  - Apple Music track reading needs ScriptingBridge/AppleScript or MediaRemote, which can break across macOS versions and may need automation permissions
+  - Nook, the MIT runner-up, could be adapted for a small part, but it has only 10 stars and one contributor
+  - LyricsX's latest release is 1692 days old and its OpenSSF score is low (2.5/10)
 - **`global-shortcuts`** (depend)
   - runner-up `soffes/HotKey` flagged `stale`
-  - OpenSSF scorecard is low at 3.5/10
-  - Issues take a median of about 494 days to close, so upstream fixes may be slow
-  - Requires macOS 10.15+
-  - The package is larger than a bare hotkey wrapper (124 KB of source)
+  - OpenSSF scorecard is low (3.5/10)
+  - Issues close slowly (median ~494 days)
+  - Requires macOS 10.15+, so confirm this fits the app's deployment target
+  - Sandbox and Mac App Store behavior should be checked for the chosen shortcut
+  - Maintainer says it only covers what he needed for his own apps, so extra features may need PRs or workarounds
 - **`app-updater`** (depend)
   - License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers
-  - License detected as NOASSERTION by tools, though the file match says BSD-2-Clause at 0.6 confidence. Sparkle also bundles third-party components, so check the LICENSE file by hand before shipping
+  - License detected as NOASSERTION by tools, though the license-file match suggests BSD-2-Clause at only 0.6 confidence; Sparkle also bundles vendored code with other licenses, so check the license files by hand
   - OpenSSF scorecard is low (3.8/10)
-  - Sparkle is Objective-C with helper XPC services, so sandboxed apps need extra setup, and the appcast feed must be signed and hosted
-  - No registry package is built from the repo, so it is consumed through SwiftPM or a binary release
+  - Sparkle needs EdDSA signing keys and an appcast feed hosted by the project
+  - Sandboxed apps need extra XPC service setup
 - **`architecture-animation`** (depend)
-  - License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers
+  - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting
+  - License findings disagree (Apache-2.0, MIT): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
-  - The npm package has 0 dependents, so little real-world adoption is visible
-  - The README describes an AI-agent-driven workflow, so it may not generate animated module and data-flow diagrams automatically from code. This should be checked
-  - The 111k star count could not be verified because stargazer dates were unavailable (weak authenticity check)
-  - The repo is very large (8.8 MB, 309 source files, many extras), so only the published package should be used
-  - Captions and animation may need custom glue code around the package
+  - License confidence is only 0.55 and the sources disagree slightly, so check the LICENSE file before shipping
+  - Adoption is thin: 0 dependents on the npm package, and star authenticity could only be weakly checked
+  - It is agent-driven (an AI agent produces the visuals), so output quality depends on the agent, and the package may not expose a clean library API
+  - Whether it renders animated data-flow diagrams from code or only from agent prompts needs a quick spike
+  - The repo is large and moves fast, so the API may change between releases
 - **`app-automation`** (depend)
-  - Needs the macOS Accessibility permission to be granted before it can drive the app
-  - Snapshots and screenshots can capture private desktop content, so keep them out of public demo logs
-  - Large and fast-moving codebase, so pin the version for repeatable recordings
-  - Accessibility-tree control may not reach custom-drawn UI elements in the target app
+  - Needs macOS Accessibility permission grant on the recording machine
+  - Snapshots and screenshots may contain private desktop content; keep them out of public logs
+  - Large codebase and fast release cadence may bring API churn; pin a version
+  - Accessibility tree coverage may vary for some Mac app UI elements
 - **`screen-recorder`** (reference)
   - runner-up `wulkano/Kap` flagged `stale`
-  - Neither top candidate states automatic click-follow zoom, so the key feature must be built ourselves
-  - ScreenToGif is a Windows-only WPF app, which may not match the target platform, and it can't be used as a library
-  - The rules answer was depend; I am deviating because there is no package to depend on
-  - Kap is stale (764 days since last push, 1510 days since last release) and is macOS-focused
-  - The fit scores are LLM-judged from the README only, so they may be off
+  - Neither candidate documents automatic click-follow zoom, so the zoom logic must be written from scratch
+  - ScreenToGif is C#/WPF, so its approach may not carry over to our stack
+  - Kap is stale (764d since last push), so it is a weak base to adapt if we switch to it
+  - The fit scores rest on README text and an LLM guess, not on reading the code
 - **`programmatic-video`** (depend)
   - License findings disagree (MIT-0, NOASSERTION): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
-  - Remotion license flagged NOASSERTION; the read says MIT-0 but the LICENSE.md may carry company-use terms, so verify by hand before relying on it
-  - Adoption signal is weak (0 dependents, and the package name found is a republished port)
-  - Rendering needs a headless Chromium and ffmpeg-style tooling, which adds setup weight in CI
-  - React-based, so it adds a React toolchain to the project
+  - License flagged unclear (NOASSERTION from tools); file matched as MIT-0, so check LICENSE.md by hand. Remotion's real license has company-use terms that may not be plain MIT
+  - Adoption signal is weak: the npm package matched is a republished port (@ohos-ports/remotion-cli), not the official remotion packages
+  - Rendering needs a headless Chromium and ffmpeg-style tooling, which adds weight to the build environment
+  - React/Node dependency may not match the project's stack
 
 ## Cost
 
 | Stage | Searches | Core calls | Other calls | Cached | LLM calls | LLM tokens (in/out) | Seconds |
 |---|---|---|---|---|---|---|---|
 | pieces | 0 | 0 | 0 | 0 | 1 | 6,403 / 3,380 | 23.5 |
-| search | 0 | 0 | 0 | 215 | 0 | 0 / 0 | 0.7 |
-| score | 2 | 3 | 1 | 62 | 1 | 4,699 / 2,216 | 15.0 |
-| read | 0 | 4 | 0 | 237 | 0 | 0 / 0 | 7.6 |
-| decide | 0 | 0 | 0 | 0 | 1 | 7,479 / 764 | 6.6 |
+| search | 0 | 0 | 0 | 215 | 0 | 0 / 0 | 0.4 |
+| score | 0 | 0 | 0 | 64 | 0 | 0 / 0 | 0.2 |
+| read | 0 | 0 | 0 | 241 | 0 | 0 / 0 | 6.9 |
+| decide | 0 | 0 | 0 | 0 | 1 | 7,704 / 867 | 8.6 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **2** | **7** | **1** | **514** | **3** | **18,581 / 6,360** | **53.4** |
+| **total** | **0** | **0** | **0** | **520** | **2** | **14,107 / 4,247** | **39.7** |
 
-GitHub responses: 0.1 MB raw, trimmed to 222 KB before anything reached a model.
-
-Repo reading pulled about 74,687 tokens of README/LICENSE/manifest/code into context.
+Repo reading pulled about 76,615 tokens of README/LICENSE/manifest/code into context.
 
 ## How to read this
 

@@ -249,6 +249,23 @@ stage, check the board, and where to step in.
     against the test set and names the stage that lost each miss (not-found / gated /
     outranked / decided-away). The search eval can't see score or decide mistakes.
 
+### From the code review
+39. SPDX expressions are parsed properly (parentheses, AND binds tighter than OR, `WITH`):
+    `GPL-3.0-only AND (MIT OR Apache-2.0)` is copyleft, not permissive.
+40. A license claim stated only in a README or manifest can't override a LICENSE file or
+    GitHub's detection, and README text becomes an OR expression only when it says
+    "or/either/dual". (Before: "GPL-3.0 … includes a parser which is MIT licensed" → `GPL-3.0 OR MIT`.)
+    Verdicts under 0.6 confidence never unlock copy/adapt.
+41. `source_available` license class (BUSL, Elastic, SSPL, Commons Clause, PolyForm): reference only.
+42. Install commands are only built from package names that pass per-ecosystem validation, and are
+    rendered as code spans; repo-supplied text never becomes a shell command unchecked.
+43. No "depend" without an installable package (except Go, installed from the repo path).
+44. A failed (non-404) license call is "unknown", not "no license"; the repo's stored license field
+    is always a finding.
+45. Fusion keeps one hit per (strategy, query) per repo, so forks can't inflate their parent.
+46. Network errors are retried like 5xx; the core budget is 80/min (under GitHub's 5,000/h);
+    failed lookups and malformed LLM answers are never cached.
+
 ### Read
 20. Official per-language tree-sitter grammar packages, not `tree-sitter-language-pack`
     (its 2.x downloads grammar binaries at runtime). Swift/Kotlin/C use the regex fallback.

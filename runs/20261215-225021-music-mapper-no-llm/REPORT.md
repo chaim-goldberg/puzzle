@@ -2,13 +2,13 @@
 
 Run `20261215-225021-music-mapper-no-llm` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 14 depend · 1 reference**
+**15 pieces: 13 depend · 2 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
-| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 OR MIT | `ahmedkhaleel2004/gitdiagram` |
+| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `1b` | Let a coding agent click through and control a desktop app | big, standard | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `trycua/cua` |
-| `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **depend** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `alyssaxuu/screenity` |
+| `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `alyssaxuu/screenity` |
 | `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `nexu-io/html-video` ★ 5.0k | Apache-2.0 | `dmtrKovalenko/fframes` |
 | `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `beetbox/beets` ★ 16k | MIT | `metabrainz/picard` |
 | `2b` | Read and write audio file tags (ID3, MP4, FLAC) | small, focused | **depend** | `tinytag/tinytag` ★ 843 | MIT | `quodlibet/mutagen` |
@@ -30,18 +30,19 @@ _big, unusual_
 
 Why it matters: The launch video needs an architecture explainer without hand-drawn diagrams.
 
-**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0 OR MIT) · confidence 0.75 · decided by rules
+**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.75 · decided by rules
 
-Depend on tt-a1i/archify (score 0.71, fit 0.88) for a big, unusual piece (few direct matches). Rule: big unusual, but a direct match fits well (fit 0.88 &gt;= 0.8) -&gt; depend on it whole. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i archify-repository. Runner-up: ahmedkhaleel2004/gitdiagram (0.63).
+Depend on tt-a1i/archify (score 0.71, fit 0.88) for a big, unusual piece (few direct matches). Rule: big unusual, but a direct match fits well (fit 0.88 &gt;= 0.8) -&gt; depend on it whole. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 &lt; 0.6), so copy/adapt wait until it is confirmed by hand. Install: npm i archify-repository. Runner-up: ahmedkhaleel2004/gitdiagram (0.63).
 
 Install: `npm i archify-repository`
 
-**License consequence:** Apache-2.0 OR MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Risks:**
-- License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers.
+- License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.
+- License findings disagree (Apache-2.0, MIT): check per-file headers.
 - Reading the repo was incomplete (1 error(s)); evidence is partial.
 
 **Why the pick scored 0.713:**
@@ -115,15 +116,13 @@ _big, standard · needs `1b`_
 
 Why it matters: Captures the agent-driven walkthrough with zoom into the action.
 
-**Decision: DEPEND** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.76 · decided by rules
+**Decision: REFERENCE** · `NickeManarin/ScreenToGif` (★ 28k, MS-PL) · confidence 0.76 · decided by rules
 
-Depend on NickeManarin/ScreenToGif (score 0.53, fit 0.74) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif. Runner-up: alyssaxuu/screenity (0.36).
+Reference NickeManarin/ScreenToGif (score 0.53, fit 0.74) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. Depend is off: no installable package was found for it. Runner-up: alyssaxuu/screenity (0.36).
 
-Install: `no published package found; install or vendor from https://github.com/NickeManarin/ScreenToGif`
+**License consequence:** MS-PL (weak_copyleft; project license MIT, public). Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
-**License consequence:** MS-PL (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
-
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Why the pick scored 0.532:**
 
@@ -326,7 +325,7 @@ Why it matters: The novel core of Music Mapper; most sample relations are not in
 
 **Decision: REFERENCE** · `worldveil/dejavu` (★ 6.8k, MIT) · confidence 0.57 · decided by rules
 
-Reference worldveil/dejavu (score 0.35, fit 0.69) for a big, unusual piece (few direct matches). Rule: big unusual -&gt; reference: study the top 2+ repos, then build our own; central/novel piece -&gt; lean reference: own the core, learn from others. Permissive: depend, copy or adapt, keeping the copyright and license notice. Study worldveil/dejavu and modelscope/FunASR side by side before designing ours. Runner-up: modelscope/FunASR (0.29).
+Reference worldveil/dejavu (score 0.35, fit 0.69) for a big, unusual piece (few direct matches). Rule: big unusual -&gt; reference: study the top 2+ repos, then build our own; central/novel piece -&gt; lean reference: own the core, learn from others. Permissive: depend, copy or adapt, keeping the copyright and license notice. Depend is off: no installable package was found for it. Study worldveil/dejavu and modelscope/FunASR side by side before designing ours. Runner-up: modelscope/FunASR (0.29).
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -455,9 +454,9 @@ Why it matters: Gives nodes and panels colors from their artwork.
 
 **Decision: DEPEND** · `Achno/gowall` (★ 2.3k, MIT) · confidence 0.65 · decided by rules
 
-Depend on Achno/gowall (score 0.45, fit 0.68) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -&gt; depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: "https://github.com/Achno/gowall", from: "&lt;latest release tag&gt;"). Runner-up: pixelogik/ColorCube (0.36).
+Depend on Achno/gowall (score 0.45, fit 0.68) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -&gt; depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: go get github.com/Achno/gowall. Runner-up: pixelogik/ColorCube (0.36).
 
-Install: `.package(url: "https://github.com/Achno/gowall", from: "<latest release tag>")`
+Install: `go get github.com/Achno/gowall`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -498,9 +497,9 @@ Why it matters: The main screen of the app; can run in a web view.
 
 **Decision: DEPEND** · `antvis/G6` (★ 12k, MIT) · confidence 0.65 · decided by rules
 
-Depend on antvis/G6 (score 0.42, fit 0.64) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: "https://github.com/antvis/G6", from: "&lt;latest release tag&gt;"). Runner-up: AykutSarac/jsoncrack.com (0.31).
+Depend on antvis/G6 (score 0.42, fit 0.64) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i g6. Runner-up: AykutSarac/jsoncrack.com (0.31).
 
-Install: `.package(url: "https://github.com/antvis/G6", from: "<latest release tag>")`
+Install: `npm i g6`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -625,9 +624,9 @@ Why it matters: Highlights the current song in the graph.
 
 **Decision: DEPEND** · `elysia395/dsh-wallpaper-engine` (★ 9.9k, MIT) · confidence 0.67 · decided by rules
 
-Depend on elysia395/dsh-wallpaper-engine (score 0.53, fit 0.70) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -&gt; depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: "https://github.com/elysia395/dsh-wallpaper-engine", from: "&lt;latest release tag&gt;"). Runner-up: HarshilShah/DeckTransition (0.44).
+Depend on elysia395/dsh-wallpaper-engine (score 0.53, fit 0.70) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -&gt; depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i dsh-plugin-wallpaper-engine. Runner-up: HarshilShah/DeckTransition (0.44).
 
-Install: `.package(url: "https://github.com/elysia395/dsh-wallpaper-engine", from: "<latest release tag>")`
+Install: `npm i dsh-plugin-wallpaper-engine`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -665,14 +664,16 @@ Install: `.package(url: "https://github.com/elysia395/dsh-wallpaper-engine", fro
 
 ## Build ourselves
 
+- **`1c` Record the screen with auto-zoom and export a polished demo video**: write our own, after studying `NickeManarin/ScreenToGif` (reference only, clean-room).
 - **`2d` Fingerprint audio to find where one song samples another**: write our own, after studying `worldveil/dejavu` (reference only, clean-room).
 
 ## Risks
 
 - **`1a`** (depend)
-  - License findings disagree (Apache-2.0, Apache-2.0 OR MIT, MIT): check per-file headers
+  - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting
+  - License findings disagree (Apache-2.0, MIT): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
-- **`1c`** (depend)
+- **`1c`** (reference)
   - runner-up `alyssaxuu/screenity` is GPL-3.0: reference only, do not copy
 - **`2a`** (depend)
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
@@ -703,14 +704,14 @@ Install: `.package(url: "https://github.com/elysia395/dsh-wallpaper-engine", fro
 | Stage | Searches | Core calls | Other calls | Cached | LLM calls | LLM tokens (in/out) | Seconds |
 |---|---|---|---|---|---|---|---|
 | pieces | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.7 |
-| score | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.1 |
-| read | 0 | 0 | 0 | 248 | 0 | 0 / 0 | 7.1 |
+| search | 0 | 0 | 0 | 190 | 0 | 0 / 0 | 0.4 |
+| score | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
+| read | 0 | 0 | 0 | 249 | 0 | 0 / 0 | 7.6 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **0** | **0** | **0** | **438** | **0** | **0 / 0** | **7.9** |
+| **total** | **0** | **0** | **0** | **439** | **0** | **0 / 0** | **8.1** |
 
-Repo reading pulled about 81,447 tokens of README/LICENSE/manifest/code into context.
+Repo reading pulled about 83,419 tokens of README/LICENSE/manifest/code into context.
 
 ## How to read this
 

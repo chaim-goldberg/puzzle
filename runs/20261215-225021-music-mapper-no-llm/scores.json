@@ -8458,7 +8458,7 @@
             },
             {
               "name": "health",
-              "value": 0.4718,
+              "value": 0.4717,
               "weight": 0.2,
               "detail": "last push 1246d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
@@ -12575,7 +12575,7 @@
             },
             {
               "name": "health",
-              "value": 0.4046,
+              "value": 0.4045,
               "weight": 0.2,
               "detail": "last push 918d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
@@ -16560,9 +16560,9 @@
               "name": "health",
               "value": 0.4699,
               "weight": 0.2,
-              "detail": "last push 1279d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1280d ago; deep checks not run (neutral contributors/issues/release); small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 1279,
+                "push_days": 1280,
                 "release_days": null,
                 "contributors": null,
                 "issue_median_days": null,
@@ -23702,7 +23702,7 @@
             },
             {
               "name": "health",
-              "value": 0.673,
+              "value": 0.6729,
               "weight": 0.2,
               "detail": "last push 151d ago; deep checks not run (neutral contributors/issues/release)",
               "evidence": {
@@ -26481,9 +26481,9 @@
               "name": "health",
               "value": 0.5872,
               "weight": 0.2,
-              "detail": "last push 1673d ago; 12 contributors; issues closed in ~21d (median of 15); latest release 2663d ago; small piece: a finished library may rarely change, penalty softened",
+              "detail": "last push 1674d ago; 12 contributors; issues closed in ~21d (median of 15); latest release 2663d ago; small piece: a finished library may rarely change, penalty softened",
               "evidence": {
-                "push_days": 1673,
+                "push_days": 1674,
                 "release_days": 2663,
                 "contributors": 12,
                 "issue_median_days": 20.76,
@@ -28434,7 +28434,7 @@
     "authenticity": 0.1
   },
   "formula": "fit^1.5 x weighted mean(other parts)",
-  "created_at": "2026-12-16T04:00:17+00:00",
+  "created_at": "2026-12-16T04:17:52+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -28446,6 +28446,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.05981087684631348
+    "seconds": 0.02461409568786621
   }
 }

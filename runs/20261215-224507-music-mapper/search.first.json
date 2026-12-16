@@ -296,7 +296,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.0337831974029541
+        "seconds": 0.013333797454833984
       }
     },
     {
@@ -559,7 +559,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.02281498908996582
+        "seconds": 0.01106882095336914
       }
     },
     {
@@ -777,7 +777,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.016516923904418945
+        "seconds": 0.009884834289550781
       }
     },
     {
@@ -1013,7 +1013,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.027179956436157227
+        "seconds": 0.010777950286865234
       }
     },
     {
@@ -1303,7 +1303,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.024704933166503906
+        "seconds": 0.011136054992675781
       }
     },
     {
@@ -1518,7 +1518,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.017534255981445312
+        "seconds": 0.010658979415893555
       }
     },
     {
@@ -1790,7 +1790,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.041594743728637695
+        "seconds": 0.020998716354370117
       }
     },
     {
@@ -2080,7 +2080,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08449006080627441
+        "seconds": 0.061491966247558594
       }
     },
     {
@@ -2355,7 +2355,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08564209938049316
+        "seconds": 0.06365013122558594
       }
     },
     {
@@ -2618,7 +2618,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.10402727127075195
+        "seconds": 0.06706929206848145
       }
     },
     {
@@ -2851,7 +2851,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.08294796943664551
+        "seconds": 0.06470489501953125
       }
     },
     {
@@ -3117,7 +3117,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.05319976806640625
+        "seconds": 0.016646862030029297
       }
     },
     {
@@ -3377,7 +3377,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.05736112594604492
+        "seconds": 0.014837980270385742
       }
     },
     {
@@ -3637,7 +3637,7 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.01614999771118164
+        "seconds": 0.009531974792480469
       }
     },
     {
@@ -3864,12 +3864,12 @@
         "llm_calls": 0,
         "llm_input_tokens": 0,
         "llm_output_tokens": 0,
-        "seconds": 0.03379678726196289
+        "seconds": 0.009142875671386719
       }
     }
   ],
   "strategy_set": "puzzle",
-  "created_at": "2026-12-16T03:59:44+00:00",
+  "created_at": "2026-12-16T04:16:50+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
@@ -3881,6 +3881,6 @@
     "llm_calls": 0,
     "llm_input_tokens": 0,
     "llm_output_tokens": 0,
-    "seconds": 0.7017440795898438
+    "seconds": 0.39493513107299805
   }
 }

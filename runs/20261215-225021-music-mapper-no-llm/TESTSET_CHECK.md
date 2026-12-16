@@ -10,7 +10,7 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 |---|---|---|---|---|---|---|---|
 | `1a` | 1a ★ | tt-a1i/archify | depend `tt-a1i/archify` | **pick** | 2 | 1 |  |
 | `1b` | 1b | vercel-labs/agent-desktop | depend `vercel-labs/agent-desktop` | **pick** | 1 | 1 |  |
-| `1c` | 1c | webadderallorg/recordly | depend `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
+| `1c` | 1c | webadderallorg/recordly | reference `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
 | `1d` | 1d | heygen-com/hyperframes | depend `nexu-io/html-video` | **outranked** | 11 | 7 | nexu-io/html-video 0.37 vs 0.16 (fit 0.35, health 0.70, popularity 1.00) |
 | `2a` | 2a | alastair/python-musicbrainzngs | depend `beetbox/beets` | **outranked** | 4 | 5 | beetbox/beets 0.60 vs 0.14 (fit 0.41, health 0.52, popularity 0.39) |
 | `2b` | 2b | quodlibet/mutagen | depend `tinytag/tinytag` | **outranked** | 1 | 2 | tinytag/tinytag 0.75 vs 0.62 (fit 0.87, health 0.88, popularity 0.80) |
