@@ -545,3 +545,51 @@ def test_deep_checks_fall_back_to_events_feed(synth_ctx):
     auth = next(p for p in s[fn].parts if p.name == "authenticity")
     assert auth.evidence["source"] == "events" and auth.evidence["throwaway"] == 8
     assert "star-burst" in s[fn].flags and auth.value < 0.3
+
+
+# --- lexical fit without an LLM: phrases, pool weighting, long descriptions ---
+
+def _p(short, alts=(), title="t"):
+    return Piece(id="x", title=title, size=SizeClass.SMALL_FOCUSED,
+                 queries=QuerySet(short=short, alternates=list(alts)))
+
+
+def test_phrase_joined_in_name_beats_scattered_words():
+    piece = _p("now playing macos", ["now playing", "media remote"])
+    cli = Repo(id=1, full_name="k/nowplaying-cli", description="macOS command-line utility for retrieving currently playing media")
+    wall = Repo(id=2, full_name="e/wallpaper-engine", description="Wallpaper engine for macOS: now showing particles, playing "
+                "music spectrum, sandbox, themes, uploads, rotation, transcoding and more features for every platform")
+    f_cli, ev = signals.lexical_fit(piece, cli)
+    f_wall, _ = signals.lexical_fit(piece, wall)
+    assert ev["phrases"] == {"now play": 1.0} and f_cli > f_wall
+
+
+def test_pool_weights_discount_terms_every_candidate_shares():
+    piece = _p("graph visualization", ["interactive graph"])
+    repos = [Repo(id=i, full_name=f"o/graph{i}", description="graph visualization") for i in range(8)]
+    w = signals.pool_term_weights(piece, repos)
+    assert w["graph"] == 0.4                     # every candidate has it: keeps the floor
+    assert w["interactiv"] == 1.0                # nobody has it: full weight
+    assert signals.pool_term_weights(piece, repos[:3]) == {}   # small pools left alone
+
+
+def test_client_matches_bindings_and_long_descriptions_discounted():
+    piece = _p("musicbrainz client")
+    ngs = Repo(id=1, full_name="a/python-musicbrainzngs", description="Python bindings for Musicbrainz' NGS webservice")
+    assert "client" in signals.lexical_fit(piece, ngs)[1]["matched"]
+    assert signals.desc_strength(10) == 0.85 and signals.desc_strength(120) < 0.65
+
+
+def test_llm_fit_averages_independent_passes(ctx, tmp_path):
+    from puzzle.llm import FixtureLLM
+
+    ctx.llm = FixtureLLM(tmp_path / "llm")
+    (tmp_path / "llm").mkdir()
+    for tag, rating in (("fit-avg", 3), ("fit-avg-s2", 2), ("fit-avg-s3", 3)):
+        (tmp_path / "llm" / f"{tag}.json").write_text(json.dumps({"ratings": [
+            {"repo": "a/namematch", "score": rating, "why": "fits"}]}))
+    a = mk_repo(32, "a/namematch", description="Compare artist names approximately")
+    res = run(ctx, [mk_piece("avg")], [mk_search("avg", [a])], [a], llm=True)
+    fit = next(p for p in by_name(res, "avg")[0]["a/namematch"].parts if p.name == "fit")
+    assert fit.evidence["llm_rating"] == 2.67 and "3 passes: [3, 2, 3]" in fit.evidence["llm"]
+    assert "LLM 2.67/3" in fit.detail

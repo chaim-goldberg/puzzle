@@ -67,6 +67,8 @@ SYNONYMS: dict[str, list[str]] = {
     "pdf": ["pdfs"],
     "markdown": ["md"],
     "macos": ["mac", "osx", "cocoa", "appkit"],
+    "client": ["bindings", "binding", "wrapper", "sdk", "webservice"],
+    "skill": ["skills", "agent-skill", "agentskill"],
 }
 
 
@@ -163,35 +165,94 @@ def piece_terms(piece: Piece) -> dict[str, float]:
     return weights
 
 
+DESC_NORM_TOKENS = 30  # descriptions longer than this get a mild per-match discount
+
+
+def desc_strength(desc_tokens: int, base: float = 0.85) -> float:
+    """Match strength of a description token, discounted for very long descriptions.
+
+    BM25's length normalisation in one line: a 120-token description that mentions
+    everything matches each term by chance more often than a 10-token one.
+    """
+    if desc_tokens <= DESC_NORM_TOKENS:
+        return base
+    return base * (DESC_NORM_TOKENS / desc_tokens) ** 0.25
+
+
 def repo_terms(repo: Repo) -> dict[str, float]:
-    """Repo tokens with match strength: name and topics 1.0, description 0.85."""
+    """Repo tokens with match strength: name and topics 1.0, description 0.85 (less if very long)."""
     strength: dict[str, float] = {}
 
     def add(text: str | None, s: float) -> None:
         for t in tokens(text):
             strength[t] = max(strength.get(t, 0.0), s)
 
-    add(repo.description, 0.85)
+    add(repo.description, desc_strength(len(tokens(repo.description))))
     for t in repo.topics:
         add(t.replace("-", " "), 1.0)
     add(repo.name.replace("-", " ").replace("_", " ").replace(".", " "), 1.0)
     return strength
 
 
-def lexical_fit(piece: Piece, repo: Repo, power: float = 0.6) -> tuple[float, dict[str, Any]]:
-    """Weighted share of the piece's terms found in the repo's name/topics/description.
+def piece_phrases(piece: Piece) -> list[tuple[str, ...]]:
+    """Multi-word core phrasings ("now playing", "dominant color") as token tuples."""
+    q = piece.queries
+    out: list[tuple[str, ...]] = []
+    for text in [q.short, *q.alternates]:
+        toks = tuple(tokens(strip_qualifiers(text)))
+        if 2 <= len(toks) <= 4 and toks not in out:
+            out.append(toks)
+    return out
+
+
+def phrase_match(phrase: tuple[str, ...], repo: Repo) -> float:
+    """1.0 if the phrase is joined in the repo name (nowplaying-cli), 0.85 if contiguous in the
+    description or a topic, else 0."""
+    joined = "".join(phrase)
+    name = "".join(tokens(repo.name.replace("-", " ").replace("_", " ").replace(".", " ")))
+    if len(joined) >= 6 and joined in name:
+        return 1.0
+    for text in [repo.description or "", *[t.replace("-", " ") for t in repo.topics]]:
+        toks = tokens(text)
+        n = len(phrase)
+        if any(tuple(toks[i:i + n]) == phrase for i in range(len(toks) - n + 1)):
+            return 0.85
+    return 0.0
+
+
+def pool_term_weights(piece: Piece, repos: list[Repo], floor: float = 0.4, min_pool: int = 6) -> dict[str, float]:
+    """Down-weight piece terms that most of this piece's candidates share (IDF over the pool).
+
+    A term every candidate matches ("macos", "graph", "video") cannot tell them apart;
+    it keeps `floor` of its weight. Pools smaller than `min_pool` are left alone.
+    """
+    if len(repos) < min_pool:
+        return {}
+    terms = piece_terms(piece)
+    rts = [repo_terms(r) for r in repos]
+    n = len(rts)
+    return {t: round(1.0 - (1.0 - floor) * sum(1 for rt in rts if t in rt) / n, 3) for t in terms}
+
+
+def lexical_fit(piece: Piece, repo: Repo, power: float = 0.6,
+                pool_weights: dict[str, float] | None = None) -> tuple[float, dict[str, Any]]:
+    """Weighted share of the piece's terms (and core phrases) found in the repo's name/topics/description.
 
     A query term that is only a substring of a compound repo name (fuzzy ~ rapidfuzz) counts 0.6.
+    Multi-word core phrasings count as extra terms of weight 1.0 (see phrase_match).
+    `pool_weights` (from pool_term_weights) scales terms most candidates share.
     The coverage is raised to `power` (<1) to spread out low coverage values.
     """
     q = piece_terms(piece)
     r = repo_terms(repo)
     if not q:
         return 0.0, {"terms": {}, "coverage": 0.0}
+    pw = pool_weights or {}
     name_parts = [p for p in split_words(repo.name) if len(p) >= 5]
     matched: dict[str, float] = {}
     num = den = 0.0
     for term, w in q.items():
+        w *= pw.get(term, 1.0)
         m = r.get(term, 0.0)
         if not m and len(term) >= 4:
             if any(term[:4] in part for part in name_parts):
@@ -200,11 +261,21 @@ def lexical_fit(piece: Piece, repo: Repo, power: float = 0.6) -> tuple[float, di
             matched[term] = round(m, 2)
         num += w * m
         den += w
+    phrases = {}
+    for ph in piece_phrases(piece):
+        m = phrase_match(ph, repo)
+        if m:
+            phrases[" ".join(ph)] = m
+        num += m
+        den += 1.0
     cov = num / den if den else 0.0
-    return cov ** power if cov > 0 else 0.0, {
-        "coverage": round(cov, 3), "matched": matched,
-        "missed": sorted(t for t in q if t not in matched),
-    }
+    ev: dict[str, Any] = {"coverage": round(cov, 3), "matched": matched,
+                          "missed": sorted(t for t in q if t not in matched)}
+    if phrases:
+        ev["phrases"] = phrases
+    if pw:
+        ev["shared_terms"] = sorted(t for t, v in pw.items() if v < 0.7)
+    return cov ** power if cov > 0 else 0.0, ev
 
 
 # ---------------------------------------------------------------------------

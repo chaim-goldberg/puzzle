@@ -101,7 +101,12 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
                                                      queries=QuerySet(short=ps.piece_id))
             live = [c for c in ps.candidates if not c.dropped]
             max_fused = max((c.fused_score for c in live), default=0.0)
-            states = [_cheap_pass(ctx, piece, c, scfg, now, max_fused, len(live)) for c in ps.candidates]
+            loaded = {c.repo_id: _load_repo(ctx, c) for c in ps.candidates}
+            pool_w = signals.pool_term_weights(piece, [loaded[c.repo_id][0] for c in live],
+                                               float(scfg.get("pool_term_floor", 0.4))) \
+                if scfg.get("pool_term_weights", True) else {}
+            states = [_cheap_pass(ctx, piece, c, scfg, now, max_fused, len(live), pool_w, loaded[c.repo_id])
+                      for c in ps.candidates]
             groups.append((ps.piece_id, states))
 
         _llm_fit_all(ctx, groups, scfg)
@@ -150,8 +155,9 @@ def _load_repo(ctx: Context, c: Candidate) -> tuple[Repo, str | None]:
 
 
 def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datetime,
-                max_fused: float, n_live: int) -> _State:
-    repo, repo_note = _load_repo(ctx, c)
+                max_fused: float, n_live: int, pool_w: dict[str, float] | None = None,
+                loaded: tuple[Repo, str | None] | None = None) -> _State:
+    repo, repo_note = loaded or _load_repo(ctx, c)
     st = _State(piece=piece, cand=c, repo=repo)
     policy = ctx.cfg.get("policy", {})
     floor = int((ctx.cfg.get_path("search.star_floor") or {}).get(piece.size.value, 500))
@@ -215,7 +221,7 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
     st.parts["popularity"] = ScorePart(name="popularity", value=round(pv, 4), weight=0, detail=pdetail, evidence=pev)
 
     # -- lexical fit + rank ----------------------------------------------------
-    lex, fev = signals.lexical_fit(piece, repo, float(scfg.get("fit_lexical_power", 0.6)))
+    lex, fev = signals.lexical_fit(piece, repo, float(scfg.get("fit_lexical_power", 0.6)), pool_w)
     if c.dropped or n_live == 0:
         rank_score = 0.0
     elif max_fused > 0:
@@ -261,7 +267,7 @@ def _set_fit(st: _State, scfg: dict) -> None:
         ev["llm_rating"] = r
         ev["llm_why"] = why
         value = (1 - lw) * lexical_blend + lw * (r / 3.0)
-        bits.append(f"LLM {r}/3: {why}")
+        bits.append(f"LLM {r:g}/3: {why}")
     if "language_mismatch" in ev:
         value *= 0.8
         bits.append(ev["language_mismatch"] + " (x0.8)")
@@ -310,7 +316,9 @@ def fit_prompt(piece: Piece, states: list[_State]) -> str:
         "Give a why of at most 15 words. Use the repo names exactly as given.",
         "",
     ]
-    for st in states:
+    # fixed order (by name): the same candidate set always gives the same prompt, so cached
+    # answers survive changes to lexical scoring, and list position can't bias the rating
+    for st in sorted(states, key=lambda s: s.repo.full_name.lower()):
         r = st.repo
         topics = ", ".join(r.topics[:8])
         lines.append(f"- {r.full_name} ({r.language or '?'}, {r.stars:,} stars): "
@@ -334,23 +342,38 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
         if ranked:
             jobs.append((pid, states, ranked))
 
+    samples = max(1, int(scfg.get("llm_fit_samples", 1)))
+
     def run(job):
         pid, states, ranked = job
         try:
-            ans = ctx.llm.complete_json(fit_prompt(ranked[0].piece, ranked), FIT_SCHEMA, system=FIT_SYSTEM,
-                                        model=model, tag=f"fit-{pid}")
-            got = {}
-            for item in (ans or {}).get("ratings", []):
+            base = fit_prompt(ranked[0].piece, ranked)
+            votes: dict[str, list[int]] = {}
+            whys: dict[str, str] = {}
+            for i in range(samples):
+                # pass 1 keeps the plain prompt (and its cached answer); later passes are
+                # independent asks, averaged to damp the judge's run-to-run noise
+                prompt = base if i == 0 else f"{base}\n\n(independent rating pass {i + 1})"
                 try:
-                    got[str(item["repo"]).strip().lower()] = (max(0, min(3, int(item["score"]))),
-                                                              str(item.get("why", ""))[:200])
-                except (KeyError, TypeError, ValueError):
-                    continue
+                    ans = ctx.llm.complete_json(prompt, FIT_SCHEMA, system=FIT_SYSTEM, model=model,
+                                                tag=f"fit-{pid}" + (f"-s{i + 1}" if i else ""))
+                except Exception:
+                    if i == 0:
+                        raise
+                    break  # a failed extra pass keeps the passes already answered
+                for item in (ans or {}).get("ratings", []):
+                    try:
+                        key = str(item["repo"]).strip().lower()
+                        votes.setdefault(key, []).append(max(0, min(3, int(item["score"]))))
+                        whys.setdefault(key, str(item.get("why", ""))[:200])
+                    except (KeyError, TypeError, ValueError):
+                        continue
             for st in ranked:
-                hit = got.get(st.repo.full_name.lower())
-                if hit:
-                    st.llm = hit
-                    st.fit_ev["llm"] = f"rated by {ctx.llm.name}"
+                key = st.repo.full_name.lower()
+                if key in votes:
+                    v = votes[key]
+                    st.llm = (round(sum(v) / len(v), 2), whys[key])
+                    st.fit_ev["llm"] = f"rated by {ctx.llm.name}" + (f" ({len(v)} passes: {v})" if samples > 1 else "")
                 else:
                     st.fit_ev["llm"] = "LLM gave no rating for this repo; lexical only"
         except Exception as e:  # any failure: fall back to lexical silently, log in evidence

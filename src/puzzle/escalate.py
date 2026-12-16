@@ -29,7 +29,7 @@ def best_llm_rating(piece_scores) -> int | None:
     rs = [next((p.evidence.get("llm_rating") for p in s.parts if p.name == "fit"), None)
           for s in piece_scores.scores if s.eligible]
     rs = [r for r in rs if isinstance(r, (int, float))]
-    return int(max(rs)) if rs else None
+    return int(round(max(rs))) if rs else None  # averaged ratings (llm_fit_samples > 1) round to the nearest step
 
 
 def weak_pieces(scores: ScoreResult, fit_below: float, need_direct_fit: bool = False) -> dict[str, float]:
