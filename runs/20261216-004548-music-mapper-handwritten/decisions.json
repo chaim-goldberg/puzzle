@@ -1,0 +1,706 @@
+{
+  "decisions": [
+    {
+      "piece_id": "1a",
+      "mode": "depend",
+      "pick": "tt-a1i/archify",
+      "pick_repo_id": 1211139949,
+      "runner_up": "ahmedkhaleel2004/gitdiagram",
+      "runner_up_repo_id": 903700733,
+      "reason": "archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project, and it is published as npm @tt-a1i/archify-dsh. gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.",
+      "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [
+        "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.",
+        "License findings disagree (Apache-2.0, MIT): check per-file headers.",
+        "Reading the repo was incomplete (1 error(s)); evidence is partial.",
+        "License detection confidence is only 0.55, so confirm the Apache-2.0 LICENSE file before shipping.",
+        "The npm package has 0 dependents and may not expose the video walkthrough feature as a library API. It may be an agent-driven skill rather than a callable module.",
+        "The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change.",
+        "The star growth is very fast (618/day), which is unusual even though the authenticity check passed.",
+        "Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning."
+      ],
+      "install_hint": "npm i archify-repository",
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "tt-a1i/archify: fit 0.85 >= 0.35, total 0.70 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "tt-a1i/archify is permissive -> allowed: depend, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big unusual, but a direct match fits well (fit 0.85 >= 0.8) -> depend on it whole; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "1b",
+      "mode": "depend",
+      "pick": "trycua/cua",
+      "pick_repo_id": 925270205,
+      "runner_up": "vercel-labs/agent-desktop",
+      "runner_up_repo_id": 1161958643,
+      "reason": "trycua/cua fits the piece (fit 0.87). It is a computer-use framework with a desktop driver (Cua Driver), sandboxes and automation tooling. It is MIT licensed, so depend is allowed. Its health is the strongest of the three: 170 contributors, a push today, a release 1d ago, and issues closed in about 0d. It is also published as a package. vercel-labs/agent-desktop is a close second (fit 0.91, Apache-2.0, accessibility-tree CLI), but it has fewer contributors and slower issue turnaround. The rules' pick stands.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Reading the repo was incomplete (1 error(s)); evidence is partial.",
+        "The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need.",
+        "Its focus is moving toward the Cua Spaces product, which could shift the API.",
+        "agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy."
+      ],
+      "install_hint": "uv add cua-workspace",
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "trycua/cua: fit 0.87 >= 0.35, total 0.80 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "trycua/cua is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "1c",
+      "mode": "reference",
+      "pick": "CapSoftware/Cap",
+      "pick_repo_id": 720209383,
+      "runner_up": "wulkano/Kap",
+      "runner_up_repo_id": 65411043,
+      "reason": "Kap is MIT, but it's a menu-bar Electron app with no registry package, so depending on it means embedding a whole app. Its LLM fit note says it has no auto-zoom, which is the core of this piece, and it's stale (last push 764d ago, last release 1510d ago, OpenSSF 3.4/10). Cap is the closest fit (0.72), is actively maintained, and has polished editing and export with zoom. It's AGPL-3.0 (license-file match), so only reference is allowed. Learning its zoom and export approach and writing our own code is the safest route.",
+      "license_consequence": "AGPL-3.0 (network_copyleft; project license MIT, public). AGPL and the project will be published: reference only. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "Copyleft license (network copyleft): copying or adapting would make a published project carry the same license.",
+        "License verdict is uncertain (confidence 0.55; conflict: license-file-match say AGPL-3.0; readme says MIT; GitHub said NOASSERTION, the license text matched): confirm it by hand before copying or adapting.",
+        "License findings disagree (AGPL-3.0, MIT, NOASSERTION): check per-file headers.",
+        "Reading the repo was incomplete (1 error(s)); evidence is partial.",
+        "Writing our own auto-zoom and export pipeline is substantial work",
+        "Cap's license is flagged unclear (NOASSERTION vs AGPL-3.0 file match), so no code can be copied",
+        "Kap is a poor fallback: stale, no auto-zoom, and not a library",
+        "Screen-recording APIs differ by OS, which adds platform effort"
+      ],
+      "install_hint": null,
+      "confidence": 0.55,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "CapSoftware/Cap: fit 0.72 >= 0.35, total 0.44 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "CapSoftware/Cap is network_copyleft -> allowed: reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "4 copyleft top pick",
+          "effect": "CapSoftware/Cap (network_copyleft) blocks depend; runner-up wulkano/Kap (permissive) is within 0.08 (0.38 vs 0.44) -> depend wulkano/Kap"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM chose reference CapSoftware/Cap (rules said depend wulkano/Kap); within allowed modes, accepted"
+        }
+      ],
+      "allowed_modes": [
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "1d",
+      "mode": "depend",
+      "pick": "Zulko/moviepy",
+      "pick_repo_id": 12052630,
+      "runner_up": "remotion-dev/remotion",
+      "runner_up_repo_id": 274495425,
+      "reason": "MoviePy does the whole job directly: its README lists concatenation and title insertion, and its fit is 0.79 (LLM 3/3). It has a clear MIT license (0.99 confidence), 813 PyPI dependents and 15k stars, so installing it is the cheapest trustworthy route. Remotion fits slightly better (0.82), but its license came back as NOASSERTION with a license-unclear flag. Its LICENSE.md is likely a custom license rather than true MIT-0, which is a risk for a public MIT project. It also pulls in a heavy React and Chromium toolchain for a small scripted-video task.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "MoviePy last push was 112 days ago and issues close slowly (median about 641 days)",
+        "Latest MoviePy release is 573 days old",
+        "MoviePy needs Python and ffmpeg, which may not match the project's language",
+        "Remotion license needs a manual check if it is reconsidered"
+      ],
+      "install_hint": "uv add moviepy",
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "remotion-dev/remotion: fit 0.82 >= 0.35, total 0.56 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "remotion-dev/remotion is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM chose depend Zulko/moviepy (rules said depend remotion-dev/remotion); within allowed modes, accepted"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2a",
+      "mode": "depend",
+      "pick": "alastair/python-musicbrainzngs",
+      "pick_repo_id": 1353407,
+      "runner_up": "beetbox/beets",
+      "runner_up_repo_id": 827590,
+      "reason": "python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. The read step identifies its license as BSD-2-Clause (permissive, 0.99 confidence), so the NOASSERTION flag looks like a tooling artifact, and it is compatible with an MIT public project. At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.",
+      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Below the star floor for its size class: niche, verify quality by reading it.",
+        "No recent pushes: may be unmaintained; check open issues before relying on it.",
+        "License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers.",
+        "Stale: last push 928 days ago, so new MusicBrainz API changes may not be supported",
+        "No GitHub releases, and the license was flagged NOASSERTION by tooling (the read step found BSD-2-Clause)",
+        "Rate limiting and the required user agent must be handled by the caller",
+        "Sample relationships and credits need the right include parameters, and the library's XML parsing may not expose all of them"
+      ],
+      "install_hint": "uv add musicbrainzngs",
+      "confidence": 0.85,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "alastair/python-musicbrainzngs: fit 0.79 >= 0.35, total 0.37 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "alastair/python-musicbrainzngs is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused but ~85 KB of source > 60 KB -> too big to copy; depend on the package; order: depend, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2b",
+      "mode": "reference",
+      "pick": "quodlibet/mutagen",
+      "pick_repo_id": 55713112,
+      "runner_up": "tinytag/tinytag",
+      "runner_up_repo_id": 16282952,
+      "reason": "mutagen is the best fit (0.92): it reads and writes ID3, MP4 and FLAC, and it is healthy and widely used (1,254 dependents, 2,001 stars). It is GPL-2.0-or-later, and the project is a public MIT project that disallows GPL dependencies, so only reference is allowed. tinytag is MIT and healthy, but it only reads tags and says it will never write them. It can't do the \"write corrected tags back\" half of the piece. Its recent CVEs for parser infinite loops are a further mark against it. So use mutagen's frame and atom handling as the guide for our own code.",
+      "license_consequence": "GPL-2.0-or-later (strong_copyleft; project license MIT, public). GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "Copyleft license (strong copyleft): copying or adapting would make a published project carry the same license.",
+        "License findings disagree (GPL-2.0, GPL-2.0-or-later): check per-file headers.",
+        "Writing ID3, MP4 and FLAC tags ourselves is real work, and reimplementing mutagen's behavior could introduce corruption bugs in users' files.",
+        "Reading mutagen's GPL source closely risks creating a derivative work, so write from the format specs and the API ideas rather than copying code.",
+        "If the project later allows GPL dependencies, depending on mutagen would be much cheaper.",
+        "tinytag has open CVEs for denial of service in its parsers, so it is a poor stopgap for reading."
+      ],
+      "install_hint": null,
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "quodlibet/mutagen: fit 0.92 >= 0.35, total 0.70 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "quodlibet/mutagen is strong_copyleft -> allowed: reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "4 copyleft top pick",
+          "effect": "quodlibet/mutagen (strong_copyleft) blocks depend and no permissive runner-up within 0.08 -> reference quodlibet/mutagen"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2c",
+      "mode": "depend",
+      "pick": "librosa/librosa",
+      "pick_repo_id": 6309729,
+      "runner_up": "Music-and-Culture-Technology-Lab/omnizart",
+      "runner_up_repo_id": 290497530,
+      "reason": "librosa has librosa.beat.beat_track (and plp) for tempo estimation, so a single call does this piece. It scores fit 0.82 and health 0.89, with a push 0 days ago and a release 2 days ago. It has 10k stars, 427 dependents and a permissive ISC license, which is compatible with the MIT project, and it has no flags or vulnerabilities. The runner-up omnizart is a heavy transcription toolkit that needs model checkpoints and has no dependents. The BPM-detector repo has no license and has been dead for years, so it is reference-only at best.",
+      "license_consequence": "ISC (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "librosa is a large dependency (numpy, scipy, numba, soundfile) for a single function",
+        "beat_track tempo can be off by a factor of 2 (octave errors), which affects 'same tempo' matching",
+        "Audio decoding of compressed formats such as MP3 depends on system backends like ffmpeg or audioread",
+        "OpenSSF scorecard is low (3.9/10)"
+      ],
+      "install_hint": "uv add librosa",
+      "confidence": 0.9,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "librosa/librosa: fit 0.82 >= 0.35, total 0.63 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "librosa/librosa is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2d",
+      "mode": "reference",
+      "pick": "dpwe/audfprint",
+      "pick_repo_id": 20173379,
+      "runner_up": "worldveil/dejavu",
+      "runner_up_repo_id": 14512299,
+      "reason": "This is the central, novel piece, and nothing fits whole. Reference is right: study landmark fingerprinting and write our own sample-detection code. I moved the pick from the C# soundfingerprinting to dpwe/audfprint, because the project is Python and soundfingerprinting's own fit note flags the language mismatch. audfprint has the best fit (0.77, LLM 3/3), since it does landmark hashing and reports time offsets, which sample detection needs. It is MIT and small (101 KB), but dead (last push 2640d ago), so we should learn from it, not depend on or copy it. worldveil/dejavu (Python, MIT, 6.8k stars) is the second reference, but it is stale and built for whole-song identification, not partial sample matches.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "Below the star floor for its size class: niche, verify quality by reading it.",
+        "No activity for years: treat as unmaintained.",
+        "audfprint is unmaintained (last push ~7 years ago) and may not run on current Python/numpy",
+        "Both Python references target clip-to-song identification, not finding a short sample inside a transformed or pitch-shifted track, so we still have to design the core matching ourselves",
+        "Landmark fingerprints are fragile against pitch or tempo changes, which are common in sampling",
+        "soundfingerprinting is C# and less useful as a code reference, though its algorithm may still be worth reading"
+      ],
+      "install_hint": null,
+      "confidence": 0.72,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "AddictedCS/soundfingerprinting: fit 0.61 >= 0.35, total 0.33 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "AddictedCS/soundfingerprinting is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big unusual -> reference: study the top 2+ repos, then build our own; central/novel piece -> lean reference: own the core, learn from others; order: reference, adapt, build"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM chose reference dpwe/audfprint (rules said reference AddictedCS/soundfingerprinting); within allowed modes, accepted"
+        }
+      ],
+      "allowed_modes": [
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2e",
+      "mode": "depend",
+      "pick": "rapidfuzz/RapidFuzz",
+      "pick_repo_id": 243985373,
+      "runner_up": "seatgeek/thefuzz",
+      "runner_up_repo_id": 344908284,
+      "reason": "RapidFuzz is the best fit (0.92). It has token-sort, token-set and ratio scorers that suit artist and track name matching, and it can take a processor to normalize case and punctuation. It is MIT licensed, so depending on it is allowed. It is actively maintained (pushed today, release 15d ago, 5,374 dependents, no vulns). thefuzz is stale, and it only wraps RapidFuzz, so it adds nothing here.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "RapidFuzz is a compiled C++ extension; it needs wheels or a C++17 compiler on unusual platforms",
+        "Requires Python 3.11 or later",
+        "Fuzzy scores need a tuned threshold to avoid false matches against MusicBrainz names (e.g. remixes, featured artists)",
+        "Issue closure is slow (~1201d median)"
+      ],
+      "install_hint": "uv add RapidFuzz",
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "rapidfuzz/RapidFuzz: fit 0.92 >= 0.35, total 0.79 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "rapidfuzz/RapidFuzz is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "2f",
+      "mode": "reference",
+      "pick": "beetbox/beets",
+      "pick_repo_id": 827590,
+      "runner_up": "metabrainz/picard",
+      "runner_up_repo_id": 2218679,
+      "reason": "The piece is a reference design: its stated goal is to learn import, matching-confidence and plugin design before building our own, so installing a package doesn't do the job. beetbox/beets fits best (fit 0.93, MIT, pushed 2 days ago, 821 contributors, 16k stars). Its README shows a similarity-scored import flow, and beetsplug/musicbrainz.py shows its plugin and MusicBrainz structure. Picard is a useful second source on album-oriented matching, but it is GPL-2.0, so reference is its only allowed mode.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
+        "The rules suggested depend, but depending on beets would not teach the design we want to learn.",
+        "beets has a published XSS advisory (CVE-2026-42052), which matters only if we install it or run its web plugin.",
+        "beets is large (about 1.7 MB of source), so the reading needs to stay focused on the importer, autotagger matching and plugin system.",
+        "Reading GPL code from Picard is fine for learning, but we must not copy it."
+      ],
+      "install_hint": null,
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "beetbox/beets: fit 0.93 >= 0.35, total 0.77 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "beetbox/beets is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM chose reference beetbox/beets (rules said depend beetbox/beets); within allowed modes, accepted"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "3a",
+      "mode": "copy",
+      "pick": "2dubu/PaletteKit",
+      "pick_repo_id": 1206647162,
+      "runner_up": "indragiek/DominantColor",
+      "runner_up_repo_id": 28288326,
+      "reason": "PaletteKit is a Swift library that extracts palettes, dominant colors and swatches from images (fit 0.86). It is MIT licensed, was pushed 10 days ago, and has no dependencies, so it matches the job and is actively maintained. The rules don't allow depend for it, and copy is the first allowed mode. Take the extraction files (ColorHistogram, VarianceCut, ImageRasterizer, OKLab, PaletteColor) and keep the MIT notice. The runner-up DominantColor allows depend, but it has been dead for about 1,300 days and is only a generic k-means extractor. ColorCube is Objective-C and also dead.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we copy: Keep the original copyright line and license text with the copied files.",
+      "risks": [
+        "Below the star floor for its size class: niche, verify quality by reading it.",
+        "PaletteKit has only 32 stars and 2 contributors, so it is young and unproven",
+        "The whole repo is 188 KB across 52 files, so copy only the extraction subset and watch for internal cross-dependencies",
+        "iOS 17+ and macOS 14+ minimum, plus Swift 5/6 compatibility, must fit the project's targets",
+        "Copied code won't get upstream fixes unless we re-sync",
+        "The MIT copyright notice must be kept"
+      ],
+      "install_hint": null,
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "2dubu/PaletteKit: fit 0.86 >= 0.35, total 0.47 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "2dubu/PaletteKit is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "fallback",
+          "effect": "depend not allowed for 2dubu/PaletteKit -> copy"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "3b",
+      "mode": "depend",
+      "pick": "antvis/G6",
+      "pick_repo_id": 81810486,
+      "runner_up": "vasturiano/3d-force-graph",
+      "runner_up_repo_id": 83266972,
+      "reason": "antvis/G6 is a full interactive graph framework (nodes, edges, layouts, built-in behaviors, events) that does the whole job of the relationship view. It is MIT, so it is allowed under the project's policy. Health is strong: last push 2 days ago, 231 contributors, 12.4k stars, 151 npm dependents, and no vulnerability or authenticity flags. It is JavaScript/TypeScript, so it would run in a WKWebView inside the Swift app, which the piece description allows. 3d-force-graph is a weaker fit because it is 3D-only and less suited to a readable artist and sample map.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Runs in a web view, so the Swift app needs a WKWebView bridge for data and selection events",
+        "Latest release is 243 days old",
+        "OpenSSF scorecard is only 4.5/10",
+        "G6 is a large library, so bundle size in the web view may matter",
+        "Fit score is moderate (0.57), so custom node and edge styling for artists and samples will need work"
+      ],
+      "install_hint": "npm i g6",
+      "confidence": 0.78,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "antvis/G6: fit 0.57 >= 0.35, total 0.37 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "antvis/G6 is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "3c",
+      "mode": "depend",
+      "pick": "sparkle-project/Sparkle",
+      "pick_repo_id": 274782,
+      "runner_up": "chengffei/uptick",
+      "runner_up_repo_id": 1439400544,
+      "reason": "Sparkle is the standard macOS update framework for apps shipped outside the App Store. It has fit 0.90, 10,065 stars, 236 contributors, a push today and a release 2d ago, and it ships SwiftPM support, appcast generation and EdDSA signing tools. It does the whole job, so depending on it beats copying from a 1.5 MB mixed ObjC/C codebase. The license reads as BSD-2-Clause (permissive) from the license file, though the API reports NOASSERTION, so check LICENSE by hand. Uptick is a GPL-3.0 app rather than a library, and WinSparkle targets Windows.",
+      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.",
+        "License detected as NOASSERTION by the API; the license-file match says BSD-2-Clause at only 0.6 confidence. Sparkle's LICENSE also bundles third-party notices, so verify by hand.",
+        "OpenSSF scorecard is low (3.8/10).",
+        "Requires correct EdDSA key and appcast setup, and sandboxed apps need extra configuration.",
+        "Adds a binary framework dependency to the app bundle."
+      ],
+      "install_hint": ".package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\")",
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "sparkle-project/Sparkle: fit 0.90 >= 0.35, total 0.63 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "sparkle-project/Sparkle is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "3d",
+      "mode": "depend",
+      "pick": "sindresorhus/KeyboardShortcuts",
+      "pick_repo_id": 262082775,
+      "runner_up": "soffes/HotKey",
+      "runner_up_repo_id": 97940973,
+      "reason": "sindresorhus/KeyboardShortcuts does the whole job: user-customizable global shortcuts with a recorder UI (SwiftUI and Cocoa), persistence, and conflict handling. It is MIT, installs through Swift Package Manager, and is sandboxed and Mac App Store compatible. Fit is 0.94 and health is good (36 contributors, last push 95 days ago, release 3.1.0), and no flags or vulnerabilities were found. HotKey only registers hotkeys and has no user-facing recorder, and it is stale. KeyboardCowboy is a full app with an unclear license, so it is not a fit as a dependency.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "OpenSSF scorecard is low (3.5/10)",
+        "Issue closure is slow (~494d median)",
+        "Requires macOS 10.15+",
+        "Single-maintainer project"
+      ],
+      "install_hint": ".package(url: \"https://github.com/sindresorhus/KeyboardShortcuts\", from: \"<latest release tag>\")",
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "sindresorhus/KeyboardShortcuts: fit 0.94 >= 0.35, total 0.71 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "sindresorhus/KeyboardShortcuts is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "3e",
+      "mode": "reference",
+      "pick": "Yvsleyen00941/Needle",
+      "pick_repo_id": 1451077694,
+      "runner_up": "kirtan-shah/nowplaying-cli",
+      "runner_up_repo_id": 596442217,
+      "reason": "Needle is MIT-licensed Swift that reads the system Now Playing feed, which includes Apple Music. It does this through a small Objective-C MediaRemote bridge (Bridge/NeedleBridge.m) and a NowPlaying.swift decoder, so it fits the piece closely (fit 0.88) and is actively maintained (last push 4 days ago). The repo is about 194 KB of widget and UI code, well over the 60 KB copy limit, and it has only 5 stars. Copying or adapting a small part would be hard to maintain, so I'd use it as a reference for the MediaRemote approach and write our own code. nowplaying-cli is GPL-3.0, so it is reference-only, and no installable package turned up.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "Below the star floor for its size class: niche, verify quality by reading it.",
+        "MediaRemote is a private framework and may break with macOS updates (Needle targets macOS 26+).",
+        "Needle has only 5 stars and a small contributor base, so it may be abandoned.",
+        "nowplaying-cli is GPL-3.0, so we must not copy its code into the MIT project.",
+        "Reading private APIs may not be allowed in a sandboxed or App Store build."
+      ],
+      "install_hint": null,
+      "confidence": 0.75,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "Yvsleyen00941/Needle: fit 0.88 >= 0.35, total 0.49 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "Yvsleyen00941/Needle is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused but ~194 KB of source > 60 KB -> too big to copy; no package found, reference it; order: reference, depend"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    }
+  ],
+  "policy": {
+    "project_license": "MIT",
+    "distribution": "public",
+    "allow_gpl_dependencies": false,
+    "allow_agpl": false
+  },
+  "created_at": "2026-12-16T05:49:17+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.0
+  }
+}

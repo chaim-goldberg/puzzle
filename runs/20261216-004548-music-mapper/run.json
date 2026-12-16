@@ -1,0 +1,113 @@
+{
+  "run_id": "20261216-004548-music-mapper",
+  "plan_title": "music mapper",
+  "plan_path": "examples/plans/music-mapper.md",
+  "created_at": "2026-12-16T05:45:48+00:00",
+  "stages_done": [
+    "pieces",
+    "search",
+    "score",
+    "read",
+    "decide",
+    "verify",
+    "ledger",
+    "report"
+  ],
+  "config_snapshot": {},
+  "stats": {
+    "pieces": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 1,
+      "llm_input_tokens": 6404,
+      "llm_output_tokens": 3564,
+      "seconds": 22.02320623397827
+    },
+    "search": {
+      "search_calls": 8,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 215,
+      "raw_bytes": 399250,
+      "trimmed_bytes": 167212,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 16.483600854873657
+    },
+    "score": {
+      "search_calls": 4,
+      "code_search_calls": 0,
+      "core_calls": 85,
+      "other_calls": 33,
+      "cached_calls": 52,
+      "raw_bytes": 5647092,
+      "trimmed_bytes": 68412,
+      "llm_calls": 63,
+      "llm_input_tokens": 259752,
+      "llm_output_tokens": 107543,
+      "seconds": 227.96822905540466
+    },
+    "read": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 59,
+      "other_calls": 16,
+      "cached_calls": 204,
+      "raw_bytes": 3862797,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 63.18812608718872
+    },
+    "decide": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 17,
+      "llm_input_tokens": 152248,
+      "llm_output_tokens": 9814,
+      "seconds": 29.084511041641235
+    },
+    "verify": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 4,
+      "cached_calls": 10,
+      "raw_bytes": 37085,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 2.1071829795837402
+    },
+    "report": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.004197835922241211
+    }
+  },
+  "notes": [
+    "escalated search for weak pieces: fuzzy-matching (best fit 0.70 -> 0.70, rating 2 -> 2: nothing better, first pass kept); app-updater (best fit 0.72 -> 0.89, rating 2 -> 3: kept); architecture-animation (best fit 0.74 -> 0.72, rating 2 -> 2: nothing better, first pass kept); screen-recorder (best fit 0.64 -> 0.75, rating 2 -> 3: kept)"
+  ]
+}

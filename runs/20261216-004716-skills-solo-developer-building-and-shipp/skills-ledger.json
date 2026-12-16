@@ -1,0 +1,86 @@
+[
+  {
+    "capability": "tdd",
+    "mode": "install",
+    "repo": "mattpocock/skills",
+    "path": "skills/engineering/tdd",
+    "commit": "4cf254eb8ad1036500595515332f8b3030c25cce",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "debugging",
+    "mode": "install",
+    "repo": "addyosmani/agent-skills",
+    "path": "skills/debugging-and-error-recovery",
+    "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "release-notes",
+    "mode": "reference",
+    "repo": "ComposioHQ/awesome-claude-skills",
+    "path": "changelog-generator",
+    "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
+    "license": null,
+    "license_source": "no LICENSE file (README claims are not a license)",
+    "license_class": "none",
+    "obligations": "No license found: all rights reserved, so read only.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "web-testing",
+    "mode": "install",
+    "repo": "anthropics/skills",
+    "path": "skills/webapp-testing",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0",
+    "license_source": "skills/webapp-testing/LICENSE.txt (text match 0.95)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.; Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "mcp-server",
+    "mode": "install",
+    "repo": "anthropics/skills",
+    "path": "skills/mcp-builder",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "license": "Apache-2.0",
+    "license_source": "skills/mcp-builder/LICENSE.txt (text match 0.95)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.; Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "launch-post",
+    "mode": "adapt",
+    "repo": "sergebulaev/linkedin-skills",
+    "path": "",
+    "commit": "5fee38cb1736ff6e28d6cb2360fd04239622517f",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  },
+  {
+    "capability": "app-store-screens",
+    "mode": "reference",
+    "repo": "adamlyttleapps/claude-skill-aso-appstore-screenshots",
+    "path": "",
+    "commit": "87e1c8054eec3a601835770e7d208a79d3ebcb19",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Write our own code; do not paste or closely paraphrase the source.",
+    "fetched_at": "2026-12-16T05:47:16+00:00"
+  }
+]

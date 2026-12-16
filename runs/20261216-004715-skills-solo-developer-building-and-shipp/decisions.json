@@ -1,0 +1,105 @@
+{
+  "role": "Solo developer building and shipping Music Mapper, a macOS app (Swift) with a Python analysis backend, who also writes the launch post and records the demo video.\n",
+  "decisions": [
+    {
+      "capability_id": "tdd",
+      "mode": "adapt",
+      "pick": "mattpocock/skills:skills/engineering/tdd",
+      "runner_up": "addyosmani/agent-skills:skills/test-driven-development",
+      "reason": "Install, then edit the SKILL.md for this role: mattpocock/skills:skills/engineering/tdd fits 0.66 (lexical 0.66); license MIT from repo LICENSE (GitHub); 348,563 stars on mattpocock/skills, risk low. It is close but not exact.",
+      "install": [
+        "/plugin marketplace add mattpocock/skills",
+        "/plugin install <the plugin that contains skills/engineering/tdd>  (names are in mattpocock/skills/.claude-plugin/marketplace.json)"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "debugging",
+      "mode": "adapt",
+      "pick": "addyosmani/agent-skills:skills/debugging-and-error-recovery",
+      "runner_up": "obra/superpowers:skills/systematic-debugging",
+      "reason": "Install, then edit the SKILL.md for this role: addyosmani/agent-skills:skills/debugging-and-error-recovery fits 0.60 (lexical 0.60); license MIT from repo LICENSE (GitHub); 125,087 stars on addyosmani/agent-skills, risk medium. It is close but not exact.",
+      "install": [
+        "/plugin marketplace add addyosmani/agent-skills",
+        "/plugin install <the plugin that contains skills/debugging-and-error-recovery>  (names are in addyosmani/agent-skills/.claude-plugin/marketplace.json)"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [
+        "installs packages"
+      ],
+      "draft": null
+    },
+    {
+      "capability_id": "release-notes",
+      "mode": "reference",
+      "pick": "ComposioHQ/awesome-claude-skills:changelog-generator",
+      "runner_up": "lidge-jun/cli-jaw-skills:changelog-generator",
+      "reason": "Read it and write your own SKILL.md: ComposioHQ/awesome-claude-skills:changelog-generator fits 0.79 (lexical 0.79); license none from no LICENSE file (README claims are not a license); 81,721 stars on ComposioHQ/awesome-claude-skills, risk low. Its license does not allow copying it into your setup.",
+      "install": [],
+      "license_consequence": "No license found: all rights reserved, so read only.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "web-testing",
+      "mode": "adapt",
+      "pick": "anthropics/skills:skills/webapp-testing",
+      "runner_up": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "reason": "Install, then edit the SKILL.md for this role: anthropics/skills:skills/webapp-testing fits 0.63 (lexical 0.63); license Apache-2.0 from skills/webapp-testing/LICENSE.txt (text match 0.95); 208,500 stars on anthropics/skills, risk medium. It is close but not exact.",
+      "install": [
+        "/plugin marketplace add anthropics/skills",
+        "/plugin install <the plugin that contains skills/webapp-testing>  (names are in anthropics/skills/.claude-plugin/marketplace.json)"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.; Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [
+        "ships 4 script(s) the agent may run (read them first)"
+      ],
+      "draft": null
+    },
+    {
+      "capability_id": "mcp-server",
+      "mode": "adapt",
+      "pick": "anthropics/skills:skills/mcp-builder",
+      "runner_up": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "reason": "Install, then edit the SKILL.md for this role: anthropics/skills:skills/mcp-builder fits 0.64 (lexical 0.64); license Apache-2.0 from skills/mcp-builder/LICENSE.txt (text match 0.95); 208,500 stars on anthropics/skills, risk medium. It is close but not exact.",
+      "install": [
+        "/plugin marketplace add anthropics/skills",
+        "/plugin install <the plugin that contains skills/mcp-builder>  (names are in anthropics/skills/.claude-plugin/marketplace.json)"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.; Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [
+        "installs packages",
+        "ships 2 script(s) the agent may run (read them first)"
+      ],
+      "draft": null
+    },
+    {
+      "capability_id": "launch-post",
+      "mode": "reference",
+      "pick": "Yaroslavle/seo-content-writer-claude-skill",
+      "runner_up": "sociilabs/claude-content-writer",
+      "reason": "Read it and write your own SKILL.md: Yaroslavle/seo-content-writer-claude-skill fits 0.44 (lexical 0.44); license none from no LICENSE file (README claims are not a license); 49 stars on Yaroslavle/seo-content-writer-claude-skill, risk low. Its license does not allow copying it into your setup.",
+      "install": [],
+      "license_consequence": "No license found: all rights reserved, so read only.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "app-store-screens",
+      "mode": "reference",
+      "pick": "adamlyttleapps/claude-skill-aso-appstore-screenshots",
+      "runner_up": null,
+      "reason": "Read it and write your own SKILL.md: adamlyttleapps/claude-skill-aso-appstore-screenshots fits 0.52 (lexical 0.52); license MIT from repo LICENSE (GitHub); 1,866 stars on adamlyttleapps/claude-skill-aso-appstore-screenshots, risk medium.  It needs an account or key (subscription), and the policy is free tools only.",
+      "install": [],
+      "license_consequence": "Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "installs packages",
+        "ships 3 script(s) the agent may run (read them first)"
+      ],
+      "draft": null
+    }
+  ],
+  "created_at": "2026-12-16T05:47:16+00:00"
+}

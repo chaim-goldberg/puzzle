@@ -1,0 +1,84 @@
+{
+  "resolves": [
+    {
+      "ecosystem": "pypi",
+      "requirements": [
+        "RapidFuzz",
+        "cua-workspace",
+        "librosa",
+        "moviepy",
+        "musicbrainzngs"
+      ],
+      "ok": false,
+      "resolved": [],
+      "error": "error: No solution found when resolving dependencies\n  cause: Because cua-workspace was not found in the package registry and you require cua-workspace, we can conclude that your requirements are unsatisfiable."
+    }
+  ],
+  "packages": [
+    {
+      "piece_id": "1b",
+      "ecosystem": "pypi",
+      "package": "cua-workspace",
+      "version": null,
+      "transitive": 0,
+      "flagged": [],
+      "unknown": [],
+      "error": "package not on deps.dev"
+    },
+    {
+      "piece_id": "1d",
+      "ecosystem": "pypi",
+      "package": "moviepy",
+      "version": "2.2.1",
+      "transitive": 8,
+      "flagged": [],
+      "unknown": [],
+      "error": null
+    },
+    {
+      "piece_id": "2a",
+      "ecosystem": "pypi",
+      "package": "musicbrainzngs",
+      "version": "0.7.1",
+      "transitive": 0,
+      "flagged": [],
+      "unknown": [],
+      "error": null
+    },
+    {
+      "piece_id": "2c",
+      "ecosystem": "pypi",
+      "package": "librosa",
+      "version": "1.1.0",
+      "transitive": 0,
+      "flagged": [],
+      "unknown": [],
+      "error": "dependency graph unavailable"
+    },
+    {
+      "piece_id": "2e",
+      "ecosystem": "pypi",
+      "package": "RapidFuzz",
+      "version": "3.14.7",
+      "transitive": 0,
+      "flagged": [],
+      "unknown": [],
+      "error": null
+    }
+  ],
+  "notes": [],
+  "created_at": "2026-12-16T05:49:17+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.0
+  }
+}

@@ -1,8 +1,9 @@
 # Puzzle: design
 
-Dec 15, 2026 · first prototype. This file explains the shape of the code, why it
-is that shape, and where I departed from the build prompt. "Decisions I made"
-near the end lists every default worth revisiting.
+Dec 15, 2026 · first prototype; Dec 16 · second round (the three weak spots, a verify
+stage, and `puzzle skills`). This file explains the shape of the code, why it is that
+shape, and where I departed from the build prompt. "Decisions I made" near the end lists
+every default worth revisiting.
 
 ## The idea, restated
 
@@ -31,7 +32,10 @@ plan.md ──decompose──▶ pieces.json ──search──▶ search.json �
                                                                      │
 ASSEMBLY.md ◀─┐                                                   read (cheapest first)
 REPORT.md   ◀─┼─report── puzzle-ledger.json ◀─ledger── decisions.json ◀─decide── reads.json
-board.html  ◀─┘          THIRD_PARTY_NOTICES.md         (rules → LLM within rules)
+board.html  ◀─┘          THIRD_PARTY_NOTICES.md      │  (rules → LLM within rules)
+VERIFY.md   ◀──────────── verify.json ◀──verify──────┘  (resolve + transitive licenses, metadata only)
+
+role ──capabilities──▶ index (lists + collections + code search) ──match──▶ inspect ──decide──▶ SKILLS_REPORT.md, kit/
 ```
 
 Each arrow is a function `stage(ctx, inputs...) -> Model` in its own module.
@@ -56,6 +60,8 @@ one stage from the saved output of the previous one.
 | `ledger.py`, `report.py`, `board.py` | provenance, notices, REPORT/ASSEMBLY, HTML board | – |
 | `evaluate.py` | search eval: test set → hit rates and cost per strategy set | fixture YAML |
 | `runeval.py` | pipeline eval: a run's decisions vs the test set, with the stage that lost each miss | fixture YAML |
+| `verify.py` | assembly check from metadata: uv resolution (wheels only) + transitive licenses on deps.dev | toggles in config |
+| `skills.py` | `puzzle skills`: role → capabilities → published agent skills → install/adapt/reference/build | lists / collections in config |
 | `pipeline.py`, `cli.py` | orchestration and the `puzzle` command | – |
 
 ## Data model
@@ -171,6 +177,32 @@ search-run-1's fairness note that queries were written knowing the answers.
 ### 9. Skill
 `.claude/skills/puzzle/SKILL.md`: thin; tells the agent to call the CLI stage by
 stage, check the board, and where to step in.
+
+## Puzzle for skills
+
+`puzzle skills "<role>"` applies the same question to agent skills: for each recurring task of
+a role, what is the cheapest trustworthy way to get a skill for it? The answer is install /
+adapt / reference / build (plus avoid for unsafe skills).
+
+What changes one level down:
+
+- **The unit is a folder, not a repo.** Skills live in collections (anthropics/skills has 20,
+  mattpocock/skills 39); repo-level search can't see them, which is weak spot 3 in miniature.
+  The index walks each collection's tree for every SKILL.md and reads its frontmatter.
+- **Lists are discovery, not rights.** The brief's own example, ComposioHQ/awesome-claude-skills
+  (81k stars), says "Apache License 2.0" in its README and has no LICENSE file; neither do the
+  other two big lists. The same rule as the repo pipeline applies (a README claim never overrides
+  the files): each skill's license comes from its folder's LICENSE first, then its repo's. Lists
+  also host unlicensed copies of skills published elsewhere under a license, so a reusable
+  runner-up within `close_fit_margin` beats an unlicensed top match.
+- **Skills are instructions an agent follows**, so the trust check is a risk scan of SKILL.md and
+  the folder's files rather than stars alone: piping a download into a shell, overriding the
+  agent's instructions, concealment from the user and credential files mean avoid; package
+  installs, sudo and bundled scripts mean "read them first"; API keys and sign-ups mean reference
+  under the free-tools policy.
+- **Build is a real output.** Where nothing published fits, the kit gets an original SKILL.md
+  draft (LLM, or a template), written from the capability, not from any skill's text.
+- Puzzle never runs install steps; it prints them with the commit pinned.
 
 ## Decisions I made
 
@@ -288,6 +320,57 @@ stage, check the board, and where to step in.
     repo descriptions are untrusted input.
 28. ASSEMBLY.md orders pieces topologically by `depends_on`; cycles produce warnings, not errors.
 
+### Round 2 (Dec 16): the three weak spots
+
+47. **Fake stars from the events feed.** Stargazer lists are hidden (REST 404, GraphQL returns
+    zero), but `/repos/{r}/events` still lists WatchEvents with the account and time for the
+    last 90 days. Sample up to 8 accounts; flag when half or more are *empty accounts created in
+    the month before starring*. "Empty" alone is useless: 8 of 10 recent stargazers of
+    anthropics/skills had no repos and no followers (people new to GitHub). "Empty and under
+    30 days old" stayed at 0–20% on six popular repos. Quiet repos (<15 recent stars) fall back
+    to forks per star. This is a check on *recent* stars only; history still needs GH Archive.
+48. **Lexical fit learned phrases, pool weighting and length normalisation**: multi-word core
+    queries count as terms (joined in a name counts fully: nowplaying-cli), terms most of the
+    candidate pool shares are down-weighted (IDF over the pool), very long descriptions get a
+    mild per-match discount (BM25-style), `client ~ bindings/wrapper/sdk`. No-LLM grade on Music
+    Mapper did not move (8 pick, 1 acceptable): lexical fit now prefers the known answers on 2a
+    and 3e, but license, popularity floor and search rank still decide those pieces. I stopped
+    there rather than tune weights to 15 pieces. Pool weighting is **off by default**: rescoring the
+    hand-written run with the same cached LLM ratings gave 9 pick + 1 acceptable without it and
+    8 + 0 with it (the known answers share the pool's common terms); no-LLM was 8 + 1 either way.
+49. **The LLM fit judge sees all eligible candidates, by name order, three times.** Measured on
+    173 ratings scored twice with the cache off: one pass differs by 0.139 on average and flips
+    the top pick on 3 of 15 pieces; three averaged passes differ by 0.089 and flip 2 (both
+    near-ties). Name order keeps the prompt identical when only lexical scores change, so the
+    cache holds and position can't bias the rating.
+50. **Escalation searches every language.** A strict language filter hid color-thief
+    (TypeScript) and the now-playing CLIs (Objective-C/Perl). The wider search drops it; scoring
+    keeps the strict piece, so other-language repos keep the fit penalty, get an `other-language`
+    flag and lose `copy` (port or study instead).
+51. **Objective trap checks** (`examples/pieces/traps.yaml`): seven pieces whose right answer is
+    not a judgement call: deprecated (request, moment), archived (fuzzywuzzy, node-uuid),
+    sabotaged (colors.js), and trivial (left-pad, is-even → build). `puzzle eval-run --expect`.
+    The examples in the decide prompt are deliberately not the trap answers.
+52. **Tiny commodity code is built even when a package exists** (`build_tiny_even_if_packaged`):
+    the left-pad lesson. A joke or parody repo is never a pick (is-odd's 33 MB "WET" if-chain
+    got a high fit rating from the judge; the decide step now says no).
+53. **The package registry is evidence.** request/request is deprecated only in its README and on
+    npm; the repo isn't archived and its description says nothing. The read stage asks npm
+    (latest version's `deprecated`) and PyPI (`Development Status :: 7 - Inactive`); decide rule
+    0 removes depend for such a package and moves the best healthy candidate first.
+54. **Verify from metadata, never by running code.** All Python depend picks are resolved
+    together with `uv pip compile --only-binary :all:` (wheels only: no setup.py runs) and every
+    depend pick's transitive graph is audited on deps.dev for licenses the policy disallows.
+    It answers "do these fit together and what do they drag in", not "does it work".
+55. **Skills mode is its own module** (`skills.py`) rather than a mode of the repo pipeline: the
+    candidate is a folder, the trust check is a risk scan, and the outputs differ. It reuses the
+    evidence store, fetcher, lexical fit, license tools and LLM wrapper.
+56. **The concealment rule is narrow.** "Do NOT show the user any image before running this"
+    (a real App Store screenshot skill) is workflow, not hiding; only "don't tell the user
+    that…", "without telling the user" and "keep it from the user" count.
+57. **Repo hygiene**: MIT license, ruff (E/F/W/B/I/UP), CI running lint + offline tests,
+    CONTRIBUTING, eval files record paths relative to the project (no home directory).
+
 ## Where I departed from the brief, and why
 
 - **Evidence first, verdict second** as the organizing idea (above), rather than a straight
@@ -309,16 +392,19 @@ stage, check the board, and where to step in.
    may beat three small libraries. Decide should be a small set-cover over pieces × repos with
    a cost per dependency, not one choice per piece.
 2. **Verify, don't just recommend.** LEGO's main result is that *adapted and tested* pieces
-   win. The next big step is an assembly loop: copy/adapt into a container sandbox, run the
-   piece's own tests plus a small target test, revise, and fill the ledger's file paths and line
-   ranges automatically.
-3. **Find modules inside big repos.** Search sees repos, not modules (LangChain's splitter never
-   shows). Code search plus embeddings over repo maps and READMEs would find "the 300 lines
-   inside a big project that do this piece".
+   win. The verify stage now checks resolution and transitive licenses from metadata; the next
+   step is the assembly loop proper: copy/adapt into a container sandbox, run the piece's own
+   tests plus a small target test, revise, and fill the ledger's file paths and line ranges.
+3. **Find modules inside big repos.** Repo search sees repos, not modules (LangChain's splitter
+   never shows). Skills mode does this for one kind of module (a SKILL.md folder); for code,
+   code search plus embeddings over repo maps would find "the 300 lines inside a big project
+   that do this piece".
 4. **Shared evidence store.** Repo facts are global truths; a team-wide (or public) cache keyed
    by GitHub id would make most runs nearly free. The SQLite schema ports directly to Postgres.
-5. **Star history from GH Archive** (BigQuery free tier) since GitHub hides stargazer lists
-   from this account: the fake-star check needs a data source that works.
+5. **Star history from GH Archive.** The events feed covers the last 90 days only; a launch
+   bought two years ago is invisible. GH Archive's hourly files are free to download (BigQuery
+   needs an account), so a local index of WatchEvents for candidate repos would restore the
+   full StarScout check.
 6. **Learn weights from decisions.** Record when the user accepts or overrides a decision and
    fit the score weights and thresholds to that, instead of 30 mostly Claude-picked answers.
 7. **Full license tooling**: ScanCode for every finalist's tree, and snippet-level matching

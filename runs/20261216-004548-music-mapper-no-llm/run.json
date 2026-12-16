@@ -1,0 +1,113 @@
+{
+  "run_id": "20261216-004548-music-mapper-no-llm",
+  "plan_title": "music mapper no llm",
+  "plan_path": "examples/pieces/music-mapper.yaml",
+  "created_at": "2026-12-16T05:45:48+00:00",
+  "stages_done": [
+    "pieces",
+    "search",
+    "score",
+    "read",
+    "decide",
+    "verify",
+    "ledger",
+    "report"
+  ],
+  "config_snapshot": {},
+  "stats": {
+    "pieces": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.005506038665771484
+    },
+    "search": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 190,
+      "raw_bytes": 0,
+      "trimmed_bytes": 146317,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.6512918472290039
+    },
+    "score": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 31,
+      "raw_bytes": 0,
+      "trimmed_bytes": 27141,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.2284071445465088
+    },
+    "read": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 15,
+      "cached_calls": 256,
+      "raw_bytes": 2760088,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 17.211596965789795
+    },
+    "decide": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.0013289451599121094
+    },
+    "verify": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 58,
+      "cached_calls": 0,
+      "raw_bytes": 157164,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 29.519814252853394
+    },
+    "report": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 0,
+      "cached_calls": 0,
+      "raw_bytes": 0,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 0.004439830780029297
+    }
+  },
+  "notes": [
+    "escalated search for weak pieces: 1d (best fit 0.60 -> 0.58, rating None -> None: nothing better, first pass kept); 3b (best fit 0.59 -> 0.74, rating None -> None: kept)"
+  ]
+}

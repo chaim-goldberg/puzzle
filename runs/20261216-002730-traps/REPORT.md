@@ -303,7 +303,8 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
 | read | 0 | 0 | 21 | 128 | 0 | 0 / 0 | 19.0 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **2** | **30** | **42** | **268** | **0** | **0 / 0** | **51.1** |
+| verify | 0 | 0 | 3 | 2 | 0 | 0 / 0 | 1.3 |
+| **total** | **2** | **30** | **45** | **270** | **0** | **0 / 0** | **52.3** |
 
 GitHub responses: 10.3 MB raw, trimmed to 50 KB before anything reached a model.
 
@@ -315,3 +316,9 @@ Repo reading pulled about 34,761 tokens of README/LICENSE/manifest/code into con
 - Scores are weighted sums of parts, each 0–1: fit, health, popularity, adoption, license, authenticity. Gates either remove a candidate (hard) or restrict its modes (soft). Weights live in `config/puzzle.yaml`.
 - Licenses come from tools (GitHub's license field, LICENSE text fingerprints, SPDX headers), never from a model's guess. The license consequence assumes the project policy above. Not legal advice.
 - Next: `ASSEMBLY.md` is the step-by-step plan for the implementing agent; `THIRD_PARTY_NOTICES.md` and `puzzle-ledger.json` record provenance; `board.html` shows this run as a puzzle board.
+
+## Assembly check
+
+- All 1 pypi depend picks resolve together (1 packages, wheels only).
+
+Details: VERIFY.md

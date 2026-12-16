@@ -10,7 +10,8 @@
     "read",
     "decide",
     "ledger",
-    "report"
+    "report",
+    "verify"
   ],
   "config_snapshot": {},
   "stats": {
@@ -90,7 +91,20 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0011882781982421875
+      "seconds": 0.0013723373413085938
+    },
+    "verify": {
+      "search_calls": 0,
+      "code_search_calls": 0,
+      "core_calls": 0,
+      "other_calls": 30,
+      "cached_calls": 4,
+      "raw_bytes": 60723,
+      "trimmed_bytes": 0,
+      "llm_calls": 0,
+      "llm_input_tokens": 0,
+      "llm_output_tokens": 0,
+      "seconds": 14.903342962265015
     }
   },
   "notes": []

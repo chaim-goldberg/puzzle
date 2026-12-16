@@ -1,6 +1,6 @@
 {
   "project": "traps",
-  "generated_at": "2026-12-16T05:30:40+00:00",
+  "generated_at": "2026-12-16T05:47:07+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -28,7 +28,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -56,7 +56,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -88,7 +88,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -110,7 +110,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -134,7 +134,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -158,7 +158,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -182,7 +182,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T05:30:40+00:00",
+      "date": "2026-12-16T05:47:07+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."

@@ -1,0 +1,98 @@
+{
+  "role": "Product marketing lead at a 30-person B2B SaaS company: launches, competitive positioning, sales enablement, and the weekly customer newsletter.",
+  "decisions": [
+    {
+      "capability_id": "launch-plan-builder",
+      "mode": "build",
+      "pick": null,
+      "runner_up": "addyosmani/agent-skills:skills/shipping-and-launch",
+      "reason": "The closest skill, addyosmani/agent-skills:skills/shipping-and-launch, fits only 0.35 (< 0.35). Write a new skill: a draft is in kit/.",
+      "install": [],
+      "license_consequence": "",
+      "risks": [],
+      "draft": "---\nname: product-launch-plan-builder\ndescription: Use when you have a feature brief or roadmap item and need a tiered launch plan with audiences, channels, owners, timeline, checklist, metrics and a day-by-day run of show.\n---\n\n## When to use\n- A feature brief, PRD, or roadmap item is ready (or nearly) and needs a go-to-market plan.\n- Someone asks \"how should we launch X?\", or a launch is slipping or channels keep getting missed.\n- Not for: pure bug fixes, or ongoing campaign planning with no ship date.\n\n## Steps\n1. **Extract the facts.** From the brief, pull: what it does, who it helps, the problem solved, ship date and confidence in it, pricing/packaging impact, and dependencies. List gaps as \"Open questions\" instead of guessing.\n2. **Assign a tier.** Score on: customer impact (how many accounts), revenue or retention link, competitive significance, and effort to explain.\n   - T1: Major. Full campaign, press/analyst, sales training.\n   - T2: Notable. Email, blog, in-app, sales brief.\n   - T3: Minor. Changelog and newsletter mention.\n   State the tier and a one-line reason.\n3. **Define segments.** List 2–4: for example power users, admins/buyers, at-risk or churn-prone accounts, open pipeline, prospects. For each, write a one-sentence message and the action you want.\n4. **Pick channels by tier and segment.** Choose from: in-app, email, weekly newsletter, blog/changelog, social, CS outreach, sales enablement, website, partner/community, press. Skip channels that don't fit the tier, and say what was skipped.\n5. **Assign owners.** One named role per deliverable (PMM, Product, Eng, Design, CS, Sales, Support). Don't assign a shared owner. Use roles if names are unknown.\n6. **Build the timeline.** Work backward from ship date. T1 starts about 4 weeks before launch, T2 about 2 weeks, T3 about 3 days. Include internal enablement at least 3 business days before launch.\n7. **Write the checklist.** Group by Messaging, Assets, Enablement, Product readiness, Distribution and Post-launch. Each item gets an owner and a due date.\n8. **Write the day-by-day run of show.** Cover T-5 to T+7. Each day lists the action, owner, channel and time. Include a go/no-go on T-2 and a rollback or delay message.\n9. **Set success metrics.** Choose 3–5: adoption (% of target accounts using it within 30 days), a reach metric, a pipeline or retention effect, and support-ticket volume. Add a baseline, target and review date for each.\n10. **Output** in this order: Summary (tier, reason), Segments, Channels, Owners, Timeline, Checklist, Run of show, Metrics, Open questions.\n\n## Checks before finishing\n- Every checklist item has one owner and a date.\n- Every segment has at least one channel and a message.\n- The tier matches the effort in the plan. No T3 with a press push.\n- Sales and CS get enablement before customers hear about it.\n- Metrics have baselines and targets, or a note on how to get them.\n- Assumptions and open questions are visible, and no dates were invented without a flag.\n"
+    },
+    {
+      "capability_id": "competitive-battlecard",
+      "mode": "install",
+      "pick": "About-Intelligence/awesome-marketing-skills:skills/competitive-battlecard",
+      "runner_up": "The-Utopia-Studio/skills:plugins/utopia-gtm/skills/competitive-battlecard",
+      "reason": "Install it: About-Intelligence/awesome-marketing-skills:skills/competitive-battlecard fits 0.78 (LLM 3/3, lexical 0.37); license MIT from repo LICENSE (GitHub); 14 stars on About-Intelligence/awesome-marketing-skills, risk low.",
+      "install": [
+        "git clone https://github.com/About-Intelligence/awesome-marketing-skills.git /tmp/competitive-battlecard-src && git -C /tmp/competitive-battlecard-src checkout 7d7baca1e144",
+        "cp -R /tmp/competitive-battlecard-src/skills/competitive-battlecard ~/.claude/skills/competitive-battlecard   # keep its LICENSE file with it"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "positioning-messaging-doc",
+      "mode": "adapt",
+      "pick": "asgard-ai-platform/skills:biz-stp",
+      "runner_up": "ajquintal/founder-os:skills/positioning",
+      "reason": "Install, then edit the SKILL.md for this role: asgard-ai-platform/skills:biz-stp fits 0.54 (LLM 2/3, lexical 0.30); license MIT from repo LICENSE (GitHub); 253 stars on asgard-ai-platform/skills, risk low. It is close but not exact. The top match, ajquintal/founder-os:skills/positioning (0.54), has no license that allows reuse; this one is within 0.12.",
+      "install": [
+        "git clone https://github.com/asgard-ai-platform/skills.git /tmp/biz-stp-src && git -C /tmp/biz-stp-src checkout 4e7f4f8e3898",
+        "cp -R /tmp/biz-stp-src/biz-stp ~/.claude/skills/biz-stp   # keep its LICENSE file with it"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "weekly-newsletter-draft",
+      "mode": "adapt",
+      "pick": "humbertobellor/henterprise:marketing/newsletter-writer",
+      "runner_up": "inbharatai/claude-skills:skills/newsletter-writer",
+      "reason": "Install, then edit the SKILL.md for this role: humbertobellor/henterprise:marketing/newsletter-writer fits 0.54 (LLM 2/3, lexical 0.30); license MIT from repo LICENSE (GitHub); 7 stars on humbertobellor/henterprise, risk low. It is close but not exact.",
+      "install": [
+        "git clone https://github.com/humbertobellor/henterprise.git /tmp/newsletter-writer-src && git -C /tmp/newsletter-writer-src checkout 01d625e8d9dd",
+        "cp -R /tmp/newsletter-writer-src/marketing/newsletter-writer ~/.claude/skills/newsletter-writer   # keep its LICENSE file with it"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "sales-enablement-kit",
+      "mode": "adapt",
+      "pick": "Fully-Powered-AI/sales-workflow-templates:objection-answers-and-sales-one-pager",
+      "runner_up": "Smokeytitan/second-brain-kit:skills/sales-one-pager",
+      "reason": "Install, then edit the SKILL.md for this role: Fully-Powered-AI/sales-workflow-templates:objection-answers-and-sales-one-pager fits 0.55 (LLM 2/3, lexical 0.32); license MIT from objection-answers-and-sales-one-pager/LICENSE (text match 0.90); 0 stars on Fully-Powered-AI/sales-workflow-templates, risk low. It is close but not exact.",
+      "install": [
+        "git clone https://github.com/Fully-Powered-AI/sales-workflow-templates.git /tmp/objection-answers-and-sales-one-pager-src && git -C /tmp/objection-answers-and-sales-one-pager-src checkout b83b45ec7346",
+        "cp -R /tmp/objection-answers-and-sales-one-pager-src/objection-answers-and-sales-one-pager ~/.claude/skills/objection-answers-and-sales-one-pager   # keep its LICENSE file with it"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "release-notes-to-copy",
+      "mode": "reference",
+      "pick": "ComposioHQ/awesome-claude-skills:changelog-generator",
+      "runner_up": "lidge-jun/cli-jaw-skills:changelog-generator",
+      "reason": "Read it and write your own SKILL.md: ComposioHQ/awesome-claude-skills:changelog-generator fits 0.81 (LLM 3/3, lexical 0.47); license none from no LICENSE file (README claims are not a license); 81,721 stars on ComposioHQ/awesome-claude-skills, risk low. Its license does not allow copying it into your setup.",
+      "install": [],
+      "license_consequence": "No license found: all rights reserved, so read only.",
+      "risks": [],
+      "draft": null
+    },
+    {
+      "capability_id": "customer-proof-collector",
+      "mode": "adapt",
+      "pick": "vijayphd/ai-for-educators:skills/case-study-writer",
+      "runner_up": "heidimillerpresents-png/claude-skills:case-study-pipeline",
+      "reason": "Install, then edit the SKILL.md for this role: vijayphd/ai-for-educators:skills/case-study-writer fits 0.56 (LLM 2/3, lexical 0.36); license CC-BY-4.0 from repo LICENSE (GitHub); 0 stars on vijayphd/ai-for-educators, risk low. It is close but not exact.",
+      "install": [
+        "git clone https://github.com/vijayphd/ai-for-educators.git /tmp/case-study-writer-src && git -C /tmp/case-study-writer-src checkout 47af0dcaef51",
+        "cp -R /tmp/case-study-writer-src/skills/case-study-writer ~/.claude/skills/case-study-writer   # keep its LICENSE file with it"
+      ],
+      "license_consequence": "Keep the original copyright line and license text with the copied files.",
+      "risks": [],
+      "draft": null
+    }
+  ],
+  "created_at": "2026-12-16T05:47:17+00:00"
+}

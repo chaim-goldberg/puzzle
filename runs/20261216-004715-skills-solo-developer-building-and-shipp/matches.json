@@ -1,0 +1,709 @@
+[
+{
+  "capability_id": "tdd",
+  "matches": [
+    {
+      "key": "mattpocock/skills:skills/engineering/tdd",
+      "name": "tdd",
+      "lexical": 0.662,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.662
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.585,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.585
+    },
+    {
+      "key": "obra/superpowers:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.579,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.579
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/doubt-driven-development",
+      "name": "doubt-driven-development",
+      "lexical": 0.419,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.419
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/constraint-driven-development",
+      "name": "constraint-driven-development",
+      "lexical": 0.394,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.394
+    },
+    {
+      "key": "obra/superpowers:skills/finishing-a-development-branch",
+      "name": "finishing-a-development-branch",
+      "lexical": 0.365,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.365
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/source-driven-development",
+      "name": "source-driven-development",
+      "lexical": 0.357,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.357
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/spec-driven-development",
+      "name": "spec-driven-development",
+      "lexical": 0.354,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.354
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/jules",
+      "name": "jules",
+      "lexical": 0.326,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.326
+    },
+    {
+      "key": "NeoLabHQ/context-engineering-kit:plugins/sadd/skills/subagent-driven-development",
+      "name": "subagent-driven-development",
+      "lexical": 0.324,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.324
+    },
+    {
+      "key": "obra/superpowers:skills/subagent-driven-development",
+      "name": "subagent-driven-development",
+      "lexical": 0.324,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.324
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.306,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.306
+    }
+  ]
+},
+{
+  "capability_id": "debugging",
+  "matches": [
+    {
+      "key": "addyosmani/agent-skills:skills/debugging-and-error-recovery",
+      "name": "debugging-and-error-recovery",
+      "lexical": 0.599,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.599
+    },
+    {
+      "key": "obra/superpowers:skills/systematic-debugging",
+      "name": "systematic-debugging",
+      "lexical": 0.592,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.592
+    },
+    {
+      "key": "obra/superpowers:skills/root-cause-tracing",
+      "name": "root-cause-tracing",
+      "lexical": 0.497,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.497
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.322,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.322
+    },
+    {
+      "key": "Heldinhow/awesome-opencode-dev-skills:debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "akashsarada/terminal-setup:ai/debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "arpitnath/claude-capsule-kit:skills/debug",
+      "name": "debug",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "fleethacker-data-crucible/phoenix-lai:skills/debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "thejordanleopold/claude-code-skills-distilled:debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/diagnosing-bugs",
+      "name": "diagnosing-bugs",
+      "lexical": 0.298,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.298
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/tdd",
+      "name": "tdd",
+      "lexical": 0.264,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.264
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/jules",
+      "name": "jules",
+      "lexical": 0.264,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.264
+    }
+  ]
+},
+{
+  "capability_id": "release-notes",
+  "matches": [
+    {
+      "key": "ComposioHQ/awesome-claude-skills:changelog-generator",
+      "name": "Changelog Generator",
+      "lexical": 0.788,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.788
+    },
+    {
+      "key": "lidge-jun/cli-jaw-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.46,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.46
+    },
+    {
+      "key": "wangyiyang/dev-agent-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.46,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.46
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/frontend-ui-engineering",
+      "name": "frontend-ui-engineering",
+      "lexical": 0.351,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.351
+    },
+    {
+      "key": "uxKero/anydesign",
+      "name": "anydesign",
+      "lexical": 0.326,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.326
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/code-review",
+      "name": "code-review",
+      "lexical": 0.322,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.322
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/git-workflow-and-versioning",
+      "name": "git-workflow-and-versioning",
+      "lexical": 0.318,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.318
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/git-changelog",
+      "name": "git-changelog",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/repo-changelog",
+      "name": "repo-changelog",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "sundial-org/awesome-openclaw-skills:skills/changelog-gen",
+      "name": "changelog-gen",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "coffeefuelbump/csv-data-summarizer-claude-skill",
+      "name": "CSV Data Summarizer",
+      "lexical": 0.292,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.292
+    },
+    {
+      "key": "imbue-ai/blueprint",
+      "name": "blueprint",
+      "lexical": 0.261,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.261
+    }
+  ]
+},
+{
+  "capability_id": "web-testing",
+  "matches": [
+    {
+      "key": "anthropics/skills:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.634,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.634
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.574,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.574
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "name": "browser-testing-with-devtools",
+      "lexical": 0.531,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.531
+    },
+    {
+      "key": "lackeyjb/playwright-skill",
+      "name": "Playwright Browser Automation",
+      "lexical": 0.47,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.47
+    },
+    {
+      "key": "IPedrax/OmniSkill:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.433
+    },
+    {
+      "key": "NickCrew/Claude-Cortex:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.433
+    },
+    {
+      "key": "Threat-Vector-Security/guardian-agent:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.433
+    },
+    {
+      "key": "openakita/openakita:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.433
+    },
+    {
+      "key": "testdino-hq/playwright-skill",
+      "name": "Playwright Skill",
+      "lexical": 0.383,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.383
+    },
+    {
+      "key": "jnMetaCode/shellward:skills/security-guide",
+      "name": "shellward-security-guide",
+      "lexical": 0.314,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.314
+    },
+    {
+      "key": "wrsmith108/varlock-claude-skill",
+      "name": "varlock-claude-skill",
+      "lexical": 0.314,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.314
+    },
+    {
+      "key": "LewisLiu007/full-page-screenshot",
+      "name": "Full-Page Screenshot",
+      "lexical": 0.308,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.308
+    }
+  ]
+},
+{
+  "capability_id": "mcp-server",
+  "matches": [
+    {
+      "key": "anthropics/skills:skills/mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.644,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.644
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "name": "browser-testing-with-devtools",
+      "lexical": 0.603,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.603
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:mcp-builder",
+      "name": "MCP Builder",
+      "lexical": 0.571,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.571
+    },
+    {
+      "key": "yvgude/lean-ctx",
+      "name": "lean-ctx",
+      "lexical": 0.493,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.493
+    },
+    {
+      "key": "CODE-SAURABH/OpenSkills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.491
+    },
+    {
+      "key": "JetBrains/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.491
+    },
+    {
+      "key": "elihuvillaraus/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.491
+    },
+    {
+      "key": "kibocha-solutions/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.491
+    },
+    {
+      "key": "laurentHYZ/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.491
+    },
+    {
+      "key": "guia-matthieu/clawfu-skills",
+      "name": "@clawfu/mcp-skills",
+      "lexical": 0.464,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.464
+    },
+    {
+      "key": "adiny/moodtrip-hotel-search",
+      "name": "moodtrip-hotel-search",
+      "lexical": 0.448,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.448
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills",
+      "name": "google-workspace-skills",
+      "lexical": 0.448,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.448
+    }
+  ]
+},
+{
+  "capability_id": "launch-post",
+  "matches": [
+    {
+      "key": "Yaroslavle/seo-content-writer-claude-skill",
+      "name": "seo-content-writer-claude-skill",
+      "lexical": 0.441,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.441
+    },
+    {
+      "key": "sociilabs/claude-content-writer",
+      "name": "claude-content-writer",
+      "lexical": 0.441,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.441
+    },
+    {
+      "key": "TheQmaks/crowdcast",
+      "name": "crowdcast",
+      "lexical": 0.377,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.377
+    },
+    {
+      "key": "anthropics/skills:skills/doc-coauthoring",
+      "name": "doc-coauthoring",
+      "lexical": 0.374,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.374
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:content-research-writer",
+      "name": "Content Research Writer",
+      "lexical": 0.342,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.342
+    },
+    {
+      "key": "AbubakrChan/product-launch-motion",
+      "name": "product-launch-motion",
+      "lexical": 0.331,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.331
+    },
+    {
+      "key": "conorbronsdon/avoid-ai-writing",
+      "name": "avoid-ai-writing",
+      "lexical": 0.326,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.326
+    },
+    {
+      "key": "sergebulaev/linkedin-skills",
+      "name": "linkedin-skills",
+      "lexical": 0.313,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.313
+    },
+    {
+      "key": "rampstackco/claude-skills",
+      "name": "Brand Build Skills",
+      "lexical": 0.31,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.31
+    },
+    {
+      "key": "Upload-Post/upload-post-skill",
+      "name": "upload-post",
+      "lexical": 0.306,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.306
+    },
+    {
+      "key": "hum-growth/hum",
+      "name": "hum",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "notdog1998/yourself-skill",
+      "name": "yourself-skill",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    }
+  ]
+},
+{
+  "capability_id": "app-store-screens",
+  "matches": [
+    {
+      "key": "adamlyttleapps/claude-skill-aso-appstore-screenshots",
+      "name": "claude-skill-aso-appstore-screenshots",
+      "lexical": 0.521,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.521
+    },
+    {
+      "key": "XiaoDuoYa/codex-with-chatgpt:skill",
+      "name": "skill",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "modbender/skill-library-mcp:data/app",
+      "name": "app",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "nutllwhy/code-brand-film",
+      "name": "code-brand-film",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "op7418/guizang-social-card-skill",
+      "name": "guizang-social-card-skill",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "LewisLiu007/full-page-screenshot",
+      "name": "Full-Page Screenshot",
+      "lexical": 0.293,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.293
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:image-enhancer",
+      "name": "Image Enhancer",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "anthropics/skills:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:domain-name-brainstormer",
+      "name": "Domain Name Brainstormer",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    },
+    {
+      "key": "danjdewhurst/story-skills",
+      "name": "story-skills",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    },
+    {
+      "key": "emaynard/claude-family-history-research-skill",
+      "name": "family-history-research",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    }
+  ]
+}
+]

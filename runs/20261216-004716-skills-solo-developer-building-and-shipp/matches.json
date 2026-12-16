@@ -1,0 +1,709 @@
+[
+{
+  "capability_id": "tdd",
+  "matches": [
+    {
+      "key": "mattpocock/skills:skills/engineering/tdd",
+      "name": "tdd",
+      "lexical": 0.662,
+      "llm_rating": 3.0,
+      "llm_why": "Test-first red-green-refactor for features and bug fixes.",
+      "fit": 0.882
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.585,
+      "llm_rating": 3.0,
+      "llm_why": "Red-green-refactor loop applied to any logic or bug fix.",
+      "fit": 0.855
+    },
+    {
+      "key": "obra/superpowers:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.579,
+      "llm_rating": 3.0,
+      "llm_why": "Requires failing test before any implementation code; exact match.",
+      "fit": 0.853
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/constraint-driven-development",
+      "name": "constraint-driven-development",
+      "lexical": 0.394,
+      "llm_rating": 1.0,
+      "llm_why": "Sets quality thresholds as a contract; not test-first or red-green.",
+      "fit": 0.355
+    },
+    {
+      "key": "obra/superpowers:skills/finishing-a-development-branch",
+      "name": "finishing-a-development-branch",
+      "lexical": 0.365,
+      "llm_rating": 1.0,
+      "llm_why": "Integrates work once tests pass; does not write tests first.",
+      "fit": 0.344
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/spec-driven-development",
+      "name": "spec-driven-development",
+      "lexical": 0.354,
+      "llm_rating": 1.0,
+      "llm_why": "Writes specs before coding; not tests before fixes.",
+      "fit": 0.341
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/jules",
+      "name": "jules",
+      "lexical": 0.326,
+      "llm_rating": 1.0,
+      "llm_why": "Delegates test and feature tasks to an external async agent.",
+      "fit": 0.331
+    },
+    {
+      "key": "NeoLabHQ/context-engineering-kit:plugins/sadd/skills/subagent-driven-development",
+      "name": "subagent-driven-development",
+      "lexical": 0.324,
+      "llm_rating": 1.0,
+      "llm_why": "Subagent dispatch with review checkpoints; no test-first step.",
+      "fit": 0.33
+    },
+    {
+      "key": "obra/superpowers:skills/subagent-driven-development",
+      "name": "subagent-driven-development",
+      "lexical": 0.324,
+      "llm_rating": 1.0,
+      "llm_why": "Executes plans via subagents; no explicit test-first discipline.",
+      "fit": 0.33
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.306,
+      "llm_rating": 1.0,
+      "llm_why": "Playwright testing of local web apps; not TDD and not Swift.",
+      "fit": 0.324
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/doubt-driven-development",
+      "name": "doubt-driven-development",
+      "lexical": 0.419,
+      "llm_rating": 0.0,
+      "llm_why": "Adversarial review of decisions; no test-first workflow.",
+      "fit": 0.147
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/source-driven-development",
+      "name": "source-driven-development",
+      "lexical": 0.357,
+      "llm_rating": 0.0,
+      "llm_why": "Grounds choices in official docs; no testing workflow.",
+      "fit": 0.125
+    }
+  ]
+},
+{
+  "capability_id": "debugging",
+  "matches": [
+    {
+      "key": "addyosmani/agent-skills:skills/debugging-and-error-recovery",
+      "name": "debugging-and-error-recovery",
+      "lexical": 0.599,
+      "llm_rating": 3.0,
+      "llm_why": "Systematic root-cause debugging before any fix; matches the capability directly.",
+      "fit": 0.86
+    },
+    {
+      "key": "obra/superpowers:skills/systematic-debugging",
+      "name": "systematic-debugging",
+      "lexical": 0.592,
+      "llm_rating": 3.0,
+      "llm_why": "Requires root-cause investigation before proposing any fix; direct match.",
+      "fit": 0.857
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/diagnosing-bugs",
+      "name": "diagnosing-bugs",
+      "lexical": 0.298,
+      "llm_rating": 3.0,
+      "llm_why": "Diagnosis loop for hard bugs covers reproducing and forming hypotheses.",
+      "fit": 0.754
+    },
+    {
+      "key": "obra/superpowers:skills/root-cause-tracing",
+      "name": "root-cause-tracing",
+      "lexical": 0.497,
+      "llm_rating": 2.0,
+      "llm_why": "Traces deep errors back to original trigger; lacks reproduce and bisect steps.",
+      "fit": 0.607
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/test-driven-development",
+      "name": "test-driven-development",
+      "lexical": 0.322,
+      "llm_rating": 2.0,
+      "llm_why": "Covers test-first bug fixing and proof of fix, but not root-cause finding.",
+      "fit": 0.546
+    },
+    {
+      "key": "Heldinhow/awesome-opencode-dev-skills:debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Generic debugging skill; no description, so likely a partial base.",
+      "fit": 0.538
+    },
+    {
+      "key": "akashsarada/terminal-setup:ai/debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Generic debugging skill; no description, so likely a partial base.",
+      "fit": 0.538
+    },
+    {
+      "key": "arpitnath/claude-capsule-kit:skills/debug",
+      "name": "debug",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Generic debug skill; no description, so likely a partial base.",
+      "fit": 0.538
+    },
+    {
+      "key": "fleethacker-data-crucible/phoenix-lai:skills/debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Generic debugging skill; no description, so likely a partial base.",
+      "fit": 0.538
+    },
+    {
+      "key": "thejordanleopold/claude-code-skills-distilled:debugging",
+      "name": "debugging",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Generic debugging skill; no description, so likely a partial base.",
+      "fit": 0.538
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/tdd",
+      "name": "tdd",
+      "lexical": 0.264,
+      "llm_rating": 2.0,
+      "llm_why": "Fixes bugs test-first, confirming the fix, but no root-cause search.",
+      "fit": 0.526
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/jules",
+      "name": "jules",
+      "lexical": 0.264,
+      "llm_rating": 1.0,
+      "llm_why": "Delegates bug fixes to an async remote agent; no root-cause method.",
+      "fit": 0.309
+    }
+  ]
+},
+{
+  "capability_id": "release-notes",
+  "matches": [
+    {
+      "key": "ComposioHQ/awesome-claude-skills:changelog-generator",
+      "name": "Changelog Generator",
+      "lexical": 0.788,
+      "llm_rating": 3.0,
+      "llm_why": "Turns git commits into customer-friendly release notes, matching this capability exactly.",
+      "fit": 0.926
+    },
+    {
+      "key": "lidge-jun/cli-jaw-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.46,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator by name; no description to confirm user-facing output.",
+      "fit": 0.594
+    },
+    {
+      "key": "wangyiyang/dev-agent-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.46,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator by name; no description to confirm user-facing output.",
+      "fit": 0.594
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/git-changelog",
+      "name": "git-changelog",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Git-based changelog skill by name; description missing, so fit is unverified.",
+      "fit": 0.538
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/repo-changelog",
+      "name": "repo-changelog",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Repo changelog skill by name; description missing, so fit is unverified.",
+      "fit": 0.538
+    },
+    {
+      "key": "sundial-org/awesome-openclaw-skills:skills/changelog-gen",
+      "name": "changelog-gen",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator by name; no description to confirm user-facing output.",
+      "fit": 0.538
+    },
+    {
+      "key": "mattpocock/skills:skills/engineering/code-review",
+      "name": "code-review",
+      "lexical": 0.322,
+      "llm_rating": 1.0,
+      "llm_why": "Reviews changes since a commit or tag against standards; not release notes.",
+      "fit": 0.329
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/git-workflow-and-versioning",
+      "name": "git-workflow-and-versioning",
+      "lexical": 0.318,
+      "llm_rating": 1.0,
+      "llm_why": "Git commit and branching practice; touches commits but not release notes.",
+      "fit": 0.328
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/frontend-ui-engineering",
+      "name": "frontend-ui-engineering",
+      "lexical": 0.351,
+      "llm_rating": 0.0,
+      "llm_why": "Covers building accessible frontend UIs; nothing about changelogs or release notes.",
+      "fit": 0.123
+    },
+    {
+      "key": "uxKero/anydesign",
+      "name": "anydesign",
+      "lexical": 0.326,
+      "llm_rating": 0.0,
+      "llm_why": "Generates design systems from images or Figma; unrelated to changelogs.",
+      "fit": 0.114
+    },
+    {
+      "key": "coffeefuelbump/csv-data-summarizer-claude-skill",
+      "name": "CSV Data Summarizer",
+      "lexical": 0.292,
+      "llm_rating": 0.0,
+      "llm_why": "Summarizes CSV data files; unrelated to commits or changelogs.",
+      "fit": 0.102
+    },
+    {
+      "key": "imbue-ai/blueprint",
+      "name": "blueprint",
+      "lexical": 0.261,
+      "llm_rating": 0.0,
+      "llm_why": "Planning copilot for coding agents; not about release notes.",
+      "fit": 0.091
+    }
+  ]
+},
+{
+  "capability_id": "web-testing",
+  "matches": [
+    {
+      "key": "anthropics/skills:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.634,
+      "llm_rating": 3.0,
+      "llm_why": "Playwright testing, screenshots, and browser log viewing for local web apps.",
+      "fit": 0.872
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.574,
+      "llm_rating": 3.0,
+      "llm_why": "Playwright testing, UI debugging, and screenshot capture for local web apps.",
+      "fit": 0.851
+    },
+    {
+      "key": "lackeyjb/playwright-skill",
+      "name": "Playwright Browser Automation",
+      "lexical": 0.47,
+      "llm_rating": 3.0,
+      "llm_why": "Playwright browser automation for testing and validating web applications.",
+      "fit": 0.815
+    },
+    {
+      "key": "testdino-hq/playwright-skill",
+      "name": "Playwright Skill",
+      "lexical": 0.383,
+      "llm_rating": 3.0,
+      "llm_why": "Playwright test automation workflows for real-world web testing pipelines.",
+      "fit": 0.784
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "name": "browser-testing-with-devtools",
+      "lexical": 0.531,
+      "llm_rating": 2.0,
+      "llm_why": "Real-browser testing and console capture, but via Chrome DevTools MCP, not Playwright.",
+      "fit": 0.619
+    },
+    {
+      "key": "IPedrax/OmniSkill:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": 2.0,
+      "llm_why": "Same webapp-testing name, but no description to confirm Playwright or screenshots.",
+      "fit": 0.585
+    },
+    {
+      "key": "NickCrew/Claude-Cortex:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": 2.0,
+      "llm_why": "Webapp-testing skill by name, but no description to confirm Playwright use.",
+      "fit": 0.585
+    },
+    {
+      "key": "Threat-Vector-Security/guardian-agent:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": 2.0,
+      "llm_why": "Webapp-testing skill by name, but no description to confirm Playwright use.",
+      "fit": 0.585
+    },
+    {
+      "key": "openakita/openakita:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.433,
+      "llm_rating": 2.0,
+      "llm_why": "Webapp-testing skill by name, but no description to confirm Playwright use.",
+      "fit": 0.585
+    },
+    {
+      "key": "LewisLiu007/full-page-screenshot",
+      "name": "Full-Page Screenshot",
+      "lexical": 0.308,
+      "llm_rating": 1.0,
+      "llm_why": "Captures full-page screenshots via CDP, but no testing or console checks.",
+      "fit": 0.324
+    },
+    {
+      "key": "jnMetaCode/shellward:skills/security-guide",
+      "name": "shellward-security-guide",
+      "lexical": 0.314,
+      "llm_rating": 0.0,
+      "llm_why": "AI agent security guidance, unrelated to browser testing.",
+      "fit": 0.11
+    },
+    {
+      "key": "wrsmith108/varlock-claude-skill",
+      "name": "varlock-claude-skill",
+      "lexical": 0.314,
+      "llm_rating": 0.0,
+      "llm_why": "Secret management for environment variables, unrelated to browser testing.",
+      "fit": 0.11
+    }
+  ]
+},
+{
+  "capability_id": "mcp-server",
+  "matches": [
+    {
+      "key": "anthropics/skills:skills/mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.644,
+      "llm_rating": 3.0,
+      "llm_why": "Guide for building quality MCP servers exposing services to LLMs.",
+      "fit": 0.875
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:mcp-builder",
+      "name": "MCP Builder",
+      "lexical": 0.571,
+      "llm_rating": 3.0,
+      "llm_why": "Guides building MCP servers in Python or TypeScript for LLM integration.",
+      "fit": 0.85
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "name": "browser-testing-with-devtools",
+      "lexical": 0.603,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.603
+    },
+    {
+      "key": "CODE-SAURABH/OpenSkills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": 1.0,
+      "llm_why": "Named mcp-builder but no description; fit cannot be verified.",
+      "fit": 0.389
+    },
+    {
+      "key": "JetBrains/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": 1.0,
+      "llm_why": "Named mcp-builder but no description; fit cannot be verified.",
+      "fit": 0.389
+    },
+    {
+      "key": "elihuvillaraus/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": 1.0,
+      "llm_why": "Named mcp-builder but no description; fit cannot be verified.",
+      "fit": 0.389
+    },
+    {
+      "key": "kibocha-solutions/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": 1.0,
+      "llm_why": "Named mcp-builder but no description; fit cannot be verified.",
+      "fit": 0.389
+    },
+    {
+      "key": "laurentHYZ/skills:mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.491,
+      "llm_rating": 1.0,
+      "llm_why": "Named mcp-builder but no description; fit cannot be verified.",
+      "fit": 0.389
+    },
+    {
+      "key": "yvgude/lean-ctx",
+      "name": "lean-ctx",
+      "lexical": 0.493,
+      "llm_rating": 1.0,
+      "llm_why": "MCP server for coding-agent context; related tooling, not a library graph.",
+      "fit": 0.389
+    },
+    {
+      "key": "guia-matthieu/clawfu-skills",
+      "name": "@clawfu/mcp-skills",
+      "lexical": 0.464,
+      "llm_rating": 1.0,
+      "llm_why": "Exposes marketing skills as an MCP server; wrong domain, not a graph server.",
+      "fit": 0.379
+    },
+    {
+      "key": "adiny/moodtrip-hotel-search",
+      "name": "moodtrip-hotel-search",
+      "lexical": 0.448,
+      "llm_rating": 1.0,
+      "llm_why": "Consumes an existing MCP server, but for hotel search, not building one.",
+      "fit": 0.374
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills",
+      "name": "google-workspace-skills",
+      "lexical": 0.448,
+      "llm_rating": 0.0,
+      "llm_why": "Google Workspace integrations; unrelated to building an MCP graph server.",
+      "fit": 0.157
+    }
+  ]
+},
+{
+  "capability_id": "launch-post",
+  "matches": [
+    {
+      "key": "Yaroslavle/seo-content-writer-claude-skill",
+      "name": "seo-content-writer-claude-skill",
+      "lexical": 0.441,
+      "llm_rating": 2.0,
+      "llm_why": "Drafts long-form SEO content; a usable base, though not announcement-style.",
+      "fit": 0.588
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:content-research-writer",
+      "name": "Content Research Writer",
+      "lexical": 0.342,
+      "llm_rating": 2.0,
+      "llm_why": "Drafts content with hooks and outline iteration; strong base for a launch post.",
+      "fit": 0.553
+    },
+    {
+      "key": "sergebulaev/linkedin-skills",
+      "name": "linkedin-skills",
+      "lexical": 0.313,
+      "llm_rating": 2.0,
+      "llm_why": "Covers LinkedIn posts and content planning, a direct fit for social launch copy.",
+      "fit": 0.543
+    },
+    {
+      "key": "sociilabs/claude-content-writer",
+      "name": "claude-content-writer",
+      "lexical": 0.441,
+      "llm_rating": 1.0,
+      "llm_why": "No description; the name suggests general content writing, unverified for launch posts.",
+      "fit": 0.371
+    },
+    {
+      "key": "anthropics/skills:skills/doc-coauthoring",
+      "name": "doc-coauthoring",
+      "lexical": 0.374,
+      "llm_rating": 1.0,
+      "llm_why": "Structured co-authoring workflow, but aimed at docs and specs, not launch announcements.",
+      "fit": 0.348
+    },
+    {
+      "key": "AbubakrChan/product-launch-motion",
+      "name": "product-launch-motion",
+      "lexical": 0.331,
+      "llm_rating": 1.0,
+      "llm_why": "Makes launch videos from a URL; no written post or social copy.",
+      "fit": 0.333
+    },
+    {
+      "key": "conorbronsdon/avoid-ai-writing",
+      "name": "avoid-ai-writing",
+      "lexical": 0.326,
+      "llm_rating": 1.0,
+      "llm_why": "Rewrites existing drafts to remove AI patterns; an editing pass, not drafting.",
+      "fit": 0.331
+    },
+    {
+      "key": "rampstackco/claude-skills",
+      "name": "Brand Build Skills",
+      "lexical": 0.31,
+      "llm_rating": 1.0,
+      "llm_why": "Broad website lifecycle library with content and brand skills; not focused on launch copy.",
+      "fit": 0.325
+    },
+    {
+      "key": "Upload-Post/upload-post-skill",
+      "name": "upload-post",
+      "lexical": 0.306,
+      "llm_rating": 1.0,
+      "llm_why": "Publishes and schedules posts across platforms; distribution, not writing the copy.",
+      "fit": 0.324
+    },
+    {
+      "key": "notdog1998/yourself-skill",
+      "name": "yourself-skill",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "No description; the name hints at personal voice, but this is unconfirmed.",
+      "fit": 0.322
+    },
+    {
+      "key": "TheQmaks/crowdcast",
+      "name": "crowdcast",
+      "lexical": 0.377,
+      "llm_rating": 0.0,
+      "llm_why": "Simulates multi-agent social debates and writes prediction reports; unrelated to drafting copy.",
+      "fit": 0.132
+    },
+    {
+      "key": "hum-growth/hum",
+      "name": "hum",
+      "lexical": 0.3,
+      "llm_rating": 0.0,
+      "llm_why": "No description; nothing indicates it handles launch or social copywriting.",
+      "fit": 0.105
+    }
+  ]
+},
+{
+  "capability_id": "app-store-screens",
+  "matches": [
+    {
+      "key": "adamlyttleapps/claude-skill-aso-appstore-screenshots",
+      "name": "claude-skill-aso-appstore-screenshots",
+      "lexical": 0.521,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.521
+    },
+    {
+      "key": "XiaoDuoYa/codex-with-chatgpt:skill",
+      "name": "skill",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "modbender/skill-library-mcp:data/app",
+      "name": "app",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "nutllwhy/code-brand-film",
+      "name": "code-brand-film",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "op7418/guizang-social-card-skill",
+      "name": "guizang-social-card-skill",
+      "lexical": 0.3,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.3
+    },
+    {
+      "key": "LewisLiu007/full-page-screenshot",
+      "name": "Full-Page Screenshot",
+      "lexical": 0.293,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.293
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:image-enhancer",
+      "name": "Image Enhancer",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:webapp-testing",
+      "name": "Webapp Testing",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "anthropics/skills:skills/webapp-testing",
+      "name": "webapp-testing",
+      "lexical": 0.266,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.266
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:domain-name-brainstormer",
+      "name": "Domain Name Brainstormer",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    },
+    {
+      "key": "danjdewhurst/story-skills",
+      "name": "story-skills",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    },
+    {
+      "key": "emaynard/claude-family-history-research-skill",
+      "name": "family-history-research",
+      "lexical": 0.216,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.216
+    }
+  ]
+}
+]

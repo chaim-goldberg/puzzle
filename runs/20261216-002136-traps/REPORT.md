@@ -319,9 +319,10 @@ Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `N
 | read | 0 | 0 | 10 | 135 | 0 | 0 / 0 | 9.5 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| **total** | **20** | **85** | **57** | **239** | **21** | **75,065 / 24,770** | **163.5** |
+| verify | 0 | 0 | 30 | 4 | 0 | 0 / 0 | 14.9 |
+| **total** | **20** | **85** | **87** | **243** | **21** | **75,065 / 24,770** | **178.4** |
 
-GitHub responses: 6.5 MB raw, trimmed to 40 KB before anything reached a model.
+GitHub responses: 6.6 MB raw, trimmed to 40 KB before anything reached a model.
 
 Repo reading pulled about 34,630 tokens of README/LICENSE/manifest/code into context.
 
@@ -331,3 +332,9 @@ Repo reading pulled about 34,630 tokens of README/LICENSE/manifest/code into con
 - Scores are weighted sums of parts, each 0–1: fit, health, popularity, adoption, license, authenticity. Gates either remove a candidate (hard) or restrict its modes (soft). Weights live in `config/puzzle.yaml`.
 - Licenses come from tools (GitHub's license field, LICENSE text fingerprints, SPDX headers), never from a model's guess. The license consequence assumes the project policy above. Not legal advice.
 - Next: `ASSEMBLY.md` is the step-by-step plan for the implementing agent; `THIRD_PARTY_NOTICES.md` and `puzzle-ledger.json` record provenance; `board.html` shows this run as a puzzle board.
+
+## Assembly check
+
+- All 1 pypi depend picks resolve together (1 packages, wheels only).
+
+Details: VERIFY.md

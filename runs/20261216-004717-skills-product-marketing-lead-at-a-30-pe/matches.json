@@ -1,0 +1,709 @@
+[
+{
+  "capability_id": "launch-plan-builder",
+  "matches": [
+    {
+      "key": "addyosmani/agent-skills:skills/shipping-and-launch",
+      "name": "shipping-and-launch",
+      "lexical": 0.369,
+      "llm_rating": 1.0,
+      "llm_why": "Engineering pre-launch checklist and monitoring; lacks marketing tiers, channels, and run of show.",
+      "fit": 0.346
+    },
+    {
+      "key": "deanpeters/Product-Manager-Skills",
+      "name": "Product-Manager-Skills",
+      "lexical": 0.302,
+      "llm_rating": 1.0,
+      "llm_why": "PM library with roadmap and metrics coverage; no launch plan structure.",
+      "fit": 0.322
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/prd-generator",
+      "name": "prd-generator",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Generates PRDs, which feed launch planning but aren't launch plans.",
+      "fit": 0.322
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:other/stage-launch",
+      "name": "stage-launch",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Name suggests staged launch; no description to confirm plan content.",
+      "fit": 0.322
+    },
+    {
+      "key": "Digidai/product-manager-skills",
+      "name": "product-manager-skills",
+      "lexical": 0.278,
+      "llm_rating": 1.0,
+      "llm_why": "Broad PM frameworks and SaaS metrics; not launch-specific.",
+      "fit": 0.314
+    },
+    {
+      "key": "AbubakrChan/product-launch-motion",
+      "name": "product-launch-motion",
+      "lexical": 0.264,
+      "llm_rating": 1.0,
+      "llm_why": "Makes launch videos from URLs; no launch plan, timeline, or owners.",
+      "fit": 0.309
+    },
+    {
+      "key": "BuildShipGrowRepeat/nextjs-sanity-blog-skill",
+      "name": "building-blog",
+      "lexical": 0.29,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.29
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/manus",
+      "name": "manus",
+      "lexical": 0.303,
+      "llm_rating": 0.0,
+      "llm_why": "Delegates research and reports to an external agent; not launch planning.",
+      "fit": 0.106
+    },
+    {
+      "key": "AkariLabs/akari-video:skills/plan-edit",
+      "name": "plan-edit",
+      "lexical": 0.3,
+      "llm_rating": 0.0,
+      "llm_why": "Video editing plan with no described link to launches.",
+      "fit": 0.105
+    },
+    {
+      "key": "FlineDev/TandemKit:skills/generator",
+      "name": "generator",
+      "lexical": 0.3,
+      "llm_rating": 0.0,
+      "llm_why": "No description; no evident launch planning connection.",
+      "fit": 0.105
+    },
+    {
+      "key": "VCnoC/Claude-Code-Zen-mcp-Skill-Work:skills/plan-down",
+      "name": "plan-down",
+      "lexical": 0.3,
+      "llm_rating": 0.0,
+      "llm_why": "No description; planning tool with no evident launch focus.",
+      "fit": 0.105
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/frontend-ui-engineering",
+      "name": "frontend-ui-engineering",
+      "lexical": 0.275,
+      "llm_rating": 0.0,
+      "llm_why": "Frontend UI implementation; unrelated to launch planning.",
+      "fit": 0.096
+    }
+  ]
+},
+{
+  "capability_id": "competitive-battlecard",
+  "matches": [
+    {
+      "key": "About-Intelligence/awesome-marketing-skills:skills/competitive-battlecard",
+      "name": "competitive-battlecard",
+      "lexical": 0.371,
+      "llm_rating": 3.0,
+      "llm_why": "Exact name match; no description to confirm scope.",
+      "fit": 0.78
+    },
+    {
+      "key": "The-Utopia-Studio/skills:plugins/utopia-gtm/skills/competitive-battlecard",
+      "name": "competitive-battlecard",
+      "lexical": 0.371,
+      "llm_rating": 3.0,
+      "llm_why": "Exact name match; no description to confirm scope.",
+      "fit": 0.78
+    },
+    {
+      "key": "akillness/jeo-skills:.agent-skills/competitive-battlecard",
+      "name": "competitive-battlecard",
+      "lexical": 0.371,
+      "llm_rating": 3.0,
+      "llm_why": "Exact name match; no description to confirm scope.",
+      "fit": 0.78
+    },
+    {
+      "key": "imMamdouhaboammar/prepilot-for-marketing:skills/competitive-battlecard",
+      "name": "competitive-battlecard",
+      "lexical": 0.371,
+      "llm_rating": 3.0,
+      "llm_why": "Exact name match; no description to confirm scope.",
+      "fit": 0.78
+    },
+    {
+      "key": "varunk130/ai-gtm-skill-library:gtm-skills/competitive-battlecard",
+      "name": "competitive-battlecard",
+      "lexical": 0.371,
+      "llm_rating": 3.0,
+      "llm_why": "Exact name match; no description to confirm scope.",
+      "fit": 0.78
+    },
+    {
+      "key": "sanjay3290/ai-skills:skills/deep-research",
+      "name": "deep-research",
+      "lexical": 0.329,
+      "llm_rating": 2.0,
+      "llm_why": "Covers competitor landscape research step; no battlecard structure.",
+      "fit": 0.548
+    },
+    {
+      "key": "cognyai/claude-code-marketing-skills",
+      "name": "claude-code-marketing-skills",
+      "lexical": 0.322,
+      "llm_rating": 1.0,
+      "llm_why": "Marketing collection; includes competitor analysis, not battlecards.",
+      "fit": 0.33
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:competitive-ads-extractor",
+      "name": "Competitive Ads Extractor",
+      "lexical": 0.249,
+      "llm_rating": 1.0,
+      "llm_why": "Analyzes competitor ads only; no battlecard output.",
+      "fit": 0.304
+    },
+    {
+      "key": "takechanman1228/claude-persona",
+      "name": "claude-persona",
+      "lexical": 0.276,
+      "llm_rating": 0.0,
+      "llm_why": "Customer persona panels; not competitor analysis or battlecards.",
+      "fit": 0.097
+    },
+    {
+      "key": "KalarisLabs/research-agent-skills",
+      "name": "research-agent-skills",
+      "lexical": 0.268,
+      "llm_rating": 0.0,
+      "llm_why": "Academic literature review and citation tools; not competitive research.",
+      "fit": 0.094
+    },
+    {
+      "key": "mhattingpete/claude-skills-marketplace:computer-forensics-skills/skills/computer-forensics",
+      "name": "computer-forensics",
+      "lexical": 0.262,
+      "llm_rating": 0.0,
+      "llm_why": "Digital forensics; unrelated to competitor battlecards.",
+      "fit": 0.092
+    },
+    {
+      "key": "galleonlabs/hypergrok-trading-desk",
+      "name": "hypergrok-trading-desk",
+      "lexical": 0.257,
+      "llm_rating": 0.0,
+      "llm_why": "Trading desk for Hyperliquid; unrelated to B2B competitor research.",
+      "fit": 0.09
+    }
+  ]
+},
+{
+  "capability_id": "positioning-messaging-doc",
+  "matches": [
+    {
+      "key": "ajquintal/founder-os:skills/positioning",
+      "name": "positioning",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Named for positioning, but no description to confirm scope beyond the name.",
+      "fit": 0.538
+    },
+    {
+      "key": "asgard-ai-platform/skills:biz-stp",
+      "name": "biz-stp",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "STP covers segmentation, targeting, and positioning, a strong base for personas and positioning.",
+      "fit": 0.538
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/positioning",
+      "name": "positioning",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Named for positioning, but no description to confirm it covers messaging frameworks.",
+      "fit": 0.538
+    },
+    {
+      "key": "menkesu/awesome-pm-skills:skills/position",
+      "name": "position",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Named for positioning, but no description to confirm it covers value props and personas.",
+      "fit": 0.538
+    },
+    {
+      "key": "rampstackco/claude-skills",
+      "name": "Brand Build Skills",
+      "lexical": 0.304,
+      "llm_rating": 1.0,
+      "llm_why": "Broad brand and content library; messaging is only a small slice.",
+      "fit": 0.323
+    },
+    {
+      "key": "Digidai/product-manager-skills",
+      "name": "product-manager-skills",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Broad PM toolkit; positioning and messaging are only a small part.",
+      "fit": 0.322
+    },
+    {
+      "key": "glacierphonk/naming",
+      "name": "naming",
+      "lexical": 0.292,
+      "llm_rating": 1.0,
+      "llm_why": "Product naming is adjacent to messaging but doesn't cover value props or hierarchies.",
+      "fit": 0.319
+    },
+    {
+      "key": "salespeak-ai/buyer-eval-skill",
+      "name": "buyer-eval",
+      "lexical": 0.266,
+      "llm_rating": 1.0,
+      "llm_why": "Evaluates vendors from the buyer side; useful for competitive context, not messaging.",
+      "fit": 0.31
+    },
+    {
+      "key": "SerhiiKorniienko/bullshit-detector",
+      "name": "bullshit-detector",
+      "lexical": 0.252,
+      "llm_rating": 1.0,
+      "llm_why": "Could check copy claims against sources, but doesn't build positioning or messaging.",
+      "fit": 0.305
+    },
+    {
+      "key": "lucasbabur/jp-essay",
+      "name": "jp-essay",
+      "lexical": 0.292,
+      "llm_rating": 0.0,
+      "llm_why": "Essay research and drafting; not positioning or messaging frameworks.",
+      "fit": 0.102
+    },
+    {
+      "key": "mattpocock/skills:skills/in-progress/perfect-docs",
+      "name": "perfect-docs",
+      "lexical": 0.283,
+      "llm_rating": 0.0,
+      "llm_why": "Library documentation site structure; unrelated to product positioning.",
+      "fit": 0.099
+    },
+    {
+      "key": "zhuyansen/backlink-guard",
+      "name": "backlink-guard",
+      "lexical": 0.266,
+      "llm_rating": 0.0,
+      "llm_why": "Checks backlinks and spam; unrelated to positioning or messaging.",
+      "fit": 0.093
+    }
+  ]
+},
+{
+  "capability_id": "weekly-newsletter-draft",
+  "matches": [
+    {
+      "key": "humbertobellor/henterprise:marketing/newsletter-writer",
+      "name": "newsletter-writer",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name matches newsletter drafting; no description to confirm collection or QA scope.",
+      "fit": 0.538
+    },
+    {
+      "key": "inbharatai/claude-skills:skills/newsletter-writer",
+      "name": "newsletter-writer",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name matches newsletter drafting; no description to confirm collection or QA scope.",
+      "fit": 0.538
+    },
+    {
+      "key": "lionelsimai/claude-skills-collection:skills/newsletter-writer",
+      "name": "newsletter-writer",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name matches newsletter drafting; no description to confirm collection or QA scope.",
+      "fit": 0.538
+    },
+    {
+      "key": "travsteward/openwriter:skills/newsletter-writer",
+      "name": "newsletter-writer",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name matches newsletter drafting; no description to confirm collection or QA scope.",
+      "fit": 0.538
+    },
+    {
+      "key": "walterwritesai/walter-skills:skills/newsletter-writer",
+      "name": "newsletter-writer",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name matches newsletter drafting; no description to confirm collection or QA scope.",
+      "fit": 0.538
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:internal-comms",
+      "name": "Internal Comms",
+      "lexical": 0.259,
+      "llm_rating": 2.0,
+      "llm_why": "Covers company newsletters with company formats; internal-facing, so needs editing.",
+      "fit": 0.524
+    },
+    {
+      "key": "anthropics/skills:skills/internal-comms",
+      "name": "internal-comms",
+      "lexical": 0.251,
+      "llm_rating": 2.0,
+      "llm_why": "Covers company newsletters and formats; internal-facing, but a usable drafting base.",
+      "fit": 0.521
+    },
+    {
+      "key": "CosmoBlk/email-marketing-bible",
+      "name": "email-marketing-bible",
+      "lexical": 0.221,
+      "llm_rating": 2.0,
+      "llm_why": "Covers writing and auditing email campaigns, including deliverability and compliance checks.",
+      "fit": 0.511
+    },
+    {
+      "key": "anthropics/skills:skills/doc-coauthoring",
+      "name": "doc-coauthoring",
+      "lexical": 0.247,
+      "llm_rating": 1.0,
+      "llm_why": "Structured co-authoring workflow for docs and proposals; not newsletters.",
+      "fit": 0.303
+    },
+    {
+      "key": "mailtrap/mailtrap-skills",
+      "name": "mailtrap-skills",
+      "lexical": 0.236,
+      "llm_rating": 1.0,
+      "llm_why": "Email sending and sandbox testing; only loosely touches pre-send checks.",
+      "fit": 0.299
+    },
+    {
+      "key": "manavmishra/ZeroSlop",
+      "name": "zero-slop",
+      "lexical": 0.235,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.235
+    },
+    {
+      "key": "anthropics/skills:skills/discernment-nudge",
+      "name": "discernment-nudge",
+      "lexical": 0.224,
+      "llm_rating": 0.0,
+      "llm_why": "Generic reasoning-check nudge; no newsletter assembly or QA content.",
+      "fit": 0.078
+    }
+  ]
+},
+{
+  "capability_id": "sales-enablement-kit",
+  "matches": [
+    {
+      "key": "Fully-Powered-AI/sales-workflow-templates:objection-answers-and-sales-one-pager",
+      "name": "objection-answers-and-sales-one-pager",
+      "lexical": 0.323,
+      "llm_rating": 2.0,
+      "llm_why": "Covers a sales one-pager and objection answers, a strong base; partial scope.",
+      "fit": 0.546
+    },
+    {
+      "key": "Smokeytitan/second-brain-kit:skills/sales-one-pager",
+      "name": "sales-one-pager",
+      "lexical": 0.323,
+      "llm_rating": 2.0,
+      "llm_why": "Sales one-pager only; covers one of six required assets.",
+      "fit": 0.546
+    },
+    {
+      "key": "anthropics/skills:skills/pptx",
+      "name": "pptx",
+      "lexical": 0.301,
+      "llm_rating": 2.0,
+      "llm_why": "Creates pitch decks and slides; lacks one-pager, talk track, FAQ, and emails.",
+      "fit": 0.539
+    },
+    {
+      "key": "Everyone-Needs-A-Copilot/claude-copilot:.claude/skills/sales/create-an-asset",
+      "name": "create-an-asset",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Sales asset creation by name; no description to confirm full coverage.",
+      "fit": 0.538
+    },
+    {
+      "key": "SkillMedev/skills:skills/sales-enablement-kit",
+      "name": "sales-enablement-kit",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Sales enablement kit by name; no description to confirm deliverables.",
+      "fit": 0.538
+    },
+    {
+      "key": "giadaf-boosha/claude-code:skills/sales-create-an-asset",
+      "name": "sales-create-an-asset",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Sales asset creation by name; no description to confirm full coverage.",
+      "fit": 0.538
+    },
+    {
+      "key": "obra/superpowers:skills/brainstorming",
+      "name": "brainstorming",
+      "lexical": 0.271,
+      "llm_rating": 1.0,
+      "llm_why": "Generic ideation process for new work; not asset creation.",
+      "fit": 0.311
+    },
+    {
+      "key": "anandpareek-hub/pixelbin-claude-skill",
+      "name": "Pixelbin-Media-Generation",
+      "lexical": 0.236,
+      "llm_rating": 1.0,
+      "llm_why": "Generates images and videos, which could support assets but not the text deliverables.",
+      "fit": 0.299
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/frontend-ui-engineering",
+      "name": "frontend-ui-engineering",
+      "lexical": 0.283,
+      "llm_rating": 0.0,
+      "llm_why": "Builds user-facing web UIs; no sales collateral overlap.",
+      "fit": 0.099
+    },
+    {
+      "key": "BuildShipGrowRepeat/nextjs-sanity-blog-skill",
+      "name": "building-blog",
+      "lexical": 0.262,
+      "llm_rating": 0.0,
+      "llm_why": "Adds a Next.js blog with SEO and hero images; unrelated.",
+      "fit": 0.092
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:mcp-builder",
+      "name": "MCP Builder",
+      "lexical": 0.243,
+      "llm_rating": 0.0,
+      "llm_why": "Guides MCP server creation for external APIs; unrelated to sales assets.",
+      "fit": 0.085
+    },
+    {
+      "key": "anthropics/skills:skills/mcp-builder",
+      "name": "mcp-builder",
+      "lexical": 0.242,
+      "llm_rating": 0.0,
+      "llm_why": "Builds MCP servers for API integrations; unrelated to sales assets.",
+      "fit": 0.085
+    }
+  ]
+},
+{
+  "capability_id": "release-notes-to-copy",
+  "matches": [
+    {
+      "key": "ComposioHQ/awesome-claude-skills:changelog-generator",
+      "name": "Changelog Generator",
+      "lexical": 0.467,
+      "llm_rating": 3.0,
+      "llm_why": "Turns git commits into customer-friendly release notes, the core task.",
+      "fit": 0.814
+    },
+    {
+      "key": "lidge-jun/cli-jaw-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.328,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator; no description to confirm customer-facing wording.",
+      "fit": 0.548
+    },
+    {
+      "key": "wangyiyang/dev-agent-skills:changelog-generator",
+      "name": "changelog-generator",
+      "lexical": 0.328,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator; no description to confirm customer-facing output.",
+      "fit": 0.548
+    },
+    {
+      "key": "sundial-org/awesome-openclaw-skills:skills/changelog-gen",
+      "name": "changelog-gen",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Changelog generator; no description to confirm customer-facing output.",
+      "fit": 0.538
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/git-changelog",
+      "name": "git-changelog",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Git changelog; no description, likely technical rather than customer-facing.",
+      "fit": 0.322
+    },
+    {
+      "key": "majiayu000/claude-skill-registry-data:data/repo-changelog",
+      "name": "repo-changelog",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Repo changelog; no description, likely technical rather than customer-facing.",
+      "fit": 0.322
+    },
+    {
+      "key": "obra/superpowers:skills/brainstorming",
+      "name": "brainstorming",
+      "lexical": 0.23,
+      "llm_rating": 1.0,
+      "llm_why": "Generic ideation process; could support launch angles, not translation.",
+      "fit": 0.297
+    },
+    {
+      "key": "BuildShipGrowRepeat/nextjs-sanity-blog-skill",
+      "name": "building-blog",
+      "lexical": 0.245,
+      "llm_rating": null,
+      "llm_why": "",
+      "fit": 0.245
+    },
+    {
+      "key": "TheQmaks/crowdcast",
+      "name": "crowdcast",
+      "lexical": 0.258,
+      "llm_rating": 0.0,
+      "llm_why": "Simulates agent social reactions for predictions; not release-note copy.",
+      "fit": 0.09
+    },
+    {
+      "key": "ComposioHQ/awesome-claude-skills:posthog-automation",
+      "name": "PostHog Automation",
+      "lexical": 0.245,
+      "llm_rating": 0.0,
+      "llm_why": "Analytics automation; unrelated to writing customer-facing copy.",
+      "fit": 0.086
+    },
+    {
+      "key": "HeshamFS/materials-simulation-skills",
+      "name": "materials-simulation-skills",
+      "lexical": 0.232,
+      "llm_rating": 0.0,
+      "llm_why": "Materials science simulation tooling; unrelated to marketing copy.",
+      "fit": 0.081
+    },
+    {
+      "key": "uxKero/anydesign",
+      "name": "anydesign",
+      "lexical": 0.232,
+      "llm_rating": 0.0,
+      "llm_why": "Extracts design systems from images or URLs; unrelated to copy.",
+      "fit": 0.081
+    }
+  ]
+},
+{
+  "capability_id": "customer-proof-collector",
+  "matches": [
+    {
+      "key": "vijayphd/ai-for-educators:skills/case-study-writer",
+      "name": "case-study-writer",
+      "lexical": 0.357,
+      "llm_rating": 2.0,
+      "llm_why": "Case study writing skill; educator-focused, so it needs adapting to B2B proof.",
+      "fit": 0.558
+    },
+    {
+      "key": "heidimillerpresents-png/claude-skills:case-study-pipeline",
+      "name": "case-study-pipeline",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Name and pipeline framing match; no description to confirm full coverage.",
+      "fit": 0.538
+    },
+    {
+      "key": "ommakes/Skills:case-study",
+      "name": "case-study",
+      "lexical": 0.3,
+      "llm_rating": 2.0,
+      "llm_why": "Case study skill name matches; no description to confirm inputs or outputs.",
+      "fit": 0.538
+    },
+    {
+      "key": "duncan-buildroom/freeskills:thread-writer",
+      "name": "thread-writer",
+      "lexical": 0.3,
+      "llm_rating": 1.0,
+      "llm_why": "Writes social threads; loosely marketing content, no proof or case study work.",
+      "fit": 0.322
+    },
+    {
+      "key": "michalparkola/tapestry-skills-for-claude-code:article-extractor",
+      "name": "article-extractor",
+      "lexical": 0.245,
+      "llm_rating": 1.0,
+      "llm_why": "Extracts web article text, which could gather reviews but not build proof.",
+      "fit": 0.303
+    },
+    {
+      "key": "michalparkola/tapestry-skills:article-extractor",
+      "name": "article-extractor",
+      "lexical": 0.245,
+      "llm_rating": 1.0,
+      "llm_why": "Extracts web article text, which could gather reviews but not build proof.",
+      "fit": 0.303
+    },
+    {
+      "key": "rockscy/solo-skills",
+      "name": "solo-skills",
+      "lexical": 0.239,
+      "llm_rating": 1.0,
+      "llm_why": "Covers customer emails and launch content for solo founders, not proof building.",
+      "fit": 0.3
+    },
+    {
+      "key": "arcmira/mcp:plugins/arcmira/skills/arcmira",
+      "name": "Arcmira: YouTube Transcript Search",
+      "lexical": 0.226,
+      "llm_rating": 1.0,
+      "llm_why": "Finds quotes in YouTube and podcast transcripts, not customer call transcripts.",
+      "fit": 0.296
+    },
+    {
+      "key": "anthropics/skills:skills/pptx",
+      "name": "pptx",
+      "lexical": 0.225,
+      "llm_rating": 1.0,
+      "llm_why": "Builds slide decks, which could hold proof points, but not story or quote building.",
+      "fit": 0.295
+    },
+    {
+      "key": "yunshu0909/yunshu_skillshub:learning/system-study",
+      "name": "system-study",
+      "lexical": 0.3,
+      "llm_rating": 0.0,
+      "llm_why": "Study-system skill for learning; unrelated to customer proof or marketing.",
+      "fit": 0.105
+    },
+    {
+      "key": "addyosmani/agent-skills:skills/browser-testing-with-devtools",
+      "name": "browser-testing-with-devtools",
+      "lexical": 0.233,
+      "llm_rating": 0.0,
+      "llm_why": "Browser testing and DevTools debugging; no customer story or proof content.",
+      "fit": 0.082
+    },
+    {
+      "key": "obra/superpowers:skills/brainstorming",
+      "name": "brainstorming",
+      "lexical": 0.223,
+      "llm_rating": 0.0,
+      "llm_why": "Generic ideation workflow; not about customer stories or proof.",
+      "fit": 0.078
+    }
+  ]
+}
+]
