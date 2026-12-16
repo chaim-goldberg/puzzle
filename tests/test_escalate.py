@@ -27,3 +27,31 @@ def test_no_direct_fit_trigger():
     ])
     assert weak_pieces(sr, 0.6) == {}
     assert weak_pieces(sr, 0.6, need_direct_fit=True) == {"related-only": 0.64}
+
+
+def test_escalation_searches_all_languages_but_scores_strict(ctx, monkeypatch):
+    import puzzle.score as score_mod
+    import puzzle.search as search_mod
+    from puzzle.escalate import escalate
+    from puzzle.models import Piece, PieceSearch, PieceSet, QuerySet, SearchResult, SizeClass
+
+    piece = Piece(id="p", title="accent colors", size=SizeClass.SMALL_FOCUSED, language="swift",
+                  queries=QuerySet(short="dominant color", language="swift", language_strict=True))
+    searched, scored = [], []
+
+    def fake_search(ctx, pc, set_name):
+        searched.append(pc)
+        return PieceSearch(piece_id=pc.id, strategies=["x"], candidates=[])
+
+    def fake_score(ctx, pieces, search):
+        scored.extend(pieces.pieces)
+        return ScoreResult(weights={}, pieces=[PieceScores(piece_id="p", scores=[cs("a/a", 0.3)])])
+
+    monkeypatch.setattr(search_mod, "search_piece", fake_search)
+    monkeypatch.setattr(score_mod, "score", fake_score)
+    sr = SearchResult(strategy_set="puzzle", pieces=[PieceSearch(piece_id="p", strategies=["x"], candidates=[])])
+    first = ScoreResult(weights={}, pieces=[PieceScores(piece_id="p", scores=[cs("a/a", 0.3)])])
+    new_search, _, outcome = escalate(ctx, PieceSet(plan_title="t", pieces=[piece]), sr, first)
+    assert searched[0].queries.language_strict is False          # wide search: every language
+    assert scored[0].queries.language_strict is True             # scoring: strict piece, penalty kept
+    assert "nothing better" in outcome["p"]

@@ -236,6 +236,9 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
     want = (q.language or piece.language) if q.language_strict else None
     if want and repo.language and repo.language.lower() != want.lower():
         fev["language_mismatch"] = f"piece wants {want}, repo is {repo.language}"
+        st.flag("other-language")
+        if Mode.COPY in st.modes:  # source in another language can be ported (adapt) or studied, not pasted
+            st.modes.remove(Mode.COPY)
     if repo_note:
         fev["repo_note"] = repo_note
     st.fit_lex = lex

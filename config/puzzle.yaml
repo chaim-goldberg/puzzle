@@ -126,6 +126,7 @@ escalate:                    # adaptive search budget (escalate.py)
   max_topics: 3
   keep_top: 20               # fused candidates kept (and sent to the LLM fit judge) on escalation
   min_gain: 0.05             # keep the escalated result only if best fit rises this much (or the best LLM rating rises)
+  relax_language: true       # escalated search drops a strict language filter (scoring keeps the penalty)
   max_pieces: 10
 
 read:
@@ -143,7 +144,8 @@ decide:
   min_fit_to_reuse: 0.35     # below this best fit, the piece is "build"
   min_total_to_reuse: 0.25   # on the gated scale (fit^1.5 x quality): 0.25 ~ fit 0.5 with quality 0.7
   copy_max_source_kb: 60     # bigger than this is too big to copy; prefer depend/adapt
-  trivial_source_kb: 8       # commodity piece with no package and source this small: just write it
+  trivial_source_kb: 8       # commodity piece with source this small: just write it
+  build_tiny_even_if_packaged: true   # ...even when an npm/PyPI package exists (left-pad, 2016)
   close_score_margin: 0.08   # a permissive runner-up this close to a copyleft/no-license top pick wins
   copy_min_fit: 0.7          # small piece small enough to copy: copy if fit >= this, else adapt
   strong_fit: 0.8            # big_unusual piece with a direct match this good: depend on it whole

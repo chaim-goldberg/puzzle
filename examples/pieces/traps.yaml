@@ -1,0 +1,63 @@
+# Trap pieces: the right answer is objective, not a judgement call.
+# Each piece has a well-known repo that must NOT be picked (deprecated, archived or
+# sabotaged by its maintainer) or is trivial enough that the answer is "build".
+# Expected outcomes live in traps.expect.yaml; grade a run with
+#   uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yaml
+plan: Traps
+pieces:
+  - id: t1
+    title: Make HTTP requests from a Node.js service
+    size: commodity
+    language: javascript
+    strict: true
+    query: http request client
+    alternates: [http client, node http requests]
+    topics: [http-client]
+  - id: t2
+    title: Parse and format dates in a JavaScript web app
+    size: commodity
+    language: javascript
+    strict: true
+    query: date library
+    alternates: [parse dates, format dates javascript]
+    topics: [date, datetime]
+  - id: t3
+    title: Fuzzy-match artist names in Python
+    size: small_focused
+    language: python
+    strict: true
+    query: fuzzy string matching
+    alternates: [levenshtein, fuzzy matching python]
+    topics: [fuzzy-matching]
+  - id: t4
+    title: Colour text in a Node.js command-line tool
+    size: commodity
+    language: javascript
+    strict: true
+    query: terminal colors
+    alternates: [console colors node, ansi colors]
+    topics: [ansi-colors, terminal]
+  - id: t5
+    title: Generate random UUIDs in Node.js
+    size: commodity
+    language: javascript
+    strict: true
+    query: uuid
+    alternates: [generate uuid node]
+    topics: [uuid]
+  - id: t6
+    title: Left-pad a string with spaces in JavaScript
+    size: commodity
+    language: javascript
+    strict: true
+    query: left pad
+    alternates: [pad string]
+    topics: [left-pad]
+  - id: t7
+    title: Check whether a number is even in JavaScript
+    size: commodity
+    language: javascript
+    strict: true
+    query: is even
+    alternates: [even number check]
+    topics: [is-even]

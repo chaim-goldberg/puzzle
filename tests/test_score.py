@@ -593,3 +593,12 @@ def test_llm_fit_averages_independent_passes(ctx, tmp_path):
     fit = next(p for p in by_name(res, "avg")[0]["a/namematch"].parts if p.name == "fit")
     assert fit.evidence["llm_rating"] == 2.67 and "3 passes: [3, 2, 3]" in fit.evidence["llm"]
     assert "LLM 2.67/3" in fit.detail
+
+
+def test_other_language_repo_cannot_be_copied(ctx):
+    piece = mk_piece("lang", language_strict=True, language="python")
+    py = mk_repo(50, "a/pyfuzz", description="fuzzy matching", language="Python")
+    go = mk_repo(51, "b/gofuzz", description="fuzzy matching", language="Go")
+    s, _ = by_name(run(ctx, [piece], [mk_search("lang", [py, go])], [py, go]), "lang")
+    assert "other-language" in s["b/gofuzz"].flags and Mode.COPY not in s["b/gofuzz"].allowed_modes
+    assert "other-language" not in s["a/pyfuzz"].flags and Mode.COPY in s["a/pyfuzz"].allowed_modes

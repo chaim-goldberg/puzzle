@@ -85,9 +85,19 @@ def escalate(ctx: Context, pieces: PieceSet, search: SearchResult,
 
     first_pass = {ps.piece_id: ps for ps in search.pieces}
     new_search = dict(first_pass)
+    relax = bool(ecfg.get("relax_language", True))
     for pid, before in weak.items():
-        ps = search_piece(ectx, by_id[pid], set_name)
-        ps.strategies = ps.strategies + [f"escalated(best fit {before:.2f})"]
+        piece = by_id[pid]
+        tag = f"escalated(best fit {before:.2f})"
+        if relax and piece.queries.language_strict:
+            # a strict language filter can hide the best answer (Dec 15: color-thief is
+            # TypeScript, the now-playing CLIs are Objective-C/Perl). Search every language;
+            # scoring still uses the strict piece, so other-language repos keep the fit
+            # penalty and lose 'copy' (they can be ported or studied).
+            piece = piece.model_copy(update={"queries": piece.queries.model_copy(update={"language_strict": False})})
+            tag += " +all languages"
+        ps = search_piece(ectx, piece, set_name)
+        ps.strategies = ps.strategies + [tag]
         new_search[pid] = ps
     search = search.model_copy(update={"pieces": [new_search[ps.piece_id] for ps in search.pieces]})
 

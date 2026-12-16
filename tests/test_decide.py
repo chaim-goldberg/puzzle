@@ -202,6 +202,13 @@ def test_commodity_trivial_builds(ctx):
     assert "trivial" in rules(d)
 
 
+def test_commodity_tiny_package_still_builds(ctx):
+    # left-pad lesson: a published package doesn't make 3 KB of code worth a dependency
+    d = run(ctx, piece(size=SizeClass.COMMODITY), [cand("j/pad-left", 0.8)],
+            [read("j/pad-left", kb=2, pkgs={"npm": "pad-left"})])
+    assert d.mode == Mode.BUILD and "left-pad" in rules(d)
+
+
 def test_big_unusual_references_two_repos(ctx):
     cands = [cand("u/one", 0.7, fit=0.6), cand("u/two", 0.65, fit=0.6)]
     d = run(ctx, piece(size=SizeClass.BIG_UNUSUAL, central=True), cands, [read("u/one"), read("u/two")])

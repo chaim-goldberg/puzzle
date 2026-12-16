@@ -1,0 +1,192 @@
+{
+  "project": "traps",
+  "generated_at": "2026-12-16T05:27:18+00:00",
+  "generator": "puzzle",
+  "entries": [
+    {
+      "component": "Make HTTP requests from a Node.js service",
+      "piece_id": "t1",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/axios/axios",
+      "source_repo_id": 23088740,
+      "commit_sha": "d0b4227ce75fd93ff069aecda4b45361db4371cb",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "README.md": "MIT",
+        "LICENSE": "MIT",
+        "package.json": "MIT"
+      },
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+readme",
+      "copyright": [
+        "Copyright (c) 2014-present Matt Zabriskie & Collaborators",
+        "Copyright (C) 2016-2018 Rob Wu <rob@robwu.nl>"
+      ],
+      "modified": false,
+      "package": "npm:axios",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Parse and format dates in a JavaScript web app",
+      "piece_id": "t2",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/iamkun/dayjs",
+      "source_repo_id": 128907699,
+      "commit_sha": "7e639f33c992332df1acc9aeba5b53be9d69def6",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "README.md": "MIT",
+        "LICENSE": "MIT",
+        "package.json": "MIT"
+      },
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+readme",
+      "copyright": [
+        "Copyright (c) 2018-present, iamkun"
+      ],
+      "modified": false,
+      "package": "npm:dayjs",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Fuzzy-match artist names in Python",
+      "piece_id": "t3",
+      "mode": "depend",
+      "source_repo_url": "https://github.com/rapidfuzz/RapidFuzz",
+      "source_repo_id": 243985373,
+      "commit_sha": "706efe16d589e0de2a4cba83eacfb5d28d8c7db1",
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": "MIT",
+      "spdx_files": {
+        "LICENSE": "MIT",
+        "pyproject.toml": "MIT",
+        "src/rapidfuzz/_common_py.py": "MIT"
+      },
+      "license_source": "github-api+github-repo-field+license-file-match+manifest+spdx-header",
+      "copyright": [
+        "Copyright © 2020-present Max Bachmann",
+        "Copyright © 2011 Adam Cohen",
+        "Copyright (C) 2023 Max Bachmann",
+        "Copyright (C) 2022 Max Bachmann",
+        "Copyright (C) 2025 Max Bachmann"
+      ],
+      "modified": false,
+      "package": "pypi:RapidFuzz",
+      "obligations": [
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": "depends on",
+      "notes": []
+    },
+    {
+      "component": "Colour text in a Node.js command-line tool",
+      "piece_id": "t4",
+      "mode": "build",
+      "source_repo_url": null,
+      "source_repo_id": null,
+      "commit_sha": null,
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": null,
+      "spdx_files": {},
+      "license_source": null,
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Write our own code; do not paste or closely paraphrase the source."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": null,
+      "notes": [
+        "Built ourselves: no third-party source."
+      ]
+    },
+    {
+      "component": "Generate random UUIDs in Node.js",
+      "piece_id": "t5",
+      "mode": "build",
+      "source_repo_url": null,
+      "source_repo_id": null,
+      "commit_sha": null,
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": null,
+      "spdx_files": {},
+      "license_source": null,
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Write our own code; do not paste or closely paraphrase the source."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": null,
+      "notes": [
+        "Built ourselves: no third-party source."
+      ]
+    },
+    {
+      "component": "Left-pad a string with spaces in JavaScript",
+      "piece_id": "t6",
+      "mode": "build",
+      "source_repo_url": null,
+      "source_repo_id": null,
+      "commit_sha": null,
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": null,
+      "spdx_files": {},
+      "license_source": null,
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Write our own code; do not paste or closely paraphrase the source."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": null,
+      "notes": [
+        "Built ourselves: no third-party source."
+      ]
+    },
+    {
+      "component": "Check whether a number is even in JavaScript",
+      "piece_id": "t7",
+      "mode": "build",
+      "source_repo_url": null,
+      "source_repo_id": null,
+      "commit_sha": null,
+      "file_paths": [],
+      "line_ranges": [],
+      "spdx_root": null,
+      "spdx_files": {},
+      "license_source": null,
+      "copyright": [],
+      "modified": false,
+      "package": null,
+      "obligations": [
+        "Write our own code; do not paste or closely paraphrase the source."
+      ],
+      "date": "2026-12-16T05:27:18+00:00",
+      "source_role": null,
+      "notes": [
+        "Built ourselves: no third-party source."
+      ]
+    }
+  ]
+}

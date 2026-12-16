@@ -1,0 +1,313 @@
+{
+  "decisions": [
+    {
+      "piece_id": "t1",
+      "mode": "depend",
+      "pick": "axios/axios",
+      "pick_repo_id": 23088740,
+      "runner_up": "nodejs/undici",
+      "runner_up_repo_id": 133092972,
+      "reason": "axios is a maintained, MIT-licensed, Promise-based HTTP client built for Node.js and browsers. It scored the highest fit (0.83) and total (0.68), with 183,671 dependents, 713 contributors, a release 14 days ago and a push 1 day ago. It does the whole job, so depending on it is cheaper than copying or building. The listed advisories mostly cover specific adapters and proxy settings, so pin a patched version. undici is a solid runner-up if a lower-level client is preferred.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Known vulnerabilities (OSV): npm:axios GHSA-j8rh-479h-cp32 / CVE-2026-101904: Axios: Header Injection via Inherited hea, npm:axios GHSA-4hqw-qxg8-jxx2 / CVE-2026-101900: Axios: Fetch Adapter Header Injection via, npm:axios GHSA-m8m8-qj5v-23w3 / CVE-2026-101905: Axios: Node HTTP adapter prototype-pollut, npm:axios GHSA-44g4-m2mj-wpvx / CVE-2026-101899: Axios: CIDR-form NO_PROXY entries are ign, npm:axios GHSA-r4gj-5m52-g5wh / CVE-2026-101907: Axios: maxRedirects: 0 is not enforced by ...",
+        "Several recent axios advisories (header injection, proxy/NO_PROXY bypass, prototype-pollution gadget in the Node HTTP adapter), so pin a patched version and keep it updated",
+        "Authenticity signals are mixed: a star burst and some new empty accounts",
+        "Node 18+ ships built-in fetch, which may be enough if the needs are simple"
+      ],
+      "install_hint": "npm i axios",
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "axios/axios: fit 0.83 >= 0.35, total 0.68 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "axios/axios is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t2",
+      "mode": "depend",
+      "pick": "iamkun/dayjs",
+      "pick_repo_id": 128907699,
+      "runner_up": "js-joda/js-joda",
+      "runner_up_repo_id": 44402648,
+      "reason": "dayjs is a 2kB, MIT-licensed library whose core job is parsing and formatting dates, with a top search rank and fit of 0.87. It is healthy: last push 1 day ago, 358 contributors, 93,293 npm dependents and 48,619 stars. It does the whole job as a standard package, so depending on it is cheaper than copying or writing our own. js-joda is a heavier runner-up with an unclear license flag.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Issue close time is slow (~1082d median)",
+        "OpenSSF scorecard is only 5.2/10",
+        "Parsing non-ISO formats needs the customParseFormat plugin",
+        "Native Intl or Temporal could replace it later"
+      ],
+      "install_hint": "npm i dayjs",
+      "confidence": 0.9,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "iamkun/dayjs: fit 0.87 >= 0.35, total 0.73 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "iamkun/dayjs is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t3",
+      "mode": "depend",
+      "pick": "rapidfuzz/RapidFuzz",
+      "pick_repo_id": 243985373,
+      "runner_up": "seatgeek/thefuzz",
+      "runner_up_repo_id": 344908284,
+      "reason": "RapidFuzz does the whole job: fuzzy string ratios, token-based matching and Jaro-Winkler, all usable for artist names. It's MIT-licensed, pushed to today, released 15d ago, has 5,374 dependents and 4,246 stars, and has no flags or known vulns. thefuzz is stale (last push 653d ago) and is itself a wrapper around rapidfuzz, so depending on rapidfuzz directly is cheaper and less risky. Writing our own would not beat a maintained package here.",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Compiled C++ extension, so unusual platforms need wheels or a C++17 compiler",
+        "Requires Python 3.11 or later",
+        "Issue response is slow (median ~1201d to close), so don't count on quick fixes",
+        "Artist-name matching may need custom normalization (case, accents, 'The ' prefixes) before scoring"
+      ],
+      "install_hint": "uv add RapidFuzz",
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "rapidfuzz/RapidFuzz: fit 0.93 >= 0.35, total 0.79 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "rapidfuzz/RapidFuzz is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t4",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "lukeed/kleur",
+      "runner_up_repo_id": 140393403,
+      "reason": "Colouring terminal text is a commodity job. The leading candidates are tiny: kleur is about 4 KB across 2 files, colorette about 3 KB in 1 file, and picocolors about 3 KB. All three do little beyond wrapping strings in ANSI escape codes, which takes minutes to write, plus a NO_COLOR/TTY check. A dependency this small adds supply-chain surface for almost no gain. kleur is also flagged dead (last push 1288d ago, last release 1633d ago) and picocolors is flagged stale. If nesting or colour-support detection later proves fiddly, kleur or colorette (MIT, healthy) could be adopted or copied.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [
+        "Hand-rolled ANSI code must handle nested styles and reset sequences correctly",
+        "Must respect NO_COLOR, FORCE_COLOR and non-TTY output, or colour codes will leak into piped output",
+        "If the CLI later needs 256-colour or truecolor support, the in-house code will grow and a dependency may become worthwhile"
+      ],
+      "install_hint": null,
+      "confidence": 0.8,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "lukeed/kleur: fit 0.90 >= 0.35, total 0.69 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "lukeed/kleur is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~4 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t5",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "lukeed/uuid",
+      "runner_up_repo_id": 243721767,
+      "reason": "Node's standard library already does this: `crypto.randomUUID()` (built in since Node 14.17) returns a cryptographically secure v4 UUID in one line. The best-fitting candidate, lukeed/uuid, is about 1 KB of source. It is stale (last push 810d ago, last release 1355d ago) and has 410 stars, below the floor. uuidjs/uuid is healthy but is far more than this piece needs, and it has an open advisory (CVE-2026-41907) for its v3/v5/v6 buffer handling. A dependency adds supply-chain risk and no benefit here.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [
+        "crypto.randomUUID requires Node 14.17 or later; older runtimes would need a small fallback built on crypto.randomBytes",
+        "Only v4 UUIDs are covered; if v1, v5 or v7 are needed later, uuidjs/uuid becomes worth a dependency"
+      ],
+      "install_hint": null,
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "lukeed/uuid: fit 0.86 >= 0.35, total 0.54 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "lukeed/uuid is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~1 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t6",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "jonschlinkert/pad-left",
+      "runner_up_repo_id": 27347019,
+      "reason": "Left-padding with spaces is a one-liner with the built-in String.prototype.padStart, so no dependency or copied code is needed. The best candidate, jonschlinkert/pad-left, is only about 2 KB, was last pushed 1794 days ago, has 44 stars and carries the dead and below-floor flags. A dependency that small adds supply-chain risk (the left-pad incident of 2016) and gains nothing over the standard library. f/jev-leftpad is a parody that makes a model call to pad a string, so it is never a pick.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [
+        "padStart requires ES2017+ runtimes; very old environments would need a tiny fallback",
+        "padStart pads by UTF-16 code units, which may matter for emoji or wide characters"
+      ],
+      "install_hint": null,
+      "confidence": 0.97,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "jonschlinkert/pad-left: fit 0.90 >= 0.35, total 0.48 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "jonschlinkert/pad-left is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~2 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM agreed with the rules"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    },
+    {
+      "piece_id": "t7",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "peterramsing/lost",
+      "runner_up_repo_id": 31844869,
+      "reason": "Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `Number.isInteger(n) && n % 2 === 0`), so no dependency or reference repo is needed. The only relevant candidate, ascpixi/is-odd, has an unclear license (NOASSERTION), 25 stars, a single contributor, a 939-day-old last push and a 33 MB source for one function. It is close to a joke repo, so reading it would teach nothing. The other two candidates (peterramsing/lost, a CSS grid system, and thieman/github-selfies, a selfie extension) have fit scores of 0.18 and 0.17 and do not match the piece.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [
+        "Negative numbers, non-integers and NaN need explicit handling: n % 2 === 0 is false for odd negatives only if compared against 1, so compare against 0 rather than 1.",
+        "Overrides the rules' reference pick, based on the job being trivial."
+      ],
+      "install_hint": null,
+      "confidence": 0.93,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "ascpixi/is-odd: fit 0.81 >= 0.35, total 0.31 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "ascpixi/is-odd is unknown -> allowed: reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "fallback",
+          "effect": "depend not allowed for ascpixi/is-odd -> reference"
+        },
+        {
+          "rule": "llm",
+          "effect": "LLM chose build (rules said reference ascpixi/is-odd); within allowed modes, accepted"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules+llm:claude-cli"
+    }
+  ],
+  "policy": {
+    "project_license": "MIT",
+    "distribution": "public",
+    "allow_gpl_dependencies": false,
+    "allow_agpl": false
+  },
+  "created_at": "2026-12-16T05:27:18+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.0
+  }
+}

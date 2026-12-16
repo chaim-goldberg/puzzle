@@ -227,10 +227,13 @@ def size_preferences(piece: Piece, best: CandidateScore, read: ReadReport | None
         why = "big standard -> depend on the leader whole; copying parts out drags tied-together code"
     elif size == SizeClass.COMMODITY:
         trivial = _cfg(ctx, "trivial_source_kb", 8)
-        if read is not None and not pkg and kb is not None and kb <= trivial:
+        tiny_pkg_ok = not _cfg(ctx, "build_tiny_even_if_packaged", True)
+        if read is not None and kb is not None and kb <= trivial and (not pkg or not tiny_pkg_ok):
             prefs = [Mode.BUILD]
-            why = (f"commodity with no published package and only ~{kb} KB of source -> "
-                   "trivial, write it (a dependency costs more than the code)")
+            why = (f"commodity with only ~{kb} KB of source"
+                   + (" (a package exists, but a dependency this small is supply-chain risk for code "
+                      "written in minutes: left-pad, 2016)" if pkg else " and no published package")
+                   + " -> trivial, write it")
         else:
             prefs = [Mode.DEPEND, Mode.REFERENCE]
             why = "commodity -> depend on the standard package"
@@ -590,7 +593,10 @@ allows (license x project policy, size class); you must choose a mode from the c
 allowed list, or build with pick null. Prefer the cheapest trustworthy option. Adapted pieces \
 beat code shown only as context and code copied unchanged (LEGO, arXiv 2610.09079), but \
 depending on a maintained package beats both when it does the whole job. Weigh fit to the \
-piece first, then health, license and risk flags. The reason is one paragraph of 2-4 \
+piece first, then health, license and risk flags. Choose build when the job is a few lines \
+or the language's standard library already does it (Array.prototype.flat, Python's \
+itertools.batched, Go's slices.Contains): a dependency or a reference repo then adds risk and nothing else, \
+and a joke or parody repo is never a pick. The reason is one paragraph of 2-4 \
 sentences that names the evidence. Answer only with JSON matching the schema.\
 """
 

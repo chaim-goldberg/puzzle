@@ -230,17 +230,19 @@ def eval_cmd(
 
 @app.command(name="eval-run")
 def eval_run(run: Path | None = typer.Option(None, help="Run folder (default: latest)"),
-             fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML")):
+             fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML"),
+             expect: Path | None = typer.Option(None, help="Expect file (traps to avoid, pieces to build) "
+                                                           "instead of the test set; writes EXPECT_CHECK.md")):
     """Check a run's final decisions against the test set; writes TESTSET_CHECK.md into the run."""
-    from .runeval import check_run
+    from .runeval import check_expectations, check_run
 
     store = resolve_run(run)
     ctx = ctx_from_state(tag=f"eval-run-{store.run_id}", llm="none")
     try:
-        md, _ = check_run(ctx, store.dir, fixture)
+        md, _ = check_expectations(ctx, store.dir, expect) if expect else check_run(ctx, store.dir, fixture)
     finally:
         ctx.close()
-    store.write_text("TESTSET_CHECK.md", md)
+    store.write_text("EXPECT_CHECK.md" if expect else "TESTSET_CHECK.md", md)
     console.print(md)
 
 
