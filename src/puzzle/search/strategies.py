@@ -306,6 +306,8 @@ STRATEGY_SETS: dict[str, list[str]] = {
     "DE+npm": ["D", "E-scaled", "npm"],
     # everything search-run-1 ran on GitHub
     "ABCDE": ["A", "B", "C", "D", "E"],
+    # cheaper default: within one top-5 hit of puzzle on the eval, ~2 fewer searches per piece
+    "lean": ["D", "E-scaled", "alt", "awesome"],
     # Puzzle's default (see config search.default_strategy_set and the eval evidence)
     "puzzle": ["D", "E-scaled", "alt", "topic", "awesome", "npm"],
     # everything cheap (no code search)

@@ -161,8 +161,12 @@ def piece_metrics(ps: PieceSearch, answer_ids: set[int], acceptable_ids: set[int
     }
 
 
-def aggregate(rows: list[dict]) -> dict[str, Any]:
-    """Totals over a list of per-piece rows of one set."""
+def aggregate(rows: list[dict], search_rpm: float = 27.0, other_call_s: float = 0.4) -> dict[str, Any]:
+    """Totals over a list of per-piece rows of one set.
+
+    cold_seconds_per_piece estimates a cold run: searches are paced by the rate
+    limiter (60/search_rpm s each); other calls take ~other_call_s.
+    """
     n = len(rows)
     if not n:
         return {"n": 0}
@@ -184,6 +188,8 @@ def aggregate(rows: list[dict]) -> dict[str, Any]:
         "tokens": tot("trimmed_bytes") // 4, "raw_tokens": tot("raw_bytes") // 4,
         "tokens_per_piece": round(tot("trimmed_bytes") / 4 / n),
         "seconds": round(tot("seconds"), 1),
+        "cold_seconds_per_piece": round((tot("search_calls") * 60 / search_rpm
+                                         + (tot("core_calls") + tot("other_calls")) * other_call_s) / n, 1),
     }
 
 
@@ -351,9 +357,10 @@ def summary_markdown(res: dict) -> str:
          + (" · **blind queries (LLM wrote them from the title)**" if res.get("blind") else ""), "",
          "Fused = rank in the single fused list the pipeline uses. Union = search-run-1's metric "
          "(good repo in the top 5 of any one strategy query). Calls are what a cold run makes "
-         "(cached responses included); tokens = trimmed bytes / 4.", "",
-         "| Set | Strategies | Top-1 | Top-5 fused | Top-10 | Union top-5 | vs run-1 (union) | Acceptable top-5 | Good or acc. top-5 | Calls/piece (search) | Tokens/piece | Seconds |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "(cached responses included); tokens = trimmed bytes / 4. Seconds = this run's wall time "
+         "(near 0 when cached); est. cold s/piece = searches at the 27/min limit + ~0.4 s per other call.", "",
+         "| Set | Strategies | Top-1 | Top-5 fused | Top-10 | Union top-5 | vs run-1 (union) | Acceptable top-5 | Good or acc. top-5 | Calls/piece (search) | Tokens/piece | Seconds | Est. cold s/piece |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for s in sets:
         a = res["aggregates"][s]["overall"]
         b = base.get(s)
@@ -361,7 +368,8 @@ def summary_markdown(res: dict) -> str:
         strat = " + ".join(res["set_strategies"].get(s, []))
         L.append(f"| **{s}** | {strat} | {a['top1']} | {a['top5']} | {a['top10']} | {a['union_top5']} | {vs} | "
                  f"{a['acceptable_top5']}/{a['acceptable_n']} | {a['good_or_acceptable_top5']} | "
-                 f"{a['calls_per_piece']} ({a['search_per_piece']}) | {a['tokens_per_piece']} | {a['seconds']} |")
+                 f"{a['calls_per_piece']} ({a['search_per_piece']}) | {a['tokens_per_piece']} | {a['seconds']} | "
+                 f"{a.get('cold_seconds_per_piece', '–')} |")
     L += ["", "## By size class (top-5 fused / union top-5 / n)", "",
           "| Set | " + " | ".join(SIZE_ORDER) + " |", "|---|" + "---|" * len(SIZE_ORDER)]
     for s in sets:
@@ -432,3 +440,16 @@ def compare_evals(a: str | Path, b: str | Path) -> str:
     L += ["", "## Per-piece fused-rank changes", ""]
     L += (["| Set | Piece | A | B |", "|---|---|---|---|"] + changes) if changes else ["No per-piece changes."]
     return "\n".join(L) + "\n"
+
+
+def rebuild_summary(run_dir: str | Path) -> Path:
+    """Recompute aggregates from a saved run's rows and rewrite SUMMARY.md (after report changes)."""
+    run_dir = Path(run_dir)
+    res = _load_results(run_dir)
+    for s in res["sets"]:
+        set_rows = [r for r in res["rows"] if r["set"] == s]
+        by_size = {sz: aggregate([r for r in set_rows if r["size"] == sz]) for sz in SIZE_ORDER}
+        res["aggregates"][s] = {"overall": aggregate(set_rows), "by_size": {k: v for k, v in by_size.items() if v["n"]}}
+    (run_dir / "results.json").write_text(json.dumps(res, indent=1, default=str))
+    (run_dir / "SUMMARY.md").write_text(summary_markdown(res))
+    return run_dir / "SUMMARY.md"

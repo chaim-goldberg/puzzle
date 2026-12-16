@@ -1,0 +1,14 @@
+{
+  "short": "auto updater",
+  "long": "macOS app automatic update framework",
+  "alternates": [
+    "software update",
+    "app updater",
+    "update framework"
+  ],
+  "topics": [
+    "sparkle",
+    "auto-update"
+  ],
+  "language_strict": false
+}

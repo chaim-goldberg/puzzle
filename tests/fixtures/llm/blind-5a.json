@@ -1,0 +1,14 @@
+{
+  "short": "python cli",
+  "long": "generate command line interface from type hints",
+  "alternates": [
+    "cli generator",
+    "argparse type hints",
+    "command line parser"
+  ],
+  "topics": [
+    "cli",
+    "type-hints"
+  ],
+  "language_strict": true
+}

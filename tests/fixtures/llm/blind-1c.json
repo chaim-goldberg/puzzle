@@ -1,0 +1,14 @@
+{
+  "short": "screen recorder",
+  "long": "screen recorder with automatic zoom effects",
+  "alternates": [
+    "auto zoom",
+    "screen studio",
+    "demo video"
+  ],
+  "topics": [
+    "screen-recorder",
+    "screen-recording"
+  ],
+  "language_strict": false
+}

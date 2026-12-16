@@ -1,0 +1,14 @@
+{
+  "short": "rich text editor",
+  "long": "react rich text editor component",
+  "alternates": [
+    "wysiwyg editor",
+    "text editor",
+    "markdown editor"
+  ],
+  "topics": [
+    "rich-text-editor",
+    "wysiwyg"
+  ],
+  "language_strict": true
+}

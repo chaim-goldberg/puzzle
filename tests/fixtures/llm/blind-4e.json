@@ -1,0 +1,14 @@
+{
+  "short": "react components",
+  "long": "accessible copy-paste React UI components",
+  "alternates": [
+    "react ui",
+    "ui components",
+    "component library"
+  ],
+  "topics": [
+    "react-components",
+    "accessibility"
+  ],
+  "language_strict": true
+}

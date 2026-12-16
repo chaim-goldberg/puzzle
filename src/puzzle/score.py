@@ -73,6 +73,7 @@ class _State:
 def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
     scfg: dict = dict(ctx.cfg.get("score", {}))
     weights = {k: float(v) for k, v in (scfg.get("weights") or DEFAULT_WEIGHTS).items()}
+    _COMBINE.update(mode=scfg.get("combine", "gated"), fit_power=float(scfg.get("fit_power", 1.5)))
     now = datetime.now(timezone.utc)
     by_id = {p.id: p for p in pieces.pieces}
 
@@ -110,7 +111,7 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
     stats.llm_calls += s.llm_calls - before_llm.llm_calls
     stats.llm_input_tokens += s.llm_input_tokens - before_llm.llm_input_tokens
     stats.llm_output_tokens += s.llm_output_tokens - before_llm.llm_output_tokens
-    return ScoreResult(pieces=out, weights=weights, stats=stats)
+    return ScoreResult(pieces=out, weights=weights, formula=formula(), stats=stats)
 
 
 # ---------------------------------------------------------------------------
@@ -463,15 +464,37 @@ def _deep_checks(ctx: Context, finalists: list[_State], scfg: dict) -> dict[int,
 # ---------------------------------------------------------------------------
 
 
-def _total(parts: dict[str, ScorePart], weights: dict[str, float]) -> float:
+def _mean(parts: dict[str, ScorePart], weights: dict[str, float], skip: tuple[str, ...] = ()) -> float:
     num = den = 0.0
     for name, w in weights.items():
         p = parts.get(name)
-        if p is None or w <= 0:
+        if p is None or w <= 0 or name in skip:
             continue
         num += p.value * w
         den += w
     return num / den if den else 0.0
+
+
+# How parts combine (score.combine):
+#   gated (default): total = fit ** fit_power * weighted mean of the other parts.
+#       Fit gates quality: a healthy, popular repo that does not do the job cannot outrank
+#       one that does (first Music Mapper run: FunASR, fit 0.45, beat dejavu, fit 0.69,
+#       for audio fingerprinting under the plain mean).
+#   mean: total = weighted mean of all parts (fit is just one part).
+_COMBINE = {"mode": "gated", "fit_power": 1.5}
+
+
+def _total(parts: dict[str, ScorePart], weights: dict[str, float]) -> float:
+    if _COMBINE["mode"] != "gated" or "fit" not in parts:
+        return _mean(parts, weights)
+    quality = _mean(parts, weights, skip=("fit",))
+    return (max(parts["fit"].value, 0.0) ** float(_COMBINE["fit_power"])) * quality
+
+
+def formula() -> str:
+    if _COMBINE["mode"] == "gated":
+        return f"fit^{_COMBINE['fit_power']:g} x weighted mean(other parts)"
+    return "weighted mean(all parts)"
 
 
 def _finish(st: _State, deep: dict | None, scfg: dict, weights: dict[str, float],

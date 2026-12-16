@@ -1,0 +1,14 @@
+{
+  "short": "musicbrainz api",
+  "long": "Python MusicBrainz API client library",
+  "alternates": [
+    "musicbrainz client",
+    "musicbrainz python",
+    "music metadata api"
+  ],
+  "topics": [
+    "musicbrainz",
+    "music-metadata"
+  ],
+  "language_strict": true
+}

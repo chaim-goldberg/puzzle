@@ -221,8 +221,8 @@ class CandidateScore(BaseModel):
     flags: list[str] = Field(default_factory=list)  # e.g. "star-burst", "stale", "superseded"
 
     def explain(self) -> str:
-        bits = [f"{p.name}={p.value:.2f}x{p.weight:g}" for p in self.parts]
-        return f"{self.total:.3f} = " + " + ".join(bits)
+        bits = [f"{p.name}={p.value:.2f}(w{p.weight:g})" for p in self.parts]
+        return f"{self.total:.3f} from " + ", ".join(bits)
 
 
 class PieceScores(BaseModel):
@@ -233,6 +233,7 @@ class PieceScores(BaseModel):
 class ScoreResult(BaseModel):
     pieces: list[PieceScores]
     weights: dict[str, float]
+    formula: str = ""  # how parts combine into total, e.g. "fit^1.5 x weighted mean(other parts)"
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)
 

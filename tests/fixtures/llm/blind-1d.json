@@ -1,0 +1,14 @@
+{
+  "short": "video concatenate",
+  "long": "concatenate video clips with title card",
+  "alternates": [
+    "video editor",
+    "merge videos",
+    "video stitching"
+  ],
+  "topics": [
+    "video-editing",
+    "ffmpeg"
+  ],
+  "language_strict": false
+}

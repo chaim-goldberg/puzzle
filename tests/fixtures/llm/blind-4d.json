@@ -1,0 +1,14 @@
+{
+  "short": "job queue",
+  "long": "redis background job queue node",
+  "alternates": [
+    "redis queue",
+    "task queue",
+    "background jobs"
+  ],
+  "topics": [
+    "job-queue",
+    "redis"
+  ],
+  "language_strict": true
+}

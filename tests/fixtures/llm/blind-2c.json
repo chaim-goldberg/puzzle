@@ -1,0 +1,14 @@
+{
+  "short": "bpm detection",
+  "long": "audio tempo beat detection library",
+  "alternates": [
+    "tempo estimation",
+    "beat tracking",
+    "bpm detector"
+  ],
+  "topics": [
+    "bpm-detection",
+    "beat-tracking"
+  ],
+  "language_strict": true
+}

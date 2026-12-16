@@ -119,9 +119,12 @@ def test_hard_and_soft_gates(ctx):
     # explainable: parts carry weights, details and the total matches the weighted mean
     top = ordered[0]
     assert {p.name for p in top.parts} == {"fit", "health", "popularity", "adoption", "license", "authenticity"}
-    wm = sum(p.value * p.weight for p in top.parts) / sum(p.weight for p in top.parts)
-    assert abs(wm - top.total) < 1e-3 and all(p.detail for p in top.parts)
-    assert top.explain().startswith(f"{top.total:.3f} = fit=")
+    # default combine is "gated": total = fit^1.5 x weighted mean of the other parts
+    fit = next(p for p in top.parts if p.name == "fit")
+    rest = [p for p in top.parts if p.name != "fit"]
+    wm = sum(p.value * p.weight for p in rest) / sum(p.weight for p in rest)
+    assert abs(fit.value ** 1.5 * wm - top.total) < 1e-3 and all(p.detail for p in top.parts)
+    assert top.explain().startswith(f"{top.total:.3f} from fit=")
 
 
 def test_superseded_flag_drops_depend(ctx):

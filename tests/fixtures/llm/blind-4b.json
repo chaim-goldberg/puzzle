@@ -1,0 +1,15 @@
+{
+  "short": "typescript orm",
+  "long": "type-safe SQL database ORM for TypeScript",
+  "alternates": [
+    "query builder",
+    "orm",
+    "database client",
+    "sql toolkit"
+  ],
+  "topics": [
+    "orm",
+    "query-builder"
+  ],
+  "language_strict": true
+}

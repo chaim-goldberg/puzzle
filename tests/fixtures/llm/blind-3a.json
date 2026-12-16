@@ -1,0 +1,14 @@
+{
+  "short": "dominant color",
+  "long": "extract dominant colors from album artwork image",
+  "alternates": [
+    "color palette",
+    "image colors",
+    "color extraction"
+  ],
+  "topics": [
+    "color-palette",
+    "dominant-colors"
+  ],
+  "language_strict": true
+}

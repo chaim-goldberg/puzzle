@@ -1,0 +1,14 @@
+{
+  "short": "audio tags",
+  "long": "read write audio metadata tags",
+  "alternates": [
+    "id3 tagger",
+    "music metadata",
+    "audio metadata"
+  ],
+  "topics": [
+    "id3",
+    "audio-metadata"
+  ],
+  "language_strict": true
+}

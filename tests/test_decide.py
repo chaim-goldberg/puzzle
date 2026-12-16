@@ -67,8 +67,8 @@ def test_low_fit_builds_and_names_closest(ctx):
 
 
 def test_low_total_builds(ctx):
-    d = run(ctx, piece(), [cand("a/meh", 0.3, fit=0.5)])
-    assert d.mode == Mode.BUILD and "best total 0.30 < 0.4" in rules(d)
+    d = run(ctx, piece(), [cand("a/meh", 0.2, fit=0.5)])
+    assert d.mode == Mode.BUILD and "best total 0.20 < 0.25" in rules(d)
 
 
 # --- rule 2/4: license -------------------------------------------------------

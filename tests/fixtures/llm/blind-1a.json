@@ -1,0 +1,14 @@
+{
+  "short": "code visualization",
+  "long": "codebase to diagram explainer video generator",
+  "alternates": [
+    "code to video",
+    "codebase diagram",
+    "architecture diagram"
+  ],
+  "topics": [
+    "code-visualization",
+    "video-generation"
+  ],
+  "language_strict": false
+}

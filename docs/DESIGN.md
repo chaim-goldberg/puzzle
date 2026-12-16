@@ -190,3 +190,45 @@ stage, check the board, and where to step in.
    modes and lowers popularity but does not delete a niche repo that is the only fit.
 9. **Policy file** (`policy:` in config) describes the target project (license,
    public/private). License consequences are computed from it, not from the LLM.
+
+### Decompose
+10. Language qualifiers never go in query text; they live in `QuerySet.language` +
+    `language_strict`, so the search stage decides when to apply them.
+11. Queries the LLM makes too long are clamped to 3 words; the cut tail is kept as an alternate.
+12. Topic slugs must name a category, not a project (the LLM proposed "sparkle" once, the
+    known answer's own name, which would make the eval circular).
+
+### Score
+13. Below the size-scaled star floor is a **flag**, not a gate. "Depend" is removed only under
+    0.25× the floor, so musicbrainzngs (296 stars) stays usable for a small piece.
+14. Popularity is log-scaled around the floor: floor/10 → 0, floor → 0.5, floor×10 → 1.
+15. Small and commodity pieces get a gentler staleness curve: finished libraries rarely change.
+16. A star burst alone only lowers authenticity (viral launches look like bursts); it takes
+    ghost stargazer accounts to raise the `star-burst` flag.
+17. deps.dev: missing data scores a neutral 0.5, not 0. A package only counts as the repo's own
+    if its name resembles the repo's (deps.dev links republished copies like `aubio-ledfx`).
+18. LLM fit (one batched call per piece on the fast model) is 65% of fit when available;
+    lexical fit is the fallback.
+19. Expensive checks only for the top 3 per piece; every result is a stored fact reused for 72h.
+
+### Read
+20. Official per-language tree-sitter grammar packages, not `tree-sitter-language-pack`
+    (its 2.x downloads grammar binaries at runtime). Swift/Kotlin/C use the regex fallback.
+21. Clone with no checkout, then check out only regular files ≤1 MB: no symlinks, no LFS,
+    no submodules, hooks off. Cloned code is never executed; pytest is configured to never
+    collect `sandbox/`.
+22. License verdict weights by source: scancode 1.0, GitHub 0.9, LICENSE text fingerprint 0.9,
+    manifest 0.6, README sentence 0.5, file header 0.3. Vendored licenses never decide the root.
+23. The tree and manifests are read at the head SHA that the ledger records, not the branch.
+
+### Decide
+24. The read stage's license verdict beats the scorer's (GitHub field only); reference is always allowed.
+25. A GPL/AGPL/unlicensed top pick in a public project falls to a permissive runner-up when
+    it is within `decide.close_score_margin` (0.08); otherwise reference.
+26. The LLM may choose any mode/pick the rules allow (logged); outside that set, rules win and
+    the override is recorded in the rule trace.
+
+### Report
+27. Board JSON is escaped so it can't close its script tag, and the page never uses `innerHTML`;
+    repo descriptions are untrusted input.
+28. ASSEMBLY.md orders pieces topologically by `depends_on`; cycles produce warnings, not errors.

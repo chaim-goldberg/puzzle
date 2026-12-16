@@ -1,0 +1,15 @@
+{
+  "short": "fuzzy matching",
+  "long": "fuzzy string matching for music metadata",
+  "alternates": [
+    "string similarity",
+    "fuzzy match",
+    "name matching",
+    "record linkage"
+  ],
+  "topics": [
+    "fuzzy-matching",
+    "string-matching"
+  ],
+  "language_strict": true
+}

@@ -1,0 +1,14 @@
+{
+  "short": "computer use",
+  "long": "AI agent desktop app GUI automation",
+  "alternates": [
+    "desktop automation",
+    "gui agent",
+    "mcp desktop"
+  ],
+  "topics": [
+    "computer-use",
+    "gui-automation"
+  ],
+  "language_strict": false
+}

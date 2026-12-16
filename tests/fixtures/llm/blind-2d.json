@@ -1,0 +1,14 @@
+{
+  "short": "audio fingerprint",
+  "long": "audio fingerprinting to detect song samples",
+  "alternates": [
+    "audio fingerprinting",
+    "sample detection",
+    "music recognition"
+  ],
+  "topics": [
+    "audio-fingerprinting",
+    "music-information-retrieval"
+  ],
+  "language_strict": true
+}

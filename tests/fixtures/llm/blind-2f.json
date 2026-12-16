@@ -1,0 +1,14 @@
+{
+  "short": "music tagger",
+  "long": "music library manager MusicBrainz tagging",
+  "alternates": [
+    "musicbrainz tagger",
+    "music organizer",
+    "audio tagger"
+  ],
+  "topics": [
+    "musicbrainz",
+    "music-library"
+  ],
+  "language_strict": false
+}

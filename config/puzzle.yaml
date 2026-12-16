@@ -39,12 +39,13 @@ search:
     big_unusual: 5000
     small_focused: 500
     commodity: 500
-  rrf_k: 10                  # reciprocal rank fusion constant (small = trust top ranks more)
+  rrf_k: 5                   # reciprocal rank fusion constant (small = trust top ranks more); 5 beat 10/20/60 in eval
+  split_multi_query: true    # a strategy running n queries (alt, topic) gets weight/n per query
   strategy_weights:          # multiplier on each strategy's RRF contribution
     D: 1.0
     E: 1.0
     alt: 0.7
-    topic: 0.8
+    topic: 0.5               # star-sorted topic hits are noisy at the top (eval: 0.8 cost 2 top-1 hits)
     readme: 0.6
     awesome: 0.9
     npm: 0.7
@@ -74,7 +75,9 @@ search:
     any: [sindresorhus/awesome]
 
 score:
-  weights:                   # parts are each 0..1; total = weighted mean
+  combine: gated             # gated: total = fit^fit_power x weighted mean(other parts) | mean: weighted mean(all)
+  fit_power: 1.5
+  weights:                   # parts are each 0..1 (with combine=gated, fit's weight is unused)
     fit: 0.35
     health: 0.20
     popularity: 0.15
@@ -120,7 +123,7 @@ read:
 decide:
   llm: true                  # rules first; LLM chooses among allowed modes and writes the reason
   min_fit_to_reuse: 0.35     # below this best fit, the piece is "build"
-  min_total_to_reuse: 0.40
+  min_total_to_reuse: 0.25   # on the gated scale (fit^1.5 x quality): 0.25 ~ fit 0.5 with quality 0.7
   copy_max_source_kb: 60     # bigger than this is too big to copy; prefer depend/adapt
   trivial_source_kb: 8       # commodity piece with no package and source this small: just write it
   close_score_margin: 0.08   # a permissive runner-up this close to a copyleft/no-license top pick wins

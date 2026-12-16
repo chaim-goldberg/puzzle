@@ -1,0 +1,15 @@
+{
+  "short": "nextjs auth",
+  "long": "Next.js authentication with email and Google",
+  "alternates": [
+    "nextjs login",
+    "google oauth",
+    "next auth",
+    "email login"
+  ],
+  "topics": [
+    "nextjs",
+    "authentication"
+  ],
+  "language_strict": true
+}

@@ -72,6 +72,7 @@ def search_piece_full(ctx: Context, piece: Piece, strategy_set: str | None,
                      drop_forks=bool(scfg.get("drop_forks", True)),
                      drop_archived=bool(scfg.get("drop_archived", False)),
                      parent_of=parent_lookup(ctx),
+                     split_multi_query=bool(scfg.get("split_multi_query", False)),
                      keep_top=keep_top if keep_top is not None else int(scfg.get("keep_top", 10)))
     return PieceSearch(piece_id=piece.id, strategies=strategies, candidates=cands, stats=stats)
 

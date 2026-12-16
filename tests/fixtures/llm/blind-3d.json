@@ -1,0 +1,14 @@
+{
+  "short": "global shortcut",
+  "long": "macOS global keyboard shortcut recorder library",
+  "alternates": [
+    "keyboard shortcuts",
+    "hotkey",
+    "shortcut recorder"
+  ],
+  "topics": [
+    "keyboard-shortcuts",
+    "macos"
+  ],
+  "language_strict": true
+}

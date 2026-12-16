@@ -1,0 +1,14 @@
+{
+  "short": "apple music",
+  "long": "macOS Apple Music now playing track",
+  "alternates": [
+    "now playing",
+    "music scripting bridge",
+    "itunes macos"
+  ],
+  "topics": [
+    "apple-music",
+    "macos"
+  ],
+  "language_strict": false
+}

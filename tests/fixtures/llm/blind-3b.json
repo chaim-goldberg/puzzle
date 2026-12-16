@@ -1,0 +1,14 @@
+{
+  "short": "graph view",
+  "long": "interactive node graph visualization for macOS",
+  "alternates": [
+    "graph visualization",
+    "node graph",
+    "force directed graph"
+  ],
+  "topics": [
+    "graph-visualization",
+    "force-directed-graph"
+  ],
+  "language_strict": true
+}

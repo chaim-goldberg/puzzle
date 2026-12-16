@@ -41,7 +41,7 @@ baseline_search_run_1:      # union top-5 hits out of 30, from search-run-1.md
   D: 20
   E: 14
   DE: 21
-  ABCDE: 23   # "all methods together" included web; GitHub-only union is not reported there
+  # (search-run-1 "all methods together" = 23 included web search, so ABCDE has no baseline)
 
 pieces:
   # ---------------- Plan 1: Music Mapper demo video ----------------

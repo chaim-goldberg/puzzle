@@ -28,8 +28,16 @@ ParentLookup = Callable[[Repo], tuple[int, str] | None]
 
 def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
          drop_forks: bool = True, drop_archived: bool = False,
-         parent_of: ParentLookup | None = None, keep_top: int | None = None) -> list[Candidate]:
-    """Fuse ranked runs into one candidate list: ranked first, dropped at the end."""
+         parent_of: ParentLookup | None = None, keep_top: int | None = None,
+         split_multi_query: bool = False) -> list[Candidate]:
+    """Fuse ranked runs into one candidate list: ranked first, dropped at the end.
+
+    split_multi_query: a strategy that ran n queries (alt, topic) gets weight/n per
+    query, so one strategy can't outvote the others just by running more queries.
+    """
+    nq: dict[str, int] = {}
+    for run in runs:
+        nq[run.strategy] = nq.get(run.strategy, 0) + 1
     names: dict[int, str] = {}
     hits: dict[int, list[StrategyHit]] = {}
     first_seen: dict[int, int] = {}
@@ -60,7 +68,8 @@ def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
                     dropped.setdefault(repo.id, "fork (parent unknown)")
 
     def score(rid: int) -> float:
-        return sum(weights.get(h.strategy, 1.0) / (k + h.rank) for h in hits[rid])
+        return sum(weights.get(h.strategy, 1.0) / (nq.get(h.strategy, 1) if split_multi_query else 1) / (k + h.rank)
+                   for h in hits[rid])
 
     cands = [Candidate(repo_id=rid, full_name=names[rid], hits=hits[rid], fused_score=round(score(rid), 6),
                        dropped=dropped.get(rid)) for rid in hits]
