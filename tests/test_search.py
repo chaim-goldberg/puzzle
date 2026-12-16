@@ -266,3 +266,19 @@ def test_fusion_nominates_each_querys_top_hit():
     nom = fuse([main, *alts], weights, 5, keep_top=10, split_multi_query=True, nominate_top=1)
     live = [c for c in nom if not c.dropped]
     assert live[-1].repo_id == 99 and live[-1].rank == 11 and len(live) == 11
+
+
+def test_fusion_one_hit_per_query_per_repo_forks_dont_inflate_parent():
+    from puzzle.models import Repo
+    from puzzle.search.fusion import RunHits, fuse
+
+    parent = Repo(id=1, full_name="o/parent")
+    forks = [Repo(id=10 + i, full_name=f"f{i}/parent", is_fork=True) for i in range(3)]
+    star = Repo(id=2, full_name="o/star")
+    q1 = RunHits("D", "q", [star, *forks, parent])
+    q2 = RunHits("E", "q2", [star])
+    out = fuse([q1, q2], {"D": 1.0, "E": 1.0}, 5, parent_of=lambda r: (1, "o/parent"), keep_top=10)
+    live = [c for c in out if not c.dropped]
+    assert live[0].full_name == "o/star"
+    p = next(c for c in live if c.repo_id == 1)
+    assert len([h for h in p.hits if h.strategy == "D"]) == 1 and p.hits[0].rank == 2

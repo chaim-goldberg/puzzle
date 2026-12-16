@@ -37,6 +37,7 @@ from .repomap import (classify_tree, file_symbols, focus_terms, is_source, langu
 from .sandbox import read_text, shallow_clone
 
 OSV_URL = "https://api.osv.dev/v1/query"
+GITHUB_API = "https://api.github.com"
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +101,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
     rcfg = ctx.cfg.get("read", {}) or {}
     repo = ctx.db.get_repo(repo_id) if repo_id else ctx.db.find_repo(full_name)
     if repo is None or not repo.default_branch:
-        repo = ctx.gh.get_repo(full_name) or (ctx.gh.get_repo(repo_id) if repo_id else None) or repo
+        repo = _fetch_repo(ctx, full_name, repo_id) or repo
     if repo is None:
         return ReadReport(repo_id=repo_id or 0, full_name=full_name, errors=["repo not found via API"])
     full_name = repo.full_name
@@ -129,7 +130,21 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
                                            confidence=0.7, file_path=path, notes=sentence[:160]))
 
     # 2. License (GitHub's detection + our fingerprint on the same text)
+    n_err = len(rep.errors)
     lic = steps.run("license", ctx.gh.license_info, full_name)
+    license_failure = None  # why the license endpoint gave nothing, when it was not a plain 404
+    if lic is None:
+        license_failure = (rep.errors[-1] if len(rep.errors) > n_err
+                           else _license_endpoint_failure(ctx, full_name))
+        if license_failure and len(rep.errors) == n_err:
+            rep.errors.append(f"license: {license_failure}")
+    # GitHub's repo license field (stored at search time) is a second view of the same detection;
+    # it keeps an MIT repo from reading as "no license" when the license endpoint fails
+    repo_spdx = repo.license_spdx
+    if repo_spdx and repo_spdx not in ("NOASSERTION", "OTHER", "NONE"):
+        findings.append(LicenseFinding(spdx=repo_spdx, license_class=classify_spdx(repo_spdx),
+                                       source="github-repo-field", confidence=0.8,
+                                       notes="GitHub repo metadata license field"))
     read_license_paths: set[str] = set()
     if lic:
         path, text = lic.get("path") or "LICENSE", lic.get("text") or ""
@@ -196,6 +211,12 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
     # resolve one verdict from every finding
     rep.licenses = findings
     verdict = resolve_license(findings)
+    if license_failure and verdict.license_class == LicenseClass.NONE:
+        # absence of findings is not evidence of "no license" when the license call failed
+        verdict = LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source="none",
+                                 confidence=0.3, copyright_lines=verdict.copyright_lines,
+                                 notes=f"license endpoint failed ({license_failure[:120]}); no license "
+                                       "evidence either way, check by hand")
     if notices:
         verdict.notes = (verdict.notes + "; " if verdict.notes else "") + "NOTICE file(s): " + ", ".join(notices)
     rep.license = verdict
@@ -212,6 +233,37 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
 
     rep.tokens_estimate = len(rep.model_dump_json(exclude={"tokens_estimate", "fetched_at"})) // 4
     return rep
+
+
+def _fetch_repo(ctx: Context, full_name: str, repo_id: int | None):
+    """Fetch repo metadata by numeric id first: after a rename or transfer the old name may
+    point at a different repo. The name is a fallback only when it resolves to the same id."""
+    if repo_id:
+        try:
+            r = ctx.gh.get_repo(int(repo_id))
+        except Exception:  # noqa: BLE001 - fall back to the name
+            r = None
+        if r is not None:
+            return r
+    try:
+        r = ctx.gh.get_repo(full_name)
+    except Exception:  # noqa: BLE001
+        return None
+    if r is not None and repo_id and r.id != repo_id:
+        return None  # the name now belongs to another repo
+    return r
+
+
+def _license_endpoint_failure(ctx: Context, full_name: str) -> str | None:
+    """None when the license endpoint answered 404 (no license file) or OK; otherwise a short
+    reason (HTTP 403/5xx, network error). 404s are cached, so this costs no extra call then."""
+    try:
+        resp = ctx.fetcher.request(f"{GITHUB_API}/repos/{full_name}/license", cache_kind="content")
+    except Exception as ex:  # noqa: BLE001
+        return f"{type(ex).__name__}: {str(ex)[:120]}"
+    if resp.ok or resp.status == 404:
+        return None
+    return f"license endpoint returned HTTP {resp.status}"
 
 
 def _text_findings(text: str, path: str, cr: list[str]) -> list[LicenseFinding]:

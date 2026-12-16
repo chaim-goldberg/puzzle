@@ -47,7 +47,14 @@ def fuse(runs: list[RunHits], weights: dict[str, float], k: float = 10.0, *,
     def add(rid: int, name: str, hit: StrategyHit) -> None:
         nonlocal order
         names.setdefault(rid, name)
-        hits.setdefault(rid, []).append(hit)
+        lst = hits.setdefault(rid, [])
+        # one hit per (strategy, query) per repo, best rank wins: otherwise a parent collects a
+        # hit from each of its forks in the same results and outranks a repo that is #1 everywhere
+        same = next((h for h in lst if h.strategy == hit.strategy and h.query == hit.query), None)
+        if same is None:
+            lst.append(hit)
+        elif hit.rank < same.rank:
+            lst[lst.index(same)] = hit
         if rid not in first_seen:
             first_seen[rid] = order
             order += 1

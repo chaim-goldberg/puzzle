@@ -101,6 +101,7 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
         sc = sc_by.get(p.id)
         live = [c for c in (ps.candidates if ps else []) if not c.dropped]
         search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
+        dropped_good = next((c for c in (ps.candidates if ps else []) if c.dropped and c.repo_id in good), None)
         scored = sc.scores if sc else []
         cs = next((s for s in scored if s.repo_id in good), None)
         eligible = [s for s in scored if s.eligible]
@@ -110,6 +111,8 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
             outcome = "pick"
         elif d and d.pick_repo_id in ok:
             outcome = "acceptable"
+        elif search_rank is None and dropped_good is not None:
+            outcome = "gated"
         elif search_rank is None:
             outcome = "not-found"
         elif cs is not None and not cs.eligible:
@@ -119,7 +122,9 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
         else:
             outcome = "decided-away"
         why = ""
-        if outcome == "gated" and cs:
+        if outcome == "gated" and dropped_good is not None and search_rank is None:
+            why = f"dropped in search: {dropped_good.dropped}"
+        elif outcome == "gated" and cs:
             why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
         elif outcome == "outranked" and cs and eligible:
             top = eligible[0]

@@ -164,8 +164,16 @@ class CachedLLM:
             self.inner.stats.cached_calls += 1
             return json.loads(hit["body"])
         result = self.inner.complete_json(prompt, schema, system=system, model=model, tag=tag)
-        self.db.cache_put(key, f"llm://{self.name}/{tag or ''}", 200, {}, json.dumps(result), self.ttl)
+        # cache only well-formed answers: a malformed one would otherwise repeat for the TTL
+        required = schema.get("required", []) if isinstance(schema, dict) else []
+        if isinstance(result, dict) and all(k in result for k in required):
+            self.db.cache_put(key, f"llm://{self.name}/{tag or ''}", 200, {}, json.dumps(result), self.ttl)
         return result
+
+    def forget(self, prompt: str, schema: dict, *, system: str | None = None, model: str | None = None) -> None:
+        """Drop a cached answer (callers use this when their own validation rejects it)."""
+        blob = json.dumps([model or self.default_model, system, schema, prompt], sort_keys=True)
+        self.db.execute("DELETE FROM http_cache WHERE key=?", ("llm:" + hashlib.sha256(blob.encode()).hexdigest(),))
 
 
 def make_llm(cfg: dict, backend: str | None = None) -> LLM:

@@ -66,6 +66,46 @@ def test_license_classes():
     assert classify_spdx("LGPL-2.1-or-later") == LicenseClass.WEAK_COPYLEFT
 
 
+@pytest.mark.parametrize("expr,expected", [
+    # AND binds tighter than OR; parentheses group; OR -> most permissive, AND -> most restrictive
+    ("GPL-3.0-only AND (MIT OR Apache-2.0)", LicenseClass.STRONG_COPYLEFT),
+    ("(MIT OR Apache-2.0) AND GPL-3.0-only", LicenseClass.STRONG_COPYLEFT),
+    ("MIT OR Apache-2.0 AND GPL-2.0", LicenseClass.PERMISSIVE),  # MIT OR (Apache AND GPL)
+    ("(MIT OR GPL-2.0) AND (LGPL-2.1 OR GPL-3.0)", LicenseClass.WEAK_COPYLEFT),
+    ("((MIT))", LicenseClass.PERMISSIVE),
+    ("GPL-2.0-or-later WITH Classpath-exception-2.0", LicenseClass.STRONG_COPYLEFT),  # X WITH Y -> X
+    ("Apache-2.0 WITH LLVM-exception OR GPL-3.0", LicenseClass.PERMISSIVE),
+    ("Apache-2.0 WITH Commons-Clause", LicenseClass.SOURCE_AVAILABLE),  # takes rights away
+    ("MIT AND (", LicenseClass.UNKNOWN),  # malformed: a license exists but cannot be read
+    ("MIT", LicenseClass.PERMISSIVE),
+    ("Apache-2.0", LicenseClass.PERMISSIVE),
+    ("MPL-2.0", LicenseClass.WEAK_COPYLEFT),
+    ("GPL-3.0-or-later", LicenseClass.STRONG_COPYLEFT),
+    ("AGPL-3.0-only", LicenseClass.NETWORK_COPYLEFT),
+    ("BUSL-1.1", LicenseClass.SOURCE_AVAILABLE),
+    ("Elastic-2.0", LicenseClass.SOURCE_AVAILABLE),
+    ("SSPL-1.0", LicenseClass.SOURCE_AVAILABLE),
+    ("PolyForm-Noncommercial-1.0.0", LicenseClass.SOURCE_AVAILABLE),
+    ("LicenseRef-Commons-Clause", LicenseClass.SOURCE_AVAILABLE),
+    ("BUSL-1.1 OR MIT", LicenseClass.PERMISSIVE),
+    ("OTHER", LicenseClass.UNKNOWN),
+    ("", LicenseClass.NONE),
+])
+def test_classify_spdx_expressions(expr, expected):
+    assert classify_spdx(expr) == expected
+
+
+def test_source_available_is_reference_only():
+    from puzzle.licenses import license_from_name, obligations
+    for dist in ("public", "private"):
+        modes, why = license_modes(LicenseClass.SOURCE_AVAILABLE, {"distribution": dist})
+        assert modes == [Mode.REFERENCE] and "Source-available" in why
+    assert any("commercial license" in o for o in obligations("BUSL-1.1", Mode.DEPEND))
+    assert license_from_name("Business Source License 1.1") == "BUSL-1.1"
+    assert license_from_name("Elastic License 2.0") == "Elastic-2.0"
+    assert classify_spdx(license_from_name("Apache 2.0 with Commons Clause")) == LicenseClass.SOURCE_AVAILABLE
+
+
 def test_license_modes_policy():
     pub = {"distribution": "public"}
     assert license_modes(LicenseClass.STRONG_COPYLEFT, pub)[0] == [Mode.REFERENCE]
@@ -108,3 +148,40 @@ def test_cached_llm(tmp_path):
     assert llm.complete_json("p", {}) == {"n": 1}  # cached
     assert llm.complete_json("q", {}) == {"n": 2}  # new prompt, new key
     assert inner.n == 2 and llm.stats.cached_calls == 1
+
+
+def test_network_error_is_retried(tmp_path):
+    from puzzle.net import Fetcher, Response
+
+    class Flaky:
+        def __init__(self):
+            self.n = 0
+
+        def request(self, method, url, headers, body):
+            self.n += 1
+            if self.n == 1:
+                return Response(599, {}, "network error", url)
+            return Response(200, {}, '{"ok": 1}', url)
+
+    f = Fetcher(Database(tmp_path / "x.sqlite"), Flaky(), None, backoff=0.01)
+    assert f.get_json("https://api.github.com/repos/a/b") == {"ok": 1}
+
+
+def test_cached_llm_skips_malformed(tmp_path):
+    from puzzle.llm import CachedLLM
+    from puzzle.models import CallStats
+
+    class Fake:
+        name = "fake"
+        stats = CallStats()
+        n = 0
+
+        def complete_json(self, prompt, schema, **kw):
+            Fake.n += 1
+            return {"wrong": True}
+
+    llm = CachedLLM(Fake(), Database(tmp_path / "x.sqlite"))
+    schema = {"type": "object", "required": ["mode"]}
+    llm.complete_json("p", schema)
+    llm.complete_json("p", schema)
+    assert Fake.n == 2  # malformed answer was not cached

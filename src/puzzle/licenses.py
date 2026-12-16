@@ -25,35 +25,113 @@ WEAK_COPYLEFT = {
 STRONG_COPYLEFT = {
     "GPL-2.0", "GPL-3.0", "GPL-2.0-only", "GPL-3.0-only", "GPL-2.0-or-later", "GPL-3.0-or-later",
 }
-NETWORK_COPYLEFT = {"AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later", "SSPL-1.0", "AGPL-1.0"}
+NETWORK_COPYLEFT = {"AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later", "AGPL-1.0"}
+# Source-available, not open source: the code is readable but use is restricted
+# (production use, competing services, commercial use). Reference only.
+SOURCE_AVAILABLE = {"BUSL-1.0", "BUSL-1.1", "Elastic-2.0", "SSPL-1.0", "LicenseRef-Commons-Clause",
+                    "Commons-Clause", "PolyForm-Noncommercial-1.0.0", "PolyForm-Small-Business-1.0.0",
+                    "PolyForm-Strict-1.0.0", "PolyForm-Shield-1.0.0", "PolyForm-Perimeter-1.0.0",
+                    "PolyForm-Internal-Use-1.0.0", "PolyForm-Free-Trial-1.0.0"}
 
 
-def classify_spdx(spdx: str | None) -> LicenseClass:
-    if spdx is None or spdx == "" or spdx.upper() == "NONE":
-        return LicenseClass.NONE
-    if spdx in ("NOASSERTION", "OTHER", "UNKNOWN"):
-        return LicenseClass.UNKNOWN
-    # SPDX expressions: "MIT OR Apache-2.0" -> most permissive option; "AND" -> most restrictive
-    if " OR " in spdx:
-        classes = [classify_spdx(p.strip("() ")) for p in spdx.split(" OR ")]
-        return min(classes, key=_rank)
-    if " AND " in spdx:
-        classes = [classify_spdx(p.strip("() ")) for p in spdx.split(" AND ")]
-        return max(classes, key=_rank)
+def _is_source_available(s: str) -> bool:
+    low = s.lower()
+    return (s in SOURCE_AVAILABLE or low.startswith(("busl", "sspl", "polyform", "elastic-"))
+            or "commons-clause" in low or "commons clause" in low)
+
+
+def _classify_id(spdx: str) -> LicenseClass:
+    """One license id (no operators)."""
     s = spdx.strip()
+    if not s or s.upper() == "NONE":
+        return LicenseClass.NONE
+    if s in ("NOASSERTION", "OTHER", "UNKNOWN"):
+        return LicenseClass.UNKNOWN
+    if _is_source_available(s):
+        return LicenseClass.SOURCE_AVAILABLE
     if s in PERMISSIVE:
         return LicenseClass.PERMISSIVE
     if s in WEAK_COPYLEFT or s.startswith(("LGPL", "MPL", "EPL")):
         return LicenseClass.WEAK_COPYLEFT
-    if s in NETWORK_COPYLEFT or s.startswith(("AGPL", "SSPL")):
+    if s in NETWORK_COPYLEFT or s.startswith("AGPL"):
         return LicenseClass.NETWORK_COPYLEFT
     if s in STRONG_COPYLEFT or s.startswith("GPL"):
         return LicenseClass.STRONG_COPYLEFT
     return LicenseClass.UNKNOWN
 
 
+_TOKEN = re.compile(r"\(|\)|[^\s()]+")
+
+
+class _ExprError(ValueError):
+    pass
+
+
+def _parse_expr(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
+    """or-expr := and-expr (OR and-expr)* ; OR -> the most permissive option."""
+    lc, i = _parse_and(tokens, i)
+    opts = [lc]
+    while i < len(tokens) and tokens[i].upper() == "OR":
+        lc, i = _parse_and(tokens, i + 1)
+        opts.append(lc)
+    return min(opts, key=_rank), i
+
+
+def _parse_and(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
+    """and-expr := atom (AND atom)* ; AND binds tighter than OR; -> the most restrictive."""
+    lc, i = _parse_atom(tokens, i)
+    parts = [lc]
+    while i < len(tokens) and tokens[i].upper() == "AND":
+        lc, i = _parse_atom(tokens, i + 1)
+        parts.append(lc)
+    return max(parts, key=_rank), i
+
+
+def _parse_atom(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
+    """atom := '(' or-expr ')' | id [WITH exception]; "X WITH Y" counts as X (exceptions
+    only grant extra permissions), except Commons Clause, which takes them away."""
+    if i >= len(tokens):
+        raise _ExprError("unexpected end")
+    t = tokens[i]
+    if t == "(":
+        lc, i = _parse_expr(tokens, i + 1)
+        if i >= len(tokens) or tokens[i] != ")":
+            raise _ExprError("missing )")
+        return lc, i + 1
+    if t == ")" or t.upper() in ("AND", "OR", "WITH"):
+        raise _ExprError(f"unexpected {t}")
+    lc = _classify_id(t)
+    i += 1
+    if i < len(tokens) and tokens[i].upper() == "WITH":
+        if i + 1 >= len(tokens) or tokens[i + 1] in ("(", ")"):
+            raise _ExprError("WITH without exception")
+        if _is_source_available(tokens[i + 1]):
+            lc = LicenseClass.SOURCE_AVAILABLE
+        i += 2
+    return lc, i
+
+
+def classify_spdx(spdx: str | None) -> LicenseClass:
+    """Class of an SPDX id or expression. Expressions are parsed with SPDX precedence:
+    parentheses first, AND binds tighter than OR; OR -> the most permissive option,
+    AND -> the most restrictive part, "X WITH exception" -> X."""
+    if spdx is None or spdx.strip() == "" or spdx.strip().upper() == "NONE":
+        return LicenseClass.NONE
+    tokens = _TOKEN.findall(spdx)
+    if len(tokens) == 1:
+        return _classify_id(tokens[0])
+    try:
+        lc, i = _parse_expr(tokens, 0)
+        if i != len(tokens):
+            raise _ExprError("trailing tokens")
+        return lc
+    except _ExprError:
+        return LicenseClass.UNKNOWN  # malformed expression: a license exists, we can't read it
+
+
 _ORDER = [LicenseClass.PERMISSIVE, LicenseClass.WEAK_COPYLEFT, LicenseClass.UNKNOWN,
-          LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.NONE]
+          LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.SOURCE_AVAILABLE,
+          LicenseClass.NONE]
 
 
 def _rank(c: LicenseClass) -> int:
@@ -88,6 +166,11 @@ def license_modes(lc: LicenseClass, policy: dict) -> tuple[list[Mode], str]:
     if lc == LicenseClass.UNKNOWN:
         return [Mode.DEPEND, Mode.REFERENCE], (
             "License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile.")
+    if lc == LicenseClass.SOURCE_AVAILABLE:
+        return [Mode.REFERENCE], (
+            "Source-available, not open source (BUSL, Elastic, SSPL, Commons Clause, PolyForm): the terms restrict "
+            "production, commercial or competing use, so depending on, copying or adapting it needs a commercial "
+            "license. Reference only.")
     return [Mode.REFERENCE], "No license: all rights reserved. Reference only (learn the approach, write our own)."
 
 
@@ -111,6 +194,9 @@ def obligations(spdx: str | None, mode: Mode) -> list[str]:
         out.append("Copyleft: distributing the combined work requires releasing it under the same license.")
     if lc == LicenseClass.UNKNOWN:
         out.append("Confirm the license by hand (or with scancode) before distributing.")
+    if lc == LicenseClass.SOURCE_AVAILABLE:
+        out.append("Source-available license: any use beyond reading needs the licensor's permission "
+                   "(a commercial license); check its use restrictions and change date.")
     return out
 
 
@@ -248,6 +334,14 @@ def copyright_lines(text: str, limit: int = 5) -> list[str]:
 
 # (regex over lowercased text, spdx). Checked in order; first match per position wins.
 _NAME_PATTERNS: list[tuple[str, str]] = [
+    (r"\bbusl[- ]?1\.1\b|\bbusiness source license\b", "BUSL-1.1"),
+    (r"\belastic license,? (?:version |v)?2(?:\.0)?\b|\belastic-2\.0\b", "Elastic-2.0"),
+    (r"\bsspl\b|\bserver side public license\b", "SSPL-1.0"),
+    (r"\bcommons clause\b|\bcommons-clause\b", "LicenseRef-Commons-Clause"),
+    (r"\bpolyform noncommercial\b", "PolyForm-Noncommercial-1.0.0"),
+    (r"\bpolyform small business\b", "PolyForm-Small-Business-1.0.0"),
+    (r"\bpolyform shield\b", "PolyForm-Shield-1.0.0"),
+    (r"\bpolyform perimeter\b", "PolyForm-Perimeter-1.0.0"),
     (r"\bagpl[- ]?v?3(?:\.0)?(?:[- ]only)?\b|affero general public license,? (?:version )?3|\bagpl-3\.0", "AGPL-3.0"),
     (r"\blgpl[- ]?v?3(?:\.0)?(?:[- ](?:only|or[- ]later))?\b|lesser general public license,? (?:version |v)?3", "LGPL-3.0"),
     (r"\blgpl[- ]?v?2\.1(?:[- ](?:only|or[- ]later))?\b|lesser general public license,? (?:version |v)?2\.1", "LGPL-2.1"),
@@ -278,8 +372,8 @@ _KNOWN_IDS = None
 def _known_ids() -> set[str]:
     global _KNOWN_IDS
     if _KNOWN_IDS is None:
-        _KNOWN_IDS = (PERMISSIVE | WEAK_COPYLEFT | STRONG_COPYLEFT | NETWORK_COPYLEFT
-                      | {"BUSL-1.1", "Elastic-2.0", "Unicode-DFS-2016", "Unicode-3.0", "MIT-CMU"})
+        _KNOWN_IDS = (PERMISSIVE | WEAK_COPYLEFT | STRONG_COPYLEFT | NETWORK_COPYLEFT | SOURCE_AVAILABLE
+                      | {"Unicode-DFS-2016", "Unicode-3.0", "MIT-CMU"})
     return _KNOWN_IDS
 
 
@@ -322,8 +416,10 @@ def license_from_name(s: str | None) -> str | None:
         return None
     if len(ids) == 1:
         return ids[0]
-    joiner = " AND " if re.search(r"\band\b", low) and not re.search(r"\b(?:or|either|dual|choice|option)\b", low) else " OR "
-    return joiner.join(ids)
+    # several names: a choice ("A OR B") only when the text says so (or / either / dual);
+    # otherwise every license applies (AND), which never overstates what the reader may do
+    said_choice = re.search(r"\b(?:or|either|dual)\b", re.sub(r"\bor[- ]later\b", " ", low))
+    return (" OR " if said_choice else " AND ").join(ids)
 
 
 _README_LICENSE_SECTION = re.compile(r"^#{1,4}\s*(?:license|licence|licensing|copyright)\b[^\n]*\n(.*?)(?=^#{1,4}\s|\Z)",
@@ -345,10 +441,14 @@ def license_from_readme(readme: str | None) -> tuple[str | None, str]:
     for c in candidates:
         c = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", c)  # markdown links -> text
         c = re.sub(r"<[^>]+>", " ", c)
-        sentence = " ".join(c.split())[:300]
-        spdx = license_from_name(sentence)
-        if spdx:
-            return spdx, sentence
+        text = " ".join(c.split())
+        # sentence by sentence: the first one that names a license states the project's license;
+        # later sentences ("it bundles a parser from bar, which is MIT licensed") describe other code
+        for sentence in re.split(r"(?<=[.!?;])\s+", text):
+            sentence = sentence[:300]
+            spdx = license_from_name(sentence)
+            if spdx:
+                return spdx, sentence
     return None, ""
 
 
@@ -376,12 +476,16 @@ def is_notice_path(path: str) -> bool:
 # How much each source is trusted for the *root* license. A LICENSE file legally
 # governs; GitHub's detection reads that same file; manifests and READMEs are
 # claims by the author that sometimes lag; per-file headers describe one file.
-SOURCE_WEIGHT = {"scancode": 1.0, "github-api": 0.9, "license-file-match": 0.9, "manifest": 0.6,
-                 "readme": 0.5, "spdx-header": 0.3}
+SOURCE_WEIGHT = {"scancode": 1.0, "github-api": 0.9, "license-file-match": 0.9, "github-repo-field": 0.8,
+                 "manifest": 0.6, "readme": 0.5, "spdx-header": 0.3}
 _FILE_SOURCES = ("scancode", "github-api", "license-file-match")
+# sources that read the LICENSE file itself (GitHub's repo license field is its detection of it)
+_LICENSE_FILE_SOURCES = {"scancode", "github-api", "license-file-match", "github-repo-field"}
+# claims by the author in prose or metadata: never override what the LICENSE file says
+_CLAIM_SOURCES = {"manifest", "readme"}
 # sources that speak for the repo root; "spdx-header" (one file) only adds support,
 # "vendored-license" (a bundled third-party dir) never decides the root verdict
-ROOT_SOURCES = {"scancode", "github-api", "license-file-match", "manifest", "readme"}
+ROOT_SOURCES = {"scancode", "github-api", "license-file-match", "github-repo-field", "manifest", "readme"}
 
 
 def _family(spdx: str) -> str:
@@ -433,10 +537,27 @@ def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
                               copyright_lines=copyrights[:5],
                               notes="no license file, manifest field or README statement found: all rights reserved")
 
+    # ids that the LICENSE file(s) themselves back (GitHub detection, text match, scancode)
+    file_ids: set[str] = set()
+    for f in root:
+        if f.source in _LICENSE_FILE_SOURCES:
+            file_ids |= _ids(f.spdx or "")
+    claim_only = {f.spdx for f in root} - {f.spdx for f in root if f.source not in _CLAIM_SOURCES}
+
     # score each candidate verdict by the trust of every finding it agrees with
     def supports(cand: str, f: LicenseFinding) -> bool:
         ci, fi = _ids(cand), _ids(f.spdx or "")
-        return ci == fi or (len(ci) > 1 and fi <= ci)
+        if ci == fi:
+            return True
+        if not (len(ci) > 1 and fi <= ci):
+            return False
+        # an expression only a README/manifest states ("A OR B") takes credit from a finding
+        # of just A only if that finding is a claim too, or the license files back every id in
+        # it (LICENSE-MIT + LICENSE-APACHE). Otherwise one stray sentence ("bundles a parser,
+        # which is MIT") would outscore the LICENSE file.
+        if cand in claim_only and f.source not in _CLAIM_SOURCES:
+            return ci <= file_ids
+        return True
 
     cands = {f.spdx for f in root}  # type: ignore[misc]
     scored = []
@@ -446,13 +567,20 @@ def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
         # ties (same ids, different spelling/order): prefer the most trusted source's wording
         stated = max(SOURCE_WEIGHT.get(f.source, 0.4) for f in root if f.spdx == c)
         scored.append((round(w, 6), len(_ids(c)), stated, c, sup))
+    # when a LICENSE file or GitHub's detection exists, a verdict no license-file source
+    # backs (README / manifest claims alone) cannot win over it
+    if file_ids:
+        backed = [x for x in scored if any(f.source in _LICENSE_FILE_SOURCES for f in x[4])]
+        scored = backed or scored
     scored.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
     w, _, _, best, sup = scored[0]
     sources = sorted({f.source for f in sup})
+    # GitHub's repo field and its license endpoint are one detection, not two witnesses
+    independent = {"github-api" if s == "github-repo-field" else s for s in sources}
     against = [f for f in root if not supports(best, f)]
     file_path = next((f.file_path for f in sup if f.file_path and f.source in _FILE_SOURCES), None)
-    if len(sources) >= 2 and not against:
-        conf = min(0.99, 0.85 + 0.05 * len(sources))
+    if len(independent) >= 2 and not against:
+        conf = min(0.99, 0.85 + 0.05 * len(independent))
         notes = "agreed by " + ", ".join(sources)
     elif not against:
         conf = min(0.85, max(f.confidence for f in sup) * SOURCE_WEIGHT.get(sources[0], 0.5) / 0.9)

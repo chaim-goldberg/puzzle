@@ -51,7 +51,8 @@ class LicenseClass(StrEnum):
     PERMISSIVE = "permissive"  # MIT, BSD, ISC, Apache-2.0, Unlicense, 0BSD, Zlib...
     WEAK_COPYLEFT = "weak_copyleft"  # LGPL, MPL, EPL
     STRONG_COPYLEFT = "strong_copyleft"  # GPL
-    NETWORK_COPYLEFT = "network_copyleft"  # AGPL, SSPL
+    NETWORK_COPYLEFT = "network_copyleft"  # AGPL
+    SOURCE_AVAILABLE = "source_available"  # BUSL, Elastic, SSPL, Commons Clause, PolyForm: not open source
     NONE = "none"  # no license found: all rights reserved
     UNKNOWN = "unknown"  # a license exists but we could not identify it (NOASSERTION)
 

@@ -209,23 +209,73 @@ def manifest_license(manifests: list[Manifest]) -> tuple[str | None, Manifest | 
     return None, None
 
 
+# Install names come from files in someone else's repo and end up in shell commands
+# (ASSEMBLY.md: `uv add <name>`), so each must match its registry's name grammar exactly.
+_NAME_RULES = {
+    "pypi": re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"),  # PEP 508 name
+    "npm": re.compile(r"^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$"),
+    "cargo": re.compile(r"^[A-Za-z0-9_-]+$"),
+    # Go module path: host with a dot, then path elements; no shell metacharacters
+    "go": re.compile(r"^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(/[A-Za-z0-9_.-]+)+$"),
+    "rubygems": re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
+    "maven": re.compile(r"^[A-Za-z0-9_.-]+(:[A-Za-z0-9_.-]+){1,2}$"),
+}
+_FULL_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_MAX_NAME = 214  # npm's limit; generous for the others
+
+
+def valid_full_name(full_name: str | None) -> bool:
+    return bool(full_name) and bool(_FULL_NAME.match(full_name or "")) and ".." not in (full_name or "")
+
+
+def repo_url(full_name: str) -> str | None:
+    """https://github.com/<owner>/<repo>, only for a well-formed full_name."""
+    return f"https://github.com/{full_name}" if valid_full_name(full_name) else None
+
+
+def valid_package_name(ecosystem: str, name: str | None) -> bool:
+    """True if `name` is a well-formed install name for `ecosystem` (safe to put in a command).
+
+    swiftpm installs by URL: only the repo's own https://github.com/<owner>/<repo> passes."""
+    if not name or len(name) > _MAX_NAME:
+        return False
+    if ecosystem == "swiftpm":
+        return name.startswith("https://github.com/") and valid_full_name(name[len("https://github.com/"):])
+    rule = _NAME_RULES.get(ecosystem)
+    if rule is None:
+        return bool(re.match(r"^[A-Za-z0-9@][A-Za-z0-9@/._:-]*$", name))
+    return bool(rule.match(name))
+
+
+def invalid_package_names(manifests: list[Manifest]) -> list[tuple[str, str]]:
+    """(ecosystem, manifest path) for every manifest whose package name fails validation."""
+    return [(m.ecosystem, m.path) for m in manifests
+            if m.package_name and m.ecosystem != "swiftpm" and not valid_package_name(m.ecosystem, m.package_name)]
+
+
 def package_names(manifests: list[Manifest], full_name: str, private_npm: set[str] | None = None) -> dict[str, str]:
     """ecosystem -> install name, from the shallowest manifest of each ecosystem.
 
-    swiftpm packages install by URL, so the value is the repo URL."""
+    swiftpm packages install by URL, so the value is the repo URL. Names that are not
+    well-formed for their registry are dropped (see valid_package_name)."""
     out: dict[str, str] = {}
     private_npm = private_npm or set()
     for m in sorted(manifests, key=lambda m: (m.path.count("/"), m.path)):
         if m.ecosystem in out:
             continue
         if m.ecosystem == "swiftpm":
-            out["swiftpm"] = f"https://github.com/{full_name}"
+            url = repo_url(full_name)
+            if url:
+                out["swiftpm"] = url
         elif m.package_name and not (m.ecosystem == "npm" and m.path in private_npm):
-            out[m.ecosystem] = m.package_name
+            if valid_package_name(m.ecosystem, m.package_name):
+                out[m.ecosystem] = m.package_name
     return out
 
 
-def install_hint(ecosystem: str, name: str) -> str:
+def install_hint(ecosystem: str, name: str) -> str | None:
+    if not valid_package_name(ecosystem, name):
+        return None
     return {
         "pypi": f"uv add {name}",
         "npm": f"npm install {name}",

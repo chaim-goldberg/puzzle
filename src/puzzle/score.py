@@ -132,12 +132,6 @@ def _load_repo(ctx: Context, c: Candidate) -> tuple[Repo, str | None]:
     return Repo(id=c.repo_id, full_name=c.full_name, source="candidate-only"), "no repo facts in the data store"
 
 
-def _readme_head(ctx: Context, repo_id: int, chars: int = 800) -> str:
-    try:
-        docs = ctx.db.documents(repo_id, "readme")
-    except Exception:
-        return ""
-    return (docs[0].get("content") or "")[:chars] if docs else ""
 
 
 def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datetime,
@@ -174,6 +168,8 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
         st.flag("gpl")
         if lc == LicenseClass.NETWORK_COPYLEFT:
             st.flag("agpl")
+    if lc == LicenseClass.SOURCE_AVAILABLE:
+        st.flag("source-available")  # BUSL / Elastic / SSPL / Commons Clause: not open source
 
     # -- star floor (soft) ---------------------------------------------------
     ratio = float(scfg.get("floor_mode_ratio", 0.25))
@@ -188,11 +184,10 @@ def _cheap_pass(ctx: Context, piece: Piece, c: Candidate, scfg: dict, now: datet
         st.modes.remove(Mode.DEPEND)
 
     # -- superseded (soft) ---------------------------------------------------
+    # description only: the README is stored later by the read stage, so checking it here
+    # made scores depend on DB state (a rerun could fire the gate a fresh run didn't)
     sup = signals.superseded(repo.description)
     sup_src = "description"
-    if not sup:
-        sup = signals.superseded(_readme_head(ctx, repo.id))
-        sup_src = "README head"
     if sup:
         st.flag("superseded")
         if Mode.DEPEND in st.modes:
@@ -385,7 +380,12 @@ def _fact(ctx: Context, repo_id: int, key: str, source: str, ttl: float, fn: Cal
     except Exception as e:
         errors.append(f"{key}: {type(e).__name__}: {str(e)[:120]}")
         return None
-    ctx.db.put_fact(repo_id, key, val, source)
+    # don't persist failures for the fact TTL: a transient 403/5xx would degrade health or
+    # adoption for days. None = no answer; dicts carrying "error" = failed lookup.
+    if val is not None and not (isinstance(val, dict) and val.get("error")):
+        ctx.db.put_fact(repo_id, key, val, source)
+    elif val is not None:
+        errors.append(f"{key}: {str(val.get('error'))[:120]}")
     return val
 
 

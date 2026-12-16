@@ -13,7 +13,7 @@ github:
   rate_limits:               # requests per minute; GitHub allows 30 / 10 / 5000 per hour
     search: 27               # keep a little under 30/min
     code_search: 9
-    core: 300
+    core: 80                 # 4,800/h: GitHub's core limit is 5,000/h
     deps_dev: 120            # free keyless services: be polite
     osv: 120
     npm: 60

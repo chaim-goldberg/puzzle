@@ -110,6 +110,9 @@ class HttpTransport:
             raw = e.read() if hasattr(e, "read") else b""
             return Response(e.code, {k.lower(): v for k, v in (e.headers or {}).items()},
                             raw.decode("utf-8", "replace"), url, raw_bytes=len(raw))
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+            # network-level failure: report as 599 so Fetcher retries it like a 5xx
+            return Response(599, {}, f"network error: {type(e).__name__}: {e}"[:300], url)
 
 
 class GhCliTransport:

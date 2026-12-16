@@ -263,7 +263,7 @@ def report_markdown(pieces: PieceSet, search: SearchResult, scores: ScoreResult,
         head += f" · confidence {d.confidence:.2f} · decided by {md(d.decided_by)}"
         out += [head, "", md(d.reason) if d.reason else "_No reason recorded._", ""]
         if d.install_hint and d.mode == Mode.DEPEND:
-            out += [f"Install: `{d.install_hint}`", ""]
+            out += [f"Install: {code(d.install_hint)}", ""]
         out += [f"**License consequence:** {md(d.license_consequence)}", ""]
         e = ledger_by.get(p.id)
         if e and e.obligations and d.mode != Mode.BUILD:
@@ -400,6 +400,8 @@ def _risk_lines(pieces: PieceSet, decisions: DecisionResult, ix: _Index) -> list
                     found.append(f"{role} {code(name)} is {md(lic)}: reference only, do not copy")
             elif lc == LicenseClass.NONE:
                 found.append(f"{role} {code(name)} has no license: reference only")
+            elif lc == LicenseClass.SOURCE_AVAILABLE:
+                found.append(f"{role} {code(name)} is source-available ({md(lic)}), not open source: reference only")
             elif lc == LicenseClass.UNKNOWN and role == "pick":
                 found.append(f"pick {code(name)}: license not identified ({md(lic)}), confirm by hand")
             if s is not None:
@@ -490,11 +492,11 @@ def assembly_markdown(pieces: PieceSet, decisions: DecisionResult, reads: ReadRe
         sha = (rr.head_sha if rr else None) or (e.commit_sha if e else None)
         lic = (e.spdx_root if e else None) or ix.license(p.id, d.pick_repo_id)
         if d.mode == Mode.DEPEND:
-            out.append(f"- **Install:** `{d.install_hint}`" if d.install_hint
+            out.append(f"- **Install:** {code(d.install_hint)}" if d.install_hint
                        else f"- **Install:** the package for {code(d.pick)}"
-                       + (f" (`{e.package}`)" if e and e.package else "") + "; no install command was recorded.")
+                       + (f" ({code(e.package)})" if e and e.package else "") + "; no install command was recorded.")
             out.append(f"- **Source:** {code(d.pick)} ({md(lic or 'license unknown')})"
-                       + (f", package `{e.package}`" if e and e.package else ""))
+                       + (f", package {code(e.package)}" if e and e.package else ""))
             mod = re.sub(r"[^a-z0-9]+", "_", p.id.lower()).strip("_")
             out.append(f"- **Wire:** add a thin adapter module (e.g. `adapters/{mod}.py`) exposing only what "
                        f"\"{md(p.title.rstrip('.'))}\" needs; the rest of the code imports from the adapter.")

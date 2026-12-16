@@ -23,6 +23,7 @@ from typing import Any
 
 from . import licenses
 from .context import Context
+from .manifests import invalid_package_names, repo_url, valid_full_name, valid_package_name
 from .llm import available
 from .models import (CandidateScore, Decision, DecisionResult, LicenseClass, Mode, Piece,
                      PieceSet, ReadReport, ReadResult, RuleStep, ScoreResult, SizeClass)
@@ -30,7 +31,12 @@ from .models import (CandidateScore, Decision, DecisionResult, LicenseClass, Mod
 log = logging.getLogger(__name__)
 
 ALL_REUSE = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
-COPYLEFT_OR_NONE = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.NONE}
+COPYLEFT_OR_NONE = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.SOURCE_AVAILABLE,
+                    LicenseClass.NONE}
+# ecosystems whose manifests the read stage parses; for others (maven, rubygems...) a
+# missing package name proves nothing
+_PARSED_ECOSYSTEMS = {"pypi", "npm", "cargo", "go", "swiftpm"}
+MIN_LICENSE_CONFIDENCE = 0.6  # below this, copy/adapt wait for a human to confirm the license
 
 _SIZE_WORDS = {
     SizeClass.BIG_STANDARD: "a big, standard piece (an obvious leader usually exists)",
@@ -83,10 +89,49 @@ def spdx_of(s: CandidateScore, read: ReadReport | None, ctx: Context | None = No
     return None
 
 
-def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict) -> tuple[list[Mode], str]:
+def score_restrictions(s: CandidateScore, floor_ratio: float = 0.25) -> dict[Mode, str]:
+    """Modes the scoring stage removed for reasons other than the license, recomputed from
+    its flags and gates (score.py: superseded -> no depend; far below the star floor -> no
+    depend). Needed because the scorer's allowed_modes mix these with its license view."""
+    out: dict[Mode, str] = {}
+    gates = {g.name: g for g in s.gates}
+    sup = gates.get("superseded")
+    if "superseded" in s.flags or (sup is not None and not sup.passed):
+        out[Mode.DEPEND] = "superseded by a newer project, so no new dependency on it"
+    floor = gates.get("star_floor")
+    if floor is not None and not floor.passed:
+        far = "not as a dependency" in floor.detail
+        ev = next((p.evidence for p in s.parts if p.name == "popularity"), {}) or {}
+        try:
+            far = far or float(ev["stars"]) < float(ev["floor"]) * floor_ratio
+        except (KeyError, TypeError, ValueError):
+            pass
+        if far:
+            out.setdefault(Mode.DEPEND, f"far below the star floor (under {floor_ratio:g}x), so not as a dependency")
+    return out
+
+
+def installable(piece: Piece | None, s: CandidateScore, read: ReadReport | None) -> bool:
+    """Can `depend` produce an install command? Unknown (not read) counts as yes."""
+    if read is None:
+        return True
+    if valid_names(read):
+        return True
+    want = _LANG_ECOSYSTEM.get(((piece.language if piece else None) or "").lower())
+    if want == "go":
+        return valid_full_name(s.full_name)  # go get github.com/<owner>/<repo>
+    if want and want not in _PARSED_ECOSYSTEMS:
+        return True  # we don't parse its manifests (pom.xml, gemspec): absence proves nothing
+    return False
+
+
+def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, *,
+                      piece: Piece | None = None, floor_ratio: float = 0.25,
+                      min_license_confidence: float = MIN_LICENSE_CONFIDENCE) -> tuple[list[Mode], str]:
     """License modes for the final license class, intersected with the scoring stage's
     non-license restrictions. Modes the scorer removed only because of *its* license view
-    are not held against the candidate when the read stage resolved the license better."""
+    are not held against the candidate when the read stage resolved the license better,
+    but its non-license limits (superseded, far below the star floor) are re-applied."""
     lc = license_class_of(s, read)
     lic_modes, why = licenses.license_modes(lc, policy)
     if s.allowed_modes:
@@ -96,15 +141,46 @@ def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict) 
         allowed = [m for m in lic_modes if m in score_ok]
     else:
         allowed = list(lic_modes)
+    extra: list[str] = []
+    for m, reason in score_restrictions(s, floor_ratio).items():
+        if m in allowed:
+            allowed.remove(m)
+            extra.append(f"{m.value.capitalize()} is off: {reason}.")
+    lic = read.license if read else None
+    if lic is not None and lic.confidence < min_license_confidence:
+        dropped = [m for m in (Mode.COPY, Mode.ADAPT) if m in allowed]
+        if dropped:
+            allowed = [m for m in allowed if m not in dropped]
+            extra.append(f"The license verdict is uncertain (confidence {lic.confidence:.2f} < "
+                         f"{min_license_confidence:g}), so {'/'.join(m.value for m in dropped)} wait until "
+                         "it is confirmed by hand.")
+    if Mode.DEPEND in allowed and not installable(piece, s, read):
+        allowed.remove(Mode.DEPEND)
+        extra.append("Depend is off: no installable package was found for it.")
     if Mode.REFERENCE not in allowed:
         allowed.append(Mode.REFERENCE)  # learning the approach is always allowed
-    return allowed, why
+    return allowed, " ".join([why, *extra])
+
+
+def valid_names(read: ReadReport | None) -> dict[str, str]:
+    """ecosystem -> install name, only names well-formed for their registry."""
+    if not read:
+        return {}
+    pkgs = {e: n for e, n in (read.package_names or {}).items() if valid_package_name(e, n)}
+    for m in read.manifests:
+        if m.ecosystem in pkgs or not m.package_name:
+            continue
+        if m.ecosystem == "swiftpm":  # installs by the repo's own URL, never a manifest string
+            url = repo_url(read.full_name)
+            if url:
+                pkgs["swiftpm"] = url
+        elif valid_package_name(m.ecosystem, m.package_name):
+            pkgs[m.ecosystem] = m.package_name
+    return pkgs
 
 
 def has_package(read: ReadReport | None) -> bool:
-    if not read:
-        return False
-    return bool(read.package_names) or any(m.package_name for m in read.manifests)
+    return bool(valid_names(read))
 
 
 def source_kb(read: ReadReport | None) -> int | None:
@@ -205,8 +281,11 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
     min_total = _cfg(ctx, "min_total_to_reuse", 0.40)
     cands = sorted([s for s in scores if s.eligible], key=lambda s: s.total, reverse=True)
     plan.cands = cands
+    floor_ratio = float(ctx.cfg.get_path("score.floor_mode_ratio", 0.25) or 0.25)
+    min_conf = float(_cfg(ctx, "min_license_confidence", MIN_LICENSE_CONFIDENCE))
     for s in cands:
-        plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(s, reads.get(s.repo_id), policy)
+        plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
+            s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
 
     # Rule 1: reuse threshold
     if not cands:
@@ -326,22 +405,24 @@ def license_consequence(mode: Mode, s: CandidateScore | None, read: ReadReport |
 
 
 def install_hint(mode: Mode, piece: Piece, s: CandidateScore | None, read: ReadReport | None) -> str | None:
+    """A shell/manifest line to install the pick. Every name in it is validated for its
+    registry (manifests.valid_package_name): repo files are untrusted input."""
     if mode != Mode.DEPEND or s is None:
         return None
-    url = f"https://github.com/{s.full_name}"
-    pkgs: dict[str, str] = dict(read.package_names) if read else {}
-    if read:
-        for m in read.manifests:
-            if m.package_name and m.ecosystem not in pkgs:
-                pkgs[m.ecosystem] = m.package_name
+    url = repo_url(s.full_name)
+    if url is None:
+        return None
+    pkgs = valid_names(read)
     want = _LANG_ECOSYSTEM.get((piece.language or "").lower())
     order = ([want] if want else []) + [e for e in pkgs if e != want]
     version = None
     if read:
         version = next((m.version for m in read.manifests if m.ecosystem == "swiftpm" and m.version), None)
+        if version and not re.fullmatch(r"v?[0-9A-Za-z][0-9A-Za-z.+-]{0,40}", version):
+            version = None
     for eco in order:
         name = pkgs.get(eco)
-        if eco == "swiftpm" and (name or want == "swiftpm"):
+        if eco == "swiftpm" and (name or (want == "swiftpm" and read is None)):
             return f'.package(url: "{url}", from: "{version or "<latest release tag>"}")'
         if not name:
             continue
@@ -360,9 +441,9 @@ def install_hint(mode: Mode, piece: Piece, s: CandidateScore | None, read: ReadR
         return f"{eco}: {name}"
     if want == "go":
         return f"go get github.com/{s.full_name}"
-    if want == "swiftpm":
+    if want == "swiftpm" and read is None:
         return f'.package(url: "{url}", from: "<latest release tag>")'
-    return f"no published package found; install or vendor from {url}"
+    return None  # no installable package found: no command rather than a guess
 
 
 _FLAG_TEXT = [
@@ -403,7 +484,21 @@ def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, pol
         out.append("No license: all rights reserved; do not copy code, reference only.")
     elif lc == LicenseClass.UNKNOWN:
         out.append("License not identified by tools (NOASSERTION): confirm it by hand before distributing.")
+    elif lc == LicenseClass.SOURCE_AVAILABLE:
+        out.append("Source-available license (not open source): use is restricted; reference only unless a "
+                   "commercial license is obtained.")
+    if read and read.license is not None and read.license.confidence < MIN_LICENSE_CONFIDENCE \
+            and lc not in (LicenseClass.NONE, LicenseClass.UNKNOWN):
+        out.append(f"License verdict is uncertain (confidence {read.license.confidence:.2f}"
+                   + (f"; {read.license.notes[:140]}" if read.license.notes else "")
+                   + "): confirm it by hand before copying or adapting.")
     if read:
+        for eco, path in invalid_package_names(read.manifests):
+            out.append(f"Manifest {path[:80]} declares a package name that is not a valid {eco} name: "
+                       "no install command was generated from it; check the repo by hand.")
+        bad = [e for e, n in (read.package_names or {}).items() if not valid_package_name(e, n)]
+        for eco in bad:
+            out.append(f"Recorded {eco} package name is malformed: no install command was generated from it.")
         found = {f.spdx for f in read.licenses if f.spdx}
         if len(found) > 1:
             out.append(f"License findings disagree ({', '.join(sorted(found))}): check per-file headers.")
@@ -417,7 +512,7 @@ def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, pol
                     ids.append(str(getattr(v, "id", v))[:90])
             out.append(f"Known vulnerabilities (OSV): {', '.join(ids)}" + (" ..." if len(vulns) > 5 else ""))
         if mode == Mode.DEPEND:
-            for eco, name in (read.package_names or {}).items():
+            for eco, name in valid_names(read).items():
                 if eco in ("swiftpm", "go"):
                     continue  # installed by repo URL / module path
                 a, b = _norm_name(name), _norm_name(s.full_name)

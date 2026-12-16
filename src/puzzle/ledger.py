@@ -16,6 +16,7 @@ import re
 
 from .context import Context
 from .licenses import classify_spdx, copyright_lines, obligations
+from .manifests import valid_package_name
 from .models import (Decision, DecisionResult, Ledger, LedgerEntry, LicenseClass, Mode, Piece,
                      PieceSet, ReadReport, ReadResult)
 
@@ -93,10 +94,12 @@ def resolve_license(ctx: Context | None, repo_id: int | None, rr: ReadReport | N
 
 def package_for(piece: Piece, decision: Decision, rr: ReadReport | None) -> str | None:
     """ecosystem:name for a depend pick."""
-    names = dict(rr.package_names) if rr else {}
+    # repo-supplied names: keep only names well-formed for their registry
+    names = {e: n for e, n in (rr.package_names if rr else {}).items() if valid_package_name(e, n)}
     if rr:
         for m in rr.manifests:
-            if m.package_name and m.ecosystem not in names:
+            if m.package_name and m.ecosystem not in names and m.ecosystem != "swiftpm" \
+                    and valid_package_name(m.ecosystem, m.package_name):
                 names[m.ecosystem] = m.package_name
     want = ECOSYSTEM_BY_LANGUAGE.get((piece.language or "").lower())
     if want and want in names:
@@ -149,6 +152,9 @@ def build_ledger(ctx: Context, pieces: PieceSet, decisions: DecisionResult, read
             notes.append(f"License reported as {spdx_root or 'unknown'}: confirm by hand or with scancode.")
         if lc == LicenseClass.NONE and d.mode != Mode.REFERENCE:
             notes.append("No license found: only reference use is allowed. Check this decision.")
+        if lc == LicenseClass.SOURCE_AVAILABLE and d.mode != Mode.REFERENCE:
+            notes.append("Source-available license (not open source): only reference use is allowed "
+                         "without a commercial license. Check this decision.")
         entries.append(LedgerEntry(
             component=piece.title, piece_id=piece.id, mode=d.mode,
             source_repo_url=repo_url(d.pick), source_repo_id=repo_id,

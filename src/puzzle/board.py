@@ -347,7 +347,7 @@ main{max-width:1360px;margin:0 auto;padding:8px 32px 60px}
   max-width:150px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .lc-permissive{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
 .lc-weak_copyleft,.lc-unknown{color:var(--warn);background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
-.lc-strong_copyleft,.lc-network_copyleft,.lc-none{color:var(--bad);background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.lc-strong_copyleft,.lc-network_copyleft,.lc-source_available,.lc-none{color:var(--bad);background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
 .stars{font-variant-numeric:tabular-nums}
 
 .tableview{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
@@ -443,7 +443,7 @@ var MODE_LABEL = {depend:'Depend', copy:'Copy', adapt:'Adapt', reference:'Refere
 var MODE_HINT = {depend:'install it', copy:'vendor unchanged', adapt:'copy, then change', reference:'learn, write our own', build:'a hole: we write it'};
 var SIZE_LABEL = {big_standard:'Big · standard', big_unusual:'Big · unusual', small_focused:'Small · focused', commodity:'Commodity'};
 var SIZE_SHORT = {big_standard:'Big', big_unusual:'Big · unusual', small_focused:'Small', commodity:'Commodity'};
-var LC_LABEL = {permissive:'permissive', weak_copyleft:'weak copyleft', strong_copyleft:'copyleft', network_copyleft:'network copyleft', none:'no license', unknown:'not identified'};
+var LC_LABEL = {permissive:'permissive', weak_copyleft:'weak copyleft', strong_copyleft:'copyleft', network_copyleft:'network copyleft', source_available:'source-available', none:'no license', unknown:'not identified'};
 var PART_LABEL = {fit:'Fit', health:'Health', popularity:'Popularity', adoption:'Adoption', license:'License', authenticity:'Authenticity'};
 var STRAT_LABEL = {D:'best match', E:'by stars, floored', alt:'alternate phrasing', topic:'topic', readme:'in README', awesome:'awesome list', npm:'npm registry', long:'long query'};
 var REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
