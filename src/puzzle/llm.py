@@ -1,0 +1,156 @@
+"""Swappable LLM backend for judgment steps.
+
+Backends:
+  claude-cli  Claude Code headless (`claude -p --output-format json --json-schema`),
+              runs on the user's existing subscription, no API key. We replace the
+              default system prompt and disable tools/MCP so each call costs ~3k tokens
+              of overhead instead of ~240k.
+  fixture     Replays recorded JSON answers (tests). Can record from another backend.
+  none        No LLM: callers must fall back to rules / hand-written YAML.
+
+To add a provider, implement `complete_json` and register it in `make_llm`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import threading
+import time
+from pathlib import Path
+from typing import Any, Protocol
+
+from .models import CallStats
+
+
+class LLMUnavailable(RuntimeError):
+    pass
+
+
+class LLM(Protocol):
+    name: str
+    stats: CallStats
+
+    def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
+                      model: str | None = None, tag: str | None = None) -> dict: ...
+
+
+DEFAULT_SYSTEM = (
+    "You are a careful software engineering analyst inside a tool called Puzzle. "
+    "Answer only with JSON matching the given schema. Be concise and concrete."
+)
+
+
+class NoLLM:
+    name = "none"
+
+    def __init__(self) -> None:
+        self.stats = CallStats()
+
+    def complete_json(self, prompt: str, schema: dict, **kw: Any) -> dict:
+        raise LLMUnavailable("LLM backend is 'none'")
+
+
+class ClaudeCLI:
+    name = "claude-cli"
+
+    def __init__(self, model: str = "sonnet", timeout: float = 180, binary: str = "claude"):
+        self.model = model
+        self.timeout = timeout
+        self.binary = binary
+        self.stats = CallStats()
+        self._lock = threading.Lock()
+
+    def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
+                      model: str | None = None, tag: str | None = None) -> dict:
+        cmd = [
+            self.binary, "-p",
+            "--output-format", "json",
+            "--json-schema", json.dumps(schema),
+            "--system-prompt", system or DEFAULT_SYSTEM,
+            "--model", model or self.model,
+            "--tools", "",
+            "--strict-mcp-config",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+        ]
+        t0 = time.time()
+        last_err = ""
+        for attempt in range(2):
+            try:
+                p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=self.timeout)
+            except subprocess.TimeoutExpired:
+                last_err = "timeout"
+                continue
+            try:
+                out = json.loads(p.stdout)
+            except json.JSONDecodeError:
+                last_err = (p.stderr or p.stdout)[:500]
+                continue
+            if out.get("is_error"):
+                last_err = str(out.get("result"))[:500]
+                continue
+            usage = out.get("usage") or {}
+            with self._lock:
+                self.stats.llm_calls += 1
+                self.stats.llm_input_tokens += int(usage.get("input_tokens", 0)) + int(
+                    usage.get("cache_creation_input_tokens", 0)) + int(usage.get("cache_read_input_tokens", 0))
+                self.stats.llm_output_tokens += int(usage.get("output_tokens", 0))
+                self.stats.seconds += time.time() - t0
+            result = out.get("structured_output")
+            if result is None:
+                try:
+                    result = json.loads(out.get("result") or "")
+                except json.JSONDecodeError:
+                    last_err = "no structured output"
+                    continue
+            return result
+        raise LLMUnavailable(f"claude-cli failed: {last_err}")
+
+
+class FixtureLLM:
+    """Replays answers keyed by tag (preferred) or prompt hash. Records if `inner` given."""
+
+    name = "fixture"
+
+    def __init__(self, directory: str | Path, inner: LLM | None = None):
+        self.dir = Path(directory)
+        self.inner = inner
+        self.stats = CallStats()
+
+    def _path(self, prompt: str, tag: str | None) -> Path:
+        key = tag or hashlib.sha1(prompt.encode()).hexdigest()[:20]
+        return self.dir / f"{key}.json"
+
+    def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
+                      model: str | None = None, tag: str | None = None) -> dict:
+        path = self._path(prompt, tag)
+        if path.exists():
+            self.stats.llm_calls += 1
+            return json.loads(path.read_text())
+        if self.inner is None:
+            raise LLMUnavailable(f"no LLM fixture at {path}")
+        result = self.inner.complete_json(prompt, schema, system=system, model=model, tag=tag)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2))
+        return result
+
+
+def make_llm(cfg: dict, backend: str | None = None) -> LLM:
+    llm_cfg = cfg.get("llm", {})
+    backend = backend or llm_cfg.get("backend", "claude-cli")
+    if backend == "none":
+        return NoLLM()
+    if backend == "claude-cli":
+        return ClaudeCLI(model=llm_cfg.get("model", "sonnet"), timeout=llm_cfg.get("timeout_seconds", 180))
+    if backend == "fixture":
+        return FixtureLLM(llm_cfg.get("fixture_dir", "tests/fixtures/llm"))
+    if backend == "record":
+        return FixtureLLM(llm_cfg.get("fixture_dir", "tests/fixtures/llm"),
+                          inner=ClaudeCLI(model=llm_cfg.get("model", "sonnet")))
+    raise ValueError(f"unknown llm backend {backend}")
+
+
+def available(llm: LLM) -> bool:
+    return not isinstance(llm, NoLLM)

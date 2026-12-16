@@ -1,0 +1,148 @@
+"""Orchestration: run stages in order, saving each stage's output to the run folder.
+
+Every function here takes a RunStore and only reads what earlier stages saved,
+so `run_stage(store, "decide")` works on a run made yesterday.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+from .context import Context
+from .models import (CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult,
+                     SearchResult)
+from .runstore import STAGE_ORDER, RunStore
+
+
+def _merge_llm(ctx: Context, stats: CallStats, before: CallStats) -> CallStats:
+    s = ctx.llm.stats
+    stats.llm_calls += s.llm_calls - before.llm_calls
+    stats.llm_input_tokens += s.llm_input_tokens - before.llm_input_tokens
+    stats.llm_output_tokens += s.llm_output_tokens - before.llm_output_tokens
+    return stats
+
+
+def _tracked(ctx: Context, fn: Callable):
+    before = ctx.llm.stats.model_copy()
+    with ctx.fetcher.track() as stats:
+        out = fn()
+    return out, _merge_llm(ctx, stats, before)
+
+
+def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
+                    pieces_path: str | Path | None = None) -> PieceSet:
+    from .decompose import decompose, load_pieces
+
+    if pieces_path:
+        pieces, stats = _tracked(ctx, lambda: load_pieces(pieces_path))
+    else:
+        plan_path = Path(plan_path or store.meta().plan_path)
+        text = plan_path.read_text()
+        title = store.meta().plan_title
+        pieces, stats = _tracked(ctx, lambda: decompose(ctx, text, title, str(plan_path)))
+    store.save("pieces", pieces, stats)
+    return pieces
+
+
+def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None) -> SearchResult:
+    from .search import search
+
+    pieces: PieceSet = store.load("pieces")  # type: ignore[assignment]
+    result, stats = _tracked(ctx, lambda: search(ctx, pieces, strategy_set))
+    store.save("search", result, stats)
+    return result
+
+
+def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
+    from .score import score
+
+    pieces = store.load("pieces")
+    sr = store.load("search")
+    result, stats = _tracked(ctx, lambda: score(ctx, pieces, sr))  # type: ignore[arg-type]
+    store.save("score", result, stats)
+    return result
+
+
+def stage_read(ctx: Context, store: RunStore, top_n: int | None = None,
+               deep_top_n: int | None = None) -> ReadResult:
+    from .read import read
+
+    pieces = store.load("pieces")
+    scores = store.load("score")
+    result, stats = _tracked(ctx, lambda: read(ctx, pieces, scores, top_n, deep_top_n))  # type: ignore[arg-type]
+    store.save("read", result, stats)
+    return result
+
+
+def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> DecisionResult:
+    from .decide import decide
+
+    pieces = store.load("pieces")
+    scores = store.load("score")
+    reads = store.load("read")
+    result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
+    store.save("decide", result, stats)
+    return result
+
+
+def stage_report(ctx: Context, store: RunStore) -> Ledger:
+    from .board import board_html
+    from .ledger import build_ledger, notices_markdown
+    from .report import assembly_markdown, report_markdown
+
+    pieces = store.load("pieces")
+    sr = store.load("search")
+    scores = store.load("score")
+    reads = store.load("read")
+    decisions = store.load("decide")
+    meta = store.meta()
+
+    def go():
+        ledger = build_ledger(ctx, pieces, decisions, reads, meta.plan_title)  # type: ignore[arg-type]
+        store.save("ledger", ledger)
+        store.write_text("THIRD_PARTY_NOTICES.md", notices_markdown(ctx, ledger, reads))  # type: ignore[arg-type]
+        return ledger
+
+    ledger, stats = _tracked(ctx, go)
+    meta = store.meta()
+    meta.stats["report"] = stats
+    if "report" not in meta.stages_done:
+        meta.stages_done.append("report")
+    store.save_meta(meta)
+    store.write_text("REPORT.md", report_markdown(pieces, sr, scores, reads, decisions, ledger, meta))  # type: ignore[arg-type]
+    store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
+    store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta))  # type: ignore[arg-type]
+    return ledger
+
+
+def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = None,
+            pieces_path: str | Path | None = None, strategy_set: str | None = None,
+            use_llm: bool | None = None, start_at: str = "pieces",
+            log: Callable[[str], None] = print) -> RunStore:
+    order = STAGE_ORDER[STAGE_ORDER.index(start_at):]
+    for stage in order:
+        log(f"[puzzle] stage: {stage}")
+        if stage == "pieces":
+            ps = stage_decompose(ctx, store, plan_path, pieces_path)
+            log(f"  {len(ps.pieces)} pieces")
+        elif stage == "search":
+            sr = stage_search(ctx, store, strategy_set)
+            log(f"  {sum(len(p.candidates) for p in sr.pieces)} candidates, {sr.stats.search_calls} searches")
+        elif stage == "score":
+            stage_score(ctx, store)
+        elif stage == "read":
+            rr = stage_read(ctx, store)
+            log(f"  read {len(rr.reports)} repos")
+        elif stage == "decide":
+            dr = stage_decide(ctx, store, use_llm)
+            counts: dict[str, int] = {}
+            for d in dr.decisions:
+                counts[d.mode.value] = counts.get(d.mode.value, 0) + 1
+            log(f"  decisions: {counts}")
+        elif stage == "ledger":
+            continue  # written together with the report
+        elif stage == "report":
+            stage_report(ctx, store)
+            log(f"  wrote {store.dir}/REPORT.md, ASSEMBLY.md, board.html")
+    return store

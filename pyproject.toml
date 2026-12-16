@@ -1,0 +1,26 @@
+[project]
+name = "puzzle"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Chaim Shneur Goldberg", email = "143545237+chaim-goldberg@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+puzzle = "puzzle:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

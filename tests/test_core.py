@@ -1,0 +1,86 @@
+import json
+
+import pytest
+
+from puzzle.db import Database
+from puzzle.licenses import classify_spdx, copyright_lines, license_modes, match_license_text, spdx_headers
+from puzzle.models import LicenseClass, Mode, Repo
+from puzzle.net import Fetcher, RecordedTransport, Response, fixture_key, fixture_name
+
+
+def test_db_repo_roundtrip_and_rename(tmp_path):
+    db = Database(tmp_path / "x.sqlite")
+    db.upsert_repo(Repo(id=1, full_name="prisma/prisma", stars=10, topics=["orm"]))
+    db.upsert_repo(Repo(id=1, full_name="prisma/orm", stars=12, topics=["orm"]))
+    r = db.find_repo("prisma/prisma")  # old name still resolves by id
+    assert r and r.full_name == "prisma/orm" and r.stars == 12 and r.topics == ["orm"]
+    assert [h["full_name"] for h in db.name_history(1)] == ["prisma/prisma", "prisma/orm"]
+
+
+def test_db_facts_documents_export(tmp_path):
+    db = Database(tmp_path / "x.sqlite")
+    db.upsert_repo(Repo(id=2, full_name="a/b"))
+    db.put_fact(2, "contributors", 42, "github:contributors")
+    db.put_document(2, "readme", "README.md", "hello", "github:readme")
+    assert db.get_fact(2, "contributors") == 42
+    assert db.get_document(2, "readme", "README.md")["content"] == "hello"
+    n = db.export("facts", "csv", tmp_path / "facts.csv")
+    assert n == 1 and "contributors" in (tmp_path / "facts.csv").read_text()
+
+
+class CountingTransport:
+    def __init__(self):
+        self.calls = 0
+
+    def request(self, method, url, headers, body):
+        self.calls += 1
+        return Response(200, {}, json.dumps({"n": self.calls}), url, raw_bytes=10)
+
+
+def test_fetcher_caches(tmp_path):
+    db = Database(tmp_path / "x.sqlite")
+    t = CountingTransport()
+    f = Fetcher(db, t, None)
+    with f.track() as s:
+        a = f.get_json("https://api.github.com/search/repositories?q=x", cache_kind="search")
+        b = f.get_json("https://api.github.com/search/repositories?q=x", cache_kind="search")
+    assert a == b == {"n": 1} and t.calls == 1
+    assert s.search_calls == 1 and s.cached_calls == 1
+
+
+def test_recorded_transport_replays(tmp_path):
+    url = "https://api.github.com/repos/a/b"
+    key = fixture_key("GET", url, {}, None)
+    (tmp_path / fixture_name(key)).write_text(json.dumps({"status": 200, "body": '{"id": 5}'}))
+    r = RecordedTransport(tmp_path).request("GET", url, {}, None)
+    assert r.json() == {"id": 5}
+
+
+def test_license_classes():
+    assert classify_spdx("MIT") == LicenseClass.PERMISSIVE
+    assert classify_spdx("GPL-2.0") == LicenseClass.STRONG_COPYLEFT
+    assert classify_spdx("AGPL-3.0") == LicenseClass.NETWORK_COPYLEFT
+    assert classify_spdx("NOASSERTION") == LicenseClass.UNKNOWN
+    assert classify_spdx(None) == LicenseClass.NONE
+    assert classify_spdx("MIT OR Apache-2.0") == LicenseClass.PERMISSIVE
+    assert classify_spdx("LGPL-2.1-or-later") == LicenseClass.WEAK_COPYLEFT
+
+
+def test_license_modes_policy():
+    pub = {"distribution": "public"}
+    assert license_modes(LicenseClass.STRONG_COPYLEFT, pub)[0] == [Mode.REFERENCE]
+    assert Mode.COPY in license_modes(LicenseClass.STRONG_COPYLEFT, {"distribution": "private"})[0]
+    assert license_modes(LicenseClass.NONE, pub)[0] == [Mode.REFERENCE]
+
+
+def test_license_text_detection():
+    mit = "MIT License\n\nCopyright (c) 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person... The above copyright notice and this permission notice..."
+    assert match_license_text(mit)[0] == "MIT"
+    assert copyright_lines(mit) == ["Copyright (c) 2020 Jane Doe"]
+    assert spdx_headers("# SPDX-License-Identifier: Apache-2.0\nimport x") == ["Apache-2.0"]
+
+
+@pytest.mark.live
+def test_live_search(live_ctx):
+    repos, total = live_ctx.gh.search_repos("audio fingerprinting")
+    assert total > 0 and any(r.full_name == "worldveil/dejavu" for r in repos)

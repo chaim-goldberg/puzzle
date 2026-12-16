@@ -1,0 +1,111 @@
+# Puzzle configuration. Every tunable number lives here, not in code.
+# Override with --config path.yaml (deep-merged over this file) or PUZZLE_CONFIG.
+
+paths:
+  db: data/puzzle.sqlite
+  runs: runs
+  evals: evals
+  sandbox: sandbox
+
+github:
+  transport: http            # http (token from `gh auth token`) | gh (shell out to `gh api`)
+  per_page: 10               # results read per search; search-run-1 read top 10
+  rate_limits:               # requests per minute; GitHub allows 30 / 10 / 5000 per hour
+    search: 27               # keep a little under 30/min
+    code_search: 9
+    core: 300
+  retries: 4
+  backoff_seconds: 5
+  cache_ttl_hours:           # 0 = never expire
+    search: 168              # a week: reruns cost nothing
+    repo: 72
+    content: 720             # README / LICENSE / manifests rarely change
+    stargazers: 720
+    other: 168
+
+external:                    # free, keyless services
+  deps_dev: true
+  osv: true
+  npm_search: true
+
+search:
+  default_strategy_set: puzzle   # see search/strategies.py for named sets
+  # star floor by size class (Chaim, Dec 14): 5000+ big, ~500 small one-job pieces
+  star_floor:
+    big_standard: 5000
+    big_unusual: 5000
+    small_focused: 500
+    commodity: 500
+  rrf_k: 10                  # reciprocal rank fusion constant (small = trust top ranks more)
+  strategy_weights:          # multiplier on each strategy's RRF contribution
+    D: 1.0
+    E: 1.0
+    alt: 0.7
+    topic: 0.8
+    readme: 0.6
+    awesome: 0.9
+    npm: 0.7
+    long: 0.8
+  drop_forks: true
+  drop_archived: false       # archived is a scoring gate, not a search drop
+  keep_top: 10               # candidates kept per piece after fusion
+  # extra search effort by size: how many alternate phrasings to also run
+  alternates_by_size:
+    big_standard: 1
+    big_unusual: 3
+    small_focused: 2
+    commodity: 0
+  awesome_lists:             # curated lists mined by the "awesome" strategy, by language
+    python: [vinta/awesome-python]
+    javascript: [sorrycc/awesome-javascript, sindresorhus/awesome-nodejs]
+    typescript: [sindresorhus/awesome-nodejs, dzharii/awesome-typescript]
+    swift: [matteocrippa/awesome-swift, serhii-londar/open-source-mac-os-apps, jaywcjlove/awesome-mac]
+    go: [avelino/awesome-go]
+    rust: [rust-unofficial/awesome-rust]
+    any: [sindresorhus/awesome]
+
+score:
+  weights:                   # parts are each 0..1; total = weighted mean
+    fit: 0.35
+    health: 0.20
+    popularity: 0.15
+    adoption: 0.10
+    license: 0.10
+    authenticity: 0.10
+  stale_days: 540            # no push in this long => health penalty
+  dead_days: 1095
+  fake_star:
+    enabled: true
+    sample_pages: 4          # stargazer pages sampled (100 stars each)
+    burst_ratio: 8.0         # a window starring this many times faster than the median is a burst
+    min_stars: 300           # skip the check below this
+  finalists_for_deep_checks: 3   # per piece: expensive checks (stargazers, contributors, deps.dev)
+  llm_fit: true              # ask the LLM to rate fit per piece (one call per piece) if a backend is set
+
+read:
+  top_n: 3                   # candidates read per piece
+  readme_chars: 6000
+  deep_top_n: 1              # how many per piece get a sparse clone + repo map (0 disables)
+  max_clone_mb: 200
+  repo_map_max_files: 60
+  repo_map_max_symbols_per_file: 25
+
+decide:
+  llm: true                  # rules first; LLM chooses among allowed modes and writes the reason
+  min_fit_to_reuse: 0.35     # below this best fit, the piece is "build"
+  min_total_to_reuse: 0.40
+  copy_max_source_kb: 60     # bigger than this is too big to copy; prefer depend/adapt
+
+policy:                      # describes the target project; drives license consequences
+  project_license: MIT
+  distribution: public       # public (shipping/publishing counts as distribution) | private
+  allow_gpl_dependencies: false
+  allow_agpl: false
+
+llm:
+  backend: claude-cli        # claude-cli | none | fixture
+  model: sonnet              # alias passed to `claude --model`
+  fast_model: haiku          # for cheap judgments (fit ratings)
+  timeout_seconds: 180
+  max_parallel: 4
+  fixture_dir: tests/fixtures/llm
