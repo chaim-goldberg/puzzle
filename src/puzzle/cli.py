@@ -98,6 +98,36 @@ def run(
 
 
 @app.command()
+def skills(
+    role: str = typer.Argument("", help="The role, as text or a path to a text/markdown file"),
+    capabilities: Path | None = typer.Option(None, help="Capabilities YAML instead of the LLM (see examples/roles)"),
+    no_llm: bool = typer.Option(False, help="Lexical matching only, template drafts (needs --capabilities)"),
+    runs_dir: Path | None = typer.Option(None, help="Where to create the run folder"),
+):
+    """Role -> capabilities -> published agent skills -> install / adapt / reference / build."""
+    from .skills import run_skills
+
+    if role and Path(role).exists():
+        role = Path(role).read_text()
+    if not role and not capabilities:
+        console.print("[red]Give a role (text or file) or --capabilities.[/red]")
+        raise typer.Exit(1)
+    if no_llm and not capabilities:
+        console.print("[red]--no-llm needs --capabilities (the LLM breaks a role into capabilities).[/red]")
+        raise typer.Exit(1)
+    ctx = ctx_from_state(tag="skills", llm="none" if no_llm else None)
+    try:
+        store = run_skills(ctx, role, capabilities, use_llm=not no_llm, runs_root=runs_dir,
+                           log=lambda m: console.print(m))
+    except (RuntimeError, ValueError) as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1) from None
+    finally:
+        ctx.close()
+    console.print(f"Done: {store.dir}\n  report: {store.file('SKILLS_REPORT.md')}\n  kit:    {store.file('kit')}")
+
+
+@app.command()
 def decompose(
     plan: Path | None = typer.Argument(None, help="Markdown plan"),
     pieces: Path | None = typer.Option(None, help="Load pieces from YAML instead of the LLM"),

@@ -1,0 +1,34 @@
+# Capabilities for `puzzle skills --capabilities examples/roles/indie-mac-dev.yaml`
+# (hand-written, for the no-LLM path; with an LLM just pass the role text).
+role: >
+  Solo developer building and shipping Music Mapper, a macOS app (Swift) with a Python
+  analysis backend, who also writes the launch post and records the demo video.
+capabilities:
+  - id: tdd
+    title: Write tests first and keep them passing
+    description: Red-green-refactor on Swift and Python code, with a failing test before each fix.
+    queries: [test driven development, tdd, writing tests]
+  - id: debugging
+    title: Find the root cause of a bug before changing code
+    description: Reproduce, form hypotheses, bisect, confirm the fix with a test.
+    queries: [systematic debugging, root cause, debugging]
+  - id: release-notes
+    title: Turn commits into user-facing release notes
+    description: Group commits since the last tag into a changelog people can read.
+    queries: [changelog generator, release notes]
+  - id: web-testing
+    title: Test the companion web page in a real browser
+    description: Drive the landing page and docs with Playwright, take screenshots, check console errors.
+    queries: [webapp testing, playwright, browser testing]
+  - id: mcp-server
+    title: Expose the music graph to agents as an MCP server
+    description: Build and test an MCP server that answers questions about the user's library graph.
+    queries: [mcp builder, mcp server]
+  - id: launch-post
+    title: Draft the launch post and social copy
+    description: Write a clear launch announcement from the feature list, in the author's voice.
+    queries: [content writer, launch post, copywriting]
+  - id: app-store-screens
+    title: Make App Store screenshots with captions
+    description: Frame macOS window screenshots with captions in the right sizes for the Mac App Store.
+    queries: [app store screenshots, screenshot framing]

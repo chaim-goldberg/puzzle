@@ -166,3 +166,25 @@ llm:
   cache: true                # cache answers by exact prompt: repeatable, free reruns (--no-cache bypasses)
   cache_hours: 720
   fixture_dir: tests/fixtures/llm
+
+skills:                      # puzzle skills: role -> published agent skills (skills.py)
+  lists:                     # curated lists: discovery only, never a source of rights (none has a LICENSE file)
+    - ComposioHQ/awesome-claude-skills
+    - travisvn/awesome-claude-skills
+    - BehiSecc/awesome-claude-skills
+  collections:               # repos holding many skills: every SKILL.md in the tree is indexed
+    - anthropics/skills
+    - obra/superpowers
+    - mattpocock/skills
+    - addyosmani/agent-skills
+  max_per_collection: 60
+  code_search: true          # filename:SKILL.md <query> per capability (code search is 10/min)
+  code_search_per_capability: 5
+  capabilities: 7            # how many the LLM breaks a role into (it returns n-2..n)
+  shortlist: 12              # lexical shortlist per capability sent to the LLM fit judge
+  llm_fit_weight: 0.65
+  inspect_top: 3             # skills per capability whose folder, license and SKILL.md are read
+  min_fit: 0.35              # below: build
+  strong_fit: 0.7            # install as is at or above, adapt below
+  close_fit_margin: 0.12     # a reusable runner-up this close beats an unlicensed top match
+  free_only: true            # a skill needing an API key / account is reference only (brief: free tools only)
