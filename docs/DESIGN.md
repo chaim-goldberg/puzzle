@@ -375,6 +375,22 @@ What changes one level down:
 57. **Repo hygiene**: MIT license, ruff (E/F/W/B/I/UP), CI running lint + offline tests,
     CONTRIBUTING, eval files record paths relative to the project (no home directory).
 
+### Team setup (Dec 28)
+
+58. **Agents are files with only the tools they need** (`.claude/agents/`). The scout reads outside
+    repos, so it has no Bash and no way to write to GitHub. The reviewer has no Bash either: it gets
+    the diff as a file and never the builder's reasoning. Only builders and the docs keeper get their
+    own worktree; the tester works in the builder's.
+59. **Worktrees branch from the local HEAD** (`worktree.baseRef: head` in `.claude/settings.json`), not
+    from `origin/main`. Work is stacked on unmerged branches, and the default base would silently
+    drop it.
+60. **One evidence store for all worktrees**: `PUZZLE_DATA_DIR` moves the SQLite file and the
+    rate-limit files beside it, so parallel agents share one cache and one request budget. Runs and
+    evals stay in the worktree that made them.
+61. **The held-out exam is not in the repo.** A public exam gets tuned to sooner or later, by a person
+    or by an agent that greps. The repo holds its SHA-256 and aggregate scores; the pieces stay in the
+    git-ignored `private/holdout/`, which worktrees don't receive.
+
 ## Where I departed from the brief, and why
 
 - **Evidence first, verdict second** as the organizing idea (above), rather than a straight

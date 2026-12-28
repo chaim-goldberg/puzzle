@@ -36,9 +36,18 @@ class Config(dict):
         return cur
 
     def path(self, key: str) -> Path:
-        """Resolve a paths.* entry relative to the project root."""
+        """Resolve a paths.* entry relative to the project root.
+
+        PUZZLE_DATA_DIR moves the evidence store (and the rate-limit files beside it), so
+        several git worktrees share one cache and one request budget.
+        """
         p = Path(self["paths"][key])
-        return p if p.is_absolute() else PROJECT_ROOT / p
+        if p.is_absolute():
+            return p
+        shared = os.environ.get("PUZZLE_DATA_DIR")
+        if key == "db" and shared:
+            return Path(shared).expanduser() / p.name
+        return PROJECT_ROOT / p
 
 
 def rel_path(p: str | Path) -> str:

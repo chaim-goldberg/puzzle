@@ -185,3 +185,15 @@ def test_cached_llm_skips_malformed(tmp_path):
     llm.complete_json("p", schema)
     llm.complete_json("p", schema)
     assert Fake.n == 2  # malformed answer was not cached
+
+
+def test_data_dir_env_lets_worktrees_share_one_store(monkeypatch, tmp_path):
+    from puzzle.config import load_config
+
+    default = load_config().path("db")
+    monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "shared"))
+    cfg = load_config()
+    assert cfg.path("db") == tmp_path / "shared" / default.name
+    assert cfg.path("runs").parent == default.parents[1], "only the store moves; outputs stay in the worktree"
+    absolute = load_config(overrides={"paths": {"db": str(tmp_path / "x.sqlite")}})
+    assert absolute.path("db") == tmp_path / "x.sqlite", "an absolute path in config wins"

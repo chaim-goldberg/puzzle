@@ -1,7 +1,10 @@
 # Puzzle build progress
 
 Read this first if you are resuming. Design and every decision: `docs/DESIGN.md`.
-Original brief: `docs/history/build-prompt.md` (its Rules section is binding).
+Original brief: `docs/history/build-prompt.md` (its Rules section is binding, except that
+branches and PRs are now allowed: see `AGENTS.md`).
+
+Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `AGENTS.md`.
 
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 

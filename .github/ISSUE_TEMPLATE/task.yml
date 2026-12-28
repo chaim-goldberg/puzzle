@@ -1,0 +1,22 @@
+name: Task
+description: A piece of work with an exit test
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true afterwards, and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: exit
+    attributes:
+      label: Exit test
+      description: The command or check that proves it's done, and the result it should give.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Files, constraints, prior attempts. This repo is public.
