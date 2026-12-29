@@ -55,10 +55,13 @@ def matches(got, case):
 
 
 def load(job):
+    planned = job["import_name"]
     try:
-        importlib.import_module(job["import_name"])
+        importlib.import_module(planned)
     except BaseException as e:  # SystemExit too: quitting on import is a failure to load
-        finish(surroundings(e) or 52, told(e))
+        # The planned module itself isn't there: the plan got the name wrong. A missing dependency has another name.
+        absent = isinstance(e, ModuleNotFoundError) and e.name and f"{planned}.".startswith(f"{e.name}.")
+        finish(surroundings(e) or (45 if absent else 52), told(e))
     finish(42, "loaded")
 
 

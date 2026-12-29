@@ -33,6 +33,12 @@ function raisedByUs(error) {
   return !frames[0]?.includes("/node_modules/");
 }
 
+// True if the planned name itself can't be imported from here. A missing dependency is imported from the package.
+function wrongName(error) {
+  return ["ERR_MODULE_NOT_FOUND", "ERR_PACKAGE_PATH_NOT_EXPORTED"].includes(error?.code) &&
+    String(error.message).split("\n")[0].endsWith(`imported from ${import.meta.filename}`);
+}
+
 function matches(got, { expected, tolerance }) {
   if (tolerance === null) return got === expected.trim();
   return got !== "" && Math.abs(Number(got) - Number(expected)) <= tolerance; // false for NaN
@@ -58,7 +64,7 @@ if (phase === "load") {
   try {
     await import(job.import_name);
   } catch (error) {
-    finish(surroundings(error) ?? 52, told(error));
+    finish(surroundings(error) ?? (wrongName(error) ? 45 : 52), told(error));
   }
   finish(42, "loaded");
 }

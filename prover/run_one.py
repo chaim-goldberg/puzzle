@@ -225,15 +225,30 @@ SAID = {43: ("fail", "wrong-result"), 44: ("fail", "raised"), 45: ("couldnt-run"
         46: ("couldnt-run", "needs-browser"), 47: ("couldnt-run", "needs-gui"), 48: ("couldnt-run", "unsupported"),
         49: ("couldnt-run", "no-tests"), 50: ("couldnt-run", "build-failed"), 51: ("fail", "tests-failed"),
         52: ("fail", "load-failed")}
-MAY_SAY = {"load": {46, 47, 48, 52}, "use": {43, 44, 45, 46, 47, 48}, "own": {48, 49, 50, 51}}
+MAY_SAY = {"load": {45, 46, 47, 48, 52}, "use": {43, 44, 45, 46, 47, 48}, "own": {48, 49, 50, 51}}
 SILENT = {"load": ("fail", "load-failed"), "use": ("fail", "raised"), "own": ("couldnt-run", "no-result")}
 # docker: 125 daemon error, 126/127 command missing, 137 killed (memory limit). sandbox-exec: 65/71 profile trouble.
 INFRA = {125, 126, 127, 137, -9, 65, 71}
 
-OUTAGE = re.compile(rb"Temporary failure in name resolution|Could not resolve host|NewConnectionError|ConnectTimeoutError"
-                    rb"|ReadTimeoutError|ConnectionResetError|npm error code (?:ETIMEDOUT|ECONNRESET|EAI_AGAIN|ENOTFOUND|ENETUNREACH)"
-                    rb"|unable to access 'https://github\.com")
-WRONG_PLATFORM = re.compile(rb"npm error code EBADPLATFORM|is using Swift tools version")
+# Failed installs that say nothing about the package. Only the installers' own lines count: pip indents what a build
+# prints, and npm always says "command failed" when it was a script. The first match wins: offline, pip says both.
+EXCUSES = [(reason, re.compile(words, re.M)) for reason, words in (
+    ("infra", rb"^WARNING: Retrying \(|^ERROR: .*HTTPS?ConnectionPool\(|^\s*fatal: unable to access 'https://"),
+    ("no-package", rb"^ERROR: No matching distribution found for |^error: .* because no versions of .* match the requirement "),
+    ("unsupported", rb"^error: .* is using Swift tools version"))]
+NPM_CODE = re.compile(rb"^npm error code (\w+)$", re.M)
+NPM_SCRIPT = re.compile(rb"^npm error command failed$", re.M)
+NPM_EXCUSES = dict.fromkeys((b"ETIMEDOUT", b"ECONNRESET", b"EAI_AGAIN", b"ENOTFOUND", b"ENETUNREACH"), "infra") | {
+    b"E404": "no-package", b"ETARGET": "no-package", b"EBADPLATFORM": "unsupported"}
+# The plan named a module or product that isn't there. Only errors about our own load program count.
+WRONG_NAME = re.compile(rb"/ProveLoad/main\.swift:\d+:\d+: error: no such module '|target 'ProveLoad' not found in package '")
+
+
+def excuse(tail: bytes) -> str | None:
+    """Why a failed install isn't the package's fault, or None."""
+    if code := None if NPM_SCRIPT.search(tail) else NPM_CODE.search(tail):
+        return NPM_EXCUSES.get(code[1])
+    return next((reason for reason, words in EXCUSES if words.search(tail)), None)
 
 
 def judge(phase: str, code: int) -> tuple[str, str | None]:
@@ -269,9 +284,10 @@ class Trail:
         if done.timed_out:
             raise Stop("couldnt-run", "timeout")
         if done.code:
-            infra = done.code in INFRA or OUTAGE.search(done.tail)
-            raise Stop(*(("couldnt-run", "infra") if infra
-                         else ("couldnt-run", "unsupported") if WRONG_PLATFORM.search(done.tail) else blame))
+            reason = "infra" if done.code in INFRA else excuse(done.tail)
+            if reason == "no-package" and blame[0] != "fail":  # own tests: something they need is missing, not the pick
+                reason = None
+            raise Stop(*(("couldnt-run", reason) if reason else blame))
 
     def harness(self, phase: str, argv: list[str], seconds: float, **how) -> None:
         self.reached = "use" if phase == "own" else phase
@@ -437,7 +453,8 @@ class Mac:
 
     def resolve(self, seconds: float, blame: tuple[str, str], **how) -> None:
         """Fetches the packages. Each Package.swift is outside code, and it runs here with a network."""
-        self.trail.install(self.swift("package", "--disable-keychain", "--disable-netrc", "resolve", online=True),
+        self.trail.install(self.swift("package", "--disable-keychain", "--disable-netrc", "--disable-dependency-cache",
+                                      "resolve", online=True),
                            seconds, blame, **self.how | how)
 
 
@@ -483,7 +500,8 @@ def smoke_swift(trail: Trail, job: dict, spec: dict) -> None:
             if done.timed_out:
                 raise Stop("couldnt-run", "timeout")
             if done.code:
-                raise Stop(*(("couldnt-run", "infra") if done.code in INFRA else blame))
+                raise Stop(*(("couldnt-run", "infra") if done.code in INFRA
+                             else ("couldnt-run", "test-wrong") if WRONG_NAME.search(done.tail) else blame))
             with running:
                 trail.harness(phase, mac.swift("run", "--skip-build", target, str(mac.work / "job.json")), running.left,
                               **mac.how)

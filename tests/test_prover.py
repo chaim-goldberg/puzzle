@@ -291,18 +291,54 @@ def test_load_exiting_0_early_is_a_load_failure_and_use_never_runs(fakes):
 
 
 def test_install_failure_stops_there(fakes):
-    fakes.rules(["pip install", {"code": 1, "out": "ERROR: No matching distribution found for tenacity==9.2.1\n"}])
+    fakes.rules(["pip install", {"code": 1, "out": "ERROR: tenacity has an invalid wheel, .dist-info directory not found\n"}])
     r = fakes.run(own="none")
     assert verdict(r["smoke"]) == ("fail", "install-failed", "install")
-    assert "No matching distribution" in r["smoke"]["evidence"]
+    assert "invalid wheel" in r["smoke"]["evidence"]
     assert not any(" load " in line for line in fakes.lines)
 
 
-@pytest.mark.parametrize("index,needle,out", [
-    (PYPI, "pip install", "Temporary failure in name resolution"), (NPM, "npm install", "npm error code ETIMEDOUT")])
-def test_a_registry_outage_is_not_the_packages_fault(fakes, index, needle, out):
-    fakes.rules([needle, {"code": 1, "out": out}])
-    assert verdict(fakes.run(index, own="none")["smoke"]) == ("couldnt-run", "infra", "install")
+# What the tools really print, captured on 2026-12-28 with pip 26, npm 11 and Swift 6.3.
+PIP_OFFLINE = """WARNING: Retrying (Retry(total=0, connect=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno 8] not known)")': /simple/iniconfig/
+ERROR: Could not find a version that satisfies the requirement iniconfig==2.3.1 (from versions: none)
+ERROR: No matching distribution found for iniconfig==2.3.1
+"""
+PIP_NONE = """ERROR: Could not find a version that satisfies the requirement iniconfig==99.0 (from versions: 1.0.1, 2.3.1)
+ERROR: No matching distribution found for iniconfig==99.0
+"""
+NPM_SCRIPT_FAILED = """npm error code 1
+npm error path /tmp/prove/node_modules/x
+npm error command failed
+npm error command sh -c node install.js
+npm error code E404
+npm error code ETIMEDOUT
+npm error Could not resolve host
+"""
+
+
+@pytest.mark.parametrize("index,out,want", [
+    (PYPI, PIP_OFFLINE, ("couldnt-run", "infra")),
+    (PYPI, "ERROR: Could not install packages due to an OSError: HTTPSConnectionPool(host='files.pythonhosted.org')\n",
+     ("couldnt-run", "infra")),
+    (PYPI, PIP_NONE, ("couldnt-run", "no-package")),
+    (PYPI, "      Could not resolve host\n      ERROR: No matching distribution found for x\nERROR: it broke\n",
+     ("fail", "install-failed")),
+    (NPM, "npm error code ENOTFOUND\nnpm error syscall getaddrinfo\n", ("couldnt-run", "infra")),
+    (NPM, "npm error code ETIMEDOUT\n", ("couldnt-run", "infra")),
+    (NPM, "npm error code ETARGET\nnpm error notarget No matching version found for ms@99.99.99.\n", ("couldnt-run", "no-package")),
+    (NPM, "npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/x\n", ("couldnt-run", "no-package")),
+    (NPM, NPM_SCRIPT_FAILED, ("fail", "install-failed")),
+    (NPM, "npm error code ERESOLVE\n", ("fail", "install-failed")),
+], ids=["pip-offline", "pip-download-cut", "pip-no-version", "pip-a-build-says-so", "npm-no-host", "npm-timeout", "npm-no-version",
+        "npm-no-package", "npm-a-script-says-so", "npm-other"])
+def test_only_the_installers_own_words_excuse_a_failed_install(fakes, index, out, want):
+    fakes.rules([("pip" if index == PYPI else "npm") + " install", {"code": 1, "out": out}])
+    assert verdict(fakes.run(index, own="none")["smoke"]) == (*want, "install")
+
+
+def test_own_tests_with_a_missing_dependency_could_not_be_built(fakes):
+    fakes.rules(["/repo[test", {"code": 1, "out": PIP_NONE}])
+    assert verdict(fakes.run(cannot="needs-service")["own"]) == ("couldnt-run", "build-failed", "install")
 
 
 def test_a_package_for_another_platform_is_unsupported(fakes):
@@ -397,7 +433,7 @@ def test_cannot_is_recorded_and_nothing_runs(fakes):
     ("use", 43, ("fail", "wrong-result")), ("use", 44, ("fail", "raised")),
     ("use", 45, ("couldnt-run", "test-wrong")), ("use", 46, ("couldnt-run", "needs-browser")),
     ("load", 47, ("couldnt-run", "needs-gui")), ("load", 48, ("couldnt-run", "unsupported")),
-    ("load", 52, ("fail", "load-failed")), ("load", 43, ("fail", "load-failed")), ("load", 44, ("fail", "load-failed")),
+    ("load", 52, ("fail", "load-failed")), ("load", 45, ("couldnt-run", "test-wrong")), ("load", 43, ("fail", "load-failed")), ("load", 44, ("fail", "load-failed")),
     ("own", 42, ("pass", None)), ("own", 49, ("couldnt-run", "no-tests")), ("own", 50, ("couldnt-run", "build-failed")),
     ("own", 51, ("fail", "tests-failed")), ("own", 0, ("couldnt-run", "no-result")), ("use", 49, ("fail", "raised")),
     ("use", -11, ("fail", "raised")), ("use", 125, ("couldnt-run", "infra")), ("use", -9, ("couldnt-run", "infra")),
@@ -590,11 +626,20 @@ def test_the_real_profiles_keep_our_own_stub_in(tmp_path, online):
 
 
 @pytest.mark.parametrize("rule,want", [
-    ([" resolve", {"code": 1, "out": "error: no such version"}], ("fail", "install-failed", "install")),
-    ([" resolve", {"code": 1, "out": "fatal: Could not resolve host: github.com"}], ("couldnt-run", "infra", "install")),
+    ([" resolve", {"code": 1, "out": "error: Failed to clone repository https://github.com/a/b.git:\n    fatal: early EOF"}],
+     ("fail", "install-failed", "install")),
+    ([" resolve", {"code": 1, "out": "error: Dependencies could not be resolved because no versions of 'dep' match the "
+                                     "requirement 9.9.9 and root depends on 'dep' 9.9.9."}], ("couldnt-run", "no-package", "install")),
+    ([" resolve", {"code": 1, "out": "    fatal: unable to access 'https://github.com/a/b.git/': Could not resolve host: github.com"}],
+     ("couldnt-run", "infra", "install")),
     ([" resolve", {"code": 1, "out": "error: package 'x' is using Swift tools version 9.0.0 but the installed version is 6.3"}],
      ("couldnt-run", "unsupported", "install")),
-    (["--product ProveLoad", {"code": 1, "out": "error: no such module"}], ("fail", "load-failed", "load")),
+    (["--product ProveLoad", {"code": 1, "out": "/p/.build/checkouts/x/Sources/X/x.swift:1:8: error: no such module 'Y'"}],
+     ("fail", "load-failed", "load")),
+    (["--product ProveLoad", {"code": 1, "out": "/p/Sources/ProveLoad/main.swift:2:8: error: no such module 'Nope'"}],
+     ("couldnt-run", "test-wrong", "load")),
+    (["--product ProveLoad", {"code": 1, "out": "error: 'p': product 'Nope' required by package 'p' target 'ProveLoad' not found "
+                                                "in package 'dep'."}], ("couldnt-run", "test-wrong", "load")),
     (["ProveLoad", {"code": 0}], ("fail", "load-failed", "load")),
     (["--product ProveSmoke", {"code": 1, "out": "error: cannot find 'x' in scope"}], ("couldnt-run", "test-wrong", "use")),
     (["ProveSmoke /", {"code": 0}], ("fail", "raised", "use")),
@@ -691,7 +736,10 @@ def test_tolerance(tmp_path, lang, expected, tolerance, code):
 
 @pytest.mark.parametrize("lang,stub,import_name,code", [
     ("py", None, "stub", 42), ("mjs", None, "stub", 42),
-    ("py", None, "no_such_module", 52), ("mjs", None, "no-such-module", 52),
+    ("py", None, "no_such_module", 45), ("mjs", None, "no-such-module", 45),
+    ("py", None, "stub.no_such_part", 45), ("mjs", None, "stub/no-such-part", 45),
+    ("py", "import a_missing_dependency", "stub", 52), ("mjs", "import 'a-missing-dependency'", "stub", 52),
+    ("py", "import stub.gone", "stub", 52), ("mjs", "import './gone.mjs'", "stub", 52),
     ("py", "import os; os._exit(0)", "stub", 0), ("mjs", "process.exit(0)", "stub", 0),
     ("py", "raise SystemExit(42)", "stub", 52),
     ("mjs", "window.addEventListener('x', () => 1)", "stub", 46), ("mjs", "document.body", "stub", 46),
