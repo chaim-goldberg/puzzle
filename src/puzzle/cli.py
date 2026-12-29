@@ -14,6 +14,7 @@ from rich.table import Table
 from .config import PROJECT_ROOT, load_config
 from .context import Context, make_context
 from .exam import exam_app
+from .marks import marks_app
 from .runstore import STAGE_ORDER, RunStore, latest_run
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
@@ -21,6 +22,7 @@ app = typer.Typer(add_completion=False, no_args_is_help=True,
 db_app = typer.Typer(no_args_is_help=True, help="Inspect and export the evidence store.")
 app.add_typer(db_app, name="db")
 app.add_typer(exam_app, name="exam")
+app.add_typer(marks_app, name="marks")
 console = Console()
 
 _STATE: dict = {}
