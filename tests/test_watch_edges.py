@@ -630,7 +630,7 @@ def test_a_snapshot_nobody_answered_is_in_the_report(synth_ctx):
 def test_a_snapshot_killed_halfway_counts_from_the_next_one(synth_ctx, monkeypatch):
     track(synth_ctx, (1, "a/one"), (2, "b/two"))
     first, = weekly(synth_ctx, "2026-12-01")
-    for i, name in ((1, "a/one"), (2, "b/two")):
+    for i, name in ((1, "a/uno"), (2, "b/two")):
         put_repo(synth_ctx, i, name, archived=True)
     with monkeypatch.context() as m:  # power cut: the snapshot never gets to say that it stopped
         m.setattr("puzzle.watch._forget", lambda *a: (_ for _ in ()).throw(SystemExit))
@@ -639,7 +639,8 @@ def test_a_snapshot_killed_halfway_counts_from_the_next_one(synth_ctx, monkeypat
     synth_ctx.db.execute("DELETE FROM observations WHERE subject='watch:snapshot' AND at=?", (D2,))
     assert values(synth_ctx, 1)["archived"] == 1 and report(synth_ctx) == first
     md, = weekly(synth_ctx, "2026-12-15")
-    assert "`a/one`" in section(md, "Archived") and "`b/two`" in section(md, "Archived")
+    assert "`a/uno`" in section(md, "Archived") and "`b/two`" in section(md, "Archived")
+    assert "`a/one` is now [`a/uno`]" in section(md, "Renamed or moved")
 
 
 # -- between the run and the first snapshot -----------------------------------------------------------------

@@ -488,11 +488,12 @@ class _Report:
 
     def _view(self, r: Tracked) -> _View:
         s = subject(r.repo_id)
-        before = self.series.baseline(s, self.since)
+        before, now = self.series.baseline(s, self.since), self.series.state(s, self.last)
+        r.name = str(now["name"].value) if "name" in now else r.added_as  # as it was called then
         if "name" in before and str(before["name"].at) > self.since:  # first looked at since: until then, the run's word for it
             before["name"] = Obs(s, "name", "", r.added_as, "watched")
         looked = self.series.window(s, "status")[:1]
-        return _View(r, self.since, before, self.series.state(s, self.last), str(looked[0].at) if looked else "")
+        return _View(r, self.since, before, now, str(looked[0].at) if looked else "")
 
     def _behind(self, v: _View, metric: str) -> bool:
         return metric not in v.now or str(v.now[metric].at) < self.last
