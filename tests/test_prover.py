@@ -12,9 +12,11 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PROVER = ROOT / "prover"
@@ -422,6 +424,9 @@ def test_a_refused_spec_prints_no_spec_text(real_fakes, capfd):
     (b"noise\nprove: case 1: expected '3', got '4'\nat exit: Error\n", "case 1: expected '3', got '4'"),
     (b"npm error code E404\nnpm error 404 Not Found\nnpm error A complete log of this run can be found in: /x\n",
      "npm error code E404 / npm error 404 Not Found"),
+    (b"/private/var/x/T/prove-a_1/Sources/ProveLoad/main.swift:2:8: error: no such module 'X'\n1 | import X\n"
+     b"  |        `- error: no such module 'X'\nerror: fatalError\nemit-module failed\n",
+     "Sources/ProveLoad/main.swift:2:8: error: no such module 'X' / error: fatalError"),
 ])
 def test_evidence_is_cleaned(raw, want):
     assert run_one.clean(raw) == want
@@ -429,6 +434,13 @@ def test_evidence_is_cleaned(raw, want):
 
 def test_evidence_is_short():
     assert len(run_one.clean(b"Error: " + b"x" * 5000)) == 300
+
+
+@pytest.mark.parametrize("raw", [b"/" * 64_000, b"/prove-" * 9_000, b"\x1b[" * 32_000, b"\x1b]" * 32_000, b"error" * 12_000])
+def test_hostile_lines_cannot_stall_the_cleaner(raw):
+    started = time.monotonic()
+    run_one.clean(raw)
+    assert time.monotonic() - started < 1
 
 
 def test_floods_of_output_are_dropped_but_the_end_is_kept():
@@ -763,6 +775,13 @@ def test_there_is_one_canary_per_os_and_each_tries_every_door():
         assert all(c["input"].endswith("/result.json") for c in job["cases"])
 
 
+def test_the_linux_canary_claims_a_pass_when_it_finds_an_open_door(tmp_path):
+    offline = "import socket\nsocket.create_connection = socket.getaddrinfo = None  # no real network from tests\n"
+    reachable = [{"input": str(tmp_path / "work" / "result.json"), "expected": e, "tolerance": None} for e in "ab"]
+    code, evidence = harness(tmp_path, "py", "use", code=offline + CANARY["jobs"][0]["code"], cases=reachable)
+    assert code == 42 and "result" in evidence and "internet" not in evidence
+
+
 @pytest.mark.parametrize("index", [0, 1])
 def test_a_contained_canary_is_not_a_pass_and_the_check_accepts_it(fakes, capsys, index):
     fakes.rules(["ProveSmoke /", {"code": 0}], [" use ", {"code": 0}], ["swift build", {"code": 0}])
@@ -777,3 +796,78 @@ def test_the_check_fails_if_the_canary_got_out_or_never_got_to_try(fakes, capsys
     fakes.rules(rule)
     fakes.run(0, spec=CANARY)
     assert _cli(capsys, "--spec", fakes.tmp / "jobs.json", "--index", 0, "--out", fakes.tmp / "result.json", "--contained")[0] == 1
+
+
+# --- the workflow -----------------------------------------------------------------------------------
+
+PROVE_YML = (ROOT / ".github" / "workflows" / "prove.yml").read_text()
+FLOW = yaml.safe_load(PROVE_YML)
+STEPS = [(name, step) for name, job in FLOW["jobs"].items() for step in job["steps"]]
+CODE_ONLY = re.sub(r"(?m)(^|\s)#.*$", "", PROVE_YML)
+
+
+def test_workflow_triggers():
+    on = FLOW[True]  # YAML reads the key `on` as true
+    assert on == {"push": {"branches": ["sandbox/**"]}, "workflow_dispatch": None}
+
+
+def test_workflow_can_only_read_and_holds_no_secrets():
+    assert FLOW["permissions"] == {"contents": "read"}
+    assert not [name for name, job in FLOW["jobs"].items() if "permissions" in job or "secrets" in job]
+    assert not re.search(r"secrets|github\.token|cache|id-token|write", CODE_ONLY, re.I)
+
+
+def test_every_job_checks_the_owner_and_has_a_time_limit():
+    for job in FLOW["jobs"].values():
+        assert job["if"] == "github.repository_owner == 'chaim-goldberg'"
+        assert job["timeout-minutes"] <= 75
+
+
+def test_actions_are_official_and_pinned_by_commit():
+    uses = re.findall(r"uses: (.+)", PROVE_YML)
+    assert len(uses) == len([s for _, s in STEPS if "uses" in s])
+    assert all(re.fullmatch(r"actions/(checkout|upload-artifact)@[0-9a-f]{40} # v\d+\.\d+\.\d+", u) for u in uses), uses
+
+
+def test_checkout_leaves_no_token_behind():
+    checkouts = [s for _, s in STEPS if s.get("uses", "").startswith("actions/checkout")]
+    assert len(checkouts) == len(FLOW["jobs"]) and all(s["with"] == {"persist-credentials": False} for s in checkouts)
+
+
+def test_no_expression_reaches_a_shell():
+    runs = [s["run"] for _, s in STEPS if "run" in s]
+    assert runs and all(r.startswith("python3 prover/run_one.py --spec prover/") and "\n" not in r.strip() for r in runs)
+    assert not [r for r in runs if "${{" in r or "`" in r or "$(" in r]
+    assert not [s for _, s in STEPS if s.get("env", {}) not in ({}, {"INDEX": "${{ matrix.index }}"})]
+
+
+def test_the_only_expressions_are_the_matrix_and_the_ref():
+    found = set(re.findall(r"\$\{\{\s*(.*?)\s*\}\}", CODE_ONLY))
+    assert found == {"github.ref", "matrix.index", "matrix.runner", "steps.matrix.outputs.matrix",
+                     "fromJSON(needs.plan.outputs.matrix)"}
+
+
+def test_only_the_sealed_result_is_uploaded():
+    for name, job in FLOW["jobs"].items():
+        kinds = ["upload" if "upload-artifact" in s.get("uses", "") else "seal" if "--seal" in s.get("run", "") else
+                 "run" if "--out" in s.get("run", "") and "--contained" not in s["run"] else "other" for s in job["steps"]]
+        if name == "plan":
+            assert "upload" not in kinds
+            continue
+        assert kinds.index("run") < kinds.index("seal") < kinds.index("upload") and kinds.count("upload") == 1
+        upload = job["steps"][kinds.index("upload")]
+        assert upload["with"]["path"] == "result.json" and upload["if"] == "always()"
+        assert job["steps"][kinds.index("seal")]["if"] == "always()"
+
+
+def test_real_picks_wait_until_both_canaries_were_contained():
+    jobs = FLOW["jobs"]
+    assert set(jobs["prove"]["needs"]) == {"plan", "canary"}
+    assert jobs["canary"]["strategy"]["matrix"] == {"include": [
+        {"index": i, "runner": run_one.LABELS[j["runner"]]} for i, j in enumerate(CANARY["jobs"])]}
+    assert any("--contained" in s.get("run", "") for s in jobs["canary"]["steps"])
+
+
+def test_the_inner_time_limits_fit_inside_the_job():
+    top = {k: v["maximum"] for k, v in run_one.SCHEMA["$defs"]["spec"]["properties"]["limits"]["properties"].items()}
+    assert (2 * top["install"] + top["smoke"] + top["own"]) / 60 < FLOW["jobs"]["prove"]["timeout-minutes"]

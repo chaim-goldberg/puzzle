@@ -201,18 +201,20 @@ def run(argv: list[str], seconds: float, *, stdin: bytes | None = None, env: dic
 
 
 _ANSI = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|.)")
-_ERROR = re.compile(r"error|exception|fatal|fail|not found", re.I)
-_NOISE = re.compile(r"complete log of this run|log files were not written|\[notice\]", re.I)
+_ERROR = re.compile(r"\berror:|\w+Error:|fatal:|npm error|exception:", re.I)
+_NOISE = re.compile(r"complete log of this run|log files were not written|^/ ", re.I)  # "/ " was a "| " code frame
+_FOLDER = re.compile(r"/\S*/prove-\w+/")
 
 
 def clean(raw: bytes) -> str:
     """One short line of evidence from hostile output: printable ASCII, no markup, no Actions commands."""
     text = _ANSI.sub("", raw.decode("utf-8", "ignore")).replace("`", "'").replace("|", "/")
-    lines = [" ".join(re.sub(r"[^ -~]", " ", line).split()) for line in text.splitlines()]
-    lines = [re.sub(r"##+\[", "#[", re.sub(r":{2,}", ":", line)) for line in lines if line]
+    # The cut comes before the other patterns: some of them take quadratic time on one huge line.
+    lines = [" ".join(re.sub(r"[^ -~]", " ", line[:600]).split()) for line in text.splitlines()]
+    lines = [re.sub(r"##+\[", "#[", re.sub(r":{2,}", ":", _FOLDER.sub("", line))) for line in lines if line]
     ours = [line.removeprefix("prove: ") for line in lines if line.startswith("prove: ")]
     errors = [line for line in lines if _ERROR.search(line) and not _NOISE.search(line)]
-    return (ours[-1] if ours else " / ".join(errors[-3:]) if errors else lines[-1] if lines else "")[:300].strip()
+    return (ours[-1] if ours else " / ".join(errors[:2]) if errors else lines[-1] if lines else "")[:300].strip()
 
 
 # --- verdicts ---------------------------------------------------------------------------------------
@@ -298,9 +300,17 @@ def record(test: Callable[[Trail], None]) -> dict:
     return step(outcome, reason, trail.reached, done.code if done else None, time.monotonic() - trail.started, evidence)
 
 
-def budget(seconds: int) -> Callable[[], float]:
-    end = time.monotonic() + seconds
-    return lambda: end - time.monotonic()
+class Budget:
+    """Seconds shared by several commands. Only the time inside `with` counts."""
+
+    def __init__(self, seconds: float):
+        self.left = float(seconds)
+
+    def __enter__(self) -> None:
+        self.start = time.monotonic()
+
+    def __exit__(self, *_) -> None:
+        self.left -= time.monotonic() - self.start
 
 
 # --- Linux: Docker ----------------------------------------------------------------------------------
@@ -369,9 +379,10 @@ def smoke_docker(trail: Trail, job: dict, spec: dict) -> None:
         script = "smoke.py" if pypi else "smoke.mjs"
         box.write(script, (HARNESS / script).read_text(encoding="utf-8"))
         box.write("job.json", harness_job(job))
-        start, left = [PY, "-I"] if pypi else ["node"], budget(limits["smoke"])
+        start, running = [PY, "-I"] if pypi else ["node"], Budget(limits["smoke"])
         for phase in ("load", "use"):
-            trail.harness(phase, box.argv([*start, f"{W}/{script}", phase, f"{W}/job.json"]), left())
+            with running:
+                trail.harness(phase, box.argv([*start, f"{W}/{script}", phase, f"{W}/job.json"]), running.left)
 
 
 def clone(trail: Trail, job: dict, repo: str, wrap: Callable[[list[str]], list[str]], **how) -> None:
@@ -454,19 +465,23 @@ def smoke_swift(trail: Trail, job: dict, spec: dict) -> None:
         for name, content in files.items():
             (mac.work / name).parent.mkdir(parents=True, exist_ok=True)
             (mac.work / name).write_text(content, encoding="utf-8")
-        mac.resolve(spec["limits"]["install"], ("fail", "install-failed"))
-        build, left = budget(spec["limits"]["install"]), budget(spec["limits"]["install"] + spec["limits"]["smoke"])
+        building, running = Budget(spec["limits"]["install"]), Budget(spec["limits"]["smoke"])
+        with building:
+            mac.resolve(building.left, ("fail", "install-failed"))
         # Load is a program that only imports the package, so a compile error there is the package's.
         # Once that works, a compile error in the second program is in our test code.
         for phase, target, blame in (("load", "ProveLoad", ("fail", "load-failed")),
                                      ("use", "ProveSmoke", ("couldnt-run", "test-wrong"))):
             trail.reached = phase
-            done = trail.run(mac.offline("build", "--product", target), build(), **mac.how)
+            with building:
+                done = trail.run(mac.offline("build", "--product", target), building.left, **mac.how)
             if done.timed_out:
                 raise Stop("couldnt-run", "timeout")
             if done.code:
                 raise Stop(*(("couldnt-run", "infra") if done.code in INFRA else blame))
-            trail.harness(phase, mac.offline("run", "--skip-build", target, str(mac.work / "job.json")), left(), **mac.how)
+            with running:
+                trail.harness(phase, mac.offline("run", "--skip-build", target, str(mac.work / "job.json")), running.left,
+                              **mac.how)
 
 
 _RAN = re.compile(rb"Executed (\d+) tests?|Test run with (\d+) tests?")
@@ -480,8 +495,11 @@ def own_swift(trail: Trail, job: dict, spec: dict) -> None:
         clone(trail, job, str(repo), lambda argv: argv, **mac.how)
         how = mac.how | {"cwd": repo}
         blame = ("couldnt-run", "build-failed")
-        mac.resolve(limits["install"], blame, cwd=repo)
-        trail.install(mac.offline("build", "--build-tests"), limits["install"], blame, **how)
+        building = Budget(limits["install"])
+        with building:
+            mac.resolve(building.left, blame, cwd=repo)
+        with building:
+            trail.install(mac.offline("build", "--build-tests"), building.left, blame, **how)
         trail.reached = "use"
         done = trail.run(mac.offline("test", "--skip-build"), limits["own"], **how)
         if done.timed_out:
