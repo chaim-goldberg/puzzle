@@ -13,6 +13,7 @@ from .exam_guard import GITHUB, LLM, ExamError
 from .models import CallStats
 
 WRONG_ANSWER = ["not-found", "gated", "outranked", "decided-away", "built", "trap"]
+UNANSWERED = "unanswered"  # an outside service never answered about it, so it says nothing about Puzzle
 WRONG_BUILD = ["reference-only", "forced-pick", "trap"]
 
 # ---------------------------------------------------------------------------
@@ -72,8 +73,10 @@ def mask(counts: dict[str, int], floor: int) -> dict[str, int | str]:
 
 
 def summarize(rows: list[dict], state: dict, floor: int) -> dict:
-    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked."""
-    full = state["mode"] == "full"
+    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked.
+    Unanswered pieces are counted once, and are in no rate."""
+    full, pieces = state["mode"] == "full", len(rows)
+    rows = [r for r in rows if r["outcome"] != UNANSWERED]
     known = [r for r in rows if r["kind"] == "known answer"]
     build = [r for r in rows if r["kind"] == "build"]
     traps = [r for r in rows if r["trap"]]
@@ -94,7 +97,7 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
     cost = CallStats(**state["cost"])
     live = cost.search_calls + cost.code_search_calls + cost.core_calls + cost.other_calls
     out: dict[str, Any] = {
-        "pieces": len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
+        "pieces": pieces, "unanswered": pieces - len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
         "correct": rate(rows, ok) if full else None,
         "by_kind": {k: rate(v, ok) for k, v in by_kind.items()},
         "by_size": {k: rate(v, ok) for k, v in pool(graded, "size", floor).items()} if big_enough else {},
@@ -106,22 +109,20 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
                  "llm_calls": cost.llm_calls, "llm_calls_cached": state["llm_cached"],
                  "llm_input_tokens": cost.llm_input_tokens, "llm_output_tokens": cost.llm_output_tokens,
                  "seconds": round(cost.seconds, 1)},
-        # failed: every call that failed, also those a second try or a resume put right. unanswered: the rest.
-        "llm_calls_failed": state["failed"].get(LLM, 0), "llm_calls_unanswered": state["unanswered"].get(LLM, 0),
-        "github_requests_failed": state["failed"].get(GITHUB, 0),
-        "github_requests_unanswered": state["unanswered"].get(GITHUB, 0),
+        # every call that failed, also those a second try or a resume put right
+        "llm_calls_failed": state["failed"].get(LLM, 0), "github_requests_failed": state["failed"].get(GITHUB, 0),
         "registry_requests_failed": sum(n for who, n in state["failed"].items() if who not in (LLM, GITHUB)),
-        "registry_requests_unanswered": sum(n for who, n in state["unanswered"].items() if who not in (LLM, GITHUB)),
     }
+    if full and len(traps) >= floor:
+        out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
+    elsewhere = {"trap"} if out["traps"] else set()  # that table has the count, which these would have to hide
     if detail and len(known) >= floor:
         right = [r for r in known if ok(r)]
         out["found"] = {**counts(right, ["pick", "acceptable"]), "of these, decided as reference":
                         mask({"n": sum(r["mode"] == "reference" for r in right)}, floor)["n"]}
-        out["lost"] = counts(known, WRONG_ANSWER)
+        out["lost"] = counts(known, [o for o in WRONG_ANSWER if o not in elsewhere])
     if detail and len(build) >= floor:
-        out["build"] = counts(build, WRONG_BUILD)
-    if full and len(traps) >= floor:
-        out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
+        out["build"] = counts(build, [o for o in WRONG_BUILD if o not in elsewhere])
     return out
 
 
@@ -147,10 +148,12 @@ def summary_markdown(res: dict, floor: int) -> str:
         L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
               "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
     if s["errors"]:
-        L += [f"**{s['errors']} of {s['pieces']} pieces ended in an error** and count as not correct.", ""]
-    L += ["Calls that failed, and pieces lost to it after a second try: " + ", ".join(
-        f"{name} {s[f'{key}_failed']} and {s[f'{key}_unanswered']}" for name, key in (
-            ("LLM", "llm_calls"), ("GitHub", "github_requests"), ("package registries", "registry_requests"))) + ".", ""]
+        L += [f"**Puzzle broke on {s['errors']} of {s['pieces']} pieces.** They count as not correct.", ""]
+    if s["unanswered"]:
+        L += [f"**{s['unanswered']} of {s['pieces']} pieces are not graded**, because GitHub, a registry or the LLM "
+              "never answered about them. They are in no share below or above.", ""]
+    L += [f"Calls that failed: LLM {s['llm_calls_failed']}, GitHub {s['github_requests_failed']}, package registries "
+          f"{s['registry_requests_failed']}. Each was asked again.", ""]
     head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
     measure = "correct" if full else "known answer in the top 5"
     for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):
@@ -196,17 +199,23 @@ def find_result(folder: Path, ref: str) -> dict:
     return res
 
 
-def compare_results(a: dict, b: dict, alpha: float = 0.05) -> dict:
-    """B against A, paired by piece. Counts only."""
+def compare_results(a: dict, b: dict, alpha: float = 0.05, max_ungraded: int = 3) -> dict:
+    """B against A, paired by piece. Counts only.
+
+    A piece without a result on either side says nothing about which is better, so it is left out. With more
+    than `max_ungraded` of those, what is left may not be a fair sample: no p and no verdict.
+    """
     if a["exam_sha256"] != b["exam_sha256"]:
         raise ExamError("these results are from different exams")
     if a["mode"] != b["mode"]:
         raise ExamError("one result is search-only, the other is not: they measure different things")
-    ra, rb = ({r["piece"]: r for r in x["rows"] if r["correct"] is not None} for x in (a, b))
-    both = [(ra[k], rb[k]) for k in ra if k in rb]
+    ra, rb = ({r["piece"]: r for r in x["rows"] if r["outcome"] != "not graded"} for x in (a, b))
+    pairs = [(ra[k], rb[k]) for k in ra if k in rb]
+    ungraded = [sum(pair[side]["outcome"] in ("error", UNANSWERED) for pair in pairs) for side in (0, 1)]
+    both = [pair for pair in pairs if not {r["outcome"] for r in pair} & {"error", UNANSWERED}]
     won = sum(y["correct"] and not x["correct"] for x, y in both)
     lost = sum(x["correct"] and not y["correct"] for x, y in both)
-    p = sign_test(won, lost)
-    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "p": p,
-            "errors": sum("error" in (x["outcome"], y["outcome"]) for x, y in both),
-            "verdict": "noise" if p >= alpha else "better" if won > lost else "worse"}
+    left_out = len(pairs) - len(both)
+    p = sign_test(won, lost) if left_out <= max_ungraded else None
+    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "left_out": left_out, "ungraded": ungraded, "p": p,
+            "verdict": "no verdict" if p is None else "noise" if p >= alpha else "better" if won > lost else "worse"}

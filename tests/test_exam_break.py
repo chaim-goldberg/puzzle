@@ -2,7 +2,7 @@
 
 Uses the made-up exam and the fake GitHub of test_exam.py. The real exam is never opened. A test marked
 xfail(strict) documents a bug that is still in the source: when it is fixed, the test turns red until the
-mark goes away.
+mark goes away. None is left now.
 """
 
 import http.client
@@ -10,10 +10,10 @@ import json
 import logging
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import threading
-import warnings
 
 import pytest
 import yaml
@@ -64,14 +64,16 @@ def queries_for(lab, *ids):
 
 
 # Every kind of outside call a run makes. A new one belongs here: test_every_outside_call_is_on_the_list
+GH = "api.github.com/repos/[^/]+/[^/]+/"
 CALLS = {
-    "search": r"api.github.com/search/repositories", "code search": r"api.github.com/search/code",
-    "repo": r"api.github.com/repos/[^/]+/[^/?]+$", "repo by id": r"api.github.com/repositories/\d+$",
-    **{x: rf"api.github.com/repos/[^/]+/[^/]+/{x}\b" for x in (
-        "readme", "license", "contents", "git/trees", "commits", "contributors", "releases", "issues")},
-    "npm": r"registry.npmjs.org", "PyPI": r"pypi.org", "deps.dev": r"api.deps.dev", "OSV": r"api.osv.dev",
-    **{x: rf"^{x}-" for x in ("exam", "blind", "fit", "decide")},
-    "git clone": r"^clone ",
+    "repo": "api.github.com/repos/[^/]+/[^/?]+$", "search": "api.github.com/search/repositories",
+    "readme": f"{GH}readme", "license": f"{GH}license", "contents": f"{GH}contents/", "tree": f"{GH}git/trees/",
+    "commit": f"{GH}commits/", "contributors": f"{GH}contributors", "releases": f"{GH}releases", "issues": f"{GH}issues",
+    "stargazers": f"{GH}stargazers", "events": f"{GH}events",
+    "npm search": "registry.npmjs.org/-/v1/search", "PyPI": "pypi.org/pypi/",
+    "deps.dev project": "api.deps.dev/v3/projects/", "deps.dev package": "api.deps.dev/v3/systems/", "OSV": "api.osv.dev",
+    **{f"LLM {x}": f"^{x}-" for x in ("exam", "blind", "fit", "decide")},
+    "git clone": "^clone ",
 }
 
 
@@ -109,31 +111,99 @@ def outside(lab, monkeypatch):
 def test_every_outside_call_is_on_the_list(lab, outside):
     lab.seal()
     lab.run("healthy")
-    asked = {next((k for k, pattern in CALLS.items() if re.search(pattern, what)), what) for what in outside.asked}
-    assert not asked - set(CALLS), "add it to CALLS, so that the next test makes it fail"
-    assert not set(CALLS) - asked, "never asked: the next test would test nothing"
+    kinds = {what: [k for k, pattern in CALLS.items() if re.search(pattern, what)] for what in outside.asked}
+    assert not [what for what, found in kinds.items() if len(found) != 1], "add it to CALLS: the next test makes it fail"
+    assert {k for found in kinds.values() for k in found} == set(CALLS), "never asked: the next test would test nothing"
+
+
+@pytest.mark.parametrize("url", [
+    "https://api.github.com/repos/{}", "https://api.github.com/repos/{}/readme", "https://api.github.com/repos/{}/releases?per_page=1",
+    "https://api.github.com/repositories/770019001", "https://api.github.com/users/glimmerknit",
+    "https://api.github.com/search/repositories?q=chartweaver&per_page=10", "https://api.github.com/search/code?q=chartweaver",
+    "https://registry.npmjs.org/-/v1/search?text=chartweaver&size=10", "https://registry.npmjs.org/chartweaver/latest",
+    "https://pypi.org/pypi/chartweaver/json", "https://crates.io/api/v1/crates/chartweaver", "https://api.osv.dev/v1/query",
+    "https://api.deps.dev/v3/projects/github.com%2Fglimmerknit%2Fchartweaver",
+    "https://api.deps.dev/v3/projects/github.com%2Fglimmerknit%2Fchartweaver:packageversions",
+    "https://api.deps.dev/v3/systems/pypi/packages/chartweaver",
+    "https://api.deps.dev/v3/systems/pypi/packages/chartweaver/versions/2.0.1:dependencies",
+    "https://api.deps.dev/v3alpha/systems/npm/packages/chartweaver/versions/2.0.1:dependents"])
+def test_an_outage_check_asks_the_same_kind_of_question_about_something_else(url):
+    from puzzle.exam_guard import SERVICES, neutral_question
+    from puzzle.net import classify
+
+    url = url.format("glimmerknit/chartweaver")
+    neutral = neutral_question(SERVICES[classify(url)], url)
+    assert not re.search("chartweaver|glimmerknit|770019001", neutral)
+    assert classify(neutral) == classify(url)
+    if "osv.dev" not in url:  # its calls are POSTs
+        # the same endpoint: same path but for the names, and the same ending
+        assert len(neutral.split("?")[0].split("/")) == len(url.split("?")[0].split("/"))
+        assert neutral.split("?")[0].split(":")[2:] == url.split("?")[0].split(":")[2:]
+
+
+def test_a_failed_call_leaves_no_made_up_evidence(lab):
+    """Scoring stores "no releases" for a repo when that call fails, and reuses it for days."""
+    down = [True]
+
+    def answer(url):
+        if "/releases" in url:
+            return Response(500, {}, "", url) if down else Response(200, {}, '[{"tag_name": "v9"}]', url)
+
+    intercept(lab, answer)
+    lab.seal()
+    lab.run("a", code=75)
+    db = sqlite3.connect(lab.dir / "store" / "puzzle.sqlite")
+    stored = "SELECT value FROM facts WHERE key = 'latest_release'"
+    assert db.execute(stored).fetchall() == []
+    down.clear()
+    lab.run("a", "--resume")
+    assert {json.loads(v)["tag"] for v, in db.execute(stored)} == {"v9"}
+
+
+def test_more_than_a_few_unanswered_pieces_are_no_score(lab):
+    """The service works, but every other question goes unanswered: resume asks those again."""
+    def never():
+        raise LLMUnavailable("claude-cli failed: timeout")
+
+    lab.seal()
+    for pid in ("zq-chart", "zq-moon", "zq-dye", "zq-harbour"):
+        lab.llm.broken[f"decide-{pid}"] = never
+    assert "4 pieces got no answer" in flat(lab.run("patchy", code=75))
+    assert not list(lab.published.glob("*-patchy.*"))
+    del lab.llm.broken["decide-zq-chart"], lab.llm.broken["decide-zq-moon"]
+    lab.run("patchy", "--resume")
+    assert lab.outcomes("patchy") == {**EXPECTED, "zq-dye": "unanswered", "zq-harbour": "unanswered"}
+    s = lab.public("patchy")["summary"]
+    assert (s["unanswered"], s["errors"], s["correct"]["n"]) == (2, 0, 9)
 
 
 @pytest.mark.parametrize("call, how", [(c, how) for c, pattern in CALLS.items() for how in ("raises", "refuses")
                                        if how == "raises" or pattern[0] != "^"])
-def test_no_failing_call_prints_or_publishes_exam_text(lab, outside, call, how):
-    """Lab.cli looks for exam text in all output and in every file git tracks, after every command."""
+def test_no_failing_call_prints_exam_text_or_gives_a_score(lab, outside, call, how):
+    """Each kind of outside call fails in turn. Lab.cli looks for exam text in all output and in every file git
+    tracks, after every command."""
     text = f"about {sorted(lab.secrets())}"
+    failed = []
 
     def fail(what):
         if re.search(CALLS[call], what):
+            failed.append(what)
             if how == "refuses":
                 return Response(500, {}, text, what)
             raise RuntimeError(text)
 
-    if call == "repo":
+    if call == "repo":  # the seal's own call: a run finds these answers in the store
         outside.hook = fail
-        lab.seal(code=1)
-    outside.hook = None
+        assert "GitHub" in lab.seal(code=75)
+        assert not lab.published.exists() and failed
+        return
     lab.seal()
     outside.hook = fail
-    lab.run("failing", code=1 if call == "exam" else 75 if call != "git clone" else 0)
-    assert call == "exam" or "glimmerknit" in (lab.dir / "log.txt").read_text()
+    lab.run("failing", code=1 if call == "LLM exam" else 75)
+    assert failed and not list(lab.published.glob("*-failing.*"))
+    outside.hook = None
+    lab.run("failing", "--resume")
+    assert lab.outcomes("failing") == EXPECTED
 
 
 def test_calls_that_talk_print_nothing(lab, outside):
@@ -146,7 +216,6 @@ def test_calls_that_talk_print_nothing(lab, outside):
         os.write(1, text.encode())
         os.write(2, text.encode())
         subprocess.run(["echo", text], check=True)
-        warnings.warn(text, stacklevel=1)
         logging.getLogger("some.library").error(text)
 
     outside.hook = talk
@@ -160,18 +229,18 @@ def test_calls_that_talk_print_nothing(lab, outside):
 def test_a_real_terminal_shows_the_result_and_only_that(lab):
     """As a user runs it: stdout is file descriptor 1, which is pointed elsewhere while the command works."""
     code = """if True:
-        import logging, os, sys
+        import logging, os, sys, warnings
         from pathlib import Path
         from puzzle.exam_guard import hushed
         with hushed(Path(sys.argv[1])) as console:
             print("secret"); os.write(1, b"secret"); os.system("echo secret; echo secret >&2")
-            logging.getLogger("x").warning("secret")
+            logging.getLogger("x").warning("secret"); warnings.warn("a secret")
             console.print("shown")
         print("after"); logging.getLogger("x").warning("after")
         """
     p = subprocess.run([sys.executable, "-c", code, lab.dir / "log.txt"], capture_output=True, text=True, check=True)
     assert (p.stdout, p.stderr) == ("shown\nafter\n", "after\n")
-    assert (lab.dir / "log.txt").read_text().count("secret") == 5
+    assert (lab.dir / "log.txt").read_text().count("secret") >= 6
 
 
 def test_crashes_print_no_exam_text(lab, monkeypatch):
@@ -202,7 +271,6 @@ def test_no_log_where_git_would_publish_it(lab, monkeypatch):
     assert [p.name for p in lab.dir.iterdir()] == [lab.exam.name]
 
 
-@pytest.mark.xfail(strict=True, reason="the Traps table shows a trap count that the Lost table hides as <5")
 def test_masked_counts_cannot_be_read_off_another_table():
     from puzzle.exam_report import summarize
     from puzzle.models import CallStats
@@ -211,10 +279,11 @@ def test_masked_counts_cannot_be_read_off_another_table():
         return [{"piece": f"{outcome}{trap}{i}", "kind": "known answer", "size": "commodity", "label": "objective", "trap": trap,
                  "outcome": outcome, "correct": outcome == "pick", "mode": "depend", "first_rank": 1} for i in range(n)]
 
-    state = {"mode": "full", "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}, "unanswered": {}}
+    state = {"mode": "full", "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}
     s = summarize(rows(20, "pick") + rows(6, "pick", True) + rows(2, "trap", True) + rows(9, "not-found"), state, 5)
-    assert s["lost"]["trap"] == "<5"
-    assert s["traps"] is None or s["traps"]["n"] - s["traps"]["k"] >= 5, "8 traps, 6 avoided: so 2 were picked"
+    assert (s["traps"]["k"], s["traps"]["n"]) == (6, 8) and "trap" not in s["lost"], "said once, not once more as <5"
+    s = summarize(rows(20, "pick") + rows(2, "trap", True) + rows(9, "not-found"), state, 5)
+    assert s["traps"] is None and s["lost"]["trap"] == "<5", "too few traps for a table of their own"
 
 
 # ---------------------------------------------------------------------------
@@ -230,15 +299,15 @@ def test_an_unusable_fit_answer_is_not_graded_as_the_llms(lab, answer):
     for rating_pass in ("", "-s2", "-s3"):
         lab.llm.broken[f"fit-zq-chart{rating_pass}"] = answer
     lab.run("unusable")
-    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "error"}
-    assert lab.public("unusable")["summary"]["llm_calls_unanswered"] >= 1
+    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "unanswered"}
+    assert lab.public("unusable")["summary"]["unanswered"] == 1
 
 
 def test_an_unusable_decision_is_not_graded_as_the_llms(lab):
     lab.seal()
     lab.llm.broken["decide-zq-chart"] = ["depend"]
     lab.run("unusable")
-    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "unanswered"}
 
 
 def test_a_rating_pass_that_never_comes_is_an_error_too(lab):
@@ -249,7 +318,7 @@ def test_a_rating_pass_that_never_comes_is_an_error_too(lab):
     lab.seal()
     lab.llm.broken["fit-zq-chart-s2"] = never
     lab.run("two-of-three")
-    assert lab.outcomes("two-of-three") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.outcomes("two-of-three") == {**EXPECTED, "zq-chart": "unanswered"}
 
 
 @pytest.mark.parametrize("answer", [{"nonsense": True}, []])
@@ -343,10 +412,10 @@ def test_a_search_github_never_answers_is_an_error_not_a_miss(lab, flags):
     lab.run("healthy", *flags)
     lab.github.outage = lambda url: "/search/repositories?q=knitting+charts&" in url or "charts+in%3Areadme" in url
     lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "one-query-down", *flags)
-    assert lab.public("one-query-down")["summary"]["github_requests_unanswered"] > 0
+    assert lab.public("one-query-down")["summary"]["unanswered"] == 1
     rows = [next(r for r in lab.private(x)["rows"] if r["piece"] == "zq-chart") for x in ("healthy", "one-query-down")]
     assert rows[0]["correct"] and rows[0]["first_rank"] == 1
-    assert rows[1]["outcome"] == "error"
+    assert rows[1]["outcome"] == "unanswered"
 
 
 @pytest.mark.parametrize("host", ["registry.npmjs.org", "pypi.org", "deps.dev", "osv.dev"])
@@ -366,9 +435,9 @@ def test_one_package_a_registry_never_answers_about_is_that_pieces_error(lab):
     lab.seal()
     lab.github.outage = lambda url: "pypi.org" in url and "chartweaver" in url
     lab.run("one-package")
-    assert lab.outcomes("one-package") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.outcomes("one-package") == {**EXPECTED, "zq-chart": "unanswered"}
     s = lab.public("one-package")["summary"]
-    assert s["registry_requests_unanswered"] >= 1 and s["github_requests_failed"] == 0
+    assert s["unanswered"] == 1 and s["github_requests_failed"] == 0
 
 
 @pytest.mark.parametrize("why", ["every time", "once", "no git host"])
@@ -394,7 +463,7 @@ def test_a_clone_that_fails_is_noticed(lab, monkeypatch, why):
         return
     lab.run("clone")
     assert len(tries) >= 2
-    assert lab.outcomes("clone") == (EXPECTED if why == "once" else {**EXPECTED, "zq-chart": "error"})
+    assert lab.outcomes("clone") == (EXPECTED if why == "once" else {**EXPECTED, "zq-chart": "unanswered"})
 
 
 def test_the_main_model_running_out_is_an_outage(lab):
@@ -519,9 +588,6 @@ def test_ids_that_differ_only_in_case_are_refused(lab):
     assert "repeated piece id" in flat(lab.seal(code=1))
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "yaml.safe_load keeps the last of two equal keys, so the seal freezes an exam that lost "
-    "answers")
 def test_a_key_written_twice_is_refused(lab):
     """YAML keeps the last one, so the first `answers` would be dropped and a correct pick marked wrong."""
     text = lab.exam.read_text()
@@ -531,9 +597,6 @@ def test_a_key_written_twice_is_refused(lab):
     lab.seal(code=1)
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "unit names are joined with --, which ids may contain, so another plan's folder is "
-    "reused")
 def test_a_split_plan_does_not_collide_with_another_plans_folder(lab, monkeypatch):
     """Plan `zplan` splits into zplan--loom; a plan with that very id then counts as already done."""
     from puzzle.search import engine
@@ -604,9 +667,6 @@ def test_an_answer_that_is_gone_and_unknown_stops_the_run_without_naming_it(lab)
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "a dev-set repo GitHub failed to look up is dropped from the overlap check, and the seal is "
-    "permanent")
 def test_seal_does_not_skip_a_dev_set_check_github_did_not_answer(lab):
     """A seal is for good, so an overlap check that failed must not count as passed."""
     repo(lab, "glimmerknit/chartweaver")["old_names"] = ["tqdm/tqdm"]  # a dev-set repo, renamed since
@@ -614,8 +674,10 @@ def test_seal_does_not_skip_a_dev_set_check_github_did_not_answer(lab):
     for f in (lab.dir / "store").glob("answers.sqlite*"):
         f.unlink()
     lab.github.outage = lambda url: url.endswith("/repos/tqdm/tqdm")
-    lab.seal(code=1)
+    assert "GitHub gave no answer" in flat(lab.seal(code=75))
     assert not (lab.published / "SEAL.json").exists()
+    lab.github.outage = None
+    assert "also in the dev set" in flat(lab.seal(code=1))
 
 
 def test_a_changed_exam_cannot_continue_an_old_run(lab):
@@ -662,17 +724,15 @@ def test_the_same_run_twice_gives_the_same_grades(lab):
     assert {k: v for k, v in a.items() if k != "cost"} == {k: v for k, v in b.items() if k != "cost"}
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "resume of a finished run reads the published file without checking that it is "
-    "there")
 def test_a_finished_run_is_republished_where_its_report_is_missing(lab):
     """Run in one worktree, resumed in another: the private side is shared, the published files aren't."""
     lab.seal()
     lab.run("base")
-    for f in lab.published.glob("*-base.*"):
+    before = {f: f.read_text() for f in lab.published.glob("*-base.*")}
+    for f in before:
         f.unlink()
     lab.run("base", "--resume")
-    assert list(lab.published.glob("*-base.md"))
+    assert len(before) == 2 and {f: f.read_text() for f in lab.published.glob("*-base.*")} == before
 
 
 def _threaded(lab, *calls):
@@ -706,9 +766,6 @@ def test_two_runs_at_once_do_not_mix(lab):
     assert lab.outcomes("right") == lab.outcomes("alone")
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "no lock on the run folder: a second --resume works in it at the same time and both "
-    "publish")
 def test_a_run_that_is_still_going_cannot_be_resumed(lab, monkeypatch):
     from puzzle import exam
 
@@ -723,7 +780,8 @@ def test_a_run_that_is_still_going_cannot_be_resumed(lab, monkeypatch):
     monkeypatch.setattr(exam.ExamRun, "_stage", stage)
     lab.seal()
     lab.run("base")
-    assert len(second) == 2, "the second one ran the same folder to the end and published it"
+    assert len(second) == 2 and "still going" in second[1]
+    assert lab.outcomes("base") == EXPECTED and len(list(lab.published.glob("*-base.md"))) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -739,15 +797,26 @@ def _rows(path, label, outcomes):
     f.write_text(json.dumps(data))
 
 
-@pytest.mark.xfail(strict=True, reason="a piece that errored on one side counts as a win or loss in the sign test")
-def test_errors_alone_do_not_make_a_run_better(lab):
+@pytest.mark.parametrize("outcome", ["error", "unanswered"])
+def test_pieces_without_a_result_do_not_make_a_run_better(lab, outcome):
     """A's LLM failed on 8 pieces, B's didn't. Where both have an answer they agree on every piece."""
     d = lab.dir / "results"
-    _rows(d, "a", ["error"] * 8 + ["pick"] * 30 + ["outranked"] * 22)
+    _rows(d, "a", [outcome] * 8 + ["pick"] * 30 + ["outranked"] * 22)
     _rows(d, "b", ["pick"] * 38 + ["outranked"] * 22)
+    for args, sides in ((("a", "b"), "a (8) or b (0)"), (("b", "a"), "b (0) or a (8)")):
+        out = flat(lab.cli("exam", "compare", *args))
+        assert f"left out: 8 pieces with no result in {sides}" in out and "won 0, lost 0, unchanged 52" in out
+        assert "no verdict" in out and not re.search("better|worse|noise|p =", out)
+
+
+def test_a_few_pieces_without_a_result_are_left_out_of_the_verdict(lab):
+    d = lab.dir / "results"
+    _rows(d, "a", ["error", "unanswered", "pick"] + ["outranked"] * 6 + ["pick"] * 20)
+    _rows(d, "b", ["pick", "pick", "error"] + ["pick"] * 26)
     out = flat(lab.cli("exam", "compare", "a", "b"))
-    assert "8 pieces ended in an error" in out
-    assert "better" not in out
+    assert "won 6, lost 0, unchanged 20" in out and "left out: 3 pieces" in out and "p = 0.0312: better" in out
+    lab.set_config(exam={"max_ungraded": 2})
+    assert "no verdict: more than 2 pieces" in flat(lab.cli("exam", "compare", "a", "b"))
 
 
 def test_compare_never_calls_five_flips_real(lab):
@@ -790,19 +859,24 @@ def test_search_is_scored_before_escalation(lab):
     assert lab.public("full")["summary"]["search"] == lab.public("search")["summary"]["search"]
 
 
-def test_published_numbers_add_up_with_errors(lab):
-    """Errors stay in every denominator, in every table."""
-    lab.llm.broken["fit-zq-chart"] = lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
+def test_published_numbers_add_up_with_errors(lab, monkeypatch):
+    """What Puzzle broke on stays in every denominator, in every table; what nobody answered is in none."""
+    from puzzle.search import engine
+
+    real = engine.search_piece_full
+    monkeypatch.setattr(engine, "search_piece_full",
+                        lambda ctx, piece, *a, **k: 1 / 0 if piece.id == "zq-chart" else real(ctx, piece, *a, **k))
+    lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
     lab.seal()
     lab.run("bad")
     s, rows = lab.public("bad")["summary"], lab.private("bad")["rows"]
-    assert s["errors"] == 2 == sum(r["outcome"] == "error" for r in rows)
-    assert s["correct"]["n"] == 11 and s["correct"]["k"] == sum(bool(r["correct"]) for r in rows)
+    assert (s["errors"], s["unanswered"]) == (1, 1) and lab.outcomes("bad")["zq-chart"] == "error"
+    assert s["correct"]["n"] == 10 and s["correct"]["k"] == sum(bool(r["correct"]) for r in rows)
     for table in ("by_kind", "by_size", "by_label"):
-        assert not s[table] or sum(r["n"] for r in s[table].values()) == 11
+        assert not s[table] or sum(r["n"] for r in s[table].values()) == 10
         assert not s[table] or sum(r["k"] for r in s[table].values()) == s["correct"]["k"]
     md = next(lab.published.glob("*-bad.md")).read_text()
-    assert re.search(r"2 of 11 pieces ended in an error", md)
+    assert "Puzzle broke on 1 of 11 pieces" in md and "1 of 11 pieces are not graded" in md
 
 
 def test_the_exam_fixture_is_the_made_up_one(lab):

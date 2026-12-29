@@ -326,6 +326,7 @@ class Lab:
         """Where something about the exam can be read: in what was printed, or in a file git would add."""
         files = subprocess.run(["git", "-C", str(self.root), "ls-files", "-co", "--exclude-standard"], check=True,
                                capture_output=True, text=True).stdout.splitlines()
+        files = [f for f in files if self.root / f != self.exam]  # a test may expose it, to be refused
         texts = {"the terminal": printed, **{f: f + (self.root / f).read_text(errors="replace") for f in files}}
         return {k: found for k, text in texts.items() if (found := [s for s in self.secrets() if s in text.lower()])}
 
@@ -466,7 +467,7 @@ def test_full_run_grades_every_piece_and_keeps_details_with_the_exam(lab):
 
     pub = lab.public("base")
     s = pub["summary"]
-    assert s["pieces"] == 11 and s["errors"] == 0
+    assert s["pieces"] == 11 and s["errors"] == s["unanswered"] == 0
     assert (s["correct"]["k"], s["correct"]["n"]) == (8, 11)
     assert (s["correct"]["low"], s["correct"]["high"]) == pytest.approx((0.4344, 0.9025), abs=1e-3)
     assert {g: (r["k"], r["n"]) for g, r in s["by_kind"].items()} == {"known answer": (4, 6), "build": (4, 5)}
@@ -474,7 +475,7 @@ def test_full_run_grades_every_piece_and_keeps_details_with_the_exam(lab):
     assert s["traps"] is None, "one trap piece: its result would be public"
     assert (s["search"]["top5"]["k"], s["search"]["top5"]["n"]) == (4, 6)
     assert s["cost"]["llm_calls"] > 11 and s["cost"]["requests"] > 0 and s["cost"]["seconds"] >= 0
-    assert pub["graded_by"] == "llm" and s["llm_calls_failed"] == s["llm_calls_unanswered"] == 0
+    assert pub["graded_by"] == "llm" and s["llm_calls_failed"] == 0
     for key in ("commit", "dirty", "config_sha256", "code_sha256", "exam_sha256"):
         assert key in pub
     assert (lab.dir / "store" / "puzzle.sqlite").exists()
@@ -526,14 +527,15 @@ def test_a_piece_that_errors_is_counted_and_sinks_nobody_else(lab, monkeypatch):
         return real(ctx, piece, *a, **k)
 
     monkeypatch.setattr(engine, "search_piece_full", boom)
-    lab.llm.broken["blind-zq-tassel"] = {"nonsense": True}  # and one whose queries never get written
+    lab.llm.broken["blind-zq-tassel"] = {"nonsense": True}  # and one whose queries never get written: not Puzzle's fault
     lab.seal()
     lab.run("bumpy")
-    assert lab.outcomes("bumpy") == {**EXPECTED, "zq-chart": "error", "zq-tassel": "error"}
+    assert lab.outcomes("bumpy") == {**EXPECTED, "zq-chart": "error", "zq-tassel": "unanswered"}
     s = lab.public("bumpy")["summary"]
-    assert s["errors"] == 2 and (s["correct"]["k"], s["correct"]["n"]) == (6, 11)
+    assert (s["errors"], s["unanswered"], s["pieces"]) == (1, 1, 11)
+    assert (s["correct"]["k"], s["correct"]["n"]) == (6, 10), "a crash is a miss, a question nobody answered is not"
     assert "cannot search" in {r["piece"]: r for r in lab.private("bumpy")["rows"]}["zq-chart"]["error"]
-    # search-only counts it as a miss too
+    # search-only counts the crash as a miss too
     lab.run("bumpy-search", "--search-only")
     assert lab.public("bumpy-search")["summary"]["search"]["top10"] ["k"] == 3
 
@@ -552,6 +554,7 @@ def test_usage_limit_stops_the_run_and_resume_finishes_it(lab, monkeypatch):
         monkeypatch.setattr(pipeline, f"stage_{name}",
                             lambda ctx, store, *a, _n=name, _r=real, **k: (_r(ctx, store, *a, **k),
                                                                            stages.append((store.dir.name, _n)))[0])
+    lab.set_config(llm={"max_parallel": 1})  # a fixed order of calls, so that the numbers below are exact
     lab.seal()
     lab.llm.quota = 14  # enough for the first plan's queries and part of its fit ratings
     out = lab.run("cut", code=75)
@@ -568,8 +571,8 @@ def test_usage_limit_stops_the_run_and_resume_finishes_it(lab, monkeypatch):
     assert len(stages) == 9 and not done & set(stages), "the other 9 of 10 stages, once each"
     assert len(list((lab.dir / "runs").iterdir())) == 1, "resume continues the same run folder"
     s = lab.public("cut")["summary"]
-    # 3 in a row, or 1 per try before the outage check stops it: that depends on how the parallel calls interleave
-    assert s["llm_calls_failed"] >= 1 and s["llm_calls_unanswered"] == 0
+    assert s["llm_calls_failed"] == 2, "the one rating left to ask, on both tries"
+    assert s["unanswered"] == 0
     assert "already finished" in lab.run("cut", "--resume")
 
 
@@ -597,21 +600,21 @@ def test_one_failed_llm_call_is_asked_again(lab):
     lab.run("flaky")
     assert len(calls) == 2 and lab.outcomes("flaky")["zq-chart"] == "built"
     s = lab.public("flaky")["summary"]
-    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (1, 0, 0)
+    assert (s["llm_calls_failed"], s["unanswered"], s["errors"]) == (1, 0, 0)
 
 
 @pytest.mark.parametrize("tag", ["blind-zq-chart", "fit-zq-chart", "decide-zq-chart"])
-def test_a_piece_the_llm_never_answers_is_an_error_not_a_rules_result(lab, tag):
+def test_a_piece_the_llm_never_answers_is_neither_a_rules_result_nor_a_miss(lab, tag):
     def always():
         raise LLMUnavailable("claude-cli failed: no structured output")
 
     lab.llm.broken[tag] = always
     lab.seal()
     lab.run("stubborn")
-    assert lab.outcomes("stubborn") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.outcomes("stubborn") == {**EXPECTED, "zq-chart": "unanswered"}
     s = lab.public("stubborn")["summary"]
-    # asked twice with its plan and, for a rating or a decision, twice more on its own
-    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (2 if tag.startswith("blind") else 4, 1, 1)
+    # asked twice with its plan and twice more on its own
+    assert (s["llm_calls_failed"], s["unanswered"], s["errors"]) == (4, 1, 0) and s["correct"]["n"] == 10
 
 
 @pytest.mark.parametrize("flags", [(), ("--search-only",)])
@@ -620,7 +623,7 @@ def test_run_refuses_to_start_without_a_working_llm(lab, flags):
     lab.llm.quota = 0
     out = " ".join(lab.run("nope", *flags, code=1).split())
     assert "not started" in out and "usage limit reached" in out and "--no-llm" in out
-    assert not (lab.dir / "runs").exists() and not lab.published.joinpath("nope").exists()
+    assert not list((lab.dir / "runs").glob("*")) and not lab.published.joinpath("nope").exists()
 
 
 @pytest.mark.parametrize("quota", [*range(2, 36, 3), 36])

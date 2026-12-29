@@ -18,6 +18,7 @@ import re
 import sys
 import threading
 from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -127,22 +128,37 @@ def _unreadable(resp: Response, accept: str) -> str:
 CLONE = "https://github.com/octocat/Hello-World.git/info/refs?service=git-upload-pack"
 
 
+# (a kind of question, the same question about something everybody knows), by URL. A new kind of call belongs here;
+# until then its service is asked for something else, see _KNOWN
+_NEUTRAL: list[tuple[str, str | Callable[[re.Match], str]]] = [
+    (r"(?<=api.github.com/repos/)[^/?]+/[^/?]+", "octocat/Hello-World"),
+    (r"(?<=api.github.com/repositories/)\d+", "1296269"),  # the same repo
+    (r"(?<=api.github.com/search/)(\w+)\?.*", r"\1?q=octocat&per_page=1"),
+    (r"(?<=api.github.com/users/)[^/?]+", "octocat"),
+    (r"(?<=registry.npmjs.org/-/v1/search\?).*", "text=left-pad&size=1"),
+    (r"(?<=registry.npmjs.org/)(?!-/).*", "left-pad/latest"),
+    (r"(?<=pypi.org/pypi/)[^/]+", "pip"),
+    (r"(?<=crates.io/api/v1/crates/)[^/?]+", "serde"),
+    (r"(?<=api.deps.dev/v3/projects/)[^/:]+", "github.com%2Fstevemao%2Fleft-pad"),
+    (r"(/systems/)\w+/packages/[^/:]+(/versions/[^/:]+)?",
+     lambda m: f"{m[1]}npm/packages/left-pad{'/versions/1.3.0' if m[2] else ''}"),
+]
+_KNOWN = {GITHUB: "https://api.github.com/", "npm": "https://registry.npmjs.org/left-pad/latest",
+          "PyPI": "https://pypi.org/pypi/pip/json", "crates.io": "https://crates.io/api/v1/crates/serde",
+          "deps.dev": "https://api.deps.dev/v3/systems/npm/packages/left-pad",
+          "OSV": "https://api.osv.dev/v1/vulns/GHSA-29mw-wpgm-hmr9"}  # its own calls are POSTs
+
+
 def neutral_question(who: str, url: str) -> str:
-    """The same kind of question about something everybody knows. The front page is no test: GitHub's can load
-    while its search, or every readme, is down."""
+    """The front page is no test: GitHub's can load while its search, or every readme, is down."""
     if url == CLONE:
         return CLONE
-    if who == GITHUB:
-        for pattern, to in ((r"(?<=api.github.com/repos/)[^/?]+/[^/?]+", "octocat/Hello-World"),
-                            (r"(?<=api.github.com/repositories/)\d+", "1296269"),  # the same repo
-                            (r"(?<=api.github.com/search/)(\w+)\?.*", r"\1?q=octocat&per_page=1"),
-                            (r"(?<=api.github.com/users/)[^/?]+", "octocat")):
-            url, n = re.subn(pattern, to, url)
+    if who != "OSV":
+        for pattern, to in _NEUTRAL:
+            neutral, n = re.subn(pattern, to, url, count=1)
             if n:
-                return url
-    return {"npm": "https://registry.npmjs.org/left-pad/latest", "PyPI": "https://pypi.org/pypi/pip/json",
-            "crates.io": "https://crates.io/api/v1/crates/serde", "OSV": "https://api.osv.dev/v1/vulns/GHSA-29mw-wpgm-hmr9",
-            "deps.dev": "https://api.deps.dev/v3/systems/npm/packages/left-pad"}.get(who, "https://api.github.com/")
+                return neutral
+    return _KNOWN.get(who, _KNOWN[GITHUB])
 
 
 def _says_nothing(answer: Any, schema: dict) -> bool:
@@ -172,9 +188,12 @@ class Guard:
     Cached answers don't count as signs of life: a resumed run mixes them with fresh calls.
     """
 
-    def __init__(self, ctx: Context, limit: int):
+    def __init__(self, ctx: Context, limit: int, secrets: Iterable[str] = ()):
+        """`secrets`: what no message may quote, not even an error text that comes from outside."""
         self.limit = max(1, limit)
+        self.secrets = [s.lower() for s in secrets]
         self.failures: list[Failure] = []
+        self.losing = False  # did a call fail since the runner last cleared this?
         self._streak: Counter[str] = Counter()
         self._lock = threading.Lock()
         self._log = logging.getLogger("puzzle.exam")
@@ -184,6 +203,8 @@ class Guard:
         self._models = [None] if fast in (None, main) else [fast, None]
         self._request = ctx.fetcher.request
         ctx.fetcher.request = self.request  # type: ignore[method-assign]
+        self._put_fact = ctx.db.put_fact
+        ctx.db.put_fact = self.put_fact  # type: ignore[method-assign]
         self._llm: Any = None  # the backend itself, under any cache
         if available(ctx.llm):
             if isinstance(ctx.llm, CachedLLM):
@@ -202,11 +223,18 @@ class Guard:
             self._log.warning("%s gave no answer: %s %s", who, what, why)
             failure = Failure(who, what, limited)
             self.failures.append(failure)
+            self.losing = True
             self._streak[who] += 1
             if self._streak[who] < self.limit:
                 return
             self._streak[who] = 0
         self.check([failure])  # still here? Then it is about what was asked, and the run sorts that out
+
+    def put_fact(self, *a: Any) -> None:
+        """Scoring stores what it derived, and reuses it for days. After a failed call that can be "no releases"
+        when GitHub never said so, and the second try would find it and see nothing wrong."""
+        if not self.losing:
+            self._put_fact(*a)
 
     def request(self, url: str, **kw: Any) -> Response:
         who = SERVICES.get(classify(url), "another site")
@@ -250,7 +278,10 @@ class Guard:
             try:
                 self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=model, tag="exam-ping")
             except Exception as e:  # noqa: BLE001 - an expired login, a usage limit, no `claude` binary
-                return f"the LLM does not answer: {clean_error(f'{type(e).__name__}: {e}')}"
+                self._log.warning("the LLM does not answer: %s: %s", type(e).__name__, e)
+                why = clean_error(f"{type(e).__name__}: {e}")
+                quotes = any(s in str(e).lower() for s in self.secrets)
+                return f"the LLM does not answer: {type(e).__name__ if quotes else why}"
         return None
 
 
