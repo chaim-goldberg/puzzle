@@ -34,6 +34,25 @@ def verdict(text: str, *others: LicenseFinding, github: str | None = None) -> Li
     return resolve_license([*asked, *_text_findings(text, "LICENSE", [], github), *others])
 
 
+@pytest.mark.parametrize("term", ["for evaluation only", "if you pay", "Acme in Europe", "who may not sell it", "the Acme Commons Clause", "schools with a fee", "Acme (仅供非商业使用)"])
+def test_no_condition_hides_where_the_owners_name_goes(term):
+    for spdx in ("BSD-3-Clause", "MIT", "Zlib"):
+        raw = stored(spdx).replace("THE AUTHORS", "\x03")
+        assert permissive(OWNER + raw.replace("\x03", "Acme Labs, Inc. or its contributors")), spdx
+        for n in range(raw.count("\x03")):
+            text = "THE AUTHORS".join([term.join(raw.split("\x03")[n:n + 2]) if i == n else part
+                                       for i, part in enumerate(raw.split("\x03")) if i != n + 1])
+            assert not permissive(OWNER + text), (spdx, n)
+
+
+def test_a_license_only_file_headers_name_is_not_proven():
+    """Nothing speaks for the repo but a header, and the LICENSE file holds terms nobody knows."""
+    odd = finding("license-file-match", "NOASSERTION", file_path="LICENSE", notes="holds terms Puzzle doesn't know")
+    v = resolve_license([odd, finding("spdx-header", "MIT"), finding("spdx-header", "MIT")])
+    assert (v.spdx, v.license_class) == ("NOASSERTION", LicenseClass.UNKNOWN) and "file headers say MIT" in v.notes
+    assert resolve_license([finding("spdx-header", "MIT")]).spdx == "MIT"
+
+
 def test_every_permissive_id_has_a_text_to_compare_with():
     for spdx in sorted(PERMISSIVE):
         assert _versions(spdx), spdx
@@ -63,7 +82,7 @@ EXTRA = [
     "Copyright 2024 Acme (rather uses github/acme for schools)", "acme -- free for schools, a parser in Python",
     "For evaluation only software. All rights reserved.", "For internal testing software. All rights reserved.", "Copyright 2024 Acme, Commons Clause",
     "Copyright 2024 Acme for schools", "Copyright 2024 Acme, schools may copy", "Copyright 2024 Acme FOR SCHOOLS", "Copyright 2024 Acme, AGPL-3.0", "Copyright 2024 Acme, Elastic",
-    "Copyright 2024 Acme, schools excluded", "Copyright 2024 Acme, ask sales first", "Copyright 2024 Acme, unlicensed", "Copyright 2024 Acme, closed", "Copyright 2024 Acme (see TERMS file)", "Copyright 2024 Acme, see AUTHORS for its fees",
+    "Copyright 2024 Acme, schools excluded", "Copyright 2024 Acme, ask sales first", "Copyright 2024 Acme, unlicensed", "Copyright 2024 Acme in Europe", "Copyright 2024 Acme, students welcome", "Copyright 2024 Acme, closed", "Copyright 2024 Acme (see TERMS file)", "Copyright 2024 Acme, see AUTHORS for its fees",
     "Copyright 2024 Acme (closed)", "Copyright 2024 Acme (仅供非商业使用)", "Copyright 2024 Acme, fair source", "Copyright 2024 Acme, free for schools and students to run", "COPYRIGHT 2024 ACME. NONCOMMERCIAL USE ONLY",
 ]
 

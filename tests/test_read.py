@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from puzzle import licenses
 from puzzle import read as read_mod
 from puzzle.identity import identify
 from puzzle.licenses import (
@@ -479,14 +480,86 @@ def _wrap_request(ctx, monkeypatch, status):
     monkeypatch.setattr(ctx.fetcher, "request", fake)
 
 
-def test_failed_license_call_uses_repo_field_not_none(ctx, monkeypatch):
-    """A 5xx/403 from the license endpoint is not 'no license': the stored repo license field
-    still counts, and the failure is recorded."""
+MIT_TEXT = "MIT License\n\nCopyright (c) 2024 Ann Lee\n\n" + (Path(licenses.__file__).parent / "license_texts/MIT.txt").read_text().replace(
+    "[[(including the next paragraph)]] ", "").replace("<holder>", "THE AUTHORS")
+
+
+def _licensed(ctx, monkeypatch, *, endpoint=404, files=None, repo_field="MIT", tree=True):
+    """An MIT repo (README, manifest) whose license files answer as told: a text, or None for a failed download."""
+    files = files or {}
+    _wrap_request(ctx, monkeypatch, endpoint)
+    main = files.get("LICENSE") if endpoint == 200 else None
+    monkeypatch.setattr(ctx.gh, "license_info", lambda n: {"path": "LICENSE", "text": main, "spdx": "MIT"} if endpoint == 200 else None)
+    real_repo, real_tree, real_text = ctx.gh.get_repo("sindresorhus/KeyboardShortcuts"), ctx.gh.tree, ctx.gh.file_text
+    monkeypatch.setattr(ctx.db, "find_repo", lambda n: real_repo.model_copy(update={"license_spdx": repo_field}))
+    monkeypatch.setattr(ctx.gh, "readme", lambda n: ("# Keys\n\n## License\n\nMIT License", "README.md"))
+
+    def fake_tree(name, ref):
+        if not tree:
+            raise OSError("503")
+        rest = [t for t in real_tree(name, ref)[0] if "licen" not in t["path"].lower()]
+        return [*rest, *({"path": f, "type": "blob", "size": 9} for f in files)], False
+
+    def fake_text(name, path, ref=None):
+        if path not in files:
+            return real_text(name, path, ref)
+        if files[path] is None:
+            raise OSError("503")
+        return files[path]
+    monkeypatch.setattr(ctx.gh, "tree", fake_tree)
+    monkeypatch.setattr(ctx.gh, "file_text", fake_text)
+    return read_repo(ctx, "sindresorhus/KeyboardShortcuts").license
+
+
+@pytest.mark.parametrize("case,says", [
+    # GitHub's license call and the download both failed; README, manifest and the stored field say MIT
+    ({"endpoint": 503, "files": {"LICENSE": None}}, "503"),
+    ({"endpoint": 503, "files": {"LICENSE": None}, "repo_field": "NOASSERTION"}, "503"),
+    ({"endpoint": 503, "files": {"LICENSE": None}, "repo_field": None}, "LICENSE could not be read"),
+    ({"endpoint": 503, "files": {"LICENSE": ""}}, "LICENSE could not be read"),
+    ({"endpoint": 503}, "503"),
+    # no call failed, but GitHub saw a license it can't name and no text was read
+    ({"repo_field": "NOASSERTION"}, "NOASSERTION"),
+    ({"repo_field": "OTHER"}, "OTHER"),
+    # the license is there and can't be read
+    ({"endpoint": 200, "files": {"LICENSE": None}}, "LICENSE could not be read"),
+    # the main text is fine, a second one is unread
+    ({"endpoint": 200, "files": {"LICENSE": MIT_TEXT, "LICENSE-COMMERCIAL": None}}, "LICENSE-COMMERCIAL could not be read"),
+    ({"endpoint": 200, "files": {"LICENSE": MIT_TEXT}, "tree": False}, "file list"),
+    # more license files than are read
+    ({"endpoint": 200, "files": {"LICENSE": MIT_TEXT, **{f"LICENSE-{c}": MIT_TEXT for c in "ABC"}, "LICENSE-COMMERCIAL": "Pay us.", "LICENSE-Z": "x"}},
+     "LICENSE-COMMERCIAL, LICENSE-Z not read"),
+])
+def test_what_was_not_read_proves_nothing(ctx, monkeypatch, case, says):
+    v = _licensed(ctx, monkeypatch, **case)
+    assert (v.spdx, v.license_class) == ("NOASSERTION", LicenseClass.UNKNOWN), v
+    assert says in v.notes and "by hand" in v.notes and v.confidence <= 0.5
+
+
+def test_a_license_text_that_was_read_still_proves_it(ctx, monkeypatch):
+    for case in ({"endpoint": 503, "files": {"LICENSE": MIT_TEXT}}, {"endpoint": 503, "files": {"LICENSE": MIT_TEXT}, "repo_field": "NOASSERTION"},
+                 {"endpoint": 200, "files": {"LICENSE": MIT_TEXT, "LICENSE-A": MIT_TEXT, "LICENSE-B": MIT_TEXT, "LICENSE-C": MIT_TEXT}}):
+        with monkeypatch.context() as mp:
+            v = _licensed(ctx, mp, **case)
+        assert (v.spdx, v.license_class) == ("MIT", LicenseClass.PERMISSIVE), v
+
+
+def test_an_unread_file_never_softens_a_copyleft_verdict(ctx, monkeypatch):
+    gpl = (Path(__file__).parent / "fixtures/licenses/gpl.txt")
+    text = gpl.read_text() if gpl.exists() else "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007\n\n Copyright (C) 2007 Free Software Foundation, Inc."
+    v = _licensed(ctx, monkeypatch, endpoint=503, files={"LICENSE": text, "LICENSE-X": None}, repo_field="GPL-3.0")
+    assert v.license_class == LicenseClass.STRONG_COPYLEFT, v
+
+
+def test_failed_license_call_is_unknown_not_none(ctx, monkeypatch):
+    """A 5xx/403 from the license endpoint is not 'no license'. The stored repo license field is kept as a
+    finding, but without the text it proves nothing, and the failure is recorded."""
     _wrap_request(ctx, monkeypatch, 503)
     monkeypatch.setattr(ctx.gh, "license_info", lambda full_name: None)
     rep = read_repo(ctx, "sindresorhus/KeyboardShortcuts")
     assert any(f.source == "github-repo-field" and f.spdx == "MIT" for f in rep.licenses)
-    assert rep.license.spdx == "MIT" and rep.license.license_class == LicenseClass.PERMISSIVE
+    assert (rep.license.spdx, rep.license.license_class) == ("NOASSERTION", LicenseClass.UNKNOWN)
+    assert "503" in rep.license.notes and "say MIT" in rep.license.notes
     assert any("license" in e and "503" in e for e in rep.errors)
 
 

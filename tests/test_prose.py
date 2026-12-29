@@ -21,7 +21,7 @@ from puzzle import models, pipeline
 from puzzle.config import PROJECT_ROOT
 from puzzle.decide import decide
 from puzzle.ledger import build_ledger
-from puzzle.models import TRUST_NOTE, PackageStatus, Repo
+from puzzle.models import TRUST_NOTE, Manifest, PackageStatus, Repo
 from puzzle.prose import CUT, GONE, Prose, plain
 from puzzle.runstore import STAGE_FILES, RunStore
 
@@ -169,10 +169,12 @@ def test_the_second_opinion_works():
                                   "<a " * 40_000 + "npm i x", "npm -" + "a" * 100_000, "npm i " * 30_000, "a, " * 40_000 + "npm i x",
                                   "install it " * 20_000, "a/b " * 30_000, "https://x" * 20_000, "npm, " * 30_000, "| " * 50_000,
                                   "a" * 100_000, "a." * 50_000, "a = " * 30_000, "a[" + "x," * 50_000, "n\u0440" * 40_000, "git clone " * 20_000, "<a src=" * 20_000,
-                                  "dependencies" + " " * 80_000 + "x"])
+                                  "dependencies" + " " * 80_000 + "x", "0," * 40_000 + " a", "0." * 40_000 + "k npm", "npm package has " + "1," * 40_000,
+                                  "Manifest " * 12_000, "a_" * 40_000 + "@", "(matched " + "a, " * 40_000, "see http://" * 10_000])
 def test_quick_on_hostile_text(text):
     t0 = time.monotonic()
     p.text(text)
+    p.clean(Manifest(path="package.json", ecosystem="npm", dependencies=[text]))  # the rule for lists of names
     assert time.monotonic() - t0 < 3
 
 

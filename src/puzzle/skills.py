@@ -547,6 +547,8 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
             ins.license_source = f"{where} (unrecognised terms: {why})"
         elif spdx:
             ins.license_spdx, ins.license_source = spdx, where + (" (GitHub)" if spdx == claimed else f" (text match {conf:.2f})")
+        elif claimed and classify_spdx(claimed) == LicenseClass.PERMISSIVE:
+            ins.license_source = f"{where} (GitHub says {claimed}, but the text could not be read: check it by hand)"
         elif claimed and claimed != "NOASSERTION":
             ins.license_spdx, ins.license_source = claimed, f"{where} (GitHub)"
         elif info:

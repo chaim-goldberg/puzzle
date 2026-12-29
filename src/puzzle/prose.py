@@ -53,7 +53,7 @@ _OWN = re.compile("|".join((
     rf"\b(?:check|checks|recorded) {_REG} package(?:s|(?= name is malformed))\b", rf"\b{_REG} is not a registry Puzzle checks\b",
     rf"\bits {_REG} package is not published\b",
     # not only ours, but a count of users is no way to get a package
-    rf"\b\d[\d,.]*[km]? {_REG} (?:dependents|downloads)\b", rf"\b{_REG} package has (?=\d[\d,.]*[km]? (?:dependents|downloads)\b)",
+    rf"(?<![\w,.])\d[\d,.]{{0,20}}[km]? {_REG} (?:dependents|downloads)\b", rf"\b{_REG} package has (?=\d[\d,.]{{0,20}}[km]? (?:dependents|downloads)\b)",
 )), re.I)
 
 # ---------------------------------------------------------------------------

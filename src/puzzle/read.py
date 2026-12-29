@@ -152,10 +152,12 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         findings.append(LicenseFinding(spdx=repo_spdx, license_class=classify_spdx(repo_spdx),
                                        source="github-repo-field", confidence=0.8,
                                        notes="GitHub repo metadata license field"))
-    read_license_paths: set[str] = set()
+    read_license_paths: set[str] = set()  # the ones whose text we have
+    unread: list[str] = []  # what may hold other terms and wasn't read: it can't be called permissive then
     if lic:
         path, text = lic.get("path") or "LICENSE", lic.get("text") or ""
-        read_license_paths.add(path)
+        if text.strip():
+            read_license_paths.add(path)
         ctx.db.put_document(repo.id, "license", path, text, "github:license", sha=rep.head_sha)
         rep.files_read.append(path)
         cr = copyright_lines(text)
@@ -177,9 +179,16 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         ctx.db.put_document(repo.id, "tree", "", json.dumps({"ref": ref, "truncated": truncated, "files": compact}),
                             "github:git/trees", sha=rep.head_sha)
 
-        for path in [p for p in info.license_files if p not in read_license_paths][:3]:
+        others = [p for p in info.license_files if p not in read_license_paths and not _CODE_FILE.search(p)]
+        limit = int(rcfg.get("max_license_files", 3))
+        if others[limit:]:
+            unread.append(f"{len(others) - limit} more license files: {', '.join(others[limit:][:5])} not read")
+        for path in others[:limit]:
             text = steps.run(f"license file {path}", ctx.gh.file_text, full_name, path, ref)
-            if text:
+            if not (text or "").strip():
+                unread.append(f"{path} could not be read")
+            else:
+                read_license_paths.add(path)
                 ctx.db.put_document(repo.id, "license", path, text, "github:contents", sha=rep.head_sha)
                 rep.files_read.append(path)
                 findings += _text_findings(text, path, copyright_lines(text))
@@ -214,12 +223,21 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
     # resolve one verdict from every finding
     rep.licenses = findings
     verdict = resolve_license(findings)
-    if license_failure and verdict.license_class == LicenseClass.NONE:
-        # absence of findings is not evidence of "no license" when the license call failed
-        verdict = LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source="none",
-                                 confidence=0.3, copyright_lines=verdict.copyright_lines,
-                                 notes=f"license endpoint failed ({license_failure[:120]}); no license "
-                                       "evidence either way, check by hand")
+    if lic and not read_license_paths and not unread:
+        unread.append(f"{lic.get('path') or 'LICENSE'} could not be read")
+    if not read_license_paths:
+        if license_failure:
+            unread.insert(0, f"license endpoint failed ({license_failure[:120]})")
+        if repo_spdx in ("NOASSERTION", "OTHER"):
+            unread.append(f"GitHub's record of this repo says {repo_spdx}, a license it can't name")
+    if info is None and verdict.license_class == LicenseClass.PERMISSIVE:
+        unread.append("the file list could not be read, so there may be more license files")
+    # a failed read is no evidence of "no license", and no proof of an open one either
+    if unread and verdict.license_class in (LicenseClass.NONE, LicenseClass.PERMISSIVE):
+        says = f"{verdict.source} say {verdict.spdx}" if verdict.spdx else "no license evidence either way"
+        verdict = LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source="none", confidence=0.3,
+                                 copyright_lines=verdict.copyright_lines, file_path=verdict.file_path,
+                                 notes="; ".join([*unread, says]) + "; check it by hand")
     if notices:
         verdict.notes = (verdict.notes + "; " if verdict.notes else "") + "NOTICE file(s): " + ", ".join(notices)
     rep.license = verdict
