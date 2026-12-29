@@ -14,6 +14,7 @@ picked it, so a change can name what it affects.
 
 from __future__ import annotations
 
+import math
 import re
 import statistics
 import textwrap
@@ -448,19 +449,21 @@ class _View:
         return _link(self.repo.name)
 
     @property
-    def gained(self) -> int:
+    def gained(self) -> int | None:
+        """Stars since the count before, None without two counts."""
         b, n = self.before.get("stars"), self.now.get("stars")
-        return int(n.value) - int(b.value) if b and n else 0  # type: ignore[arg-type]
+        return n.value - b.value if b and n and b.at < n.at else None  # type: ignore[operator]
 
     @property
     def star_days(self) -> float:
-        b, n = self.before.get("stars"), self.now.get("stars")
-        return _days(str(b.at), str(n.at)) if b and n else 0.0
+        return _days(str(self.before["stars"].at), str(self.now["stars"].at)) if self.gained is not None else 0.0
 
     @property
     def star_pct(self) -> float:
-        b = self.before.get("stars")
-        return 100 * self.gained / b.value if b and b.value else 0.0  # type: ignore[operator]
+        """Growth in percent; endless when it began at 0."""
+        if not self.gained:
+            return 0.0
+        return 100 * self.gained / b if (b := self.before["stars"].value) else math.inf  # type: ignore[operator]
 
     @property
     def asked(self) -> str:
@@ -485,20 +488,20 @@ class _Report:
         self.series = Series(ctx.db)
         self.total = len(repos)
         views = [self._view(r) for r in repos]
-        self.unread = [v.repo.name for v in views if self._behind(v, "status")]
-        self.unread_release = [v.repo.name for v in views if v.val("status") == 200 and v.repo.name not in self.unread
+        self.unread = [v for v in views if self._behind(v, "status")]
+        self.unread_release = [v for v in views if v.val("status") == 200 and v not in self.unread
                                and self._behind(v, "release_tag")]
         self.views = [v for v in views if "name" in v.now or "status" in v.now]
         # a repo seen at one moment only has nothing to be compared with, but it was there when it was tracked
-        self.new = [v for v in self.views if v.repo.name not in self.unread and v.val("status") not in GONE
+        self.new = [v for v in self.views if v not in self.unread and v.val("status") not in GONE
                     and len({s[m].at for s in (v.before, v.now) for m in ("name", "status") if m in s}) == 1]
         self.old = [v for v in self.views if v not in self.new]
 
     def _view(self, r: Tracked) -> _View:
         s = subject(r.repo_id)
-        before, now = self.series.baseline(s, self.since), self.series.state(s)
+        before, now = self.series.baseline(s, self.since), self.series.state(s, self.last)
         # the history says what came out and when, not which release GitHub called the latest: only our own answers do
-        if asked := [o for o in self.series.window(s, "release_tag") if o.source != HISTORY]:
+        if asked := [o for o in self.series.window(s, "release_tag", None, self.last) if o.source != HISTORY]:
             before["release_tag"] = next((o for o in reversed(asked) if str(o.at) <= self.since), asked[0])
         return _View(r, self.since, before, now)
 
@@ -514,7 +517,7 @@ class _Report:
                 if v.changed("disabled") == (0, 1) else None
         if v.was("status") in GONE:
             return f"{_code(v.repo.name)} is still gone.{self.taken(v.new_taken)}" if v.new_taken else None
-        first = next(o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at)
+        first = next(o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at, self.last)
                      if o.value in GONE)
         return (f"{_code(v.repo.name)}: {GONE[status]}. First seen missing on {str(first.at)[:10]}."
                 f"{self.taken(v.new_taken)}")
@@ -587,44 +590,46 @@ class _Report:
     def stars(self, v: _View) -> str | None:
         """Growth has to beat both the repo's own pace and the tracked group; a loss only the group."""
         c = self.cfg["stars"]
-        if v.star_days < c["min_days"] or not v.before["stars"].value:
+        if not v.gained or v.star_days < c["min_days"]:
             return None
         rates = [o.star_pct / o.star_days for o in self.old
                  if o is not v and o.star_days >= c["min_days"] and o.before["stars"].value]
         group = statistics.median(rates) if len(rates) >= c["min_group"] else None
         rate, pace = v.star_pct / v.star_days, v.gained / v.star_days
-        moved = f"{v.link}: {v.gained:+,} stars ({abs(v.star_pct):.2g}%) in {_count(round(v.star_days), 'day')}"
+        moved = f"{v.link}: {v.gained:+,} stars ({_pct(v.star_pct) if v.before['stars'].value else 'from 0'}) " \
+                f"in {_count(round(v.star_days), 'day')}"
         if -v.gained >= c["min_loss"] and -v.star_pct >= c["loss_pct"]:
             if group is not None and rate > min(group, 0) * c["group_ratio"]:
                 return None
-            return f"{moved}. Counts rarely fall by more than a few, so this is worth a look."
-        own, label = self._own_pace(v)
+            return f"{moved}. A loss this size is worth a look."
+        own, known = self._own_pace(v)
         if v.gained < c["min_gain"] or (own is None and group is None):
             return None
         if (own is not None and pace < own * c["own_ratio"]) or \
                 (group is not None and rate < max(group, 0) * c["group_ratio"]):
             return None
-        text = moved + (f", {_times(pace, own)} {label}" if own is not None else "") + "."
+        text = f"{moved}, {_times(pace, own)} its pace before that." if known and own is not None else \
+            f"{moved}. We have under {c['min_history_days']} days of earlier counts, too few to say what is usual for it."
         if group is not None:
-            text += f" The typical tracked repo grew {group * v.star_days:.1g}% in that time."
+            text += f" The typical tracked repo {'lost' if group < 0 else 'grew'} {_pct(group * v.star_days)} in that time."
         if v.val("release_tag"):
             text += f" Its latest release is {_code(v.val('release_tag'))}, from {str(v.val('release_at'))[:10]}."
         return text + " Could be a launch or campaign: worth a look before trusting the count."
 
-    def _own_pace(self, v: _View) -> tuple[float | None, str]:
-        """Stars a day before the period: from recorded history when there is enough, else the average
-        since the repo was created."""
+    def _own_pace(self, v: _View) -> tuple[float | None, bool]:
+        """Stars a day before the period, and whether recorded counts say so. Without enough of them it is the
+        average since the repo was created: good enough to leave a steady grower out, not to quote."""
         first, start = self.series.window(subject(v.repo.repo_id), "stars")[0], v.before["stars"]
         if (days := _days(str(first.at), str(start.at))) >= self.cfg["stars"]["min_history_days"]:
-            return max(0.0, (start.value - first.value) / days), "its pace before that"  # type: ignore[operator]
+            return max(0.0, (start.value - first.value) / days), True  # type: ignore[operator]
         repo = self.ctx.db.get_repo(v.repo.repo_id)
         if repo and repo.created_at and (days := _days(repo.created_at, str(start.at))) > 1:
-            return start.value / days, "its average pace since it was created"  # type: ignore[operator]
-        return None, ""
+            return start.value / days, False  # type: ignore[operator]
+        return None, False
 
     def back(self, v: _View) -> str | None:
         if v.val("status") == 200:
-            away = [o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at)
+            away = [o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at, self.last)
                     if o.value in GONE]
             if away:
                 return f"{v.link} is back. It was missing on {str(away[-1].at)[:10]}: check that it is still the same project."
@@ -652,7 +657,7 @@ class _Report:
 
     def small_change(self, v: _View) -> bool:
         return v.newer_release or bool(v.changed("release_tag") or v.changed("default_branch")) or \
-            abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
+            v.gained is None or abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
 
     def row(self, v: _View) -> str:
         release = ""
@@ -663,7 +668,10 @@ class _Report:
         note = "default branch {} → {}".format(*map(_code, c)) if (c := v.changed("default_branch")) else ""
         used = "; ".join(dict.fromkeys(f"{_title(u.piece_title, 60)} ({u.role})" for u in v.repo.uses if u.role))
         stars = f"{v.val('stars'):,}" if v.val("stars") is not None else "?"
-        return f"| {v.link} | {stars} | {v.gained:+,} | {'; '.join(x for x in (release, note) if x)} | {used} |"
+        change = "?" if v.gained is None else f"{v.gained:+,}"
+        if v.gained is not None and (day := str(v.before["stars"].at)[:10]) != self.since[:10]:
+            change += f" since {day}"  # not counted on the day the title starts
+        return f"| {v.link} | {stars} | {change} | {'; '.join(x for x in (release, note) if x)} | {used} |"
 
     def standing(self, views: list[_View]) -> list[str]:
         """Things that are still true, so no news, but easy to forget."""
@@ -695,12 +703,13 @@ class _Report:
                     found[kind].append((v, text))
         hit = {v.repo.repo_id for some in found.values() for v, _ in some}
         rest = [v for v in self.old if v.repo.repo_id not in hit]
-        small = [v for v in rest if v.val("status") not in GONE and self.small_change(v)]
-        same = [v for v in rest if v not in small and v.repo.name not in self.unread]
+        small = [v for v in rest if v.val("status") not in GONE and self.small_change(v)
+                 and not (v in self.unread and v.gained is None)]
+        same = [v for v in rest if v not in small and v not in self.unread]
 
         start, end = self.since[:10], self.last[:10]
         counts = [f"**{len(hit)} need{'s' if len(hit) == 1 else ''} a look**" if hit else "nothing needs a look"]
-        unread = [n for n in self.unread if n not in {v.repo.name for v in self.old if v in small or v.repo.repo_id in hit}]
+        unread = [v for v in self.unread if v not in small and v.repo.repo_id not in hit]
         counts += [f"{n} {what}" for n, what in ((len(small), "had small changes"), (len(same), "barely changed"),
                                                  (len(self.new), "seen for the first time"), (len(unread), "not read")) if n]
         out = [f"# What changed in the repos we track, {start} to {end}", "",
@@ -727,7 +736,7 @@ class _Report:
         return "\n".join(out + self.notes()).rstrip() + "\n"
 
     def unread_lines(self) -> list[str]:
-        missing = [_code(n) for n in self.unread] + [f"{_code(n)} (latest release)" for n in self.unread_release]
+        missing = [_code(v.repo.name) for v in self.unread] + [f"{_code(v.repo.name)} (latest release)" for v in self.unread_release]
         return [f"**Not read in the snapshot of {self.last[:10]}** (no answer, or added since), so changes may be missing: "
                 f"{', '.join(missing)}."] if missing else []
 
@@ -742,6 +751,12 @@ class _Report:
             out[-1] += (f" The earlier numbers come from {_count(len(runs), 'saved run')} ({_names(runs)}), which may have "
                         "used search results up to a week older than the run.")
         return out
+
+
+def _pct(x: float) -> str:
+    """The size of a change in percent: 0.034%, 4.7%, 150%."""
+    x = abs(x)
+    return "under 0.01%" if 0 < x < 0.01 else f"{x:,.0f}%" if x >= 10 else f"{x:.2g}%"
 
 
 def _times(a: float, b: float) -> str:
@@ -771,10 +786,11 @@ def report(ctx: Context, since: str | None = None) -> str:
     if start >= last:
         raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
     limit = start or utc(_time(last) - timedelta(days=float(ctx.cfg["watch"]["baseline_min_days"])))
-    start = max((t for t in seen if t <= limit), default=seen[0])  # the date the older numbers are really from
+    start = max((t for t in seen if t <= limit), default=seen[0] if since else last)  # the date the numbers are really from
     r = _Report(ctx, start, last, repos)
     if start >= last:
-        lines = [f"Only one snapshot so far ({last[:10]}), so there is nothing to compare. Take another in a week or so.", "",
+        have = f"Only one snapshot so far ({last[:10]})" if len(live) == 1 else "The snapshots so far are too close together"
+        lines = [f"{have}, so there is nothing to compare. Take another in a week or so.", "",
                  "## Where things stand", "", f"Tracked: {_names([v.repo.name for v in r.views])}.", ""]
         if standing := r.standing(r.views):
             lines += ["Worth knowing already: " + "; ".join(standing) + ".", ""]

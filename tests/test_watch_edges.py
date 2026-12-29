@@ -123,11 +123,21 @@ def test_exit_two_snapshots_and_a_report_through_the_command(tmp_path, monkeypat
 # -- the numbers -----------------------------------------------------------------
 
 
-def test_times_its_average_pace_is_the_plain_ratio(synth_ctx):
-    # 1,000 stars in the 1,000 days before D1 is 1 a day; +56 in 7 days is 8 a day
-    created = (datetime.fromisoformat(D1) - timedelta(days=1000)).isoformat()
-    md = two_snapshots(synth_ctx, {"stargazers_count": 1056, "created_at": created}, before={"created_at": created})
-    assert "+56 stars (5.6%) in 7 days, 8.0× its average pace since it was created" in section(md, "Unusual star change")
+@pytest.mark.parametrize(("stars", "found"), [(1053, True), (1052, False)])
+def test_without_history_the_average_since_creation_filters_but_is_not_quoted(synth_ctx, stars, found):
+    # 1,000 stars in 400 days is 2.5 a day, and 3 times that is 52.5 in 7 days
+    created = (datetime.fromisoformat(D1) - timedelta(days=400)).isoformat()
+    s = section(two_snapshots(synth_ctx, {"stargazers_count": stars, "created_at": created},
+                              before={"created_at": created}), "Unusual star change")
+    assert bool(s) is found
+    if found:
+        assert "under 14 days of earlier counts, too few to say what is usual" in s and "×" not in s
+
+
+def test_a_steady_grower_is_left_out_by_its_average_since_creation(synth_ctx):
+    created = (datetime.fromisoformat(D1) - timedelta(days=100)).isoformat()  # 10 a day; +200 in 7 days is under 3 times
+    md = two_snapshots(synth_ctx, {"stargazers_count": 1200, "created_at": created}, before={"created_at": created})
+    assert not section(md, "Unusual star change") and "+200" in table_row(md, "a/one")
 
 
 def test_times_its_own_pace_uses_recorded_history_and_says_so(synth_ctx):
@@ -163,28 +173,29 @@ def test_all_stars_gone_is_a_loss_not_a_missing_number(synth_ctx):
     assert "-1,000 stars" in section(two_snapshots(synth_ctx, {"stargazers_count": 0}), "Unusual star change")
 
 
-@open_bug("a number of 100 or more is printed as 1.5e+02%")
 def test_growth_over_100_percent_is_readable(synth_ctx):
     s = section(two_snapshots(synth_ctx, {"stargazers_count": 2500}), "Unusual star change")
     assert "+1,500 stars" in s and "(150%)" in s
 
 
-@open_bug("a group median of 10% or more is printed as 1e+01%")
 def test_group_growth_over_10_percent_is_readable(synth_ctx):
     s = section(group(synth_ctx, 9000, [1126] * 6), "Unusual star change")
     assert "`o/r1`" in s and "e+" not in s
 
 
-@open_bug("growth from 0 stars is skipped and has no percentage, so it lands in 'No change worth a row'")
 def test_a_jump_from_zero_stars_is_not_no_change(synth_ctx):
     md = two_snapshots(synth_ctx, {"stargazers_count": 5000}, before={"stargazers_count": 0})
-    assert "barely changed" not in md and "5,000" in md
+    assert "+5,000 stars (from 0) in 7 days" in section(md, "Unusual star change")
+
+
+def test_a_few_stars_from_zero_get_a_row_and_no_alarm(synth_ctx):
+    md = two_snapshots(synth_ctx, {"stargazers_count": 3}, before={"stargazers_count": 0})
+    assert "| 3 | +3 |" in table_row(md, "a/one") and "nothing needs a look" in md
 
 
 # -- missing data ------------------------------------------------------------------
 
 
-@open_bug("the run knew no star count, so the change is unknown, but the table says +0")
 def test_an_unknown_star_change_is_not_shown_as_zero(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one", release="v1.3.0", released="2026-12-05T00:00:00Z")
     s = score(1, "a/one", 900)
@@ -193,10 +204,9 @@ def test_an_unknown_star_change_is_not_shown_as_zero(synth_ctx, tmp_path):
     add_repos(synth_ctx, ["a/one"])
     snapshot(synth_ctx, at=D2)
     row = table_row(report(synth_ctx), "a/one")
-    assert row and "+0" not in row
+    assert "| 1,000 | ? |" in row
 
 
-@open_bug("not read on D2, so +40 took 14 days, but it stands under '2026-12-08 to 2026-12-15 ... over 7 days'")
 def test_a_change_over_a_longer_period_than_the_title_says_so(synth_ctx):
     track(synth_ctx, (1, "a/one"), (2, "b/two"))
     snapshot(synth_ctx, at=D1)
@@ -205,11 +215,9 @@ def test_a_change_over_a_longer_period_than_the_title_says_so(synth_ctx):
     put_repo(synth_ctx, 1, "a/one", stargazers_count=1040)
     snapshot(synth_ctx, at=D3)
     md = report(synth_ctx)
-    assert "+40" in table_row(md, "a/one")
-    assert "2026-12-01" in md or "14 days" in md
+    assert "| +40 since 2026-12-01 |" in table_row(md, "a/one")
 
 
-@open_bug("figures newer than the last snapshot are used under a title that ends at that snapshot")
 def test_a_run_saved_after_the_last_snapshot_does_not_leak_into_its_report(synth_ctx, tmp_path):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at="2026-11-10T09:00:00Z")
@@ -411,13 +419,12 @@ def test_dates_are_utc_wherever_the_clock_stands(synth_ctx):
         assert "2026-12-02 to 2026-12-08" in report(synth_ctx, since=since)
 
 
-@open_bug("with nothing older it compares two snapshots an hour apart: '1 repo over 0 days ... barely changed'")
 def test_two_snapshots_an_hour_apart_are_nothing_to_compare(synth_ctx):
-    # DESIGN decision 69: "a comparison needs a baseline at least a day old"
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at=D1)
     snapshot(synth_ctx, at="2026-12-01T10:00:00+00:00")
-    assert "over 0 days" not in report(synth_ctx)
+    md = report(synth_ctx)
+    assert "too close together, so there is nothing to compare" in md and "over 0 days" not in md
 
 
 def test_a_snapshot_cut_off_halfway_then_run_again(synth_ctx):
