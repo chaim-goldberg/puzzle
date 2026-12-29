@@ -6,6 +6,7 @@ mark goes away. None is left now.
 """
 
 import http.client
+import io
 import json
 import logging
 import os
@@ -243,6 +244,17 @@ def test_a_real_terminal_shows_the_result_and_only_that(lab):
     assert (lab.dir / "log.txt").read_text().count("secret") >= 6
 
 
+def test_a_log_that_was_set_up_before_gets_nothing(tmp_path, monkeypatch):
+    from puzzle.exam_guard import hushed
+
+    elsewhere = io.StringIO()
+    monkeypatch.setattr(logging.getLogger(), "handlers", [logging.StreamHandler(elsewhere)])
+    with hushed(tmp_path / "log.txt"):
+        logging.getLogger("puzzle").warning("secret")
+    logging.getLogger("puzzle").warning("after")
+    assert elsewhere.getvalue() == "after\n" and "secret" in (tmp_path / "log.txt").read_text()
+
+
 def test_crashes_print_no_exam_text(lab, monkeypatch):
     """Whatever breaks outside the stages: the type of the error, never its message."""
     def crash(*a, **k):
@@ -363,6 +375,30 @@ def test_a_github_that_refuses_us_stops_the_run(lab, after, status, body):
     assert lab.outcomes("refused") == EXPECTED
 
 
+def test_a_second_try_starts_from_the_first_search(lab):
+    """Without its ratings a piece can look weak, so Puzzle searches wider and saves that. The second try has the
+    ratings and needs no wider search: it must not be left with the first try's."""
+    llm, failed = lab.llm.complete_json, []
+
+    def once(prompt, schema, *, tag=None, **kw):
+        if tag == "fit-zq-dye" and not failed:
+            failed.append(tag)
+            raise LLMUnavailable("claude-cli failed: timeout")
+        return llm(prompt, schema, tag=tag, **kw)
+
+    def strategies(label):
+        found = json.loads(next((lab.dir / "runs").glob(f"*-{label}/zplan-loom/search.json")).read_text())
+        return {p["piece_id"]: p["strategies"] for p in found["pieces"]}
+
+    lab.edit(lambda d: d.update(pieces=[p for p in d["pieces"] if p["id"] in ("zq-dye", "zq-moon")]))  # one per plan
+    lab.set_config(escalate={"fit_below": 0.97})  # by its words zq-dye is a 0.96, with its ratings a 1
+    lab.seal()
+    lab.run("healthy")
+    lab.llm.complete_json = once
+    lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "retried")
+    assert failed and strategies("retried") == strategies("healthy")
+
+
 def test_a_single_rate_limited_search_stops_the_run(lab):
     """GitHub's front page has another limit than its search, so asking it proves nothing here."""
     lab.seal()
@@ -404,6 +440,8 @@ def test_broken_github_answers_stop_the_run_and_are_not_kept(lab, how):
     intercept(lab, broken)
     lab.run("broken", code=75)
     assert not list(lab.published.glob("*-broken.*"))
+    db = sqlite3.connect(lab.dir / "store" / "puzzle.sqlite")
+    assert db.execute("SELECT count(*) FROM http_cache WHERE url LIKE '%/search/repositories%'").fetchone() == (0,)
     healed.append(1)
     lab.run("broken", "--resume")
     assert lab.outcomes("broken") == EXPECTED, "a broken answer must not come back from the cache"

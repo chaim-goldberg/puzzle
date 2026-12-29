@@ -75,8 +75,9 @@ uv run puzzle exam run --exam private/holdout/exam-v1.yaml --label base # also: 
 uv run puzzle exam compare base my-change                               # better, worse or noise (sign test)
 ```
 
-A run needs a working LLM unless you say `--no-llm`, and stops (exit code 75) instead of falling back to rules
-when a usage limit hits; repeat the command with `--resume`. To grade decisions by hand,
+A run needs a working LLM unless you say `--no-llm`. If the LLM, GitHub or a package registry stops answering, it
+stops without a score (exit code 75); repeat the command with `--resume`. A piece they never answered about is
+listed as not graded, never as a miss. Warnings and errors go to `log.txt` beside the exam file. To grade decisions by hand,
 `puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
 (right, wrong or unsure), and `puzzle marks summary` counts it.
 
