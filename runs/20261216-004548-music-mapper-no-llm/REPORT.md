@@ -4,6 +4,8 @@ Run `20261216-004548-music-mapper-no-llm` · 2026-12-16 · plan `examples/pieces
 
 **15 pieces: 11 depend · 1 adapt · 3 reference**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |

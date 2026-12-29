@@ -4,6 +4,8 @@ Run `20261216-002730-traps` · 2026-12-16 · plan `examples/pieces/traps.yaml` �
 
 **7 pieces: 2 depend · 1 adapt · 1 reference · 3 build**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `t1` | Make HTTP requests from a Node.js service | commodity | **adapt** | `mikeal/r2` ★ 4.4k | Apache-2.0 | `request/request` |

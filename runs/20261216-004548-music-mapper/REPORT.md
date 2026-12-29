@@ -4,6 +4,8 @@ Run `20261216-004548-music-mapper` · 2026-12-16 · plan `examples/plans/music-m
 
 **17 pieces: 11 depend · 1 adapt · 5 reference**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `audio-tags` | Read and write MP3, M4A and FLAC tags including artwork and MusicBrainz ID | small, focused | **reference** | `quodlibet/mutagen` ★ 2.0k | GPL-2.0-or-later | `metabrainz/picard` |

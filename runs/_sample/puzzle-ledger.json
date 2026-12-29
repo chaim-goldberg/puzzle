@@ -1,4 +1,5 @@
 {
+  "note": "Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.",
   "project": "Music Mapper engine (Python)",
   "generated_at": "2026-12-29T00:25:06+00:00",
   "generator": "puzzle",
