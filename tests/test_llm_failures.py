@@ -14,7 +14,7 @@ from puzzle.context import make_context
 from puzzle.llm import ClaudeCLI, FixtureLLM, LLMUnavailable, NoLLM, clean_error, llm_warnings, probe
 from puzzle.models import CallStats
 from puzzle.pipeline import run_all, stage_decide, stage_report, stage_score
-from puzzle.runstore import RunStore
+from puzzle.runstore import RunStore, latest_run
 
 FIX = Path(__file__).parent / "fixtures"
 AUTH_ERROR = "Failed to authenticate: this login reached its time limit"
@@ -92,14 +92,14 @@ def test_the_warning_counts_calls_and_names_the_pieces(tmp_path):
     ids = [p.id for p in _run(tmp_path, dead())[1].load("pieces").pieces]
     first = next(iter(ids))
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag == f"fit-{first}"))
-    (note,) = llm_warnings(store.meta())
+    (note,) = llm_warnings(store.meta(), "RUN")
     assert "1 of " in note and first in note and not any(i in note for i in ids if i != first)
 
 
 def test_a_lost_extra_pass_is_not_called_rules_only(tmp_path):
     """Score asks three times; a failed later pass keeps the ratings already given."""
     _, store, said = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-") and tag.endswith("-s3")))
-    (note,) = llm_warnings(store.meta())
+    (note,) = llm_warnings(store.meta(), "RUN")
     assert "nothing was left to the rules" in note and "decided instead" not in note
     assert "WARNING" in said and "rules only" not in (store.dir / "REPORT.md").read_text()[:900].lower()
 
@@ -135,7 +135,7 @@ class Nth(StubLLM):
 def test_what_counts_is_the_scores_that_were_kept(tmp_path, monkeypatch, bad, keep, rules_only):
     _escalation(monkeypatch, keep)
     _, store, _ = _run(tmp_path, Nth(bad))
-    (note,) = llm_warnings(store.meta())
+    (note,) = llm_warnings(store.meta(), "RUN")
     assert ("rules decided instead" in note) == rules_only
     assert ("rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()) == rules_only
 
@@ -146,30 +146,32 @@ def test_an_answer_without_ratings_is_not_a_success(tmp_path):
     llm.complete_json = lambda prompt, schema, **k: (
         {"ratings": []} if "ratings" in schema.get("properties", {}) else ask(prompt, schema, **k))
     _, store, _ = _run(tmp_path, llm)
-    (note,) = llm_warnings(store.meta())
+    (note,) = llm_warnings(store.meta(), "RUN")
     assert "score" in note and "rules decided instead" in note and "no usable" in note
 
 
 def test_any_error_counts_not_only_llm_unavailable(tmp_path):
     _, store, _ = _run(tmp_path, dead(TimeoutError("took too long")))
-    assert len(llm_warnings(store.meta())) == 2 and all("took too long" in w for w in llm_warnings(store.meta()))
+    assert len(llm_warnings(store.meta(), "RUN")) == 2 and all("took too long" in w for w in llm_warnings(store.meta(), "RUN"))
 
 
 def test_missing_fixtures_are_reported_too(tmp_path):
     _, store, _ = _run(tmp_path, FixtureLLM(tmp_path / "none"))
-    assert llm_warnings(store.meta()) and "no LLM fixture" in llm_warnings(store.meta())[0]
+    assert llm_warnings(store.meta(), "RUN") and "no LLM fixture" in llm_warnings(store.meta(), "RUN")[0]
 
 
-def test_an_answer_that_cannot_be_used_counts_as_a_failure(tmp_path):
+@pytest.mark.parametrize("answer", [["not", "an", "object"], None, "text"])
+def test_an_answer_that_is_not_an_object_is_a_failure(tmp_path, answer):
     llm = StubLLM()
-    llm.complete_json = lambda *a, **k: ["not", "an", "object"]
+    llm.complete_json = lambda *a, **k: answer
     _, store, _ = _run(tmp_path, llm)
-    assert any("score" in w and "rules decided instead" in w for w in llm_warnings(store.meta()))
+    use = store.meta().llm
+    assert all(use[s].failed == use[s].asked > 0 and use[s].rules_only for s in ("score", "decide"))
 
 
 def test_choosing_no_llm_stays_quiet(tmp_path):
     _, store, said = _run(tmp_path, NoLLM(), use_llm=False)
-    assert "LLM" not in said and not store.meta().notes and not llm_warnings(store.meta())
+    assert "LLM" not in said and not store.meta().notes and not llm_warnings(store.meta(), "RUN")
     assert "rules only" not in (store.dir / "REPORT.md").read_text()[:900].lower()
     assert AUTH_ERROR not in (store.dir / "board.html").read_text()
 
@@ -180,31 +182,81 @@ def test_choosing_no_llm_stays_quiet(tmp_path):
 def test_a_working_rerun_clears_the_warning(tmp_path):
     _, store, _ = _run(tmp_path, dead())
     _stages(tmp_path, store, StubLLM(), stage_score, stage_decide, stage_report)
-    assert not llm_warnings(store.meta())
+    assert not llm_warnings(store.meta(), "RUN")
     assert AUTH_ERROR not in (store.dir / "REPORT.md").read_text() + (store.dir / "board.html").read_text()
 
 
 def test_fixing_score_alone_keeps_a_warning_about_the_decisions(tmp_path):
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-")))
     _stages(tmp_path, store, StubLLM(), stage_score, stage_report)
-    (note,) = llm_warnings(store.meta())
-    assert f"--resume {store.dir.name} --start-at score" in note
+    (note,) = llm_warnings(store.meta(), str(store.dir))
+    assert f"--resume {store.dir} --start-at score" in note and "redone since" in note
     assert "rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()
     _stages(tmp_path, store, StubLLM(), stage_decide)
-    assert not llm_warnings(store.meta())
+    assert not llm_warnings(store.meta(), "RUN")
 
 
 def test_a_rerun_that_loses_one_extra_pass_still_keeps_that_warning(tmp_path):
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-")))
     _stages(tmp_path, store, StubLLM(lambda tag: tag.endswith("-s3")), stage_score, stage_report)
-    assert any("--start-at score" in w for w in llm_warnings(store.meta()))
+    assert any("--start-at score" in w for w in llm_warnings(store.meta(), "RUN"))
     assert "rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()
 
 
 def test_no_claim_about_decisions_that_never_rested_on_rules_only_scores(tmp_path):
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.endswith("-s3")))
     _stages(tmp_path, store, StubLLM(), stage_score)
-    assert not llm_warnings(store.meta())
+    assert not llm_warnings(store.meta(), "RUN")
+
+
+def test_the_rerun_command_finds_the_run_wherever_it_is(tmp_path, monkeypatch):
+    _, store, _ = _run(tmp_path, dead())
+    monkeypatch.chdir(tmp_path)  # `puzzle run --runs-dir runs` in some other project
+    assert store.shown_path() == f"runs/{store.dir.name}"
+    assert cli.resolve_run(Path(store.shown_path())).dir.samefile(store.dir)
+    _stages(tmp_path, store, dead(), stage_report)
+    assert f"--resume runs/{store.dir.name} --start-at score" in (store.dir / "REPORT.md").read_text()
+
+
+def test_the_rerun_command_never_shows_the_username(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert RunStore(tmp_path / "x" / "run 1").shown_path() == "~/'x/run 1'"
+    assert RunStore(load_config().path("runs") / "abc").shown_path() == "abc", "found by name in Puzzle's own runs"
+
+
+def _as_an_old_run(store):
+    """Runs saved before Puzzle recorded LLM use only have the failure text."""
+    meta = json.loads((store.dir / "run.json").read_text())
+    del meta["llm"]
+    (store.dir / "run.json").write_text(json.dumps(meta))
+
+
+def test_an_old_run_gets_its_warnings_back(tmp_path):
+    _, store, _ = _run(tmp_path, dead())
+    want = {k: v.rules_only for k, v in store.meta().llm.items()}
+    _as_an_old_run(store)
+    _stages(tmp_path, store, StubLLM(), stage_report)
+    assert {k: v.rules_only for k, v in store.meta().llm.items()} == want
+    assert AUTH_ERROR in (store.dir / "REPORT.md").read_text()[:900]
+    _as_an_old_run(store)
+    _stages(tmp_path, store, StubLLM(), stage_score)
+    assert any("--start-at score" in w for w in llm_warnings(store.meta(), "RUN")), "the decisions are still the old ones"
+    _as_an_old_run(store)
+    _stages(tmp_path, store, StubLLM(), stage_score, stage_decide, stage_report)
+    assert not llm_warnings(store.meta(), "RUN")
+
+
+def test_an_old_healthy_run_stays_quiet(tmp_path):
+    _, store, _ = _run(tmp_path, StubLLM())
+    _as_an_old_run(store)
+    _stages(tmp_path, store, StubLLM(), stage_report)
+    assert not store.meta().llm and "rules only" not in (store.dir / "REPORT.md").read_text()[:900].lower()
+
+
+def test_the_latest_run_is_never_the_committed_sample(tmp_path):
+    for name in ("20260101-000000-a", "20260102-000000-b", "_sample"):
+        RunStore(tmp_path / name).save_meta(RunStore(tmp_path / name).meta())
+    assert latest_run(tmp_path).dir.name == "20260102-000000-b"
 
 
 # --- the commands ------------------------------------------------------------
@@ -298,7 +350,7 @@ def test_skills_reports_a_dead_llm(tmp_path, monkeypatch):
 def test_skills_stays_quiet_when_it_works_or_was_not_asked(tmp_path, monkeypatch):
     for llm, kw in ((StubLLM(), {}), (NoLLM(), {"use_llm": False})):
         store, said, report = _skills(tmp_path, llm, monkeypatch, **kw)
-        assert "WARNING" not in said and "rules only" not in report.lower() and not llm_warnings(store.meta())
+        assert "WARNING" not in said and "rules only" not in report.lower() and not llm_warnings(store.meta(), "RUN")
 
 
 # --- what an error may say ---------------------------------------------------

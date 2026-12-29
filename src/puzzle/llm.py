@@ -80,28 +80,29 @@ def _stale(meta: RunMeta) -> list[str]:
     return sorted(set(decide.from_scores) - set(score.rules_only))
 
 
-def llm_warnings(meta: RunMeta) -> list[str]:
-    """What a reader has to know. Worked out from what the stages recorded, so it can't outlive its cause."""
+def llm_warnings(meta: RunMeta, run: str) -> list[str]:
+    """What a reader has to know. Worked out from what the stages recorded, so it can't outlive its cause.
+    `run` names the run in the command to fix it (RunStore.shown_path)."""
     out = []
     for stage, u in meta.llm.items():
         if u.failed or u.rules_only:
-            out.append(f"LLM failed in {stage}: {u.failed} of {u.asked} calls failed; "
+            out.append(f"LLM failed in {stage}: " + (f"{u.failed} of {u.asked} calls failed; " if u.asked else "")
                        + (f"rules decided instead for {_names(u.rules_only)}" if u.rules_only
                           else "nothing was left to the rules") + f". {u.reason}")
     if _stale(meta):
-        out.append(f"The decisions for {_names(_stale(meta))} still rest on rules-only scores; the scores are fixed "
-                   f"since. Run `puzzle run --resume {meta.run_id} --start-at score`.")
+        out.append(f"The decisions for {_names(_stale(meta))} still rest on rules-only scores; the scores were "
+                   f"redone since. Run `puzzle run --resume {run} --start-at score`.")
     return out
 
 
-def rules_only_banner(meta: RunMeta, fix: str) -> str:
+def rules_only_banner(meta: RunMeta, run: str, fix: str) -> str:
     """Markdown for the top of a report. Empty when no result rests on rules that the LLM should have checked."""
     from .report import md
 
     if not _stale(meta) and not any(u.rules_only for u in meta.llm.values()):
         return ""
     return ("> **Partly or fully rules only.** This run asked for the LLM and didn't always get it, so fit and picks "
-            f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in llm_warnings(meta)) + "\n")
+            f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in llm_warnings(meta, run)) + "\n")
 
 
 class LLM(Protocol):

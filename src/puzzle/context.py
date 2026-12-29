@@ -35,6 +35,8 @@ class Context:
             log.asked += 1
         try:
             out = self.llm.complete_json(prompt, schema, **kw)
+            if not isinstance(out, dict):
+                raise LLMUnavailable(f"the answer was not a JSON object: {out!r}")
         except Exception as e:
             why = clean_error(e if isinstance(e, LLMUnavailable) else f"{type(e).__name__}: {e}")
             with log.lock:

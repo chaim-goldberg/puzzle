@@ -21,7 +21,6 @@ import html
 import json
 from typing import Any
 
-from .llm import llm_warnings
 from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
 from .report import PART_ORDER, repo_facts, resolved_license
 
@@ -54,7 +53,7 @@ class _Strings:
 
 def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
                decisions: DecisionResult, meta: RunMeta,
-               repos: dict[int, Repo] | None = None) -> dict[str, Any]:
+               repos: dict[int, Repo] | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
     """The JSON blob the page renders. Plain data; exposed for tests and other front ends."""
     S = _Strings()
     reads_by = {r.repo_id: r for r in reads.reports}
@@ -133,7 +132,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         "v": 1,
         "plan": {"title": meta.plan_title or pieces.plan_title, "run": meta.run_id,
                  "date": (meta.created_at or "")[:10], "path": meta.plan_path or pieces.plan_path,
-                 "warnings": llm_warnings(meta),
+                 "warnings": warnings or [],
                  "strategy": search.strategy_set, "policy": decisions.policy,
                  "weights": scores.weights},
         "cost": {"search": total.search_calls + total.code_search_calls, "core": total.core_calls,
@@ -153,8 +152,9 @@ def _json_for_script(data: Any) -> str:
 
 
 def board_html(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
-               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None) -> str:
-    data = board_data(pieces, search, scores, reads, decisions, meta, repos)
+               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None,
+               warnings: list[str] | None = None) -> str:
+    data = board_data(pieces, search, scores, reads, decisions, meta, repos, warnings)
     title = html.escape(f"{data['plan']['title']} · Puzzle board", quote=True)
     return (_TEMPLATE.replace("__TITLE__", title)
             .replace("__CSS__", _CSS)
