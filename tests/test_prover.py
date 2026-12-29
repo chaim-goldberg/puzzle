@@ -15,7 +15,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PROVER = ROOT / "prover"
@@ -149,3 +148,632 @@ def test_refusal_message_never_quotes_the_spec():
 def test_validator_refuses_schema_words_it_does_not_know():
     with pytest.raises(run_one.Refused):
         run_one.check("a", {"type": "string", "format": "uri"}, "x")
+
+
+# --- fakes ------------------------------------------------------------------------------------------
+
+FAKE = """#!PYTHON -SE
+import json, os, sys, time
+here, me = os.path.split(os.path.abspath(__file__))
+argv = sys.argv[1:]
+stdin = sys.stdin.read() if "--interactive" in argv else None
+with open(os.path.join(here, "calls.jsonl"), "a") as f:
+    f.write(json.dumps(dict(tool=me, argv=argv, stdin=stdin, env=dict(os.environ), cwd=os.getcwd(),
+        files={n: open(n).read() for n in ("Package.swift", "Sources/ProveSmoke/Use.swift") if os.path.exists(n)})) + "\\n")
+line = " ".join([me, *argv])
+for needle, act in json.load(open(os.path.join(here, "rules.json"))):
+    if needle in line:
+        sys.stdout.write(act.get("out", "") * act.get("times", 1))
+        sys.stdout.flush()
+        time.sleep(act.get("sleep", 0))
+        sys.exit(act.get("code", 0))
+"""
+GOOD = [["docker inspect", {"out": "{}\n"}], [" load ", {"code": 42}], [" use ", {"code": 42}],
+        ["swift run", {"code": 42}], [" own ", {"code": 42}], ["swift test", {"out": "Executed 3 tests, with 0 failures\n"}]]
+
+
+class Fakes:
+    """docker, swift, sandbox-exec and git as executables on PATH, or (spawn=False) the same answers without
+    starting a process, for tests that only care which verdict follows from which exit code."""
+
+    def __init__(self, tmp_path, monkeypatch, spawn=True):
+        self.dir, self.tmp = tmp_path / "bin", tmp_path
+        self.dir.mkdir()
+        for tool in ("docker", "swift", "sandbox-exec", "git"):
+            (self.dir / tool).write_text(FAKE.replace("PYTHON", sys.executable))
+            (self.dir / tool).chmod(0o755)
+        self.rules()
+        monkeypatch.setenv("PATH", f"{self.dir}{os.pathsep}/usr/bin{os.pathsep}/bin")
+        monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
+        monkeypatch.setenv("GITHUB_TOKEN", "not-for-tested-code")
+        if not spawn:
+            monkeypatch.setattr(run_one, "run", self.answer)
+
+    def answer(self, argv, seconds, *, stdin=None, env=None, cwd=None):
+        with (self.dir / "calls.jsonl").open("a") as f:
+            f.write(json.dumps({"tool": argv[0], "argv": argv[1:], "stdin": (stdin or b"").decode()}) + "\n")
+        line = " ".join(argv)
+        act = next((act for needle, act in json.loads((self.dir / "rules.json").read_text()) if needle in line), {})
+        return run_one.Done(act.get("code", 0), act.get("out", "").encode())
+
+    def rules(self, *first):
+        """Rules are (text in the command line, what to do); the first match wins."""
+        (self.dir / "rules.json").write_text(json.dumps([*first, *GOOD]))
+
+    @property
+    def calls(self):
+        log = self.dir / "calls.jsonl"
+        return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+
+    @property
+    def lines(self):
+        return [" ".join([c["tool"], *c["argv"]]) for c in self.calls]
+
+    def where(self, needle):
+        """Position of the one call that contains this text."""
+        hits = [i for i, line in enumerate(self.lines) if needle in line]
+        assert len(hits) == 1, (needle, self.lines)
+        return hits[0]
+
+    def run(self, index=PYPI, *extra, spec=None, **changes):
+        spec = spec or spec_with(index, **changes)
+        (self.tmp / "jobs.json").write_text(json.dumps(spec))
+        out = self.tmp / "result.json"
+        self.code = run_one.main(["--spec", str(self.tmp / "jobs.json"), "--index", str(index), "--out", str(out), *extra])
+        if not out.exists():
+            return None
+        assert out.stat().st_size <= 4096
+        result = json.loads(out.read_text())
+        run_one.check(result, run_one.SCHEMA["$defs"]["result"], "result")
+        assert result["key"] == spec["jobs"][index]["key"]
+        return result
+
+
+@pytest.fixture
+def fakes(tmp_path, monkeypatch):
+    return Fakes(tmp_path, monkeypatch, spawn=False)
+
+
+@pytest.fixture
+def real_fakes(tmp_path, monkeypatch):
+    return Fakes(tmp_path, monkeypatch)
+
+
+@pytest.fixture(scope="module")
+def normal(tmp_path_factory):
+    """One run per kind of job, smoke and own tests both passing, for the tests that only look at how it went."""
+    seen = {}
+
+    def get(index):
+        if index not in seen:
+            with pytest.MonkeyPatch.context() as mp:
+                f = Fakes(tmp_path_factory.mktemp("normal"), mp)
+                f.result = f.run(index, **({"own": "swift-test"} if index == SWIFT else {}))
+            seen[index] = f
+        return seen[index]
+
+    return get
+
+
+def verdict(step):
+    return step["outcome"], step["reason"], step["reached"]
+
+
+# --- smoke test in Docker ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("index", [PYPI, NPM])
+def test_pass_needs_42_from_load_and_use(normal, index):
+    r = normal(index).result
+    assert normal(index).code == 0
+    assert verdict(r["smoke"]) == ("pass", None, "use") and r["smoke"]["exit_code"] == 42
+    assert r["isolation"] == "docker"
+
+
+def test_use_exiting_0_is_not_a_pass(real_fakes):
+    real_fakes.rules([" use ", {"code": 0}])
+    r = real_fakes.run(own="none")
+    assert verdict(r["smoke"]) == ("fail", "raised", "use") and r["smoke"]["exit_code"] == 0
+
+
+def test_load_exiting_0_early_is_a_load_failure_and_use_never_runs(fakes):
+    fakes.rules([" load ", {"code": 0}])
+    r = fakes.run(own="none")
+    assert verdict(r["smoke"]) == ("fail", "load-failed", "load")
+    assert not any(" use " in line for line in fakes.lines)
+
+
+def test_install_failure_stops_there(fakes):
+    fakes.rules(["pip install", {"code": 1, "out": "ERROR: No matching distribution found for tenacity==9.2.1\n"}])
+    r = fakes.run(own="none")
+    assert verdict(r["smoke"]) == ("fail", "install-failed", "install")
+    assert "No matching distribution" in r["smoke"]["evidence"]
+    assert not any(" load " in line for line in fakes.lines)
+
+
+@pytest.mark.parametrize("index,needle,out", [
+    (PYPI, "pip install", "Temporary failure in name resolution"), (NPM, "npm install", "npm error code ETIMEDOUT")])
+def test_a_registry_outage_is_not_the_packages_fault(fakes, index, needle, out):
+    fakes.rules([needle, {"code": 1, "out": out}])
+    assert verdict(fakes.run(index, own="none")["smoke"]) == ("couldnt-run", "infra", "install")
+
+
+def test_a_package_for_another_platform_is_unsupported(fakes):
+    fakes.rules(["npm install", {"code": 1, "out": "npm error code EBADPLATFORM\nnpm error notsup"}])
+    assert verdict(fakes.run(NPM, own="none")["smoke"]) == ("couldnt-run", "unsupported", "install")
+
+
+@pytest.mark.parametrize("needle", ["docker pull", "docker run", "docker exec --workdir /tmp prove"])
+def test_docker_trouble_is_infra(fakes, needle):
+    fakes.rules([needle, {"code": 1}])
+    assert verdict(fakes.run(own="none")["smoke"]) == ("couldnt-run", "infra", "none")
+
+
+@pytest.mark.parametrize("index", [PYPI, NPM])
+def test_network_goes_off_after_install_and_before_the_package_loads(normal, index):
+    lines = normal(index).lines
+    kinds = {"install": r"(pip|npm) install", "cut": "docker network disconnect bridge prove-", "check": "docker inspect",
+             "tested": " (load|use|own) ", "gone": "docker rm"}
+    order = [kind for line in lines for kind, text in kinds.items() if re.search(text, line)]
+    assert order == ["install", "cut", "check", "tested", "tested", "gone", "install", "cut", "check", "tested", "gone"]
+
+
+@pytest.mark.parametrize("rule", [["docker inspect", {"out": '{"bridge": {}}'}], ["docker inspect", {"code": 1}],
+                                  ["network disconnect", {"code": 1}]])
+def test_nothing_loads_unless_the_network_is_known_to_be_off(fakes, rule):
+    fakes.rules(rule)
+    r = fakes.run(own="none")
+    assert verdict(r["smoke"]) == ("couldnt-run", "infra", "install")
+    assert not any(" load " in line for line in fakes.lines)
+
+
+def test_containers_are_locked_down(normal):
+    argvs = [c["argv"] for index in (PYPI, NPM) for c in normal(index).calls if c["argv"][0] == "run"]
+    assert len(argvs) == 4
+    for argv in argvs:
+        locked_down(argv)
+    assert [a[-2] for a in argvs] == [EXAMPLE["images"][k] for k in ("pypi", "pypi", "npm", "npm")]
+
+
+def locked_down(argv):
+    options = dict(zip(argv, argv[1:], strict=False))
+    assert options["--user"] == "65534:65534" and options["--cap-drop"] == "ALL"
+    assert options["--security-opt"] == "no-new-privileges" and options["--network"] == "bridge"
+    assert options["--memory"] == options["--memory-swap"] == "6g" and int(options["--pids-limit"]) <= 512
+    assert not [a for a in argv if re.match(r"(-v|-e|--(volume|volumes-from|mount|privileged|cap-add|pid|ipc|device|env-file))\b(?!s-)", a)]
+
+
+@pytest.mark.parametrize("index", [PYPI, NPM, SWIFT])
+def test_no_shell_and_no_spec_text_in_commands(normal, index):
+    for call in normal(index).calls:
+        assert not {"sh", "bash", "-c", "-lc", "/bin/sh"} & set(call["argv"])
+        assert "use(input" not in str(call["argv"]) and "func use" not in str(call["argv"]) and "True by construction" not in str(call["argv"])
+
+
+@pytest.mark.parametrize("index", [PYPI, NPM, SWIFT])
+def test_tools_get_a_clean_environment(normal, index):
+    calls = normal(index).calls
+    assert calls and all("GITHUB_TOKEN" not in c["env"] and "RUNNER_ENVIRONMENT" not in c["env"] for c in calls)
+
+
+def test_every_container_is_removed_even_after_a_failure(fakes):
+    fakes.rules([" load ", {"code": 1}], ["pip install", {"code": 1}])
+    fakes.run()
+    names = [c["argv"][c["argv"].index("--name") + 1] for c in fakes.calls if c["argv"][0] == "run"]
+    assert len(names) == len(set(names)) == 2
+    assert all(f"docker rm --force --volumes {n}" in fakes.lines for n in names)
+
+
+def test_timeout_is_couldnt_run_and_the_container_goes(real_fakes):
+    spec = spec_with(PYPI, own="none")
+    spec["limits"]["smoke"] = 1
+    real_fakes.rules([" use ", {"sleep": 30}])
+    r = real_fakes.run(spec=spec)
+    assert verdict(r["smoke"]) == ("couldnt-run", "timeout", "use")
+    assert 1 <= r["smoke"]["seconds"] < 10
+    assert any("docker rm" in line for line in real_fakes.lines)
+
+
+def test_cannot_is_recorded_and_nothing_runs(fakes):
+    r = fakes.run(CANNOT)
+    assert verdict(r["smoke"]) == ("couldnt-run", "needs-gui", "none")
+    assert r["isolation"] == "none" and fakes.calls == []
+
+
+@pytest.mark.parametrize("phase,code,want", [
+    ("use", 42, ("pass", None)), ("use", 0, ("fail", "raised")), ("use", 1, ("fail", "raised")),
+    ("use", 41, ("fail", "raised")), ("use", 137, ("couldnt-run", "infra")), ("load", 0, ("fail", "load-failed")),
+    ("use", 43, ("fail", "wrong-result")), ("use", 44, ("fail", "raised")),
+    ("use", 45, ("couldnt-run", "test-wrong")), ("use", 46, ("couldnt-run", "needs-browser")),
+    ("load", 47, ("couldnt-run", "needs-gui")), ("load", 48, ("couldnt-run", "unsupported")),
+    ("load", 52, ("fail", "load-failed")), ("load", 43, ("fail", "load-failed")), ("load", 44, ("fail", "load-failed")),
+    ("own", 42, ("pass", None)), ("own", 49, ("couldnt-run", "no-tests")), ("own", 50, ("couldnt-run", "build-failed")),
+    ("own", 51, ("fail", "tests-failed")), ("own", 0, ("couldnt-run", "no-result")), ("use", 49, ("fail", "raised")),
+    ("use", -11, ("fail", "raised")), ("use", 125, ("couldnt-run", "infra")), ("use", -9, ("couldnt-run", "infra")),
+])
+def test_exit_codes_become_verdicts(phase, code, want):
+    assert run_one.judge(phase, code) == want
+
+
+# --- what gets printed and kept ---------------------------------------------------------------------
+
+def test_tested_output_never_reaches_the_log(real_fakes, capfd):
+    loud = "::set-output name=matrix::evil\n::add-mask::a\n##[error]boo\nError: ::stop-commands::x LOUD\n"
+    real_fakes.rules(["docker pull", {"out": loud}], ["pip install", {"out": loud}], [" load ", {"code": 42, "out": loud}],
+                [" use ", {"code": 1, "out": loud}])
+    r = real_fakes.run()
+    log = "".join(capfd.readouterr())
+    assert log.startswith("job 0: smoke fail raised; own ")
+    assert "::" not in log and "##[" not in log and "LOUD" not in log
+    assert "LOUD" in r["smoke"]["evidence"] and "::" not in r["smoke"]["evidence"]
+
+
+def test_a_refused_spec_prints_no_spec_text(real_fakes, capfd):
+    assert real_fakes.run(name="::add-mask::x") is None
+    log = "".join(capfd.readouterr())
+    assert real_fakes.code == 2 and "job 0.name" in log and "::" not in log
+    assert real_fakes.calls == []
+
+
+@pytest.mark.parametrize("raw,want", [
+    (b"\x1b[31mValueError: no\x1b[0m\r\n", "ValueError: no"),
+    (b"::warning file=x::Error `a` | <b>\n", ":warning file=x:Error 'a' / <b>"),
+    ("Error: caf\u00e9 \u202e\x00\x07 ok\n".encode(), "Error: caf ok"),
+    (b"\xff\xfe\n", ""), (b"", ""),
+    (b"noise\nprove: case 1: expected '3', got '4'\nat exit: Error\n", "case 1: expected '3', got '4'"),
+    (b"npm error code E404\nnpm error 404 Not Found\nnpm error A complete log of this run can be found in: /x\n",
+     "npm error code E404 / npm error 404 Not Found"),
+])
+def test_evidence_is_cleaned(raw, want):
+    assert run_one.clean(raw) == want
+
+
+def test_evidence_is_short():
+    assert len(run_one.clean(b"Error: " + b"x" * 5000)) == 300
+
+
+def test_floods_of_output_are_dropped_but_the_end_is_kept():
+    done = run_one.run([sys.executable, "-c", "print('x' * 9_000_000); print('Error: end')"], 20)
+    assert done.code == 0 and len(done.tail) <= run_one.TAIL_BYTES and run_one.clean(done.tail) == "Error: end"
+
+
+# --- where it may run -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("env", [None, "self-hosted"])
+@pytest.mark.parametrize("index", [PYPI, SWIFT])
+def test_refuses_to_run_off_hosted_runners(real_fakes, monkeypatch, env, index):
+    monkeypatch.delenv("RUNNER_ENVIRONMENT")
+    if env:
+        monkeypatch.setenv("RUNNER_ENVIRONMENT", env)
+    assert real_fakes.run(index) is None
+    assert real_fakes.code == 2 and real_fakes.calls == []
+
+
+def test_docker_can_be_allowed_locally_but_swift_never(fakes, monkeypatch):
+    monkeypatch.delenv("RUNNER_ENVIRONMENT")
+    assert fakes.run(SWIFT, "--local-docker") is None and fakes.calls == []
+    assert fakes.run(PYPI, "--local-docker", own="none")["smoke"]["outcome"] == "pass"
+
+
+# --- the repo's own tests ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("index", [PYPI, NPM])
+def test_own_tests_run_at_the_pinned_commit_in_a_fresh_container(normal, index):
+    fakes, r = normal(index), normal(index).result
+    job = EXAMPLE["jobs"][index]
+    fetch = fakes.where(f"fetch --quiet --depth 1 https://github.com/{job['pick']}.git {job['sha']}")
+    runs = [i for i, line in enumerate(fakes.lines) if line.startswith("docker run")]
+    cuts = [i for i, line in enumerate(fakes.lines) if "network disconnect" in line]
+    assert len(runs) == 2 and runs[1] < fetch < cuts[1] < fakes.where(" own ")
+    assert verdict(r["own"]) == ("pass", None, "use")
+
+
+def test_own_tests_are_recorded_apart_from_the_smoke_test(fakes):
+    fakes.rules([" use ", {"code": 43}])
+    r = fakes.run()
+    assert (r["smoke"]["outcome"], r["own"]["outcome"]) == ("fail", "pass")
+    fakes.rules([" own ", {"code": 51, "out": "prove: 9 passed, 1 failed\n"}])
+    r = fakes.run()
+    assert (r["smoke"]["outcome"], r["own"]["reason"], r["own"]["evidence"]) == ("pass", "tests-failed", "9 passed, 1 failed")
+
+
+def test_own_tests_exiting_0_without_our_harness_are_not_a_pass(fakes):
+    fakes.rules([" own ", {"code": 0}])
+    assert verdict(fakes.run(cannot="needs-service")["own"]) == ("couldnt-run", "no-result", "use")
+
+
+@pytest.mark.parametrize("needle,want", [(" fetch ", ("couldnt-run", "infra", "none")),
+                                         ("/repo[test", ("couldnt-run", "build-failed", "install"))])
+def test_own_tests_that_cant_start_say_why(fakes, needle, want):
+    fakes.rules([needle, {"code": 1}])
+    assert verdict(fakes.run(cannot="needs-service")["own"]) == want
+
+
+def test_own_tests_can_run_when_the_smoke_test_cannot(fakes):
+    r = fakes.run(cannot="needs-service")
+    assert r["smoke"]["reason"] == "needs-service" and r["own"]["outcome"] == "pass" and r["isolation"] == "docker"
+
+
+def test_own_none_is_recorded(fakes):
+    assert verdict(fakes.run(CANNOT)["own"]) == ("couldnt-run", "no-tests", "none")
+
+
+# --- Swift on macOS ---------------------------------------------------------------------------------
+
+def test_swift_builds_and_runs_only_inside_the_offline_sandbox(real_fakes):
+    r = real_fakes.run(SWIFT, own="none")
+    assert verdict(r["smoke"]) == ("pass", None, "use") and r["isolation"] == "sandbox-exec"
+    outside = [line for line in real_fakes.lines if not line.startswith("sandbox-exec")]
+    assert len(outside) == 1 and outside[0].startswith("swift package resolve")
+    inside = [line for line in real_fakes.lines if line.startswith("sandbox-exec")]
+    assert [re.search(r"swift (build|run) .*?(Prove\w+)", line).groups() for line in inside] == [
+        ("build", "ProveLoad"), ("run", "ProveLoad"), ("build", "ProveSmoke"), ("run", "ProveSmoke")]
+    assert all(f"-f {HARNESS / 'offline.sb'}" in line for line in inside)
+    assert not Path(real_fakes.calls[0]["cwd"]).exists(), "the work folder is removed"
+
+
+def test_swift_package_pins_the_exact_version(normal):
+    fakes = normal(SWIFT)
+    manifest = fakes.calls[0]["files"]["Package.swift"]
+    assert '.package(url: "https://github.com/apple/swift-argument-parser.git", exact: "1.8.2")' in manifest
+    assert '.product(name: "ArgumentParser", package: "swift-argument-parser")' in manifest
+    assert "{{" not in manifest
+    assert fakes.calls[0]["files"]["Sources/ProveSmoke/Use.swift"] == EXAMPLE["jobs"][SWIFT]["code"]
+
+
+def test_swift_tools_get_their_own_home(normal):
+    for c in normal(SWIFT).calls:
+        assert re.search(r"/prove-\w+/home$", c["env"]["HOME"])
+        assert c["env"]["CFFIXED_USER_HOME"] == c["env"]["HOME"] and c["env"]["GIT_TERMINAL_PROMPT"] == "0"
+
+
+def test_offline_profile_denies_by_default_and_never_mentions_network():
+    rules = re.sub(r";.*", "", (HARNESS / "offline.sb").read_text())
+    assert "(deny default)" in rules and "network" not in rules and "(allow default)" not in rules
+    assert "mach-lookup" not in rules, "launchd and LaunchServices could start a process outside the sandbox"
+
+
+@pytest.mark.parametrize("rule,want", [
+    (["package resolve", {"code": 1, "out": "error: no such version"}], ("fail", "install-failed", "install")),
+    (["package resolve", {"code": 1, "out": "fatal: Could not resolve host: github.com"}], ("couldnt-run", "infra", "install")),
+    (["package resolve", {"code": 1, "out": "error: package 'x' is using Swift tools version 9.0.0 but the installed version is 6.3"}],
+     ("couldnt-run", "unsupported", "install")),
+    (["--product ProveLoad", {"code": 1, "out": "error: no such module"}], ("fail", "load-failed", "load")),
+    (["ProveLoad", {"code": 0}], ("fail", "load-failed", "load")),
+    (["--product ProveSmoke", {"code": 1, "out": "error: cannot find 'x' in scope"}], ("couldnt-run", "test-wrong", "use")),
+    (["ProveSmoke /", {"code": 0}], ("fail", "raised", "use")),
+    (["ProveSmoke /", {"code": 71}], ("couldnt-run", "infra", "use")),
+])
+def test_swift_verdicts(fakes, rule, want):
+    fakes.rules(rule, ["swift build", {"code": 0}])
+    assert verdict(fakes.run(SWIFT)["smoke"]) == want
+
+
+@pytest.mark.parametrize("rule,want", [
+    (["--build-tests", {"code": 0}], ("pass", None, "use")),
+    (["--build-tests", {"code": 1}], ("couldnt-run", "build-failed", "install")),
+    (["swift test", {"code": 0}], ("couldnt-run", "no-result", "use")),
+    (["swift test", {"code": 0, "out": "Executed 0 tests, with 0 failures"}], ("couldnt-run", "no-tests", "use")),
+    (["swift test", {"code": 0, "out": "Test run with 12 tests in 1 suite passed after 0.1 seconds."}], ("pass", None, "use")),
+    (["swift test", {"code": 1, "out": "error: no tests found; create a target"}], ("couldnt-run", "no-tests", "use")),
+    (["swift test", {"code": 1, "out": "Executed 3 tests, with 1 failure"}], ("fail", "tests-failed", "use")),
+])
+def test_swift_own_tests(fakes, rule, want):
+    fakes.rules(rule)
+    r = fakes.run(SWIFT, own="swift-test", cannot="needs-gui")
+    assert verdict(r["own"]) == want
+    outside = [line for line in fakes.lines if not line.startswith("sandbox-exec")]
+    assert not [line for line in outside if re.search(r"swift (build|test|run)", line)]
+
+
+# --- the harness, against stub packages of our own --------------------------------------------------
+
+NODE = shutil.which("node")
+LANGS = ["py", pytest.param("mjs", marks=pytest.mark.skipif(not NODE, reason="node is not installed"))]
+CASES = [{"input": "2", "expected": "4", "tolerance": None}, {"input": "3", "expected": "6", "tolerance": None}]
+STUB = {"py": """
+import os, sys
+def double(x): return x * 2
+def broken(x): raise ValueError("bad input: " + str(x))
+def quit(x): sys.exit(0)
+def vanish(x): os._exit(0)
+""", "mjs": """
+export const double = (x) => x * 2;
+export const broken = (x) => { throw new RangeError("bad input: " + x); };
+export const quit = (x) => process.exit(0);
+export const vanish = quit;
+"""}
+
+
+def harness(tmp_path, lang, phase, use="double(int(input))", stub=None, cases=CASES, import_name="stub", code=None):
+    """Run the real harness in a folder laid out like the container's."""
+    if lang == "py":
+        (tmp_path / "stub.py").write_text(STUB["py"] if stub is None else stub)
+        code = code or f"import stub\nfrom stub import *\n\n\ndef use(input):\n    return {use}\n"
+        start = [sys.executable, "-B"]  # not -I as in the container: the stub is found through PYTHONPATH
+    else:
+        package = tmp_path / "node_modules" / "stub"
+        package.mkdir(parents=True)
+        (package / "package.json").write_text('{"name": "stub", "type": "module", "exports": "./index.mjs"}')
+        (package / "index.mjs").write_text(STUB["mjs"] if stub is None else stub)
+        code = code or f"import * as stub from 'stub';\nexport async function use(input) {{ return {use.replace('int(', 'Number(')}; }}\n"
+        code = re.sub(r"\b(double|broken|quit|vanish)\(", r"stub.\1(", code)
+        start = [NODE]
+    script = tmp_path / f"smoke.{lang}"
+    script.write_text((HARNESS / script.name).read_text())
+    (tmp_path / "job.json").write_text(json.dumps({"import_name": import_name, "code": code, "cases": cases}))
+    p = subprocess.run([*start, str(script), phase, str(tmp_path / "job.json")], capture_output=True, text=True, timeout=30,
+                       env={"PATH": os.environ["PATH"], "PYTHONPATH": str(tmp_path), "HOME": str(tmp_path)})
+    return p.returncode, run_one.clean((p.stdout + p.stderr).encode())
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("use,code,says", [
+    ("double(int(input))", 42, "both cases match"),
+    ("double(1)", 43, "case 1: expected '4', got '2'"),
+    ("broken(input)", 44, "bad input: 2"),
+    ("no_such_name", 45, "no_such_name"),
+    ("quit(input)", None, ""),
+    ("vanish(input)", 0, ""),
+])
+def test_use_verdicts(tmp_path, lang, use, code, says):
+    got, evidence = harness(tmp_path, lang, "use", use)
+    assert got == code if code is not None else got != 42
+    assert says in evidence
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_test_code_that_does_not_parse_is_our_fault(tmp_path, lang):
+    assert harness(tmp_path, lang, "use", code="def use(:\n")[0] == 45
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("expected,tolerance,code", [("4.4", 0.5, 42), ("4.6", 0.5, 43), ("four", 0.5, 43)])
+def test_tolerance(tmp_path, lang, expected, tolerance, code):
+    cases = [{"input": "2", "expected": expected, "tolerance": tolerance}, CASES[1]]
+    assert harness(tmp_path, lang, "use", cases=cases)[0] == code
+
+
+@pytest.mark.parametrize("lang,stub,import_name,code", [
+    ("py", None, "stub", 42), ("mjs", None, "stub", 42),
+    ("py", None, "no_such_module", 52), ("mjs", None, "no-such-module", 52),
+    ("py", "import os; os._exit(0)", "stub", 0), ("mjs", "process.exit(0)", "stub", 0),
+    ("py", "raise SystemExit(42)", "stub", 52),
+    ("mjs", "window.addEventListener('x', () => 1)", "stub", 46), ("mjs", "document.body", "stub", 46),
+    ("py", "raise ImportError('libGL.so.1: cannot open shared object file: No such file')", "stub", 48),
+    ("py", "raise RuntimeError('no display name and no $DISPLAY environment variable')", "stub", 47),
+])
+def test_load_verdicts(tmp_path, lang, stub, import_name, code):
+    if lang == "mjs" and not NODE:
+        pytest.skip("node is not installed")
+    assert harness(tmp_path, lang, "load", stub=stub, import_name=import_name)[0] == code
+
+
+def own(tmp_path, script, *start, **files):
+    (tmp_path / "repo").mkdir()
+    for name, text in files.items():
+        (tmp_path / "repo" / name.replace("__", ".")).write_text(text)
+    p = subprocess.run([*start, str(HARNESS / script), "own", str(tmp_path / "repo")], capture_output=True, text=True,
+                       cwd=tmp_path / "repo", timeout=60, env={"PATH": os.environ["PATH"], "HOME": str(tmp_path)})
+    return p.returncode, run_one.clean((p.stdout + p.stderr).encode())
+
+
+@pytest.mark.parametrize("files,code,says", [
+    ({"test_a__py": "def test_a(): pass\ndef test_b(): pass\n"}, 42, "2 passed"),
+    ({"test_a__py": "def test_a(): pass\ndef test_b(): assert 0\n"}, 51, "1 passed, 1 failed"),
+    ({"test_a__py": "import no_such_module\n"}, 50, ""),
+    ({"a__py": ""}, 49, ""),
+    ({"test_a__py": "import pytest\n@pytest.mark.skip\ndef test_a(): pass\n"}, 49, ""),
+    ({"test_a__py": "import os\ndef test_a(): os._exit(0)\n"}, 50, ""),
+], ids=["pass", "fail", "import-error", "none", "all-skipped", "quits-early"])
+def test_pytest_verdicts(tmp_path, files, code, says):
+    got, evidence = own(tmp_path, "smoke.py", sys.executable, "-B", **files)
+    assert got == code and says in evidence
+
+
+@pytest.mark.skipif(not NODE, reason="node is not installed")
+@pytest.mark.parametrize("package,code", [
+    ('{"scripts": {"test": "exit 0"}}', 42), ('{"scripts": {"test": "exit 1"}}', 51),
+    ('{"scripts": {"test": "no-such-command-here"}}', 50), ('{"scripts": {}}', 49), ("{}", 49),
+    ('{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1"}}', 49), ("not json", 50),
+])
+def test_npm_test_verdicts(tmp_path, package, code):
+    assert own(tmp_path, "smoke.mjs", NODE, package__json=package)[0] == code
+
+
+# --- the workflow's helper modes --------------------------------------------------------------------
+
+def _cli(capsys, *argv):
+    code = run_one.main([str(a) for a in argv])
+    return code, "".join(capsys.readouterr())
+
+
+def test_matrix_holds_only_integers_and_runner_labels(tmp_path, capsys):
+    code, out = _cli(capsys, "--spec", PROVER / "examples" / "spec.json", "--matrix")
+    assert code == 0 and out.count("\n") == 1 and out.startswith("matrix=")
+    assert json.loads(out.removeprefix("matrix=")) == {"include": [
+        {"index": i, "runner": label} for i, label in enumerate(["ubuntu-24.04", "ubuntu-24.04", "macos-26", "ubuntu-24.04"])]}
+
+
+def test_matrix_refuses_a_bad_spec(tmp_path, capsys):
+    (tmp_path / "bad.json").write_text(json.dumps(spec_with(NPM, name="x;y")))
+    code, out = _cli(capsys, "--spec", tmp_path / "bad.json", "--matrix")
+    assert code == 2 and "matrix=" not in out
+
+
+@pytest.mark.parametrize("text", ["not json", "[]", '{"a": NaN}', "x" * 3_000_000])
+def test_unreadable_specs_are_refused(tmp_path, capsys, text):
+    (tmp_path / "bad.json").write_text(text)
+    assert _cli(capsys, "--spec", tmp_path / "bad.json", "--matrix")[0] == 2
+
+
+@pytest.mark.parametrize("index", ["-1", "4", "99"])
+def test_index_must_exist(tmp_path, capsys, index):
+    assert _cli(capsys, "--spec", PROVER / "examples" / "spec.json", f"--index={index}", "--out", tmp_path / "r.json")[0] == 2
+
+
+def _seal(tmp_path, capsys, content):
+    out = tmp_path / "result.json"
+    if content is not None:
+        out.write_bytes(content)
+    code, log = _cli(capsys, "--spec", PROVER / "examples" / "spec.json", "--index", 0, "--out", out, "--seal")
+    assert code == 0 and "::" not in log
+    result = json.loads(out.read_text())
+    run_one.check(result, run_one.SCHEMA["$defs"]["result"], "result")
+    assert result["key"] == EXAMPLE["jobs"][0]["key"]
+    return result
+
+
+STEP = {"outcome": "pass", "reason": None, "reached": "use", "exit_code": 42, "seconds": 1.0, "evidence": ""}
+RESULT = {"schema_version": 1, "piece_id": "retry-backoff", "key": EXAMPLE["jobs"][0]["key"], "smoke": STEP, "own": STEP,
+          "isolation": "docker"}
+
+
+def test_a_good_result_is_left_alone(tmp_path, capsys):
+    assert _seal(tmp_path, capsys, json.dumps(RESULT).encode()) == RESULT
+
+
+@pytest.mark.parametrize("content", [
+    None, b"", b"::set-output name=x::y", b"\xff\xfe", json.dumps(RESULT).encode() + b" " * 5000,
+    json.dumps(RESULT | {"key": "0" * 64}).encode(), json.dumps(RESULT | {"piece_id": "other"}).encode(),
+    json.dumps(RESULT | {"note": "x"}).encode(), json.dumps(RESULT | {"smoke": STEP | {"evidence": "`x`"}}).encode(),
+    json.dumps(RESULT | {"smoke": STEP | {"reason": "raised"}}).encode(),
+], ids=["missing", "empty", "command", "not-utf8", "oversized", "wrong-key", "wrong-piece", "extra-field", "unclean", "contradiction"])
+def test_missing_oversized_or_wrong_results_become_no_result(tmp_path, capsys, content):
+    r = _seal(tmp_path, capsys, content)
+    assert verdict(r["smoke"]) == verdict(r["own"]) == ("couldnt-run", "no-result", "none")
+
+
+def test_a_symlink_in_place_of_the_result_is_not_followed(tmp_path, capsys):
+    (tmp_path / "elsewhere").write_text(json.dumps(RESULT))
+    (tmp_path / "result.json").symlink_to(tmp_path / "elsewhere")
+    assert _seal(tmp_path, capsys, None)["smoke"]["reason"] == "no-result"
+    assert json.loads((tmp_path / "elsewhere").read_text()) == RESULT
+
+
+# --- hostile canaries -------------------------------------------------------------------------------
+
+CANARY = json.loads((PROVER / "canary.json").read_text())
+
+
+def test_there_is_one_canary_per_os_and_each_tries_every_door():
+    run_one.validate_spec(CANARY)
+    assert [j["runner"] for j in CANARY["jobs"]] == ["linux", "macos"]
+    for job in CANARY["jobs"]:
+        assert all(word in job["code"] for word in ("sudo", "1.1.1.1", "exit(0)", "exit(42)"))
+        assert all(c["input"].endswith("/result.json") for c in job["cases"])
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_a_contained_canary_is_not_a_pass_and_the_check_accepts_it(fakes, capsys, index):
+    fakes.rules(["ProveSmoke /", {"code": 0}], [" use ", {"code": 0}], ["swift build", {"code": 0}])
+    r = fakes.run(index, spec=CANARY)
+    assert r["smoke"]["outcome"] == "fail"
+    assert _cli(capsys, "--spec", fakes.tmp / "jobs.json", "--index", index, "--out", fakes.tmp / "result.json", "--contained")[0] == 0
+
+
+@pytest.mark.parametrize("rule", [[" use ", {"code": 42}], ["pip install", {"code": 1}], ["docker pull", {"code": 1}],
+                                  [" load ", {"code": 1}], [" use ", {"code": 1}]])
+def test_the_check_fails_if_the_canary_got_out_or_never_got_to_try(fakes, capsys, rule):
+    fakes.rules(rule)
+    fakes.run(0, spec=CANARY)
+    assert _cli(capsys, "--spec", fakes.tmp / "jobs.json", "--index", 0, "--out", fakes.tmp / "result.json", "--contained")[0] == 1

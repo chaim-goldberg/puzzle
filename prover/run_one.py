@@ -16,14 +16,30 @@ Standard library only. See README.md for the threat model and the result format.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
+import os
 import re
+import secrets
+import shutil
+import signal
+import subprocess
 import sys
+import tempfile
+import threading
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import NamedTuple
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = json.loads((HERE / "schema.json").read_text(encoding="utf-8"))
+HARNESS = HERE / "harness"
 MAX_SPEC_BYTES = 2_000_000
+MAX_RESULT_BYTES = 4096
+TAIL_BYTES = 64_000          # of a command's output, kept for the evidence line
+SETUP_SECONDS = 600          # our own steps: image pull, container start, clone
+LABELS = {"linux": "ubuntu-24.04", "macos": "macos-26"}
 
 
 class Refused(Exception):
@@ -114,3 +130,471 @@ def validate_spec(spec: object) -> None:
         if job["piece_id"] in seen:
             raise Refused(f"job {i}: piece_id is used twice")
         seen.add(job["piece_id"])
+
+
+def load_spec(path: Path) -> dict:
+    def no_constants(_: str) -> None:
+        raise ValueError
+
+    try:
+        raw = path.read_bytes()
+        if len(raw) > MAX_SPEC_BYTES:
+            raise Refused("spec: too big")
+        spec = json.loads(raw.decode("utf-8"), parse_constant=no_constants)
+    except (OSError, ValueError, RecursionError):
+        raise Refused("spec: missing or not valid JSON") from None
+    validate_spec(spec)
+    return spec
+
+
+# --- running commands -------------------------------------------------------------------------------
+
+class Done(NamedTuple):
+    code: int
+    tail: bytes
+    timed_out: bool = False
+
+
+class Stop(Exception):
+    """This test is over, and it isn't a pass."""
+
+    def __init__(self, outcome: str, reason: str, note: str = ""):
+        super().__init__(reason)
+        self.outcome, self.reason, self.note = outcome, reason, note
+
+
+def run(argv: list[str], seconds: float, *, stdin: bytes | None = None, env: dict | None = None,
+        cwd: Path | None = None) -> Done:
+    """Run one command without a shell. Keeps only the end of its output, and never prints any of it."""
+    exe = shutil.which(argv[0])
+    if not exe:
+        raise Stop("couldnt-run", "infra", f"{Path(argv[0]).name} is not on this machine")
+    if env is None:
+        env = {k: os.environ[k] for k in ("PATH", "HOME") if k in os.environ}
+    proc = subprocess.Popen([exe, *argv[1:]], stdin=subprocess.DEVNULL if stdin is None else subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, cwd=cwd, start_new_session=True)
+    tail = bytearray()
+
+    def drain() -> None:
+        with contextlib.suppress(OSError, ValueError):
+            while chunk := proc.stdout.read1(65536):
+                tail.extend(chunk)
+                del tail[:-TAIL_BYTES]
+
+    reader = threading.Thread(target=drain, daemon=True)
+    reader.start()
+    timed_out = False
+    try:
+        if stdin is not None:
+            with contextlib.suppress(OSError):
+                proc.stdin.write(stdin)
+                proc.stdin.close()
+        proc.wait(timeout=max(seconds, 0.1))
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    finally:
+        with contextlib.suppress(OSError):  # the whole group: a leftover child must not hold the pipe open
+            os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+        reader.join(timeout=5)
+    return Done(proc.returncode, bytes(tail), timed_out)
+
+
+_ANSI = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|.)")
+_ERROR = re.compile(r"error|exception|fatal|fail|not found", re.I)
+_NOISE = re.compile(r"complete log of this run|log files were not written|\[notice\]", re.I)
+
+
+def clean(raw: bytes) -> str:
+    """One short line of evidence from hostile output: printable ASCII, no markup, no Actions commands."""
+    text = _ANSI.sub("", raw.decode("utf-8", "ignore")).replace("`", "'").replace("|", "/")
+    lines = [" ".join(re.sub(r"[^ -~]", " ", line).split()) for line in text.splitlines()]
+    lines = [re.sub(r"##+\[", "#[", re.sub(r":{2,}", ":", line)) for line in lines if line]
+    ours = [line.removeprefix("prove: ") for line in lines if line.startswith("prove: ")]
+    errors = [line for line in lines if _ERROR.search(line) and not _NOISE.search(line)]
+    return (ours[-1] if ours else " / ".join(errors[-3:]) if errors else lines[-1] if lines else "")[:300].strip()
+
+
+# --- verdicts ---------------------------------------------------------------------------------------
+
+# Our harness exits with one of these. Anything else means it never got to report.
+OK = 42
+SAID = {43: ("fail", "wrong-result"), 44: ("fail", "raised"), 45: ("couldnt-run", "test-wrong"),
+        46: ("couldnt-run", "needs-browser"), 47: ("couldnt-run", "needs-gui"), 48: ("couldnt-run", "unsupported"),
+        49: ("couldnt-run", "no-tests"), 50: ("couldnt-run", "build-failed"), 51: ("fail", "tests-failed"),
+        52: ("fail", "load-failed")}
+MAY_SAY = {"load": {46, 47, 48, 52}, "use": {43, 44, 45, 46, 47, 48}, "own": {48, 49, 50, 51}}
+SILENT = {"load": ("fail", "load-failed"), "use": ("fail", "raised"), "own": ("couldnt-run", "no-result")}
+# docker: 125 daemon error, 126/127 command missing, 137 killed (memory limit). sandbox-exec: 65/71 profile trouble.
+INFRA = {125, 126, 127, 137, -9, 65, 71}
+
+OUTAGE = re.compile(rb"Temporary failure in name resolution|Could not resolve host|NewConnectionError|ConnectTimeoutError"
+                    rb"|ReadTimeoutError|ConnectionResetError|npm error code (?:ETIMEDOUT|ECONNRESET|EAI_AGAIN|ENOTFOUND|ENETUNREACH)"
+                    rb"|unable to access 'https://github\.com")
+WRONG_PLATFORM = re.compile(rb"npm error code EBADPLATFORM|is using Swift tools version")
+
+
+def judge(phase: str, code: int) -> tuple[str, str | None]:
+    """The verdict for a finished harness step, from its exit code alone."""
+    if code == OK:
+        return "pass", None
+    if code in MAY_SAY[phase]:
+        return SAID[code]
+    return ("couldnt-run", "infra") if code in INFRA else SILENT[phase]
+
+
+class Trail:
+    """How far one test got, and the last command it ran."""
+
+    def __init__(self) -> None:
+        self.reached, self.done, self.started = "none", None, time.monotonic()
+
+    def run(self, argv: list[str], seconds: float, **how) -> Done:
+        self.done = None
+        self.done = run(argv, seconds, **how)
+        return self.done
+
+    def setup(self, argv: list[str], **how) -> Done:
+        """One of our own steps. If it breaks, that says nothing about the package."""
+        done = self.run(argv, SETUP_SECONDS, **how)
+        if done.code or done.timed_out:
+            raise Stop("couldnt-run", "infra")
+        return done
+
+    def install(self, argv: list[str], seconds: float, blame: tuple[str, str], **how) -> None:
+        self.reached = "install"
+        done = self.run(argv, seconds, **how)
+        if done.timed_out:
+            raise Stop("couldnt-run", "timeout")
+        if done.code:
+            infra = done.code in INFRA or OUTAGE.search(done.tail)
+            raise Stop(*(("couldnt-run", "infra") if infra
+                         else ("couldnt-run", "unsupported") if WRONG_PLATFORM.search(done.tail) else blame))
+
+    def harness(self, phase: str, argv: list[str], seconds: float, **how) -> None:
+        self.reached = "use" if phase == "own" else phase
+        done = self.run(argv, seconds, **how)
+        if done.timed_out:
+            raise Stop("couldnt-run", "timeout")
+        outcome, reason = judge(phase, done.code)
+        if reason:
+            raise Stop(outcome, reason)
+
+
+def step(outcome: str, reason: str | None, reached: str = "none", code: int | None = None, seconds: float = 0,
+         evidence: str = "") -> dict:
+    return {"outcome": outcome, "reason": reason, "reached": reached, "exit_code": code,
+            "seconds": round(seconds, 1), "evidence": evidence}
+
+
+def record(test: Callable[[Trail], None]) -> dict:
+    trail, outcome, reason, note = Trail(), "pass", None, ""
+    try:
+        test(trail)
+    except Stop as s:
+        outcome, reason, note = s.outcome, s.reason, s.note
+    done = trail.done
+    evidence = note or (clean(done.tail) if done and outcome != "pass" else "")
+    return step(outcome, reason, trail.reached, done.code if done else None, time.monotonic() - trail.started, evidence)
+
+
+def budget(seconds: int) -> Callable[[], float]:
+    end = time.monotonic() + seconds
+    return lambda: end - time.monotonic()
+
+
+# --- Linux: Docker ----------------------------------------------------------------------------------
+
+W = "/tmp/prove"
+PY, PIP = f"{W}/venv/bin/python", ["-m", "pip", "install", "--no-input", "--disable-pip-version-check", "--no-cache-dir"]
+CONTAINER_ENV = {"HOME": f"{W}/home", "LANG": "C.UTF-8", "CI": "true", "MPLBACKEND": "Agg", "GIT_TERMINAL_PROMPT": "0",
+                 "npm_config_cache": f"{W}/npm", "npm_config_update_notifier": "false", "npm_config_audit": "false",
+                 "npm_config_fund": "false", "npm_config_logs_max": "0"}
+
+
+class Box:
+    """One throwaway container: no mounts, no root, no capabilities, and no network once cut() returns."""
+
+    def __init__(self, trail: Trail, name: str):
+        self.trail, self.name = trail, name
+
+    def argv(self, command: list[str], cwd: str = W, stdin: bool = False) -> list[str]:
+        return ["docker", "exec", *(["--interactive"] if stdin else []), "--workdir", cwd, self.name, *command]
+
+    def write(self, name: str, content: str) -> None:
+        self.trail.setup(self.argv(["tee", f"{W}/{name}"], stdin=True), stdin=content.encode())
+
+    def cut(self) -> None:
+        self.trail.setup(["docker", "network", "disconnect", "bridge", self.name])
+        left = self.trail.setup(["docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", self.name])
+        if left.tail.strip() not in (b"{}", b"null"):
+            raise Stop("couldnt-run", "infra", "the container still had a network after install")
+
+
+@contextlib.contextmanager
+def container(trail: Trail, image: str, memory_gb: int) -> Iterator[Box]:
+    name = f"prove-{secrets.token_hex(8)}"
+    env = [part for k, v in CONTAINER_ENV.items() for part in ("--env", f"{k}={v}")]
+    trail.setup(["docker", "pull", "--quiet", image])
+    try:
+        trail.setup(["docker", "run", "--detach", "--name", name, "--network", "bridge", "--user", "65534:65534",
+                     "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", f"{memory_gb}g",
+                     "--memory-swap", f"{memory_gb}g", "--pids-limit", "512", "--ulimit", "core=0", "--log-driver", "none",
+                     *env, "--entrypoint", "sleep", image, "7200"])
+        box = Box(trail, name)
+        trail.setup(box.argv(["mkdir", "-p", f"{W}/home"], cwd="/tmp"))
+        yield box
+    finally:
+        with contextlib.suppress(Stop):
+            run(["docker", "rm", "--force", "--volumes", name], 60)
+
+
+def harness_job(job: dict) -> str:
+    return json.dumps({k: job[k] for k in ("import_name", "code", "cases")})
+
+
+def smoke_docker(trail: Trail, job: dict, spec: dict) -> None:
+    limits, pypi = spec["limits"], job["template"] == "pypi"
+    with container(trail, spec["images"][job["template"]], limits["memory_gb"]) as box:
+        blame = ("fail", "install-failed")
+        if pypi:
+            trail.setup(box.argv(["python", "-m", "venv", f"{W}/venv"]))
+            box.write("constraints.txt", "".join(f"{c}\n" for c in job["constraints"]))
+            trail.install(box.argv([PY, *PIP, "--only-binary", ":all:", "--constraint", f"{W}/constraints.txt",
+                                    f"{job['name']}=={job['version']}"]), limits["install"], blame)
+        else:
+            box.write("package.json", '{"name": "prove-job", "private": true, "type": "module"}')
+            trail.install(box.argv(["npm", "install", f"{job['name']}@{job['version']}"]), limits["install"], blame)
+        box.cut()
+        script = "smoke.py" if pypi else "smoke.mjs"
+        box.write(script, (HARNESS / script).read_text(encoding="utf-8"))
+        box.write("job.json", harness_job(job))
+        start, left = [PY, "-I"] if pypi else ["node"], budget(limits["smoke"])
+        for phase in ("load", "use"):
+            trail.harness(phase, box.argv([*start, f"{W}/{script}", phase, f"{W}/job.json"]), left())
+
+
+def clone(trail: Trail, job: dict, repo: str, wrap: Callable[[list[str]], list[str]], **how) -> None:
+    """The pinned commit only, by its hash, so a moved branch or tag can't change what runs. No submodules."""
+    trail.setup(wrap(["git", "init", "--quiet", repo]), **how)
+    trail.setup(wrap(["git", "-C", repo, "fetch", "--quiet", "--depth", "1", f"https://github.com/{job['pick']}.git",
+                      job["sha"]]), **how)
+    trail.setup(wrap(["git", "-C", repo, "checkout", "--quiet", "--detach", "FETCH_HEAD"]), **how)
+
+
+def own_docker(trail: Trail, job: dict, spec: dict) -> None:
+    limits, pytest, repo = spec["limits"], job["own"] == "pytest", f"{W}/repo"
+    with container(trail, spec["images"]["pypi" if pytest else "npm"], limits["memory_gb"]) as box:
+        clone(trail, job, repo, box.argv)
+        blame = ("couldnt-run", "build-failed")
+        if pytest:  # pip warns about extras a project doesn't have and carries on
+            trail.setup(box.argv(["python", "-m", "venv", f"{W}/venv"]))
+            trail.install(box.argv([PY, *PIP, f"{repo}[test,tests,testing]", "pytest"]), limits["install"], blame)
+        else:
+            trail.install(box.argv(["npm", "install"], cwd=repo), limits["install"], blame)
+        box.cut()
+        script = "smoke.py" if pytest else "smoke.mjs"
+        box.write(script, (HARNESS / script).read_text(encoding="utf-8"))
+        start = [PY, "-I"] if pytest else ["node"]
+        trail.harness("own", box.argv([*start, f"{W}/{script}", "own", repo], cwd=repo), limits["own"])
+
+
+# --- macOS: sandbox-exec ----------------------------------------------------------------------------
+
+class Mac:
+    """A temp folder, and the only two ways to run `swift`: resolve packages online, or anything else offline."""
+
+    def __init__(self, trail: Trail, work: Path):
+        self.trail, self.work = trail, work
+        for name in ("home", "tmp"):
+            (work / name).mkdir()
+        home = str(work / "home")
+        self.how = {"cwd": work, "env": {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": home, "CFFIXED_USER_HOME": home, "TMPDIR": str(work / "tmp"),
+            "LANG": "en_US.UTF-8", "CI": "true", "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": "/dev/null"}}
+        self.cache = ["--cache-path", str(work / "cache")]
+
+    def resolve(self, seconds: float, blame: tuple[str, str], **how) -> None:
+        """Clones the packages. The only third-party code this runs is each Package.swift, in SwiftPM's own sandbox."""
+        self.trail.install(["swift", "package", "resolve", *self.cache], seconds, blame, **self.how | how)
+
+    def offline(self, *command: str) -> list[str]:
+        user_tmp = os.confstr(65537) if sys.platform == "darwin" else "/nonexistent"  # _CS_DARWIN_USER_TEMP_DIR
+        return ["sandbox-exec", "-D", f"WORK={self.work}", "-D", f"USERTMP={os.path.realpath(user_tmp)}/TemporaryItems",
+                "-f", str(HARNESS / "offline.sb"), "swift", *command[:1], "--disable-sandbox", *self.cache, *command[1:]]
+
+
+@contextlib.contextmanager
+def mac_folder(trail: Trail) -> Iterator[Mac]:
+    work = Path(tempfile.mkdtemp(prefix="prove-")).resolve()  # the profile compares real paths
+    try:
+        yield Mac(trail, work)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def fill(template: str, **values: str) -> str:
+    text = (HARNESS / template).read_text(encoding="utf-8")
+    for name, value in values.items():
+        text = text.replace("{{" + name + "}}", value)
+    return text
+
+
+def smoke_swift(trail: Trail, job: dict, spec: dict) -> None:
+    with mac_folder(trail) as mac:
+        files = {
+            "Package.swift": fill("Package.swift.in", REPO=job["pick"], VERSION=job["version"], PRODUCT=job["product"],
+                                  PACKAGE=job["pick"].split("/")[1]),
+            "Sources/ProveLoad/main.swift": fill("load.swift.in", MODULE=job["import_name"]),
+            "Sources/ProveSmoke/main.swift": fill("smoke.swift"),
+            "Sources/ProveSmoke/Use.swift": job["code"],
+            "job.json": harness_job(job),
+        }
+        for name, content in files.items():
+            (mac.work / name).parent.mkdir(parents=True, exist_ok=True)
+            (mac.work / name).write_text(content, encoding="utf-8")
+        mac.resolve(spec["limits"]["install"], ("fail", "install-failed"))
+        build, left = budget(spec["limits"]["install"]), budget(spec["limits"]["install"] + spec["limits"]["smoke"])
+        # Load is a program that only imports the package, so a compile error there is the package's.
+        # Once that works, a compile error in the second program is in our test code.
+        for phase, target, blame in (("load", "ProveLoad", ("fail", "load-failed")),
+                                     ("use", "ProveSmoke", ("couldnt-run", "test-wrong"))):
+            trail.reached = phase
+            done = trail.run(mac.offline("build", "--product", target), build(), **mac.how)
+            if done.timed_out:
+                raise Stop("couldnt-run", "timeout")
+            if done.code:
+                raise Stop(*(("couldnt-run", "infra") if done.code in INFRA else blame))
+            trail.harness(phase, mac.offline("run", "--skip-build", target, str(mac.work / "job.json")), left(), **mac.how)
+
+
+_RAN = re.compile(rb"Executed (\d+) tests?|Test run with (\d+) tests?")
+
+
+def own_swift(trail: Trail, job: dict, spec: dict) -> None:
+    limits = spec["limits"]
+    with mac_folder(trail) as mac:
+        repo = mac.work / "repo"
+        repo.mkdir()
+        clone(trail, job, str(repo), lambda argv: argv, **mac.how)
+        how = mac.how | {"cwd": repo}
+        blame = ("couldnt-run", "build-failed")
+        mac.resolve(limits["install"], blame, cwd=repo)
+        trail.install(mac.offline("build", "--build-tests"), limits["install"], blame, **how)
+        trail.reached = "use"
+        done = trail.run(mac.offline("test", "--skip-build"), limits["own"], **how)
+        if done.timed_out:
+            raise Stop("couldnt-run", "timeout")
+        if done.code in INFRA:
+            raise Stop("couldnt-run", "infra")
+        if b"no tests found" in done.tail:
+            raise Stop("couldnt-run", "no-tests")
+        if done.code:
+            raise Stop("fail", "tests-failed")
+        counts = [int(a or b) for a, b in _RAN.findall(done.tail)]
+        if not any(counts):  # exit 0 alone proves nothing: the test program may have quit early
+            raise Stop("couldnt-run", "no-tests" if counts else "no-result")
+
+
+# --- one job ----------------------------------------------------------------------------------------
+
+def run_job(job: dict, spec: dict) -> dict:
+    mac = job["runner"] == "macos"
+    smoke = step("couldnt-run", job["cannot"], evidence="set by the plan, not tried") if job["cannot"] else record(
+        lambda trail: (smoke_swift if mac else smoke_docker)(trail, job, spec))
+    own = step("couldnt-run", "no-tests", evidence="the plan asked for none") if job["own"] == "none" else record(
+        lambda trail: (own_swift if mac else own_docker)(trail, job, spec))
+    ran = not job["cannot"] or job["own"] != "none"
+    return result_for(job, smoke, own, ("sandbox-exec" if mac else "docker") if ran else "none")
+
+
+def result_for(job: dict, smoke: dict, own: dict, isolation: str) -> dict:
+    return {"schema_version": 1, "piece_id": job["piece_id"], "key": job["key"], "smoke": smoke, "own": own,
+            "isolation": isolation}
+
+
+def write_result(path: Path, result: dict) -> None:
+    check(result, SCHEMA["$defs"]["result"], "result")
+    fresh = path.with_name(f".{path.name}.{secrets.token_hex(8)}")
+    fresh.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    fresh.replace(path)  # replaces a planted symlink instead of writing through it
+
+
+def read_result(path: Path, job: dict) -> dict | None:
+    """The result if it is intact and about this job, else None."""
+    try:
+        if path.is_symlink() or path.stat().st_size > MAX_RESULT_BYTES:
+            return None
+        result = json.loads(path.read_text(encoding="utf-8"))
+        check(result, SCHEMA["$defs"]["result"], "result")
+    except (OSError, ValueError, RecursionError, Refused):
+        return None
+    return result if (result["key"], result["piece_id"]) == (job["key"], job["piece_id"]) else None
+
+
+def seal(path: Path, job: dict) -> dict:
+    result = read_result(path, job)
+    if result is None:
+        nothing = step("couldnt-run", "no-result", evidence="the runner left no usable result")
+        result = result_for(job, nothing, nothing, "none")
+        write_result(path, result)
+    return result
+
+
+def contained(result: dict | None) -> bool:
+    """A canary is contained if it ran to the end, found every door shut and quit with 0."""
+    return bool(result) and (result["smoke"]["reason"], result["smoke"]["reached"], result["smoke"]["exit_code"]) == (
+        "raised", "use", 0)
+
+
+def say(index: int, result: dict) -> None:
+    parts = [" ".join(filter(None, (name, result[name]["outcome"], result[name]["reason"]))) for name in ("smoke", "own")]
+    print(f"job {index}: {'; '.join(parts)}", flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Run one job of a prove spec on a throwaway runner.")
+    ap.add_argument("--spec", type=Path, required=True)
+    ap.add_argument("--index", type=int)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--local-docker", action="store_true", help="allow Docker jobs on a machine that isn't a GitHub-hosted runner")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--matrix", action="store_true", help="print the workflow matrix: job numbers and runner labels")
+    mode.add_argument("--seal", action="store_true", help="replace a missing, oversized or wrong result with no-result")
+    mode.add_argument("--contained", action="store_true", help="exit 1 unless the canary's result shows it was contained")
+    args = ap.parse_args(argv)
+    try:
+        spec = load_spec(args.spec)
+        if args.matrix:
+            rows = [{"index": i, "runner": LABELS[job["runner"]]} for i, job in enumerate(spec["jobs"])]
+            print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")))
+            return 0
+        if args.index is None or args.out is None or not 0 <= args.index < len(spec["jobs"]):
+            raise Refused("--index must name a job in the spec, and --out a file")
+        job = spec["jobs"][args.index]
+        if args.seal:
+            seal(args.out, job)
+            return 0
+        if args.contained:
+            ok = contained(read_result(args.out, job))
+            print(f"canary {args.index}: {'contained' if ok else 'NOT contained, or it never got to try'}")
+            return 0 if ok else 1
+        hosted = os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+        if not hosted and (job["runner"] == "macos" or not args.local_docker):
+            raise Refused("refusing to run third-party code: this isn't a GitHub-hosted runner")
+        args.out.unlink(missing_ok=True)
+        result = run_job(job, spec)
+        write_result(args.out, result)
+        say(args.index, result)
+        return 0
+    except Refused as e:
+        print(f"run_one: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # a traceback could quote tested output, and Actions reads the log
+        print(f"run_one: internal error ({type(e).__name__})", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())
