@@ -1,5 +1,7 @@
 """A permissive verdict needs a LICENSE file that is the license and nothing more (review of #11, item 2)."""
 
+import random
+import re
 import time
 from pathlib import Path
 
@@ -17,6 +19,10 @@ OWNER = "Copyright (c) 2024 Ann Lee\n\n"
 def stored(spdx: str, version: int = 0) -> str:
     raw = (Path(__file__).parents[1] / "src/puzzle/license_texts" / f"{spdx}.txt").read_text()
     return raw.split("\n-----\n")[version].replace("[[", "").replace("]]", "").replace("<holder>", "THE AUTHORS")
+
+
+def permissive(text: str) -> bool:
+    return classify_spdx(read_license_text(text)[0]) == LicenseClass.PERMISSIVE
 
 
 def finding(source: str, spdx: str | None, **more) -> LicenseFinding:
@@ -54,7 +60,11 @@ EXTRA = [
     "Licensed under the terms of the GPL.", "https://creativecommons.org/licenses/by-nc/4.0/", "Permission is hereby granted, free of charge, to any person",
     "Copyright 2024 Acme. Free for schools.", "Copyright 2024 Acme (uses for schools only, see x/y)", "Copyright 2024 Acme (rather uses acme/terms)",
     "Copyright 2024 Acme (rather uses github/acme) (uses for trial only)", "Copyright 2024 Acme (rather uses github/noncommercial)",
-    "Copyright 2024 Acme (rather uses github/acme for schools)", "acme -- free for schools, a parser in Python", "Copyright 2024 Acme, free for schools and students to run", "COPYRIGHT 2024 ACME. NONCOMMERCIAL USE ONLY",
+    "Copyright 2024 Acme (rather uses github/acme for schools)", "acme -- free for schools, a parser in Python",
+    "For evaluation only software. All rights reserved.", "For internal testing software. All rights reserved.", "Copyright 2024 Acme, Commons Clause",
+    "Copyright 2024 Acme for schools", "Copyright 2024 Acme, schools may copy", "Copyright 2024 Acme FOR SCHOOLS", "Copyright 2024 Acme, AGPL-3.0", "Copyright 2024 Acme, Elastic",
+    "Copyright 2024 Acme, schools excluded", "Copyright 2024 Acme, ask sales first", "Copyright 2024 Acme, unlicensed", "Copyright 2024 Acme, closed", "Copyright 2024 Acme (see TERMS file)", "Copyright 2024 Acme, see AUTHORS for its fees",
+    "Copyright 2024 Acme (closed)", "Copyright 2024 Acme (仅供非商业使用)", "Copyright 2024 Acme, fair source", "Copyright 2024 Acme, free for schools and students to run", "COPYRIGHT 2024 ACME. NONCOMMERCIAL USE ONLY",
 ]
 
 
@@ -79,7 +89,11 @@ HARMLESS = [
     "The MIT License (MIT)", "MIT License", "All rights reserved.", "https://opensource.org/licenses/MIT", "Released under the MIT license",
     "Copyright (c) 2020-present, Tom van den Berg and contributors (https://x.example)", "Copyright © 2013--2026, the x-ray development team.",
     "Portions Copyright 2011 Bo Li <bo@x.example>. All rights reserved.", "Based on the Dome app, Copyright (c) 2017 Di Ma di@x.example",
-    "Copyright Contributors to the x.gl project.", "Copyright (c) 2023 源文雨",
+    "Copyright Contributors to the x.gl project.", "Copyright (c) 2023 源文雨", "Copyright (c) 2020 Will McGugan", "Copyright (c) 2016 hust.cc",
+    "Copyright (c) Facebook, Inc. and its affiliates. All rights reserved.", "Copyright Amazon.com, Inc. or its affiliates.", "Copyright (c) 2020 Schibsted AS",
+    "Copyright (c) 2017-2021 Ingy döt Net", "Copyright (c) 2015 Hynek Schlawack and the attrs contributors", "Copyright (c) 2026 Huashu (花叔)",
+    "Copyright (c) 2014-2026 Tom Wallroth, Mat (mathiascode), et al.", "Copyright (c) 2026 tt-a1i (Archify)",
+    "Copyright (c) 2006-2022 by the respective authors (see AUTHORS file).", "Copyright 2024 Donald Ray and individual contributors.",
     "Copyright (c) 2015 holger krekel (rather uses bitbucket/hpk42)",  # pluggy
 ]
 
@@ -87,6 +101,39 @@ HARMLESS = [
 @pytest.mark.parametrize("extra", HARMLESS)
 def test_titles_and_owners_are_part_of_an_honest_license(extra):
     assert read_license_text(f"{extra}\n\n{stored('MIT')}")[0] == "MIT", surplus(f"{extra}\n\n{stored('MIT')}", "MIT")
+
+
+# What may go missing and leave a license what it was, looked at one by one
+HARMLESS_WORDS = {"a", "an", "the", "any", "those", "AUTHORS"}  # in capitals that is the owner's name, see stored()
+LIST_MARK = re.compile(r"1?\d|[a-z]|[ivx]+")  # "1.", "(b)", "ii." and the s of "party's"
+HARMLESS_PLACES = {  # (license, the words around it, with the missing one in brackets)
+    ("ISC", "copy, modify, and/[or] distribute this software"),  # that is ISC's older wording
+    ("BSD-3-Clause-Clear", "The [Clear] BSD License"),  # the title; the text says the rest
+    ("X11", "X Window System [is] a trademark of X"),
+}
+
+
+def test_one_word_more_or_less_is_not_that_license():
+    """Every word deleted once, and each of six words that turn a permission round put in everywhere (positions are
+    sampled in the long texts). What still reads permissive must be on the lists above."""
+    rnd, tried, left = random.Random(5), 0, set()
+    for spdx in sorted(PERMISSIVE):
+        for n in range(len(_versions(spdx))):
+            text = OWNER + stored(spdx, n)
+            spots = [m.span() for m in re.finditer(r"[^\W_]+", text)]
+            owners = [m.span() for m in re.finditer(r"^ *Copyright (?:\(c\)|\[yyyy\]).*$", text, re.M)]  # who owns it isn't a condition
+            for a, b in rnd.sample(spots, min(len(spots), 200)):
+                tried += 1
+                word = text[a:b]
+                if not any(i <= a < j for i, j in owners) and not {word, word.lower()} & HARMLESS_WORDS and not LIST_MARK.fullmatch(word.lower()) and permissive(text[:a] + text[b:]):
+                    left.add((spdx, " ".join(f"{text[max(0, a - 18):a]}[{text[a:b]}]{text[b:b + 25]}".split())))
+            for a, _ in rnd.sample(spots, 30):
+                for word in ("not", "no", "only", "non", "except", "without"):
+                    tried += 1
+                    if permissive(f"{text[:a]}{word} {text[a:]}"):
+                        left.add((spdx, f"{word} added before: {text[a:a + 30]}"))
+    assert {(spdx, place) for spdx, place in left if not any(spdx == s and p in place for s, p in HARMLESS_PLACES)} == set()
+    assert tried > 8000
 
 
 def test_the_same_license_in_other_dress():
@@ -97,6 +144,7 @@ def test_the_same_license_in_other_dress():
     lettered = named.replace("1. ", "a. ").replace("2. ", "b. ").replace("3. ", "c. ")
     assert [read_license_text(t)[0] for t in (OWNER + one_line, mit.replace('"', "“"), commented, named, lettered, OWNER + stored("BSD-3-Clause", 1))] \
         == ["MIT", "MIT", "ISC", "BSD-3-Clause", "BSD-3-Clause", "BSD-3-Clause"]
+    assert read_license_text(OWNER + stored("ISC", 1))[0] == "ISC"  # "copy, modify, and distribute", the older wording
     # Apache as most repos carry it: with the "how to apply" part, without it, or only the short notice
     apache = stored("Apache-2.0")
     assert [read_license_text(t)[0] for t in (apache, apache[:apache.index("APPENDIX")], OWNER + stored("Apache-2.0", 1))] == ["Apache-2.0"] * 3
