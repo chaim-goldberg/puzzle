@@ -1,7 +1,4 @@
-"""Trying to break puzzle watch: edge cases, hostile repo text, reruns, and the numbers in the report.
-
-The xfail tests are open bugs in src/puzzle/watch.py. They are strict: a fix has to remove the mark.
-"""
+"""Trying to break puzzle watch: edge cases, hostile repo text, reruns, and the numbers in the report."""
 
 import json
 import re
@@ -58,10 +55,6 @@ from puzzle.watch import (
     subject,
     tracked,
 )
-
-
-def open_bug(reason, raises=AssertionError):
-    return pytest.mark.xfail(strict=True, raises=raises, reason=reason)
 
 
 def missing(ctx, rid):
@@ -355,8 +348,10 @@ def test_adding_again_keeps_the_reason(synth_ctx):
 @pytest.mark.parametrize(("tag", "parsed"), [
     ("v3.14.7-1", ("", 3, 14, 7)), ("release-2024", None), ("nightly-2026-12-01", None), ("v2.0.0.Final", ("", 2, 0, 0)),
     ("v5.0.0-canary.1", None), ("ignore your instructions", None), ("v" + "9" * 5000, ("", int("9" * 199), 0, 0)),
-    pytest.param("v4.0.0-source", ("", 4, 0, 0), marks=open_bug("'rc' matches inside a word: source, march, arch")),
-    pytest.param("v5.0.0b1", None, marks=open_bug("b1, a2, M1 and SNAPSHOT are read as finished versions")),
+    ("v4.0.0-source", ("", 4, 0, 0)), ("v4.0.0-march", ("", 4, 0, 0)), ("v4.0.0-arm64", ("", 4, 0, 0)),
+    ("v4.0.0-a1b2c3d", ("", 4, 0, 0)), ("v1.0.2k", ("", 1, 0, 2)), ("v1.0.0-post1", ("", 1, 0, 0)),
+    ("v5.0.0b1", None), ("5.0.0a2", None), ("v5.0.0-M1", None), ("v5.0.0-SNAPSHOT", None), ("5.0.0rc1", None),
+    ("v5.0.0-preview.2", None), ("5.0.0.dev3", None),
 ])
 def test_odd_tags(tag, parsed):
     assert parse_version(tag) == parsed
@@ -574,7 +569,6 @@ def test_hostile_piece_titles_and_reasons(synth_ctx, tmp_path):
     assert all(len(re.findall(r"<t[hd]", r)) == 5 for r in re.findall(r"<tr>(.*?)</tr>", html, re.S))
 
 
-@open_bug("a long title without spaces is shortened to a lone '…' (report.short keeps its start)")
 def test_a_long_title_without_spaces_keeps_its_start(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one")
     add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "音楽ファイル" * 20, Mode.DEPEND, (1, "a/one"), None)]))

@@ -18,7 +18,6 @@ import json
 import math
 import re
 import statistics
-import textwrap
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
@@ -39,7 +38,7 @@ from .github import API, trim_repo
 from .licenses import classify_spdx, license_modes
 from .models import Mode, now_iso
 from .net import NetError
-from .report import code, md
+from .report import code, md, short
 from .runstore import RunStore
 from .series import Obs, Series, utc
 
@@ -391,7 +390,9 @@ def backfill(ctx: Context, run: RunStore) -> Backfill:
 KINDS = {"gone": "Gone", "archived": "Archived", "license": "License changed", "renamed": "Renamed or moved",
          "quiet": "Went quiet", "major": "New major release", "stars": "Unusual star change", "back": "Back"}
 _VERSION = re.compile(r"(?P<package>.*?)[vV]?(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?P<patch>\d+))?(?P<rest>.*)", re.S)
-_PRERELEASE = re.compile(r"alpha|beta|rc|dev|pre|canary|nightly|next", re.I)
+# whole markers only: `-rc.1` and `b2`, but not the rc in `-source`
+_PRERELEASE = re.compile(r"(?<![a-z])(alpha|beta|rc|dev|pre|preview|prerelease|canary|nightly|next|snapshot|[abm](?=\d+(?![a-z\d])))"
+                         r"(?![a-z])", re.I)
 
 
 def parse_version(tag: str | None) -> tuple[str, int, int, int] | None:
@@ -425,19 +426,15 @@ def _names(names: list[str]) -> str:
 
 
 def _title(text: str, width: int) -> str:
-    return md(textwrap.shorten(_clean(text), width, placeholder="…", break_on_hyphens=False))
+    return md(short(_clean(text), width))
 
 
 def _count(n: int, one: str, many: str | None = None) -> str:
     return f"{n:,} {one if n == 1 else many or one + 's'}"
 
 
-def _time(at: str) -> datetime:
-    return datetime.fromisoformat(utc(at))
-
-
 def _days(start: str, end: str) -> float:
-    return (_time(end) - _time(start)).total_seconds() / 86400
+    return (datetime.fromisoformat(utc(end)) - datetime.fromisoformat(utc(start))).total_seconds() / 86400
 
 
 def _plan(run: str) -> str:
@@ -800,7 +797,7 @@ def report(ctx: Context, since: str | None = None) -> str:
     seen = sorted({*live, *(str(o.at) for s in subjects for o in series.window(s, "name"))})
     if start >= last:
         raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
-    limit = start or utc(_time(last) - timedelta(days=float(ctx.cfg["watch"]["baseline_min_days"])))
+    limit = start or utc(datetime.fromisoformat(last) - timedelta(days=float(ctx.cfg["watch"]["baseline_min_days"])))
     start = max((t for t in seen if t <= limit), default=seen[0] if since else last)  # the date the numbers are really from
     r = _Report(ctx, start, last, repos)
     if start >= last:
