@@ -18,6 +18,7 @@ github:
     osv: 120
     npm: 60
     pypi: 60
+    crates: 60               # crates.io asks crawlers for at most 1 request per second
   retries: 4
   backoff_seconds: 5
   cache_ttl_hours:           # 0 = never expire
@@ -140,6 +141,14 @@ read:
   repo_map_max_symbols_per_file: 25
   repo_map_report_chars: 5000   # repo map text kept in the ReadReport (full map is in the DB)
   header_scan_max_files: 400    # deep read: source files whose first 3 KB are scanned for SPDX/copyright
+
+identity:                    # is this registry package really the repo's? (identity.py)
+  enabled: true              # false: nothing is looked up, so every name is "not checked" and gets no install command
+  attestations: true         # ask deps.dev for signed build provenance when the registry link isn't enough
+  max_lookups: 8             # package names checked per repo (each 1 registry call, +1-3 when that isn't enough)
+  max_manifests: 8           # extra workspace manifests fetched per repo when the root names no package
+  max_depth: 4               # path segments: packages/g6/package.json is 3
+  skip_dirs: [template, templates, integrations, plugins, extensions, adapters, skills, registry, probes, infra]
 
 decide:
   llm: true                  # rules first; LLM chooses among allowed modes and writes the reason

@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from conftest import put_fixture
+from conftest import proven, put_fixture
 from puzzle.models import Decision, DecisionResult, Mode, PackageCheck, ReadReport, ReadResult, RuleStep, VerifyResult
 from puzzle.verify import (
     apply_verify,
@@ -26,8 +26,8 @@ def _dec(pid, mode, rid):
 
 def test_depend_packages_only_depend_with_known_registry():
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.COPY, 2), _dec("c", Mode.DEPEND, 3)])
-    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "lib1", "swiftpm": "X"}),
-                             ReadReport(repo_id=2, full_name="o/r2", package_names={"pypi": "lib2"}),
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "lib1", "swiftpm": "https://github.com/o/r1"})),
+                             ReadReport(repo_id=2, full_name="o/r2", **proven({"pypi": "lib2"})),
                              ReadReport(repo_id=3, full_name="o/r3")])
     assert depend_packages(dr, rr) == [("a", "pypi", "lib1")]
 
@@ -56,8 +56,8 @@ def test_audit_flags_gpl_dependency_of_mit_library(synth_ctx):
 def test_verify_offline_skips_resolution_and_reports(synth_ctx):
     _graph(synth_ctx.fx)
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.DEPEND, 2)])
-    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "mitlib"}),
-                             ReadReport(repo_id=2, full_name="o/r2", package_names={"pypi": "mitlib"})])
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "mitlib"})),
+                             ReadReport(repo_id=2, full_name="o/r2", **proven({"pypi": "mitlib"}))])
     v = verify(synth_ctx, dr, rr)
     assert v.resolves[0].ok is None and "offline" in v.resolves[0].error
     assert any("one dependency covers them" in n for n in v.notes)
@@ -119,7 +119,7 @@ def test_stage_verify_rerun_keeps_its_record_of_changes(synth_ctx, tmp_path):
     put_fixture(synth_ctx.fx, "https://pypi.org/pypi/ghost/json", {"message": "Not Found"}, status=404)
     store = RunStore.create(tmp_path / "runs", "t")
     store.save("decide", DecisionResult(decisions=[_depend("p")]))
-    store.save("read", ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "ghost"})]))
+    store.save("read", ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "ghost"}))]))
     for _ in range(2):  # second pass: decision is already adapt, the record must survive
         v = stage_verify(synth_ctx, store)
         assert [(c.piece_id, c.after) for c in v.changes] == [("p", "adapt")]

@@ -31,6 +31,16 @@ def _tracked(ctx: Context, fn: Callable):
     return out, _merge_llm(ctx, stats, before)
 
 
+def _reads(ctx: Context, store: RunStore) -> ReadResult:
+    """The read stage's output. A run saved before package identity checks gets them now, once."""
+    from .identity import ensure
+
+    reads: ReadResult = store.load("read")  # type: ignore[assignment]
+    if ensure(ctx, reads):
+        store.save("read", reads)
+    return reads
+
+
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
                     pieces_path: str | Path | None = None) -> PieceSet:
     from .decompose import decompose, load_pieces
@@ -103,7 +113,7 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
 
     pieces = store.load("pieces")
     scores = store.load("score")
-    reads = store.load("read")
+    reads = _reads(ctx, store)
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
     store.save("decide", result, stats)
     for stale in ("verify.json", "VERIFY.md"):  # it checked the old decisions; rerun verify
@@ -115,8 +125,9 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     from .verify import apply_verify, verify, verify_markdown
 
     decisions = store.load("decide")
-    reads = store.load("read")
-    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+    pieces = store.load("pieces") if store.has("pieces") else None
+    reads = _reads(ctx, store)
+    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
     earlier = []  # a rerun on decisions verify already corrected keeps the record of those changes
     if store.has("verify"):
         marked = {d.piece_id for d in decisions.decisions  # type: ignore[attr-defined]
@@ -126,7 +137,7 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     if changes:  # the ledger and report that follow read the corrected decisions
         store.save("decide", decisions)  # type: ignore[arg-type]
         if any(c.after != "depend (review)" for c in changes):  # a pick left depend: check what remains
-            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
             stats = stats.add(more)
     result.changes = earlier + changes
     store.save("verify", result, stats)
@@ -142,7 +153,7 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     pieces = store.load("pieces")
     sr = store.load("search")
     scores = store.load("score")
-    reads = store.load("read")
+    reads = _reads(ctx, store)
     decisions = store.load("decide")
     meta = store.meta()
 

@@ -13,6 +13,7 @@ import re
 from collections import Counter
 from typing import Any
 
+from .identity import printable
 from .models import (
     CallStats,
     CandidateScore,
@@ -185,8 +186,9 @@ class _Index:
                  scores: ScoreResult | None = None, search: SearchResult | None = None,
                  repos: dict[int, Repo] | None = None):
         self.pieces = {p.id: p for p in pieces.pieces}
-        self.decisions = {d.piece_id: d for d in decisions.decisions}
         self.reads = {r.repo_id: r for r in reads.reports}
+        self.decisions = {d.piece_id: printable(d, self.pieces[d.piece_id].language if d.piece_id in self.pieces else None,
+                                                self.reads) for d in decisions.decisions}
         self.scores = {ps.piece_id: ps.scores for ps in (scores.pieces if scores else [])}
         self.search = {ps.piece_id: ps for ps in (search.pieces if search else [])}
         self.repos = repos or {}
@@ -276,8 +278,10 @@ def report_markdown(pieces: PieceSet, search: SearchResult, scores: ScoreResult,
             head += f" · {ix.label(p.id, d.pick, d.pick_repo_id)}"
         head += f" · confidence {d.confidence:.2f} · decided by {md(d.decided_by)}"
         out += [head, "", md(d.reason) if d.reason else "_No reason recorded._", ""]
-        if d.install_hint and d.mode == Mode.DEPEND:
-            out += [f"Install: {code(d.install_hint)}", ""]
+        if d.mode == Mode.DEPEND:
+            command, note = d.install_hint, d.install_note
+            out += ["Install: " + (code(command) + (f" ({md(note)})" if note else "") if command
+                                   else f"no command given: {md(note)}"), ""]
         out += [f"**License consequence:** {md(d.license_consequence)}", ""]
         e = ledger_by.get(p.id)
         if e and e.obligations and d.mode != Mode.BUILD:
@@ -506,9 +510,9 @@ def assembly_markdown(pieces: PieceSet, decisions: DecisionResult, reads: ReadRe
         sha = (rr.head_sha if rr else None) or (e.commit_sha if e else None)
         lic = (e.spdx_root if e else None) or ix.license(p.id, d.pick_repo_id)
         if d.mode == Mode.DEPEND:
-            out.append(f"- **Install:** {code(d.install_hint)}" if d.install_hint
-                       else f"- **Install:** the package for {code(d.pick)}"
-                       + (f" ({code(e.package)})" if e and e.package else "") + "; no install command was recorded.")
+            command, note = d.install_hint, d.install_note
+            out.append(f"- **Install:** {code(command)}" + (f" (**{md(note)}**)" if note else "") if command
+                       else f"- **Install:** no command given for {code(d.pick)}: {md(note)}.")
             out.append(f"- **Source:** {code(d.pick)} ({md(lic or 'license unknown')})"
                        + (f", package {code(e.package)}" if e and e.package else ""))
             mod = re.sub(r"[^a-z0-9]+", "_", p.id.lower()).strip("_")

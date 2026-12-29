@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/NPM/packages/g6/versions/0.2.0",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"versionKey\":{\"system\":\"NPM\",\"name\":\"g6\",\"version\":\"0.2.0\"},\"publishedAt\":\"2016-06-08T14:41:08Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"ISC\"],\"advisoryKeys\":[],\"links\":[{\"label\":\"ORIGIN\",\"url\":\"https://registry.npmjs.org/g6/0.2.0\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://registry.npmjs.org/\"],\"relatedProjects\":[]}"
+}

@@ -248,6 +248,8 @@ def classify(url: str) -> str:
         return "npm"
     if "pypi.org" in url:
         return "pypi"
+    if "crates.io" in url:
+        return "crates"
     return "other"
 
 

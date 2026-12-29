@@ -17,20 +17,30 @@ License consequence, install hint and risks are always computed here, never by t
 from __future__ import annotations
 
 import logging
-import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from . import licenses
 from .context import Context
+from .identity import (
+    can_depend,
+    install_command,
+    install_target,
+    primary,
+    scrub,
+    status_note,
+    usable,
+    why_no_package,
+)
 from .llm import available
-from .manifests import invalid_package_names, repo_url, valid_full_name, valid_package_name
+from .manifests import invalid_package_names, valid_package_name
 from .models import (
     CandidateScore,
     Decision,
     DecisionResult,
     LicenseClass,
     Mode,
+    PackageStatus,
     Piece,
     PieceSet,
     ReadReport,
@@ -45,9 +55,6 @@ log = logging.getLogger(__name__)
 ALL_REUSE = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
 COPYLEFT_OR_NONE = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT, LicenseClass.SOURCE_AVAILABLE,
                     LicenseClass.NONE}
-# ecosystems whose manifests the read stage parses; for others (maven, rubygems...) a
-# missing package name proves nothing
-_PARSED_ECOSYSTEMS = {"pypi", "npm", "cargo", "go", "swiftpm"}
 MIN_LICENSE_CONFIDENCE = 0.6  # below this, copy/adapt wait for a human to confirm the license
 
 _SIZE_WORDS = {
@@ -55,11 +62,6 @@ _SIZE_WORDS = {
     SizeClass.BIG_UNUSUAL: "a big, unusual piece (few direct matches)",
     SizeClass.SMALL_FOCUSED: "a small, focused piece (one job, readable in full)",
     SizeClass.COMMODITY: "a commodity helper",
-}
-_LANG_ECOSYSTEM = {
-    "python": "pypi", "javascript": "npm", "typescript": "npm", "swift": "swiftpm",
-    "objective-c": "swiftpm", "rust": "cargo", "go": "go", "ruby": "rubygems",
-    "java": "maven", "kotlin": "maven",
 }
 
 
@@ -124,17 +126,9 @@ def score_restrictions(s: CandidateScore, floor_ratio: float = 0.25) -> dict[Mod
 
 
 def installable(piece: Piece | None, s: CandidateScore, read: ReadReport | None) -> bool:
-    """Can `depend` produce an install command? Unknown (not read) counts as yes."""
-    if read is None:
-        return True
-    if valid_names(read):
-        return True
-    want = _LANG_ECOSYSTEM.get(((piece.language if piece else None) or "").lower())
-    if want == "go":
-        return valid_full_name(s.full_name)  # go get github.com/<owner>/<repo>
-    if want and want not in _PARSED_ECOSYSTEMS:
-        return True  # we don't parse its manifests (pom.xml, gemspec): absence proves nothing
-    return False
+    """Is there a package proven to be this repo's? Not read counts as yes here: verify, which
+    runs last, drops a dependency nobody checked."""
+    return read is None or can_depend(piece.language if piece else None, s.full_name, read)
 
 
 def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, *,
@@ -168,31 +162,14 @@ def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, 
                          "it is confirmed by hand.")
     if Mode.DEPEND in allowed and not installable(piece, s, read):
         allowed.remove(Mode.DEPEND)
-        extra.append("Depend is off: no installable package was found for it.")
+        extra.append(f"Depend is off: {why_no_package(piece.language if piece else None, read)}.")
     if Mode.REFERENCE not in allowed:
         allowed.append(Mode.REFERENCE)  # learning the approach is always allowed
     return allowed, " ".join([why, *extra])
 
 
-def valid_names(read: ReadReport | None) -> dict[str, str]:
-    """ecosystem -> install name, only names well-formed for their registry."""
-    if not read:
-        return {}
-    pkgs = {e: n for e, n in (read.package_names or {}).items() if valid_package_name(e, n)}
-    for m in read.manifests:
-        if m.ecosystem in pkgs or not m.package_name:
-            continue
-        if m.ecosystem == "swiftpm":  # installs by the repo's own URL, never a manifest string
-            url = repo_url(read.full_name)
-            if url:
-                pkgs["swiftpm"] = url
-        elif valid_package_name(m.ecosystem, m.package_name):
-            pkgs[m.ecosystem] = m.package_name
-    return pkgs
-
-
 def has_package(read: ReadReport | None) -> bool:
-    return bool(valid_names(read))
+    return bool(usable(read))
 
 
 def source_kb(read: ReadReport | None) -> int | None:
@@ -357,6 +334,13 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
                                effect=f"{best.full_name} is {lc.value} -> allowed: "
                                       f"{', '.join(m.value for m in top_allowed)}"))
 
+    top_read = reads.get(best.repo_id)
+    unproven = [i for i in (top_read.identities if top_read else None) or []
+                if i.status in (PackageStatus.WRONG, PackageStatus.UNKNOWN)]
+    if unproven and not installable(piece, best, top_read):
+        plan.trace.append(RuleStep(rule="2b package identity",
+                                   effect=f"{best.full_name}: {why_no_package(piece.language, top_read)} -> no depend"))
+
     # Rule 3: size class
     prefs, why = size_preferences(piece, best, reads.get(best.repo_id), len(cands), ctx)
     plan.prefs = prefs
@@ -440,45 +424,11 @@ def license_consequence(mode: Mode, s: CandidateScore | None, read: ReadReport |
 
 
 def install_hint(mode: Mode, piece: Piece, s: CandidateScore | None, read: ReadReport | None) -> str | None:
-    """A shell/manifest line to install the pick. Every name in it is validated for its
-    registry (manifests.valid_package_name): repo files are untrusted input."""
+    """A shell/manifest line to install the pick, only for a package proven to be the repo's
+    (identity.py). None when nothing is proven: no command rather than a guess."""
     if mode != Mode.DEPEND or s is None:
         return None
-    url = repo_url(s.full_name)
-    if url is None:
-        return None
-    pkgs = valid_names(read)
-    want = _LANG_ECOSYSTEM.get((piece.language or "").lower())
-    order = ([want] if want else []) + [e for e in pkgs if e != want]
-    version = None
-    if read:
-        version = next((m.version for m in read.manifests if m.ecosystem == "swiftpm" and m.version), None)
-        if version and not re.fullmatch(r"v?[0-9A-Za-z][0-9A-Za-z.+-]{0,40}", version):
-            version = None
-    for eco in order:
-        name = pkgs.get(eco)
-        if eco == "swiftpm" and (name or (want == "swiftpm" and read is None)):
-            return f'.package(url: "{url}", from: "{version or "<latest release tag>"}")'
-        if not name:
-            continue
-        if eco == "pypi":
-            return f"uv add {name}"
-        if eco == "npm":
-            return f"npm i {name}"
-        if eco == "cargo":
-            return f"cargo add {name}"
-        if eco == "go":
-            return f"go get {name}"
-        if eco == "rubygems":
-            return f"gem install {name}"
-        if eco == "maven":
-            return f"add Maven dependency {name}"
-        return f"{eco}: {name}"
-    if want == "go":
-        return f"go get github.com/{s.full_name}"
-    if want == "swiftpm" and read is None:
-        return f'.package(url: "{url}", from: "<latest release tag>")'
-    return None  # no installable package found: no command rather than a guess
+    return install_command(install_target(piece.language, s.full_name, read), read)
 
 
 _FLAG_TEXT = [
@@ -495,14 +445,8 @@ _FLAG_TEXT = [
 _LICENSE_FLAGS = {"no-license", "license-unclear", "gpl", "agpl", "copyleft", "noassertion"}
 
 
-def _norm_name(n: str) -> str:
-    n = n.lower().split("/")[-1]
-    n = re.sub(r"^(python-|py-|node-|swift-|go-|rust-|js-)", "", n)
-    n = re.sub(r"(-python|-py|\.js|-js|\.swift|-swift|-rs|-go)$", "", n)
-    return re.sub(r"[^a-z0-9]", "", n)
-
-
-def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, policy: dict) -> list[str]:
+def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, policy: dict,
+              language: str | None = None) -> list[str]:
     if s is None:
         return []
     out: list[str] = []
@@ -531,8 +475,8 @@ def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, pol
         for eco, path in invalid_package_names(read.manifests):
             out.append(f"Manifest {path[:80]} declares a package name that is not a valid {eco} name: "
                        "no install command was generated from it; check the repo by hand.")
-        bad = [e for e, n in (read.package_names or {}).items() if not valid_package_name(e, n)]
-        for eco in bad:
+        for eco in dict.fromkeys(i.ecosystem for i in read.identities or []
+                                 if not valid_package_name(i.ecosystem, i.name)):
             out.append(f"Recorded {eco} package name is malformed: no install command was generated from it.")
         found = {f.spdx for f in read.licenses if f.spdx}
         if len(found) > 1:
@@ -547,13 +491,12 @@ def risks_for(s: CandidateScore | None, read: ReadReport | None, mode: Mode, pol
                     ids.append(str(getattr(v, "id", v))[:90])
             out.append(f"Known vulnerabilities (OSV): {', '.join(ids)}" + (" ..." if len(vulns) > 5 else ""))
         if mode == Mode.DEPEND:
-            for eco, name in valid_names(read).items():
-                if eco in ("swiftpm", "go"):
-                    continue  # installed by repo URL / module path
-                a, b = _norm_name(name), _norm_name(s.full_name)
-                if a and b and a not in b and b not in a:
-                    out.append(f"Install name '{name}' ({eco}) differs from the repo name '{s.full_name}': "
-                               "check the registry page links back to this repo (look-alike packages).")
+            target = install_target(language, s.full_name, read)
+            note = status_note(target)
+            if target is not None and note:
+                out.append(f"Package `{target.name}` is {note} (look-alike packages).")
+            elif target is None:
+                out.append(f"No install command: {why_no_package(language, read)}.")
         if read.errors:
             out.append(f"Reading the repo was incomplete ({len(read.errors)} error(s)); evidence is partial.")
     return list(dict.fromkeys(out))
@@ -570,7 +513,7 @@ def rules_confidence(plan: _Plan) -> float:
 
 def templated_reason(piece: Piece, plan: _Plan, mode: Mode, pick: CandidateScore | None,
                      runner_up: CandidateScore | None, reads: dict[int, ReadReport],
-                     hint: str | None) -> str:
+                     hint: str | None, note: str | None = None) -> str:
     bits: list[str] = []
     verb = {Mode.DEPEND: "Depend on", Mode.COPY: "Copy from", Mode.ADAPT: "Adapt",
             Mode.REFERENCE: "Reference", Mode.BUILD: "Build"}[mode]
@@ -594,7 +537,7 @@ def templated_reason(piece: Piece, plan: _Plan, mode: Mode, pick: CandidateScore
         if mode == Mode.REFERENCE and piece.size == SizeClass.BIG_UNUSUAL and runner_up is not None:
             bits.append(f"Study {pick.full_name} and {runner_up.full_name} side by side before designing ours.")
     if hint and mode == Mode.DEPEND:
-        bits.append(f"Install: {hint}.")
+        bits.append(f"Install: {hint}" + (f" ({note})." if note else "."))
     if runner_up is not None and pick is not None:
         bits.append(f"Runner-up: {runner_up.full_name} ({runner_up.total:.2f}).")
     return " ".join(bits)
@@ -643,7 +586,7 @@ def _read_summary(read: ReadReport | None, readme_chars: int = 900) -> dict:
         "readme_excerpt": (read.readme_excerpt or "")[:readme_chars],
         "license": ({"spdx": lic.spdx, "class": lic.license_class.value, "source": lic.source,
                      "confidence": lic.confidence} if lic else None),
-        "packages": read.package_names,
+        "packages": {eco: i.name for eco, i in primary(read).items()},  # proven names only
         "approx_source_kb": read.approx_source_kb,
         "source_files": read.source_file_count,
         "top_level": read.tree_summary[:15],
@@ -766,8 +709,10 @@ def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport
             else:
                 trace.append(RuleStep(rule="llm", effect="LLM agreed with the rules"))
             pick, runner = new_pick, new_runner
-            reason = str(llm_ans.get("reason") or "").strip() or None
-            extra_risks = [str(r) for r in (llm_ans.get("risks") or []) if str(r).strip()]
+            # it reads READMEs, so its prose can repeat an install command nobody proved
+            proven = {(i.ecosystem, i.name) for c in shown for i in usable(reads.get(c.repo_id))}
+            reason = scrub(str(llm_ans.get("reason") or "").strip(), proven) or None
+            extra_risks = [scrub(str(r), proven) for r in (llm_ans.get("risks") or []) if str(r).strip()]
             try:
                 confidence = round(min(max(float(llm_ans.get("confidence", confidence)), 0.0), 1.0), 2)
             except (TypeError, ValueError):
@@ -775,16 +720,24 @@ def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport
             decided_by = f"rules+llm:{ctx.llm.name}"
     read = reads.get(pick.repo_id) if pick else None
     hint = install_hint(mode, piece, pick, read)
+    note = None
+    if mode == Mode.DEPEND and pick is not None:
+        target = install_target(piece.language, pick.full_name, read)
+        note = status_note(target) if target else why_no_package(piece.language, read)
+        if target is not None:
+            trace.append(RuleStep(rule="package identity",
+                                  effect=f"{target.ecosystem} `{target.name}` {target.status.label}: "
+                                         + "; ".join(target.evidence)))
     if reason is None:
-        reason = templated_reason(piece, plan, mode, pick, runner, reads, hint)
-    risks = risks_for(pick, read, mode, policy) + extra_risks
+        reason = templated_reason(piece, plan, mode, pick, runner, reads, hint, note)
+    risks = risks_for(pick, read, mode, policy, piece.language) + extra_risks
     allowed = plan.allowed.get(pick.repo_id, []) if pick else [Mode.BUILD]
     return Decision(
         piece_id=piece.id, mode=mode,
         pick=pick.full_name if pick else None, pick_repo_id=pick.repo_id if pick else None,
         runner_up=runner.full_name if runner else None, runner_up_repo_id=runner.repo_id if runner else None,
         reason=reason, license_consequence=license_consequence(mode, pick, read, policy, ctx),
-        risks=list(dict.fromkeys(risks)), install_hint=hint, confidence=confidence,
+        risks=list(dict.fromkeys(risks)), install_hint=hint, install_note=note, confidence=confidence,
         rule_trace=trace, allowed_modes=list(allowed) + ([Mode.BUILD] if Mode.BUILD not in allowed else []),
         decided_by=decided_by)
 
