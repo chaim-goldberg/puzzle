@@ -165,7 +165,6 @@ def _stage_cmd(name: str):
             strategy: str | None = typer.Option(None, help="search only: strategy set"),
             no_llm: bool = typer.Option(False, "--no-llm")):
         from . import pipeline
-        from .llm import llm_warnings
 
         store = resolve_run(run)
         ctx = ctx_from_state(tag=store.run_id, llm="none" if no_llm else None)
@@ -185,7 +184,7 @@ def _stage_cmd(name: str):
                 pipeline.stage_report(ctx, store)
         finally:
             ctx.close()
-        for w in llm_warnings(store.meta()):
+        for w in pipeline.run_warnings(store):
             _say(f"[puzzle] WARNING {w}")
         console.print(f"[green]{name} done[/green] -> {store.dir}")
     cmd.__doc__ = f"Rerun the {name} stage on a run folder from saved output."

@@ -399,6 +399,7 @@ What changes one level down:
     fail while the kept scores are fine, or work while the kept scores are rules-only. A rejected LLM
     answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
     cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
+    Runs from before this record get it back from the failure text they saved.
 
 ## Where I departed from the brief, and why
 
