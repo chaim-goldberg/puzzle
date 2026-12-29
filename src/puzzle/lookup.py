@@ -11,8 +11,9 @@ Three rules shape the answers:
 
 - The caller is an LLM and knows its project, so it writes the search words and judges fit.
   Puzzle returns evidence plus what its rules would do. No LLM is called unless `mcp.llm`.
-- An answer always comes back within the time budget. What is missing is said in `notes`, and
-  missing evidence never turns into a verdict: a failed search is "unknown", not "build".
+- An answer always comes back within the time budget. What is missing is said in `notes`, and an
+  answer Puzzle didn't get is never an answer. `_failure` decides what counts as one, for every
+  service; `_Call.judge` turns a yes or no that hinges on a missing one into "unknown".
 - Text written by a repo's owner is hostile input. It appears only under `repo_says`, trimmed
   and without control characters; every other string is Puzzle's own words or a validated name.
 """
@@ -20,26 +21,40 @@ Three rules shape the answers:
 from __future__ import annotations
 
 import dataclasses
+import difflib
+import functools
 import re
 import time
 import unicodedata
-from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
 from typing import Any
 
 from .config import Config, deep_merge
 from .context import Context
-from .decide import allowed_modes_for, decide, fit_of, risks_for, score_restrictions, size_preferences
+from .db import Database
+from .decide import (
+    allowed_modes_for,
+    decide,
+    fit_of,
+    flagged,
+    license_class_of,
+    risks_for,
+    score_restrictions,
+    size_preferences,
+)
 from .github import API, GitHub
-from .identity import install_command, install_target, primary, printable, status_note, why_no_package
-from .licenses import classify_spdx, obligations
+from .identity import can_depend, install_command, install_target, primary, printable, status_note, why_no_package
+from .licenses import classify_spdx, license_modes, obligations
+from .llm import LLMLog, available
 from .manifests import valid_full_name
 from .models import (
     Candidate,
     CandidateScore,
+    Decision,
     LicenseClass,
     Mode,
     Piece,
@@ -49,12 +64,14 @@ from .models import (
     ReadReport,
     ReadResult,
     Repo,
+    ScoreResult,
     SearchResult,
     SizeClass,
     now_iso,
 )
-from .net import Fetcher, NetError, Response, classify
-from .read import read, read_repo
+from .net import Fetcher, NetError, Response, classify, cut_short
+from .prose import plan_text
+from .read import read_repo
 from .runstore import RunStore
 from .score import score
 from .search import search
@@ -120,16 +137,39 @@ class _Gate:
         return self.limiter.wait(resource) if self.limiter else 0.0
 
 
-def _failure(resp: Response) -> str | None:
-    """Why a response is no answer. 404, and a 403 for one resource, are answers."""
+_SEARCH = re.compile(r"^https://(?:api\.github\.com/search/repositories|registry\.npmjs\.org/-/v1/search)\?")
+_ONE_REPO = re.compile(r"^https://api\.github\.com/(?:repos/[^/?]+/[^/?]+|repositories/\d+)$")
+
+
+def _as_asked(url: str, resp: Response) -> bool:
+    """A search reply lists repos or packages, a repo reply describes one. JSON without that comes from something in between."""
+    if not _SEARCH.match(url) and not _ONE_REPO.match(url):
+        return True
+    try:
+        data = resp.json()
+        found = data.get("items", data.get("objects")) if _SEARCH.match(url) else [data]
+        return isinstance(found, list) and all("package" in x or x["id"] and x["full_name"] for x in found)
+    except (ValueError, TypeError, AttributeError, KeyError):
+        return False
+
+
+def _failure(url: str, resp: Response) -> str | None:
+    """Why this is no answer, or None. The one place that decides it, for every service: a success that holds what was
+    asked for is an answer, and so is "there is none". Whatever else comes back is not, whatever its status."""
     if resp.ok:
-        return None
-    body = resp.body.lower()
-    if resp.status == 429 or (resp.status == 403 and ("rate limit" in body or "abuse" in body)):
+        return None if _as_asked(url, resp) else "network"
+    body = resp.body[:2000].lower()
+    if not _SEARCH.match(url):  # a search that finds nothing says so with an empty list
+        if resp.status in (404, 410) or (resp.status == 403 and "too large to list" in body):  # contributors of linux
+            return None
+        if resp.status == 409 and classify(url) == "core":  # a repo without a commit
+            return None
+    if resp.status == 429 or (resp.status == 403 and ("rate limit" in body or "abuse" in body
+                                                      or resp.headers.get("x-ratelimit-remaining") == "0")):
         return "limit"
     if resp.status == 401:
         return "login"
-    return "network" if resp.status >= 500 else None
+    return "refused" if resp.status in (403, 422, 451) else "network"
 
 
 class BudgetFetcher(Fetcher):
@@ -143,7 +183,7 @@ class BudgetFetcher(Fetcher):
         super().__init__(base.db, base.transport, _Gate(base.limiter, budget), base.ttl,  # type: ignore[arg-type]
                          int(gcfg.get("retries", 1)), float(gcfg.get("backoff_seconds", 2)), base.use_cache, base.tag)
         self.budget = budget
-        self.problems: Counter[tuple[str, str]] = Counter()  # (why, resource) -> requests
+        self.problems: list[tuple[str, str, str]] = []  # (why, resource, url) of each request without an answer
 
     def _retry_delay(self, resp: Response, attempt: int) -> float | None:
         delay = super()._retry_delay(resp, attempt)
@@ -158,15 +198,17 @@ class BudgetFetcher(Fetcher):
 
         try:
             resp = self.budget.run(go)
-            why = _failure(resp)
+            why = _failure(url, resp)
         except BudgetExceeded:
-            self.problems["time", classify(url)] += 1
+            self.problems.append(("time", classify(url), url))
             raise
         except NetError:
             why = "network"
         if why:
-            self.problems[why, classify(url)] += 1
+            self.problems.append((why, classify(url), url))
             raise NetError(f"no answer ({why})")
+        if cut_short(resp):  # what it did find counts, what it didn't is no answer
+            self.problems.append(("cut", classify(url), url))
         return resp
 
 
@@ -181,7 +223,11 @@ class _BudgetLLM:
         return self.budget.run(lambda: self.inner.complete_json(*a, **kw))
 
 
-_SERVICE = {"deps_dev": "deps.dev", "osv": "OSV", "npm": "npm", "pypi": "PyPI"}
+_SERVICE = {"deps_dev": "deps.dev", "osv": "OSV", "npm": "npm", "pypi": "PyPI", "crates": "crates.io"}
+
+
+def _services(problems: list[tuple[str, str, str]]) -> str:
+    return " and ".join(dict.fromkeys(_SERVICE.get(resource, "GitHub") for _, resource, _ in problems))
 
 
 # ---------------------------------------------------------------------------
@@ -221,7 +267,7 @@ def quarantine(rep: ReadReport, repo: Repo | None) -> tuple[ReadReport, dict[str
     for key, value in rep.registry.items():
         status, _, message = value.partition(": ")
         rep.registry[key] = status
-        if key.startswith("npm:") and message:
+        if key.startswith("npm:") and message and status != "malware":  # that one is OSV's word, not the owner's
             said["registry_notice"] = message
     for f in [*rep.licenses, *([rep.license] if rep.license else [])]:
         f.spdx, f.notes = _spdx(f.spdx, repo.license_spdx if repo else None), ""
@@ -247,7 +293,6 @@ def _advisory(line: str) -> str:
 # Arguments
 # ---------------------------------------------------------------------------
 
-_LANGUAGE = {"js": "javascript", "node": "javascript", "ts": "typescript", "py": "python", "golang": "go", "rs": "rust"}
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}/[A-Za-z0-9._-]{1,100}")
 _RUN_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,119}")
 
@@ -257,6 +302,27 @@ def _words(text: str, limit: int) -> tuple[str, bool]:
     found = [w.rstrip(".-")[:40] for part in (text or "").lower().split() if ":" not in part
              for w in re.findall(r"\w[\w.+#-]*", part)]
     return " ".join(found[:limit]), len(found) > limit
+
+
+@functools.cache
+def _languages() -> dict[str, str]:
+    """Every name GitHub's search knows a language by -> the language's main name, lower case."""
+    out: dict[str, str] = {}
+    for line in (Path(__file__).parent / "languages.txt").read_text().splitlines():
+        if line and not line.startswith("#"):
+            name, _, others = line.partition(": ")
+            out |= dict.fromkeys([name, name.replace(" ", "-"), *filter(None, others.lower().split(", "))], name)
+    return out
+
+
+def _language(text: str | None) -> str | None:
+    """GitHub ignores a language it doesn't know and searches them all, so a typo is refused here."""
+    want, names = clean(text, 60).lower(), _languages()
+    if not want or want in names:
+        return names.get(want)
+    near = difflib.get_close_matches(want, names, n=1)
+    raise BadRequest(f'GitHub knows no language "{want[:40]}". ' + (f"Did you mean {names[near[0]]}? If not, " if near else "")
+                     + "leave it out to search them all")
 
 
 def _repo_name(text: str) -> str:
@@ -284,13 +350,25 @@ def _policy(cfg: Config, project_license: str | None, distribution: str | None) 
     return policy, f"{policy.get('project_license', 'unlicensed')} project, {policy.get('distribution', 'public')}"
 
 
+_CLOSED = {"proprietary", "unlicensed", "commercial", "closed", "none", ""}  # said plainly, though not license ids
+
+
 # ---------------------------------------------------------------------------
 # One call
 # ---------------------------------------------------------------------------
 
 
+@dataclasses.dataclass
+class Verdict:
+    """What may be done with one repo in this project."""
+
+    modes: list[Mode]
+    why: str
+    unknown: str | None = None  # what got no answer, when only that keeps "depend" from being a yes or a no
+
+
 class _Call:
-    """The stages' Context for one lookup, with its budget, its policy and what went wrong."""
+    """The stages' Context for one lookup, with its budget, its policy, what it read and what went wrong."""
 
     def __init__(self, ctx: Context, part: str, policy: dict):
         mcfg = ctx.cfg.get("mcp") or {}
@@ -301,63 +379,132 @@ class _Call:
         cfg = Config(deep_merge(cfg, {"policy": policy, "score": {"llm_fit": self.use_llm}}))
         self.fetcher = BudgetFetcher(ctx.fetcher, self.budget, cfg.get("github") or {})
         self.ctx = dataclasses.replace(ctx, cfg=cfg, fetcher=self.fetcher, gh=GitHub(self.fetcher, ctx.db, ctx.gh.per_page),
-                                       llm=_BudgetLLM(ctx.llm, self.budget))
+                                       llm=_BudgetLLM(ctx.llm, self.budget), llm_log=LLMLog())
         self.policy = policy
         self.started = now_iso()
         self.notes: list[str] = []
+        ours = str(policy.get("project_license") or "")
+        if classify_spdx(ours) == LicenseClass.UNKNOWN and ours.lower() not in _CLOSED:
+            self.notes.append(f"Puzzle doesn't know the project license {ours}: only what suits any published project counts as allowed.")
+        self.reads: dict[int, ReadReport] = {}  # repos whose files were read
+        self.said: dict[int, dict[str, str]] = {}  # their owners' own words
+        self.gaps: dict[int, str] = {}  # repo id -> what got no answer when it was read
 
     @property
     def complete(self) -> bool:
         return not self.fetcher.problems
 
-    def search_failed(self) -> bool:
-        return any(resource == "search" for _, resource in self.fetcher.problems)
-
     def all_notes(self) -> list[str]:
         """Every failure as one plain sentence. Never the error itself: it can hold paths or headers."""
         out = list(self.notes)
-        by_why: dict[str, Counter[str]] = {}
-        for (why, resource), n in self.fetcher.problems.items():
-            by_why.setdefault(why, Counter())[_SERVICE.get(resource, "GitHub")] += n
-        for why, services in by_why.items():
-            n, where = sum(services.values()), " and ".join(services)
+        if self.use_llm and (self.ctx.llm_log.failed or not available(self.ctx.llm)):
+            out.append("Puzzle's own judge (mcp.llm) gave no answer, so this is the answer of fixed rules.")
+        for why in dict.fromkeys(p[0] for p in self.fetcher.problems):
+            mine = [p for p in self.fetcher.problems if p[0] == why]
+            n, where = len({url for _, _, url in mine}), _services(mine)
             out.append({
                 "time": f"Stopped at the {self.budget.seconds:g}s time budget with {n} request(s) to {where} unanswered. "
                         "What was fetched is cached, so asking again gets further.",
                 "limit": f"{where} rate limit reached: {n} request(s) went unanswered. Try again in a minute.",
                 "login": f"{where} refused the login ({n} request(s)). The user can run `gh auth login`.",
+                "refused": f"{where} refused {n} request(s): a login without access, a proxy or a takedown can cause that.",
+                "cut": f"{where} cut {n} search(es) short, so more may exist than was found.",
             }.get(why, f"{n} request(s) to {where} failed."))
         return out
 
-    def modes(self, piece: Piece, s: CandidateScore, rep: ReadReport | None) -> tuple[list[Mode], str]:
-        """What may be done with this repo here, and why: the decide stage's rules for one candidate."""
+    def read(self, piece: Piece, s: CandidateScore) -> tuple[ReadReport, ReadReport]:
+        """Read one repo and remember what got no answer. -> (the report, the report without its owner's words)"""
+        before = len(self.fetcher.problems)
+        try:
+            raw = read_repo(self.ctx, s.full_name, repo_id=s.repo_id)
+        except Exception:  # noqa: BLE001 - as in the read stage: one repo never ends the call
+            raw = ReadReport(repo_id=s.repo_id, full_name=s.full_name, errors=["read failed"])
+        rep, self.said[s.repo_id] = quarantine(raw, self.ctx.db.get_repo(s.repo_id))
+        if any(e.startswith(("read failed", "repo not found", "tree")) for e in raw.errors):
+            self.gaps[s.repo_id] = "its files could not be read"
+            if len(self.fetcher.problems) == before:  # an answer came, but not one that could be used
+                self.fetcher.problems.append(("network", "core", s.full_name))
+        else:
+            self.reads[s.repo_id] = rep
+            lost = _services(self.fetcher.problems[before:])
+            if lost and not can_depend(piece.language, s.full_name, rep):
+                self.gaps[s.repo_id] = f"its package could not be checked ({lost} gave no answer)"
+        return raw, rep
+
+    def judge(self, piece: Piece, s: CandidateScore) -> Verdict:
+        """The decide stage's rules for one candidate, except that a question without an answer is neither a yes nor a no."""
+        rep = self.reads.get(s.repo_id)
+        gap = self.gaps.get(s.repo_id) or (None if rep else "it was not read")
         floor_ratio = float(self.ctx.cfg.get_path("score.floor_mode_ratio", 0.25))
         modes, why = allowed_modes_for(
             s, rep, self.policy, piece=piece, floor_ratio=floor_ratio,
             min_license_confidence=float(self.ctx.cfg.get_path("decide.min_license_confidence", 0.6)))
+        if gap and rep:
+            why = why.replace(f"Depend is off: {why_no_package(piece.language, rep)}.", f"Depend is unknown: {gap}.")
         # the scoring stage takes modes away without a word in `why`: say it here
         limits = score_restrictions(s, floor_ratio)
         if "other-language" in s.flags:
             limits[Mode.COPY] = "it is written in another language, so port it (adapt) or study it"
         why += "".join(f" {m.value.capitalize()} is off: {reason}." for m, reason in limits.items()
                        if m not in modes and reason not in why)
-        blocked = [g.name for g in s.gates if g.hard and not g.passed]
-        if rep and rep.registry:
-            blocked.append("deprecated in its package registry")
+        blocked = [g.name for g in s.gates if g.hard and not g.passed] + _held(piece, s, rep)
         if blocked and Mode.DEPEND in modes:
             modes.remove(Mode.DEPEND)
-        if blocked:
-            why += f" Depend is off: {', '.join(_GATE_WORDS.get(b, b) for b in blocked)}."
-        return modes, why
+        off = f" Depend is off: {', '.join(_BLOCK_WORDS.get(b, b) for b in blocked)}." if blocked else ""
+        lic = rep.license if rep else None
+        licensed, _ = license_modes(license_class_of(s, rep), self.policy, lic.spdx if lic else None)
+        unknown = gap if gap and Mode.DEPEND in licensed and Mode.DEPEND not in limits and not blocked else None
+        if rep is None:  # GitHub's license label alone allows nothing
+            return Verdict([Mode.REFERENCE], f"Nothing is proven: {gap}; check_repo reads it.{off}", unknown)
+        return Verdict(modes, why + off, unknown)
+
+    def clears_the_bar(self, s: CandidateScore) -> bool:
+        cfg = self.ctx.cfg
+        return (fit_of(s) >= float(cfg.get_path("decide.min_fit_to_reuse", 0.35))
+                and s.total >= float(cfg.get_path("decide.min_total_to_reuse", 0.25)))
+
+    def decide(self, piece: Piece, pieces: PieceSet, scores: ScoreResult) -> Decision:
+        """The decide stage's answer, for repos that were read. It may pick one that wasn't (it ranks lower, but the ones
+        above it are copyleft): that one is read first. One that can't be vouched for is left out."""
+        ranked = scores.pieces[0].scores
+        for left in range(int(self.ctx.cfg.get_path("read.top_n", 3)), -1, -1):
+            tried = self.reads.keys() | self.gaps.keys()
+            out = {s.repo_id for s in ranked if (s.repo_id in tried or not left) and self.judge(piece, s).unknown}
+            kept = [ps.model_copy(update={"scores": [s for s in ps.scores if s.repo_id not in out]}) for ps in scores.pieces]
+            d = decide(self.ctx, pieces, scores.model_copy(update={"pieces": kept}), ReadResult(reports=list(self.reads.values())),
+                       self.use_llm).decisions[0]
+            if d.pick_repo_id is None or d.pick_repo_id in tried:
+                break
+            self.read(piece, next(s for s in ranked if s.repo_id == d.pick_repo_id))
+        return d
 
 
-_GATE_WORDS = {"archived": "the repo is archived", "fork": "it is a fork, use the original",
-               "template": "it is a template, not a library", "is_software": "it looks like a list, tutorial or mirror"}
+_BLOCK_WORDS = {"archived": "the repo is archived", "fork": "it is a fork, use the original",
+                "template": "it is a template, not a library", "is_software": "it looks like a list, tutorial or mirror",
+                "deprecated": "deprecated in its package registry",
+                "inactive": "marked inactive in its package registry",
+                "malware": "the version an install fetches now is listed as malicious"}
 
 
-def _usable(rep: ReadReport) -> bool:
-    """Were the file tree and manifests read? If not, a missing package name proves nothing."""
-    return rep.file_count > 0 and not any(e.startswith(("tree", "manifest", "read failed")) for e in rep.errors)
+def _held(piece: Piece, s: CandidateScore, rep: ReadReport | None) -> list[str]:
+    """What the registries hold against the package this would install: "deprecated", "inactive" or "malware"."""
+    return sorted({x.rsplit(" ", 1)[-1] for x in flagged(piece, s, rep).split("; ") if x})
+
+
+_LICENSE_FLAGS = {LicenseClass.NONE: ["no-license"], LicenseClass.UNKNOWN: ["license-unclear"], LicenseClass.STRONG_COPYLEFT: ["gpl"],
+                  LicenseClass.NETWORK_COPYLEFT: ["gpl", "agpl"], LicenseClass.SOURCE_AVAILABLE: ["source-available"]}
+
+
+def _flags(piece: Piece, s: CandidateScore, rep: ReadReport | None) -> list[str]:
+    """The score stage's flags, with the ones about the license taken from the license that was read, not GitHub's label."""
+    about_license = {f for fs in _LICENSE_FLAGS.values() for f in fs}
+    return ([f for f in s.flags if f not in about_license] + _LICENSE_FLAGS.get(license_class_of(s, rep), [])
+            + _held(piece, s, rep))
+
+
+def _is_public(repo: Repo | None) -> bool:
+    """The user's login can open private repos; an answer must not show them. Not known counts as private."""
+    return repo is not None and repo.private is False
 
 
 def _part(s: CandidateScore, name: str) -> float:
@@ -385,40 +532,45 @@ def find_piece(ctx: Context, need: str, query: str, alternates: list[str] | None
     c, pieces = call.ctx, PieceSet(plan_title=PIECE_ID, pieces=[piece])
 
     found = search(c, pieces)
+    for ps in found.pieces:  # whichever way a private repo came in (a package's link, a fork's original), it goes here
+        ps.candidates = [x for x in ps.candidates if _is_public(c.db.get_repo(x.repo_id))]
     # Ranking needs no requests, so rank, read the top few (license file, package, deprecation) and
     # only then spend what is left of the budget on contributors, releases and dependents.
-    scores = score(_without_deep_checks(c), pieces, found)
-    reads: dict[int, ReadReport] = {}
-    said: dict[int, dict[str, str]] = {}
-    for rep in read(c, pieces, scores).reports:
-        if _usable(rep):
-            reads[rep.repo_id], said[rep.repo_id] = quarantine(rep, c.db.get_repo(rep.repo_id))
+    quick = score(_without_deep_checks(c), pieces, found).pieces[0].scores
+    for s in [s for s in quick if s.eligible][:int(c.cfg.get_path("read.top_n", 3))]:
+        call.read(piece, s)
     scores = score(c, pieces, found)
-    decision = decide(c, pieces, scores, ReadResult(reports=list(reads.values())), call.use_llm).decisions[0]
+    decision = call.decide(piece, pieces, scores)
 
     ranked = [s for s in scores.pieces[0].scores if s.eligible]
     shown = ranked[:int(mcfg.get("candidates", 5))]
     shown += [s for s in ranked if s.full_name in (decision.pick, decision.runner_up) and s not in shown]
     pick = next((s for s in ranked if s.full_name == decision.pick), None)
+    above = ranked[:ranked.index(pick)] if pick else ranked
+    # the best repo Puzzle can't vouch for, if it ranks above the pick: a lead to check, never a suggestion
+    lead = next(((s.full_name, why) for s in above if call.clears_the_bar(s) and (why := call.judge(piece, s).unknown)), None)
 
     suggestion: dict[str, Any] = {"mode": decision.mode.value, "pick": decision.pick}
-    if decision.mode == Mode.BUILD and call.search_failed():
+    suggestion["why"] = "; ".join(t.effect for t in decision.rule_trace if not t.rule.startswith("llm"))
+    if decision.mode == Mode.BUILD and (lead or not call.complete):  # "build it" needs every answer
         suggestion["mode"] = "unknown"
-        suggestion["why"] = "Nothing found is good enough, but part of the search got no answer, so this is no reason to build."
-    else:
-        suggestion["why"] = "; ".join(t.effect for t in decision.rule_trace if not t.rule.startswith("llm"))
-        if decision.mode == Mode.BUILD:
-            call.notes.append("Before building it yourself, try other words: GitHub only finds repos whose name, "
-                              "description or topics hold every word of a query.")
+        suggestion["why"] = (f"{lead[0]} looks right, but {lead[1]}. Ask check_repo about it before using it." if lead else
+                             "Nothing found is good enough, but part of the evidence is missing (see notes), so this is no "
+                             "reason to build.")
+    elif decision.mode == Mode.BUILD:
+        call.notes.append("Before building it yourself, try other words: GitHub only finds repos whose name, "
+                          "description or topics hold every word of a query.")
+    elif lead:
+        suggestion["why"] += f". {lead[0]} ranks higher, but {lead[1]}: ask check_repo if you prefer it"
     if pick:
         suggestion |= {"install": decision.install_hint, "install_note": decision.install_note, "runner_up": decision.runner_up,
-                       "risks": risks_for(pick, reads.get(pick.repo_id), decision.mode, policy)}
+                       "risks": risks_for(pick, call.reads.get(pick.repo_id), decision.mode, policy, piece.language)}
     if decision.decided_by != "rules":
         suggestion["judge_says"] = clean(decision.reason, 400)  # an LLM's words, written after reading the repos
 
     return _clean_all({
         "suggestion": suggestion,
-        "candidates": [_candidate(call, piece, s, reads.get(s.repo_id), said.get(s.repo_id, {}), len(ranked)) for s in shown],
+        "candidates": [_candidate(call, piece, s, len(ranked)) for s in shown],
         "searched": [_plain(q) for q in (piece.queries.short, *piece.queries.alternates)],
         "judged_for": judged_for,
         "complete": call.complete,
@@ -452,34 +604,34 @@ def _piece(mcfg: dict, need: str, query: str, alternates: list[str], language: s
         cut = cut or more
         if words and words != short and words not in alts:
             alts.append(words)
-    lang = (language or "").strip().lower()
-    lang = _LANGUAGE.get(lang, lang)
-    if lang and not re.fullmatch(r"[a-z0-9+#.-]{1,30}", lang):
-        raise BadRequest("language must be one GitHub language name, such as python or typescript")
+    lang = _language(language)
     try:
         size_class = SizeClass(size or SizeClass.SMALL_FOCUSED)
     except ValueError:
         raise BadRequest(f"size must be one of {', '.join(SizeClass)}") from None
     notes = [f"Only the first {limit} words of each query were searched: GitHub needs every word to match."] if cut else []
-    return Piece(id=PIECE_ID, title=need, size=size_class, language=lang or None,
+    return Piece(id=PIECE_ID, title=need, size=size_class, language=lang,
                  queries=QuerySet(short=short + _PUBLIC, alternates=[a + _PUBLIC for a in alts],
-                                  language=lang or None, language_strict=bool(lang))), notes
+                                  language=lang, language_strict=bool(lang))), notes
 
 
-def _candidate(call: _Call, piece: Piece, s: CandidateScore, rep: ReadReport | None, said: dict[str, str],
-               n_candidates: int) -> dict:
+def _candidate(call: _Call, piece: Piece, s: CandidateScore, n_candidates: int) -> dict:
     repo = call.ctx.db.get_repo(s.repo_id) or Repo(id=s.repo_id, full_name=s.full_name)
-    modes, why = call.modes(piece, s, rep)
-    prefs, _ = size_preferences(piece, s, rep, n_candidates, call.ctx)
-    use = next((m for m in prefs if m in modes or m == Mode.BUILD), Mode.REFERENCE)
+    rep, v = call.reads.get(s.repo_id), call.judge(piece, s)
+    if not call.clears_the_bar(s):
+        use = Mode.REFERENCE.value
+    elif v.unknown:
+        use = "unknown"
+    else:
+        prefs, _ = size_preferences(piece, s, rep, n_candidates, call.ctx)
+        use = next((m for m in prefs if m in v.modes or m == Mode.BUILD), Mode.REFERENCE).value
     lic = rep.license if rep else None
     return {
         "repo": s.full_name, "url": f"https://github.com/{s.full_name}", "stars": repo.stars,
         "license": (lic.spdx if lic else repo.license_spdx) or "none", "last_push": (repo.pushed_at or "")[:10] or None,
-        "repo_says": _says(call, description=repo.description, **said),
+        "repo_says": _says(call, description=repo.description, **call.said.get(s.repo_id, {})),
         "fit": round(fit_of(s), 2), "health": _part(s, "health"), "popularity": _part(s, "popularity"),
-        "flags": s.flags + (["deprecated"] if rep and rep.registry else []),
-        "modes": [m.value for m in modes], "modes_why": why, "use": use.value,
+        "flags": _flags(piece, s, rep), "modes": [m.value for m in v.modes], "modes_why": v.why, "use": use,
         "checked": "read" if rep else "search facts only",
     }
 
@@ -505,13 +657,17 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
 
     try:
         raw = c.fetcher.get_json(f"{API}/repos/{name}", cache_kind="repo")
-        if raw is None or raw.get("private"):
+        if raw and raw.get("private") is not False:
+            c.db.execute("UPDATE repos SET private=1 WHERE id=?", (raw["id"],))  # it may have been public when it was stored
+            raw = None
+        if raw is None:
             return {"repo": name, "found": False, "complete": True,
                     "notes": ["No public GitHub repo has this name. Check the spelling: a package or repo that does "
                               "not exist may be a made-up or look-alike name."]}
         facts = c.gh.get_repo(name)  # the same response, from the cache
     except NetError:
         facts = c.db.find_repo(name)
+        facts = facts if _is_public(facts) else None
         if facts:
             call.notes.append(f"GitHub gave no answer; the repo facts are the ones stored on {facts.fetched_at[:10]}.")
     if facts is None:
@@ -522,32 +678,40 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
     cand = Candidate(repo_id=facts.id, full_name=facts.full_name, rank=1, fused_score=1.0)
     s = score(c, PieceSet(plan_title=PIECE_ID, pieces=[piece]), SearchResult(
         strategy_set="none", pieces=[PieceSearch(piece_id=PIECE_ID, strategies=[], candidates=[cand])])).pieces[0].scores[0]
-    raw_rep = read_repo(c, facts.full_name, repo_id=facts.id)
+    raw_rep, rep = call.read(piece, s)
     has_notice = bool(raw_rep.license and "NOTICE file" in raw_rep.license.notes)
-    rep, said = quarantine(raw_rep, facts)
     if not call.complete:
         # a star sample cut short would pass for a full one until its fact expires
         c.db.execute("DELETE FROM facts WHERE repo_id=? AND key='star_sample_v2' AND fetched_at>=?", (facts.id, call.started))
 
-    modes, why = call.modes(piece, s, rep if _usable(rep) else None)
-    flags = s.flags + (["deprecated"] if rep.registry else [])
-    affected = any("affects the current version" in v for v in rep.vulns)
+    v = call.judge(piece, s)
+    flags = _flags(piece, s, rep)
     package = install_target(facts.language, facts.full_name, rep)  # proven to be this repo's own, or None
-    note = status_note(package) if package else why_no_package(facts.language, rep)
-    care = [f for f in flags if f in _CARE_FLAGS] + (["open advisory"] if affected else []) \
-        + (["package unconfirmed"] if status_note(package) else []) \
-        + ([] if call.complete else ["evidence incomplete"])
-    if Mode.DEPEND not in modes:
+    versions = {(m.ecosystem, m.package_name) for m in rep.manifests if m.version} \
+        | {(i.ecosystem, i.name) for i in rep.identities or [] if i.version}
+    care = [f for f in flags if f in _CARE_FLAGS]
+    if any("affects the current version" in x for x in rep.vulns):
+        care.append("open advisory")
+    elif rep.vulns and package and (package.ecosystem, package.name) not in versions:
+        care.append("advisories, but its current version is not known")
+    if status_note(package):
+        care.append("package unconfirmed")
+    if not call.complete:
+        care.append("evidence incomplete")
+    if v.unknown:
+        depend = "unknown"
+    elif Mode.DEPEND not in v.modes:
         depend = "no"
     else:
         depend = "with care" if care else "yes"
+    note = status_note(package) if package else call.gaps.get(facts.id) or why_no_package(facts.language, rep)
     lic = rep.license
     fork_of = (c.db.get_fact(facts.id, "fork_source") or c.db.get_fact(facts.id, "fork_parent") or {}).get("full_name")
     pushed = days_since(facts.pushed_at, datetime.now(UTC))
     out: dict[str, Any] = {
         "repo": facts.full_name, "url": f"https://github.com/{facts.full_name}", "found": True,
-        "depend": depend, "copy": "yes" if Mode.COPY in modes else "no", "care_because": care, "why": why,
-        "modes": [m.value for m in modes], "judged_for": judged_for,
+        "depend": depend, "copy": "yes" if Mode.COPY in v.modes else "no", "care_because": care, "why": v.why,
+        "modes": [m.value for m in v.modes], "judged_for": judged_for,
         "license": {"spdx": (lic.spdx if lic else facts.license_spdx) or "none", "class": s.license_class.value,
                     "source": "github-repo-field", "confidence": 0.8}
         if lic is None else {"spdx": lic.spdx or "none", "class": lic.license_class.value, "source": lic.source,
@@ -557,10 +721,11 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
                    "registry": rep.registry},
         "stars": facts.stars, "health": _detail(s, "health"), "adoption": _detail(s, "adoption"),
         "authenticity": _detail(s, "authenticity"), "flags": flags, "advisories": rep.vulns,
-        "packages": {eco: i.name for eco, i in primary(rep).items()}, "install": install_command(package, rep), "install_note": note,
+        "packages": {eco: i.name for eco, i in primary(rep).items()}, "install": install_command(package, rep) if depend in ("yes", "with care") else None, "install_note": note,
         "obligations": {m.value: obligations(lic.spdx if lic else facts.license_spdx, m)
-                        for m in modes if m != Mode.REFERENCE},
-        "repo_says": _says(call, description=facts.description, readme_notice=superseded(rep.readme_excerpt[:600]), **said),
+                        for m in v.modes if m != Mode.REFERENCE},
+        "repo_says": _says(call, description=facts.description, readme_notice=superseded(rep.readme_excerpt[:600]),
+                           **call.said[facts.id]),
         "complete": call.complete, "notes": call.all_notes(),
     }
     if name.lower() != facts.full_name.lower():
@@ -575,8 +740,9 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
 # ---------------------------------------------------------------------------
 
 
-def explain_piece(cfg: Config, run: str, piece: str) -> dict:
-    """Why a saved run decided what it did for one piece: what `puzzle explain` prints, as data."""
+def explain_piece(cfg: Config, run: str, piece: str, db: Database | None = None) -> dict:
+    """Why a saved run decided what it did for one piece: what `puzzle explain` prints, as data. A run may have found
+    private repos: the ones the store knows to be private are left out."""
     root = cfg.path("runs").resolve()
     folder = root / run if _RUN_ID.fullmatch(run or "") else None
     if folder is None or folder.resolve() != folder or not (folder / "run.json").is_file():
@@ -584,7 +750,8 @@ def explain_piece(cfg: Config, run: str, piece: str) -> dict:
                          "(runs made with --runs-dir are elsewhere and can't be read here)")
     store = RunStore(folder)
     try:
-        pieces = store.load("pieces").pieces  # type: ignore[attr-defined]
+        plan = store.load("pieces")
+        pieces = plan.pieces  # type: ignore[attr-defined]
         scored = store.load("score").pieces if store.has("score") else []  # type: ignore[attr-defined]
         decided = store.load("decide").decisions if store.has("decide") else []  # type: ignore[attr-defined]
         reads = {r.repo_id: r for r in store.load("read").reports} if store.has("read") else {}  # type: ignore[attr-defined]
@@ -595,14 +762,20 @@ def explain_piece(cfg: Config, run: str, piece: str) -> dict:
         raise BadRequest(clean(f"no piece with that id in this run; it has {', '.join(x.id for x in pieces[:40])}", 600))
     out: dict[str, Any] = {"piece": p.id, "title": clean(p.title, 200), "size": p.size.value}
     ps = next((x for x in scored if x.piece_id == piece), None)
+    d = next((x for x in decided if x.piece_id == piece), None)
+    seen = {s.repo_id: s.full_name for s in (ps.scores if ps else [])}
+    if d:
+        seen |= {i: n for i, n in ((d.pick_repo_id, d.pick), (d.runner_up_repo_id, d.runner_up)) if i and n}
+    hidden = {i: n for i, n in seen.items() if db and (r := db.get_repo(i)) and r.private}
     if ps:
         out["candidates"] = [{
             "repo": s.full_name, "total": round(s.total, 3), "eligible": s.eligible,
             "parts": " ".join(f"{x.name}={x.value:.2f}" for x in s.parts),
-            "gates_failed": [g.name for g in s.gates if not g.passed], "flags": s.flags} for s in ps.scores[:10]]
-    d = next((x for x in decided if x.piece_id == piece), None)
-    if d:
-        d = printable(d, p.language, reads)  # runs saved before package checks can hold a stranger's package name
+            "gates_failed": [g.name for g in s.gates if not g.passed], "flags": s.flags} for s in ps.scores[:10] if s.repo_id not in hidden]
+    if d and any(n in d.model_dump_json() for n in hidden.values()):
+        out["decision"] = {"mode": d.mode.value, "reason": "Left out: it names a private repo. The run's own report has it."}
+    elif d:
+        d = printable(d, p.language, reads, plan=plan_text(plan))  # runs saved before package checks can hold a stranger's package name
         out["decision"] = {
             "mode": d.mode.value, "pick": d.pick, "runner_up": d.runner_up, "decided_by": d.decided_by,
             "reason": clean(d.reason, 1200), "license": clean(d.license_consequence, 800),

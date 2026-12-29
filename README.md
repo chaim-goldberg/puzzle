@@ -103,8 +103,9 @@ or, for one project, in its `.mcp.json` (absolute path: `~` isn't expanded there
 
 The caller is an LLM, so it writes the search words and judges fit; Puzzle calls no other model unless
 `mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. When
-time or GitHub's rate limit runs out, the answer says what is missing instead of guessing. The tools only read, apart
-from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
+time or GitHub's rate limit runs out, or a service refuses, the answer says "unknown" and what is missing instead of
+guessing. Private repos never appear, although your GitHub login can open them. The tools only read, apart from Puzzle's
+own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
 `distribution`, or put `--config puzzle-policy.yaml` before `mcp`.
 
 ## Tests

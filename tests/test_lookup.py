@@ -195,13 +195,16 @@ def test_partial_search_still_answers(ctx):
     assert any("GitHub" in n for n in out["notes"])
 
 
-def test_a_failed_read_does_not_turn_into_no_package(ctx):
-    """No file tree means "not read", never "no installable package was found"."""
+def test_a_failed_read_is_unknown_not_no_package(ctx):
+    """No file tree means "not read": not "no installable package was found", and no permission to copy either."""
     dates_world(ctx.fx)
     put_status(ctx.fx, f"{API}/repos/good/dateparser/git/trees/{SHA}?recursive=1", 403, "secondary rate limit")
     ctx.cfg["mcp"]["find"]["github"]["backoff_seconds"] = 0
-    top = find(ctx)["candidates"][0]
-    assert "depend" in top["modes"] and top["checked"] == "search facts only"
+    out = find(ctx)
+    top = out["candidates"][0]
+    assert (top["use"], top["checked"]) == ("unknown", "search facts only") and "could not be read" in top["modes_why"]
+    assert not {"depend", "copy", "adapt"} & set(top["modes"])
+    assert out["suggestion"]["mode"] == "unknown" and "good/dateparser" in out["suggestion"]["why"]
 
 
 class SlowTransport:
@@ -401,11 +404,10 @@ def test_check_falls_back_to_the_store_when_github_is_down(ctx):
     out = lookup.check_repo(ctx, "good/dateparser")
     assert out["complete"] is False and out["repo"] == "good/dateparser"
     assert out["license"]["spdx"] == "NOASSERTION"  # a failed read proves no license (decision 72)
-    assert out["depend"] != "yes"  # it can't vouch for what it couldn't check
+    assert out["depend"] == "unknown"  # it can't vouch for what it couldn't check
     assert any("stored" in n for n in out["notes"])
 
 
-@pytest.mark.xfail(strict=True, reason="lookup.check_repo: with no usable read, copy comes from the stored license label")
 def test_check_says_no_to_copying_when_the_license_could_not_be_read(ctx):
     put_repo(ctx.fx, DATES)
     lookup.check_repo(ctx, "good/dateparser")

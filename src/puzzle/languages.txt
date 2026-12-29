@@ -1,0 +1,663 @@
+# Languages GitHub's search knows, one per line: "name: other names". It ignores any other and searches them all.
+# From github-linguist/linguist (MIT), lib/linguist/languages.yml at ebda35e (2026-12-29): programming and markup only.
+1c enterprise
+4d
+abap
+abap cds
+actionscript: actionscript 3, actionscript3, as3
+ada: ada2005, ada95
+agda
+ags script: ags
+aidl
+aiken
+al
+aleo
+algol
+alloy
+alpine abuild: abuild, apkbuild
+ampl
+angelscript
+answer set programming
+antlers
+antlr
+apex
+api blueprint
+apl
+apollo guidance computer
+applescript: apples, osascript
+arc
+arkts
+arm assembly: armasm
+asl
+asp.net: aspx, aspx-vb
+aspectj
+assembly: asm, nasm
+astro
+asymptote
+ats: ats2
+augeas
+autohotkey: ahk
+autoit: AutoIt3, AutoItScript, au3
+avisynth: avisynth+, avisynthplus, avs, avsplus
+awk
+b
+b (formal method)
+b4x: basic for android
+ballerina
+baml
+basic
+batchfile: bat, batch, dosbatch, winbatch
+bbc basic: bbcbasic
+bbcode
+beef
+befunge
+bend: bend2
+berry: be
+bibtex
+bibtex style
+bicep
+bikeshed
+bison
+bitbake
+blade
+blitzbasic: b3d, blitz3d, blitzplus, bplus
+blitzmax: bmax
+blueprint: blp
+bluespec: bluespec bsv, bsv
+bluespec bh: bh, bluespec classic
+boo
+boogie
+bqn
+brainfuck
+brighterscript
+brightscript
+bru
+c
+c#: cake, cakescript, csharp
+c++: cpp
+c2hs haskell: c2hs
+c3
+cadence
+cairo
+cairo zero
+cameligo
+cangjie
+cap cds: cds
+cap'n proto
+carbon
+cartocss: Carto
+cedar
+ceylon
+chapel: chpl
+charity
+chuck
+circom
+cirru
+clarion
+clarity
+classic asp: asp
+clean
+click
+clips
+clle: control language, ile cl
+clojure
+closure templates: soy
+clue
+cmake
+cobol
+codeql: ql
+coffeescript: coffee, coffee-script
+coldfusion: cfm, cfml, coldfusion html
+coldfusion cfc: cfc
+common lisp: lisp
+common workflow language: cwl
+compact
+component pascal
+cooklang
+cool
+cql
+crystal
+csound: csound-orc
+csound document: csound-csd
+csound score: csound-sco
+css
+cuda
+cue
+curry
+cweb
+cycript
+cypher
+cython: pyrex
+d: Dlang
+d2: d2lang
+dafny
+dart
+daslang
+dataflex
+dataweave
+dax: data analysis expressions
+denizenscript
+device modeling language: DML
+dhall
+digital command language: dcl
+dm: byond
+dockerfile: Containerfile
+dogescript
+dtrace: dtrace-script
+dune
+dylan
+e
+earthly: Earthfile
+easycrypt
+ec
+ecl
+eclipse
+ecmarkup: ecmarkdown
+edge
+edgeql: esdl
+eiffel
+ejs
+elixir
+elm
+elvish
+elvish transcript
+emacs lisp: cask, eask, elisp, emacs, lisp data
+emberscript
+eq
+erlang
+euphoria
+f#: fsharp
+f*: fstar
+factor
+fancy
+fantom
+faust
+fennel
+filebench wml
+filterscript
+firrtl
+fish
+flix
+fluent
+flux
+forth
+fortran
+fortran free form: f90
+fpp
+freebasic: fb
+freemarker: ftl
+frege
+futhark
+g-code
+game maker language
+gaml
+gams
+gap
+gcc machine description
+gdb
+gdscript
+gdshader
+genero 4gl
+genero per
+genie
+genshi: xml+genshi, xml+kid
+gentoo ebuild
+gentoo eclass
+gherkin: cucumber
+gleam
+glimmer js: gjs
+glimmer ts: gts
+glsl
+glyph
+gno: gnolang
+gnuplot
+go: golang
+go template: gotmpl
+golo
+goose
+gosu
+grace
+grammatical framework: gf
+groovy
+groovy server pages: gsp, java server page
+gsc
+hack
+haml
+handlebars: hbs, htmlbars
+harbour
+hare
+haskell
+haxe
+hcl: HashiCorp Configuration Language, opentofu, terraform
+hip
+hiveql
+hlasm
+hlsl
+holyc
+hoon
+html: xhtml
+html+ecr: ecr
+html+eex: eex, heex, leex
+html+erb: erb, html+ruby, rhtml
+html+php
+html+razor: razor
+hurl
+hy: hylang
+hyphy
+idl
+idris
+igor pro: igor, igorpro
+il assembly: ilasm, msil
+imagej macro: ijm
+imba
+imhex pattern language: ImHex, ImHexPatternLanguage, imhexpl
+inform 7: i7, inform7
+ink
+inno setup
+io
+ioke
+isabelle
+isabelle root
+ispc
+j
+jac
+jai
+janet
+jasmin
+jass: jass2
+java
+java server pages: jsp
+java template engine: jte
+javascript: js, node
+javascript+erb
+jcl
+jetbrains mps: mps
+jflex
+jinja: django, html+django, html+jinja, htmldjango
+jison
+jison lex
+jolie
+jq
+jsoniq
+jsonnet
+julia
+julia repl
+jupyter notebook: IPython Notebook
+just: Justfile
+kaitai struct: ksy
+kakounescript: kak, kakscript
+kcl
+kerboscript
+kerml
+kframework
+kit
+koka
+kolmafia ash
+kotlin
+krl
+kvlang
+labview
+lambdapi
+langium
+lasso: lassoscript
+latte
+lean
+lean 4: lean4
+leo
+less: less-css
+lex: flex
+lfe
+ligolang
+lilypond
+limbo
+linear programming
+linker script
+liquid
+liquidsoap
+literate agda
+literate coffeescript: litcoffee
+literate haskell: lhaskell, lhs
+livecode script
+livescript: live-script, ls
+llvm
+llvm tablegen: tablegen
+lobster
+logos
+logtalk
+lolcode
+lookml
+loomscript
+lsfusion: lsf
+lsl
+lua
+luau
+lumerical script
+m: mumps
+m4
+m4sugar: autoconf
+macaulay2: m2
+makefile: bsdmake, make, mf
+mako
+maple: mpl
+marko: markojs
+mask
+mathematical programming system
+matlab: octave
+max: max/msp, maxmsp
+maxscript
+mcfunction
+mdsvex
+mdx
+mercury
+mermaid: mermaid example
+meson
+metafont
+metal
+metapost
+metta
+minid
+miniscript
+minizinc
+mint
+mirah
+mirc script
+mlir
+modelica
+modula-2
+modula-3
+module management system
+mojo
+monkey
+monkey c
+moocode
+moonbit
+moonscript
+motoko
+motorola 68k assembly: m68k
+move
+mql4
+mql5
+mtml
+muf
+mupad
+mustache
+myghty
+nasal
+nasl
+ncl
+nearley
+nemerle
+nesc
+netlinx
+netlinx+erb
+netlogo
+newlisp
+nextflow
+nickel
+nim
+nit
+nix: nixos
+nmodl
+noir: nargo
+nsis
+nu: nush
+numpy
+nunjucks: njk
+nushell: nu-script, nushell-script
+nwscript
+oberon
+objective-c: obj-c, objc, objectivec
+objective-c++: obj-c++, objc++, objectivec++
+objective-j: obj-j, objectivej, objj
+objectscript
+ocaml
+odin: odin-lang, odinlang
+omgrofl
+omnet++ msg: omnetpp-msg
+omnet++ ned: omnetpp-ned
+ooc
+opa
+opal
+open policy agent
+opencl
+openedge abl: abl, openedge, progress
+openqasm
+openrc runscript: openrc
+openscad
+overpassql
+overpy: opy
+ox
+oxygene
+oz
+p4
+pact
+pan
+papyrus
+parrot
+parrot assembly: pasm
+parrot internal representation: pir
+pascal: delphi, objectpascal
+pawn
+pddl
+peg.js
+pep8
+perl: cperl
+php: inc
+pic: pikchr
+picolisp
+piglatin
+pike
+pkl
+pl/i: pl1, pli
+plpgsql
+plsql
+pogoscript
+polar
+pony
+portugol
+postcss
+postscript: postscr
+pov-ray sdl: pov-ray, povray
+power query: m formula language, m language, powerquery
+powerbuilder
+powershell: posh, pwsh
+praat
+pro*c
+processing
+procfile
+prolog
+promela
+propeller spin
+pug
+puppet
+purebasic
+purescript
+pyret
+python: py, py3, python3, rusthon
+python console: pycon
+q
+q#: qsharp
+qmake
+qml
+qt script
+quake
+quakec
+quickbasic: classic qbasic, classic quickbasic, qb, qb64, qbasic
+quint
+r: Rscript, splus
+racket
+ragel: ragel-rb, ragel-ruby
+raku: perl-6, perl6
+raml
+rascal
+rascript
+realbasic
+reason
+reasonligo
+rebol
+red: red/system
+redcode
+redscript
+ren'py: renpy
+renderscript
+rescript
+rexx: arexx
+rez
+rhai
+rich text format
+ring
+riot
+robotframework
+roc
+rocq prover: coq, rocq
+roff: groff, man, man page, man-page, manpage, mdoc, nroff, troff
+roff manpage
+rouge
+routeros script
+rpc: oncrpc, rpcgen, xdr
+rpgle: ile rpg, sqlrpgle
+ruby: jruby, macruby, rake, rb, rbx
+runoff
+rust: rs
+sage
+sail
+salt: saltstack, saltstate
+sas
+sass
+scala
+scaml
+scenic
+scheme
+scilab
+scss
+sed
+self
+shaderlab
+shell: bash, envrc, sh, shell-script, zsh
+shellsession: bash session, console
+shen
+sieve
+silverstripe templates
+singularity
+sip
+skip
+skript
+slang
+slash
+slice
+slim
+slint
+smali
+smalltalk: squeak
+smarty
+smithy
+smpl: coccinelle
+smt
+snakemake: snakefile
+solidity
+sourcepawn: sourcemod
+sqf
+sqlpl
+squirrel
+srecode template
+stan
+standard ml: sml
+starlark: bazel, bzl
+stata
+stringtemplate
+stylus
+sugarss
+supercollider
+surrealql: surql
+svelte
+sway
+swift
+swig
+sysml: sysml2, sysmlv2
+systemverilog
+tact
+talon
+tape: vhs
+tcl: sdc, xdc
+tcsh
+tea
+teal
+templ
+terra
+terraform template
+tex: latex
+thrift
+ti program
+tl-verilog
+tla
+toit
+tolk
+tsql
+tsrx
+tsx: typescriptreact
+turing
+twig
+txl
+typescript: ts
+typespec: tsp
+typst: typ
+ucode
+uiua
+unified parallel c
+unix assembly: gas, gnu asm, unix asm
+uno
+unrealscript
+untyped plutus core
+urweb: Ur, Ur/Web
+v: vlang
+vala
+vba: visual basic for applications
+vbscript
+vcl
+velocity template language: velocity, vtl
+vento
+verilog
+verse
+veryl
+vhdl
+vim script: nvim, vim, viml, vimscript
+vim snippet: NeoSnippet, SnipMate, UltiSnip, UltiSnips
+vim9 script: vim9, vim9script
+visual basic .net: vb .net, vb.net, vbnet, visual basic
+visual basic 6.0: classic visual basic, vb 6, vb6, visual basic 6, visual basic classic
+volt
+vue
+vyper
+wdl: Workflow Description Language
+webassembly: wasm, wast
+webidl
+wesl
+wgsl
+whiley
+wisp
+witcher script
+wolfram language: mathematica, mma, wl, wolfram, wolfram lang
+wollok
+wren: wrenlang
+x10: xten
+xbase: advpl, clipper, foxpro
+xc
+xmake
+xojo
+xonsh
+xproc
+xquery
+xs
+xslt: xsl
+xtend
+yacc
+yara
+yasnippet: snippet, yas
+yul
+zap
+zeek: bro
+zenscript
+zephir
+zig
+zil
+zimpl
