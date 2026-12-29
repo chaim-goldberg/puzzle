@@ -56,6 +56,10 @@ def resolve_run(run: Path | None) -> RunStore:
     return store
 
 
+app.add_typer(exam_app, name="exam")
+app.add_typer(marks_app, name="marks")
+
+
 # ---------------------------------------------------------------------------
 # Full pipeline
 # ---------------------------------------------------------------------------
@@ -419,10 +423,6 @@ def check():
     console.print(f"      policy: {cfg.get('policy')}")
     if not ok:
         raise typer.Exit(1)
-
-
-app.add_typer(exam_app, name="exam")
-app.add_typer(marks_app, name="marks")
 
 
 def main() -> None:
