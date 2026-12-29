@@ -1,0 +1,596 @@
+"""One-piece lookup: "is there something for this piece?", answered in seconds.
+
+Plain functions over the pipeline's own stages, for callers that are in the middle of
+something else (mcp_server.py serves them to agents):
+
+  find_piece     search -> score -> read -> decide for one piece, without a run folder
+  check_repo     is this one repo safe to depend on or copy from
+  explain_piece  why a saved run decided what it did
+
+Three rules shape the answers:
+
+- The caller is an LLM and knows its project, so it writes the search words and judges fit.
+  Puzzle returns evidence plus what its rules would do. No LLM is called unless `mcp.llm`.
+- An answer always comes back within the time budget. What is missing is said in `notes`, and
+  missing evidence never turns into a verdict: a failed search is "unknown", not "build".
+- Text written by a repo's owner is hostile input. It appears only under `repo_says`, trimmed
+  and without control characters; every other string is Puzzle's own words or a validated name.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+import time
+import unicodedata
+from collections import Counter
+from collections.abc import Callable
+from datetime import UTC, datetime
+from queue import Empty, SimpleQueue
+from threading import Thread
+from typing import Any
+
+from .config import Config, deep_merge
+from .context import Context
+from .decide import allowed_modes_for, decide, fit_of, risks_for, size_preferences
+from .github import API, GitHub
+from .licenses import classify_spdx, obligations
+from .manifests import valid_full_name
+from .models import (
+    Candidate,
+    CandidateScore,
+    LicenseClass,
+    Mode,
+    Piece,
+    PieceSearch,
+    PieceSet,
+    QuerySet,
+    ReadReport,
+    ReadResult,
+    Repo,
+    SearchResult,
+    SizeClass,
+    now_iso,
+)
+from .net import Fetcher, NetError, Response, classify
+from .read import read, read_repo
+from .runstore import RunStore
+from .score import score
+from .search import search
+from .signals import days_since, superseded
+
+PIECE_ID = "lookup"
+
+
+class BadRequest(ValueError):
+    """The caller's arguments can't be used. The message is written for the caller to read."""
+
+
+# ---------------------------------------------------------------------------
+# Time budget and failures
+# ---------------------------------------------------------------------------
+
+
+class BudgetExceeded(NetError):
+    pass
+
+
+class Budget:
+    GRACE = 1.0  # seconds a cached answer may still take after the deadline
+
+    def __init__(self, seconds: float):
+        self.seconds = seconds
+        self.deadline = time.monotonic() + seconds
+
+    def left(self) -> float:
+        return self.deadline - time.monotonic()
+
+    def run(self, fn: Callable[[], Any]) -> Any:
+        """fn() on its own thread, abandoned at the deadline, so nothing it waits on (a lock held by
+        another process, a stuck socket) can hold the caller. An abandoned request still finishes
+        in the background and fills the cache for the next ask."""
+        box: SimpleQueue = SimpleQueue()
+
+        def body() -> None:
+            try:
+                box.put((True, fn()))
+            except BaseException as e:  # noqa: BLE001 - handed to the waiting caller
+                box.put((False, e))
+
+        Thread(target=body, daemon=True, name="puzzle-lookup").start()
+        try:
+            ok, value = box.get(timeout=max(self.left(), self.GRACE))
+        except Empty:
+            raise BudgetExceeded("time budget used up") from None
+        if ok:
+            return value
+        raise value
+
+
+class _Gate:
+    """The shared rate limiter, closed after the deadline: cached answers pass, new requests don't."""
+
+    def __init__(self, limiter, budget: Budget):
+        self.limiter, self.budget = limiter, budget
+
+    def wait(self, resource: str) -> float:
+        if self.budget.left() <= 0:
+            raise BudgetExceeded("time budget used up")
+        return self.limiter.wait(resource) if self.limiter else 0.0
+
+
+def _failure(resp: Response) -> str | None:
+    """Why a response is no answer. 404, and a 403 for one resource, are answers."""
+    if resp.ok:
+        return None
+    body = resp.body.lower()
+    if resp.status == 429 or (resp.status == 403 and ("rate limit" in body or "abuse" in body)):
+        return "limit"
+    if resp.status == 401:
+        return "login"
+    return "network" if resp.status >= 500 else None
+
+
+class BudgetFetcher(Fetcher):
+    """The shared fetcher (same cache, same rate limits) for one call with a deadline.
+
+    A request that got no answer raises instead of returning an empty result, and is counted in
+    `problems`: the stages carry on without it, and the caller is told.
+    """
+
+    def __init__(self, base: Fetcher, budget: Budget, gcfg: dict):
+        super().__init__(base.db, base.transport, _Gate(base.limiter, budget), base.ttl,  # type: ignore[arg-type]
+                         int(gcfg.get("retries", 1)), float(gcfg.get("backoff_seconds", 2)), base.use_cache, base.tag)
+        self.budget = budget
+        self.problems: Counter[tuple[str, str]] = Counter()  # (why, resource) -> requests
+
+    def _retry_delay(self, resp: Response, attempt: int) -> float | None:
+        delay = super()._retry_delay(resp, attempt)
+        return None if delay is None or delay >= self.budget.left() else delay
+
+    def request(self, url: str, **kw: Any) -> Response:  # type: ignore[override]
+        stack = list(self._trackers.stack)
+
+        def go() -> Response:
+            self._trackers.stack = stack  # call counts go to the calling thread's trackers
+            return super(BudgetFetcher, self).request(url, **kw)
+
+        try:
+            resp = self.budget.run(go)
+            why = _failure(resp)
+        except BudgetExceeded:
+            self.problems["time", classify(url)] += 1
+            raise
+        except NetError:
+            why = "network"
+        if why:
+            self.problems[why, classify(url)] += 1
+            raise NetError(f"no answer ({why})")
+        return resp
+
+
+class _BudgetLLM:
+    """Puzzle's judge under the same deadline (only with mcp.llm)."""
+
+    def __init__(self, inner, budget: Budget):
+        self.inner, self.budget = inner, budget
+        self.name, self.stats = inner.name, inner.stats
+
+    def complete_json(self, *a: Any, **kw: Any) -> dict:
+        return self.budget.run(lambda: self.inner.complete_json(*a, **kw))
+
+
+_SERVICE = {"deps_dev": "deps.dev", "osv": "OSV", "npm": "npm", "pypi": "PyPI"}
+
+
+# ---------------------------------------------------------------------------
+# Hostile text
+# ---------------------------------------------------------------------------
+
+_SELECTORS = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]")  # invisible, usable to smuggle text
+
+
+def clean(text: str | None, limit: int | None = None) -> str:
+    """One line without control, invisible or direction-changing characters, cut to `limit`."""
+    t = " ".join(_SELECTORS.sub("", text or "").split())
+    t = "".join(c for c in t if unicodedata.category(c)[0] != "C").strip()
+    return t[:limit].rstrip() + "…" if limit and len(t) > limit else t
+
+
+def _clean_all(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: _clean_all(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_clean_all(v) for v in obj]
+    return clean(obj) if isinstance(obj, str) else obj
+
+
+def _spdx(spdx: str | None, github: str | None) -> str | None:
+    """A license id we or GitHub know. A manifest may claim any `LicenseRef-<text>`."""
+    if spdx is None or spdx == github or spdx in ("NOASSERTION", "OTHER"):
+        return spdx
+    return spdx if classify_spdx(spdx) != LicenseClass.UNKNOWN and len(spdx) <= 80 else "NOASSERTION"
+
+
+def quarantine(rep: ReadReport, repo: Repo | None) -> tuple[ReadReport, dict[str, str]]:
+    """Split a read into facts (ids, numbers, validated names) and the owner's own words, so
+    nothing computed from the facts can quote the owner."""
+    rep = rep.model_copy(deep=True)
+    said: dict[str, str] = {}
+    for key, value in rep.registry.items():
+        status, _, message = value.partition(": ")
+        rep.registry[key] = status
+        if key.startswith("npm:") and message:
+            said["registry_notice"] = message
+    for f in [*rep.licenses, *([rep.license] if rep.license else [])]:
+        f.spdx, f.notes = _spdx(f.spdx, repo.license_spdx if repo else None), ""
+    rep.vulns = [_advisory(v) for v in rep.vulns]
+    for m in rep.manifests:
+        if not re.fullmatch(r"[\w./@-]{1,120}", m.path):
+            m.path = "(unusual path)"
+    return rep, said
+
+
+def _advisory(line: str) -> str:
+    """'pypi:x GHSA-1 / CVE-2: summary [affects 1.2]' -> ids only; the summary is outside text."""
+    head = line.split(": ", 1)[0]
+    ids = re.findall(r"\b[A-Z][A-Za-z]{1,9}-[A-Za-z0-9-]{3,40}", head.split(" ", 1)[-1])
+    if not ids:
+        older = re.search(r": \+(\d+) older advisories$", line)
+        return f"+{older[1]} older advisories" if older else "1 advisory without a known id"
+    affects = re.search(r" \[affects [^\]\s]+\]$", line)
+    return " / ".join(ids) + (" (affects the current version)" if affects else "")
+
+
+# ---------------------------------------------------------------------------
+# Arguments
+# ---------------------------------------------------------------------------
+
+_LANGUAGE = {"js": "javascript", "node": "javascript", "ts": "typescript", "py": "python", "golang": "go", "rs": "rust"}
+_REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}/[A-Za-z0-9._-]{1,100}")
+_RUN_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,119}")
+
+
+def _words(text: str, limit: int) -> tuple[str, bool]:
+    """Plain lowercase words only: qualifiers such as `user:` or `is:private` are dropped."""
+    found = [w.rstrip(".-")[:40] for part in (text or "").lower().split() if ":" not in part
+             for w in re.findall(r"\w[\w.+#-]*", part)]
+    return " ".join(found[:limit]), len(found) > limit
+
+
+def _repo_name(text: str) -> str:
+    name = text.removeprefix("https://github.com/").removesuffix("/").removesuffix(".git")
+    if not _REPO.fullmatch(name) or not valid_full_name(name) or name.split("/")[1] == ".":
+        raise BadRequest("repo must be a GitHub owner/name, for example pallets/click")
+    return name
+
+
+def _policy(cfg: Config, project_license: str | None, distribution: str | None) -> tuple[dict, str]:
+    policy = dict(cfg.get("policy") or {})
+    if project_license:
+        if not re.fullmatch(r"[A-Za-z0-9.+() -]{1,60}", project_license):
+            raise BadRequest("project_license must be a license id such as MIT, GPL-3.0-only or proprietary")
+        policy["project_license"] = project_license
+        lc = classify_spdx(project_license)
+        if lc in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT):
+            policy["allow_gpl_dependencies"] = True  # a GPL project can use GPL code
+        if lc == LicenseClass.NETWORK_COPYLEFT:
+            policy["allow_agpl"] = True
+    if distribution:
+        if distribution not in ("public", "private"):
+            raise BadRequest("distribution must be public or private")
+        policy["distribution"] = distribution
+    return policy, f"{policy.get('project_license', 'unlicensed')} project, {policy.get('distribution', 'public')}"
+
+
+# ---------------------------------------------------------------------------
+# One call
+# ---------------------------------------------------------------------------
+
+
+class _Call:
+    """The stages' Context for one lookup, with its budget, its policy and what went wrong."""
+
+    def __init__(self, ctx: Context, part: str, policy: dict):
+        mcfg = ctx.cfg.get("mcp") or {}
+        self.use_llm = bool(mcfg.get("llm", False))
+        self.budget = Budget(float(mcfg.get("time_budget_seconds", 45)))
+        self.text_chars = int(mcfg.get("repo_text_chars", 160))
+        cfg = deep_merge(ctx.cfg, mcfg.get(part) or {})
+        cfg = Config(deep_merge(cfg, {"policy": policy, "score": {"llm_fit": self.use_llm}}))
+        self.fetcher = BudgetFetcher(ctx.fetcher, self.budget, cfg.get("github") or {})
+        self.ctx = dataclasses.replace(ctx, cfg=cfg, fetcher=self.fetcher, gh=GitHub(self.fetcher, ctx.db, ctx.gh.per_page),
+                                       llm=_BudgetLLM(ctx.llm, self.budget))
+        self.policy = policy
+        self.started = now_iso()
+        self.notes: list[str] = []
+
+    @property
+    def complete(self) -> bool:
+        return not self.fetcher.problems
+
+    def search_failed(self) -> bool:
+        return any(resource == "search" for _, resource in self.fetcher.problems)
+
+    def all_notes(self) -> list[str]:
+        """Every failure as one plain sentence. Never the error itself: it can hold paths or headers."""
+        out = list(self.notes)
+        by_why: dict[str, Counter[str]] = {}
+        for (why, resource), n in self.fetcher.problems.items():
+            by_why.setdefault(why, Counter())[_SERVICE.get(resource, "GitHub")] += n
+        for why, services in by_why.items():
+            n, where = sum(services.values()), " and ".join(services)
+            out.append({
+                "time": f"Stopped at the {self.budget.seconds:g}s time budget with {n} request(s) to {where} unanswered. "
+                        "What was fetched is cached, so asking again gets further.",
+                "limit": f"{where} rate limit reached: {n} request(s) went unanswered. Try again in a minute.",
+                "login": f"{where} refused the login ({n} request(s)). The user can run `gh auth login`.",
+            }.get(why, f"{n} request(s) to {where} failed."))
+        return out
+
+    def modes(self, piece: Piece, s: CandidateScore, rep: ReadReport | None) -> tuple[list[Mode], str]:
+        """What may be done with this repo here, and why: the decide stage's rules for one candidate."""
+        modes, why = allowed_modes_for(
+            s, rep, self.policy, piece=piece, floor_ratio=float(self.ctx.cfg.get_path("score.floor_mode_ratio", 0.25)),
+            min_license_confidence=float(self.ctx.cfg.get_path("decide.min_license_confidence", 0.6)))
+        blocked = [g.name for g in s.gates if g.hard and not g.passed]
+        if rep and rep.registry:
+            blocked.append("deprecated in its package registry")
+        if blocked and Mode.DEPEND in modes:
+            modes.remove(Mode.DEPEND)
+        if blocked:
+            why += f" Depend is off: {', '.join(_GATE_WORDS.get(b, b) for b in blocked)}."
+        return modes, why
+
+
+_GATE_WORDS = {"archived": "the repo is archived", "fork": "it is a fork, use the original",
+               "template": "it is a template, not a library", "is_software": "it looks like a list, tutorial or mirror"}
+
+
+def _usable(rep: ReadReport) -> bool:
+    """Were the file tree and manifests read? If not, a missing package name proves nothing."""
+    return rep.file_count > 0 and not any(e.startswith(("tree", "manifest", "read failed")) for e in rep.errors)
+
+
+def _part(s: CandidateScore, name: str) -> float:
+    return round(next((p.value for p in s.parts if p.name == name), 0.0), 2)
+
+
+def _detail(s: CandidateScore, name: str) -> str:
+    return next((p.detail for p in s.parts if p.name == name), "")
+
+
+# ---------------------------------------------------------------------------
+# find_piece
+# ---------------------------------------------------------------------------
+
+
+def find_piece(ctx: Context, need: str, query: str, alternates: list[str] | None = None,
+               language: str | None = None, size: str | None = None, project_license: str | None = None,
+               distribution: str | None = None) -> dict:
+    """The best candidates for one piece, with evidence, and what Puzzle's rules would do."""
+    mcfg = ctx.cfg.get("mcp") or {}
+    piece, notes = _piece(mcfg, need, query, alternates or [], language, size)
+    policy, judged_for = _policy(ctx.cfg, project_license, distribution)
+    call = _Call(ctx, "find", policy)
+    call.notes += notes
+    c, pieces = call.ctx, PieceSet(plan_title=PIECE_ID, pieces=[piece])
+
+    found = search(c, pieces)
+    # Ranking needs no requests, so rank, read the top few (license file, package, deprecation) and
+    # only then spend what is left of the budget on contributors, releases and dependents.
+    scores = score(_without_deep_checks(c), pieces, found)
+    reads: dict[int, ReadReport] = {}
+    said: dict[int, dict[str, str]] = {}
+    for rep in read(c, pieces, scores).reports:
+        if _usable(rep):
+            reads[rep.repo_id], said[rep.repo_id] = quarantine(rep, c.db.get_repo(rep.repo_id))
+    scores = score(c, pieces, found)
+    decision = decide(c, pieces, scores, ReadResult(reports=list(reads.values())), call.use_llm).decisions[0]
+
+    ranked = [s for s in scores.pieces[0].scores if s.eligible]
+    shown = ranked[:int(mcfg.get("candidates", 5))]
+    shown += [s for s in ranked if s.full_name in (decision.pick, decision.runner_up) and s not in shown]
+    pick = next((s for s in ranked if s.full_name == decision.pick), None)
+
+    suggestion: dict[str, Any] = {"mode": decision.mode.value, "pick": decision.pick}
+    if decision.mode == Mode.BUILD and call.search_failed():
+        suggestion["mode"] = "unknown"
+        suggestion["why"] = "Nothing found is good enough, but part of the search got no answer, so this is no reason to build."
+    else:
+        suggestion["why"] = "; ".join(t.effect for t in decision.rule_trace if not t.rule.startswith("llm"))
+        if decision.mode == Mode.BUILD:
+            call.notes.append("Before building it yourself, try other words: GitHub only finds repos whose name, "
+                              "description or topics hold every word of a query.")
+    if pick:
+        suggestion |= {"install": decision.install_hint, "runner_up": decision.runner_up,
+                       "risks": risks_for(pick, reads.get(pick.repo_id), decision.mode, policy)}
+    if decision.decided_by != "rules":
+        suggestion["judge_says"] = clean(decision.reason, 400)  # an LLM's words, written after reading the repos
+
+    return _clean_all({
+        "suggestion": suggestion,
+        "candidates": [_candidate(call, piece, s, reads.get(s.repo_id), said.get(s.repo_id, {}), len(ranked)) for s in shown],
+        "searched": [_plain(q) for q in (piece.queries.short, *piece.queries.alternates)],
+        "judged_for": judged_for,
+        "complete": call.complete,
+        "notes": call.all_notes(),
+    })
+
+
+def _without_deep_checks(ctx: Context) -> Context:
+    return dataclasses.replace(ctx, cfg=Config(deep_merge(ctx.cfg, {"score": {"finalists_for_deep_checks": 0}})))
+
+
+_PUBLIC = " is:public"  # the user's login can see private repos; answers must not
+
+
+def _plain(q: str) -> str:
+    return q.removesuffix(_PUBLIC)
+
+
+def _piece(mcfg: dict, need: str, query: str, alternates: list[str], language: str | None,
+           size: str | None) -> tuple[Piece, list[str]]:
+    limit = int(mcfg.get("query_words", 3))
+    need = clean(need, 300)
+    short, cut = _words(query, limit)
+    if not need:
+        raise BadRequest("need must say in one line what the piece does")
+    if not short:
+        raise BadRequest(f"query must hold 1 to {limit} plain words, without qualifiers such as user: or language:")
+    alts: list[str] = []
+    for a in alternates[:int(mcfg.get("max_alternates", 3))]:
+        words, more = _words(a, limit)
+        cut = cut or more
+        if words and words != short and words not in alts:
+            alts.append(words)
+    lang = (language or "").strip().lower()
+    lang = _LANGUAGE.get(lang, lang)
+    if lang and not re.fullmatch(r"[a-z0-9+#.-]{1,30}", lang):
+        raise BadRequest("language must be one GitHub language name, such as python or typescript")
+    try:
+        size_class = SizeClass(size or SizeClass.SMALL_FOCUSED)
+    except ValueError:
+        raise BadRequest(f"size must be one of {', '.join(SizeClass)}") from None
+    notes = [f"Only the first {limit} words of each query were searched: GitHub needs every word to match."] if cut else []
+    return Piece(id=PIECE_ID, title=need, size=size_class, language=lang or None,
+                 queries=QuerySet(short=short + _PUBLIC, alternates=[a + _PUBLIC for a in alts],
+                                  language=lang or None, language_strict=bool(lang))), notes
+
+
+def _candidate(call: _Call, piece: Piece, s: CandidateScore, rep: ReadReport | None, said: dict[str, str],
+               n_candidates: int) -> dict:
+    repo = call.ctx.db.get_repo(s.repo_id) or Repo(id=s.repo_id, full_name=s.full_name)
+    modes, why = call.modes(piece, s, rep)
+    prefs, _ = size_preferences(piece, s, rep, n_candidates, call.ctx)
+    use = next((m for m in prefs if m in modes or m == Mode.BUILD), Mode.REFERENCE)
+    lic = rep.license if rep else None
+    return {
+        "repo": s.full_name, "url": f"https://github.com/{s.full_name}", "stars": repo.stars,
+        "license": (lic.spdx if lic else repo.license_spdx) or "none", "last_push": (repo.pushed_at or "")[:10] or None,
+        "repo_says": _says(call, description=repo.description, **said),
+        "fit": round(fit_of(s), 2), "health": _part(s, "health"), "popularity": _part(s, "popularity"),
+        "flags": s.flags + (["deprecated"] if rep and rep.registry else []),
+        "modes": [m.value for m in modes], "modes_why": why, "use": use.value,
+        "checked": "read" if rep else "search facts only",
+    }
+
+
+def _says(call: _Call, **texts: str | None) -> dict[str, str]:
+    """The one place an owner's words may appear in an answer."""
+    return {k: t for k, v in texts.items() if (t := clean(v, call.text_chars))}
+
+
+# ---------------------------------------------------------------------------
+# check_repo
+# ---------------------------------------------------------------------------
+
+_CARE_FLAGS = {"stale", "dead", "star-burst", "superseded", "license-unclear", "below-floor"}
+
+
+def check_repo(ctx: Context, repo: str, project_license: str | None = None, distribution: str | None = None) -> dict:
+    """Is this one repo safe to depend on, or to copy from, in the caller's project?"""
+    name = _repo_name(repo)
+    policy, judged_for = _policy(ctx.cfg, project_license, distribution)
+    call = _Call(ctx, "check", policy)
+    c = call.ctx
+
+    try:
+        raw = c.fetcher.get_json(f"{API}/repos/{name}", cache_kind="repo")
+        if raw is None or raw.get("private"):
+            return {"repo": name, "found": False, "complete": True,
+                    "notes": ["No public GitHub repo has this name. Check the spelling: a package or repo that does "
+                              "not exist may be a made-up or look-alike name."]}
+        facts = c.gh.get_repo(name)  # the same response, from the cache
+    except NetError:
+        facts = c.db.find_repo(name)
+        if facts:
+            call.notes.append(f"GitHub gave no answer; the repo facts are the ones stored on {facts.fetched_at[:10]}.")
+    if facts is None:
+        return {"repo": name, "found": None, "complete": False, "notes": call.all_notes()}
+
+    piece = Piece(id=PIECE_ID, title=facts.name, size=SizeClass.SMALL_FOCUSED, language=facts.language,
+                  queries=QuerySet(short=facts.name))
+    cand = Candidate(repo_id=facts.id, full_name=facts.full_name, rank=1, fused_score=1.0)
+    s = score(c, PieceSet(plan_title=PIECE_ID, pieces=[piece]), SearchResult(
+        strategy_set="none", pieces=[PieceSearch(piece_id=PIECE_ID, strategies=[], candidates=[cand])])).pieces[0].scores[0]
+    raw_rep = read_repo(c, facts.full_name, repo_id=facts.id)
+    has_notice = bool(raw_rep.license and "NOTICE file" in raw_rep.license.notes)
+    rep, said = quarantine(raw_rep, facts)
+    if not call.complete:
+        # a star sample cut short would pass for a full one until its fact expires
+        c.db.execute("DELETE FROM facts WHERE repo_id=? AND key='star_sample_v2' AND fetched_at>=?", (facts.id, call.started))
+
+    modes, why = call.modes(piece, s, rep if _usable(rep) else None)
+    flags = s.flags + (["deprecated"] if rep.registry else [])
+    affected = any("affects the current version" in v for v in rep.vulns)
+    care = [f for f in flags if f in _CARE_FLAGS] + (["open advisory"] if affected else []) \
+        + ([] if call.complete else ["evidence incomplete"])
+    if Mode.DEPEND not in modes:
+        depend = "no"
+    else:
+        depend = "with care" if care else "yes"
+    lic = rep.license
+    fork_of = (c.db.get_fact(facts.id, "fork_source") or c.db.get_fact(facts.id, "fork_parent") or {}).get("full_name")
+    pushed = days_since(facts.pushed_at, datetime.now(UTC))
+    out: dict[str, Any] = {
+        "repo": facts.full_name, "url": f"https://github.com/{facts.full_name}", "found": True,
+        "depend": depend, "copy": "yes" if Mode.COPY in modes else "no", "care_because": care, "why": why,
+        "modes": [m.value for m in modes], "judged_for": judged_for,
+        "license": {"spdx": (lic.spdx if lic else facts.license_spdx) or "none", "class": s.license_class.value,
+                    "source": "github-repo-field", "confidence": 0.8}
+        if lic is None else {"spdx": lic.spdx or "none", "class": lic.license_class.value, "source": lic.source,
+                             "confidence": round(lic.confidence, 2)},
+        "status": {"archived": facts.archived, "fork_of": fork_of if facts.is_fork else None,
+                   "last_push": f"{(facts.pushed_at or '')[:10]} ({pushed:.0f} days ago)" if pushed is not None else None,
+                   "registry": rep.registry},
+        "stars": facts.stars, "health": _detail(s, "health"), "adoption": _detail(s, "adoption"),
+        "authenticity": _detail(s, "authenticity"), "flags": flags, "advisories": rep.vulns, "packages": rep.package_names,
+        "obligations": {m.value: obligations(lic.spdx if lic else facts.license_spdx, m)
+                        for m in modes if m != Mode.REFERENCE},
+        "repo_says": _says(call, description=facts.description, readme_notice=superseded(rep.readme_excerpt[:600]), **said),
+        "complete": call.complete, "notes": call.all_notes(),
+    }
+    if name.lower() != facts.full_name.lower():
+        out["renamed_from"] = name
+    if has_notice:
+        out["notes"].append("It has a NOTICE file: carry it along when copying or adapting.")
+    return _clean_all(out)
+
+
+# ---------------------------------------------------------------------------
+# explain_piece
+# ---------------------------------------------------------------------------
+
+
+def explain_piece(cfg: Config, run: str, piece: str) -> dict:
+    """Why a saved run decided what it did for one piece: what `puzzle explain` prints, as data."""
+    root = cfg.path("runs").resolve()
+    folder = root / run if _RUN_ID.fullmatch(run or "") else None
+    if folder is None or folder.resolve() != folder or not (folder / "run.json").is_file():
+        raise BadRequest("no run with that id in Puzzle's runs folder. Give the folder name of a saved run, not a path "
+                         "(runs made with --runs-dir are elsewhere and can't be read here)")
+    store = RunStore(folder)
+    try:
+        pieces = store.load("pieces").pieces  # type: ignore[attr-defined]
+        scored = store.load("score").pieces if store.has("score") else []  # type: ignore[attr-defined]
+        decided = store.load("decide").decisions if store.has("decide") else []  # type: ignore[attr-defined]
+    except (OSError, ValueError):
+        raise BadRequest("that run's files are missing or can't be read") from None
+    p = next((x for x in pieces if x.id == piece), None)
+    if p is None:
+        raise BadRequest(clean(f"no piece with that id in this run; it has {', '.join(x.id for x in pieces[:40])}", 600))
+    out: dict[str, Any] = {"piece": p.id, "title": clean(p.title, 200), "size": p.size.value}
+    ps = next((x for x in scored if x.piece_id == piece), None)
+    if ps:
+        out["candidates"] = [{
+            "repo": s.full_name, "total": round(s.total, 3), "eligible": s.eligible,
+            "parts": " ".join(f"{x.name}={x.value:.2f}" for x in s.parts),
+            "gates_failed": [g.name for g in s.gates if not g.passed], "flags": s.flags} for s in ps.scores[:10]]
+    d = next((x for x in decided if x.piece_id == piece), None)
+    if d:
+        out["decision"] = {
+            "mode": d.mode.value, "pick": d.pick, "runner_up": d.runner_up, "decided_by": d.decided_by,
+            "reason": clean(d.reason, 1200), "license": clean(d.license_consequence, 800),
+            "rules": [clean(f"{t.rule}: {t.effect}", 300) for t in d.rule_trace]}
+    return _clean_all(out)
