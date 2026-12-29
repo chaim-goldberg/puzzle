@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 from test_exam import EXPECTED, Lab
 
+from puzzle.llm import LLMUnavailable
+
 TESTS = Path(__file__).parent
 
 
@@ -102,7 +104,8 @@ def test_an_interrupted_run_counts_no_failures_and_resumes(tmp_path, monkeypatch
         if tag.startswith("fit-") and not pressed:
             pressed.append(tag)
             threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGINT)).start()
-            subprocess.run(["sleep", "30"])
+            if subprocess.run(["sleep", "30"]).returncode:
+                raise LLMUnavailable("claude-cli failed: no reason given")
         return real(prompt, schema, tag=tag, **kw)
 
     monkeypatch.setattr(lab.llm, "complete_json", press)
@@ -137,14 +140,18 @@ HUSHED = """if True:
 """
 
 
-@pytest.mark.parametrize("patience, talks, end, code", [(9, 0.8, "over", 0), (0.3, 20, "Stopped.", 75)],
-                         ids=["a thread that ends", "a thread that does not"])
-def test_the_terminal_stays_quiet_until_every_thread_is_gone(tmp_path, patience, talks, end, code):
+@pytest.mark.parametrize("patience, talks, presses, end, code", [
+    (9, 0.8, 1, "over", 0), (0.3, 20, 1, "Stopped.", 75), (30, 20, 2, "Stopped.", 75), (30, 20, 9, "Stopped.", 75)],
+    ids=["a thread that ends", "a thread that does not", "pressed twice", "pressed nine times"])
+def test_the_terminal_stays_quiet_until_every_thread_is_gone(tmp_path, patience, talks, presses, end, code):
     p = subprocess.Popen([sys.executable, "-c", HUSHED, tmp_path / "log.txt", str(patience), str(talks)],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     try:
         assert p.stdout.readline() == "ready\n"
-        p.send_signal(signal.SIGINT)
+        for _ in range(presses):
+            if p.poll() is None:
+                p.send_signal(signal.SIGINT)
+            time.sleep(0.1)
         out, _ = p.communicate(timeout=10)
     finally:
         p.kill()
@@ -163,6 +170,16 @@ def test_a_signal_that_was_ignored_stays_ignored(tmp_path):
         assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
     finally:
         signal.signal(signal.SIGHUP, before)
+
+
+def test_nothing_starts_once_a_command_is_stopping(tmp_path):
+    from puzzle import exam_quiet
+
+    with exam_quiet.hushed(tmp_path / "log.txt"):
+        exam_quiet.STOPPING.set()
+        with pytest.raises(InterruptedError):
+            subprocess.run(["true"])
+    assert not exam_quiet.STOPPING.is_set() and subprocess.run(["true"]).returncode == 0
 
 
 def test_children_cannot_ask_or_tell_the_terminal(tmp_path):

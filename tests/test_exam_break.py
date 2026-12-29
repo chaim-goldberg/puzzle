@@ -917,11 +917,15 @@ def test_crashes_with_different_causes_still_count(lab, monkeypatch):
 
 
 def test_queries_that_break_are_done_again_after_a_stop(lab):
-    """The plan went on without these pieces. A resumed run must start it over, not just the last stage."""
+    """The plan went on without these pieces. A resumed run must start it over, not just the last stage, and not
+    from the plan's first search, which another piece's escalation had put aside: these pieces are not in it."""
+    lab.world["queries"]["zq-chart"] = {"short": "tapestry", "long": "tapestry", "topics": [],
+                                        "alternates": ["needle", "stitches", "yarn grid", "knitting charts"]}
     lab.llm.broken |= {f"blind-{p}": lambda: {"short": "x", "long": "x", "alternates": [5], "topics": [], "language_strict": False}
-                       for p in ("zq-chart", "zq-dye", "zq-moon")}
+                       for p in ("zq-dye", "zq-winder", "zq-moon")}
     lab.seal()
     lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "cut", code=75)
+    assert list(lab.dir.glob("runs/*-cut/zplan-loom/search.first.json"))
     lab.llm.broken.clear()
     lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "cut", "--resume")
     assert lab.outcomes("cut") == EXPECTED

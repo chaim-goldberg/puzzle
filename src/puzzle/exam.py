@@ -503,8 +503,6 @@ class ExamRun:
                                     f"{stage} stage). {LOG}, beside the exam, says where")
 
     def _stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
-        if stage == "search":  # what an earlier try left
-            store.file(pipeline.FIRST_PASS).unlink(missing_ok=True)
         if stage == "score" and store.file(pipeline.FIRST_PASS).exists():  # an earlier try may have escalated
             store.file("search.json").write_text(store.file(pipeline.FIRST_PASS).read_text())
         if stage == "pieces":

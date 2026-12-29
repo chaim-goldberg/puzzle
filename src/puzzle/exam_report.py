@@ -190,21 +190,21 @@ def own_words(floor: int) -> str:
     warning on. A title that is in here could never be published, which has to come out before the run."""
     sizes, labels = [s.value for s in SizeClass], ["project-fact", "objective", "ai-pick", "person"]
 
-    def rows(kind: str, outcomes: list[str], trap: bool) -> list[dict]:
-        return [{"kind": kind, "outcome": o, "correct": o in ("pick", "acceptable", "right-build"), "trap": trap,
+    def rows(kind: str, outcomes: list[str]) -> list[dict]:
+        return [{"kind": kind, "outcome": o, "correct": o in ("pick", "acceptable", "right-build"), "trap": True,
                  "size": size, "label": labels[n % 4], "mode": "reference", "first_rank": 1}
                 for o in outcomes for n in range(max(4, floor)) for size in sizes]
 
     out = []
     for mode in ("full", "search-only"):
-        for trap in (True, False):  # the trap table replaces a line of two others
+        for llm in (True, False):
             result = {"label": "", "finished_at": now_iso(), "mode": mode, "dirty": True, "commit": "unknown", "commits": [],
-                      "llm": {"backend": "", "model": "", "fast_model": ""} if trap else None, "config_sha256": "",
+                      "llm": {"backend": "", "model": "", "fast_model": ""} if llm else None, "config_sha256": "",
                       "code_sha256": "", "exam_sha256": "", "graded_by": "", "started_at": "",
-                      "models": {k: {} for k in KINDS.values()} if trap else {}}
+                      "models": {k: {} for k in KINDS.values()} if llm else {}}
             result["summary"] = summarize(
-                [*rows("known answer", ["pick", "acceptable", *WRONG_ANSWER, "error", UNANSWERED], trap),
-                 *rows("build", ["right-build", *WRONG_BUILD], trap)],
+                [*rows("known answer", ["pick", "acceptable", *WRONG_ANSWER, "error", UNANSWERED]),
+                 *rows("build", ["right-build", *WRONG_BUILD])],
                 {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, floor)
             out += [json.dumps(result), summary_markdown(result, floor)]
     return "\n".join(out)
