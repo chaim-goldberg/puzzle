@@ -409,6 +409,12 @@ What changes one level down:
     Known gap: if a repo declares a name it never published, a squatter who links back to it passes.
 65. **Recorded registry replies hide email addresses.** npm lists every maintainer's address, and
     fixtures are committed.
+66. **The lookup server answers with evidence and lets the caller judge** (`lookup.py`, `puzzle mcp`). The
+    calling agent is an LLM already, so Puzzle's own judge is off there by default. Each call has 45
+    seconds; what didn't get an answer in time is listed as missing. If part of a search failed and
+    nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
+    because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
+    Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
 
 ## Where I departed from the brief, and why
 
