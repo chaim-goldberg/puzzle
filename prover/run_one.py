@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import ctypes
 import json
 import math
 import os
@@ -476,7 +477,7 @@ class Mac:
     """A temp folder, and the only way to run `swift`: under our own sandbox rules, offline except to fetch packages."""
 
     def __init__(self, trail: Trail, work: Path):
-        self.trail, self.work = trail, work
+        self.trail, self.work, self.mark = trail, work, f"puzzle.{work.name}"
         for name in ("home", "tmp"):
             (work / name).mkdir()
         home = str(work / "home")
@@ -489,7 +490,8 @@ class Mac:
     def inside(self, online: bool, *command: str) -> list[str]:
         rules = "".join((HARNESS / name).read_text(encoding="utf-8") for name in ("offline.sb", "online.sb")[:1 + online])
         user_tmp = os.path.realpath(os.confstr(65537)) if sys.platform == "darwin" else "/nonexistent"  # _CS_DARWIN_USER_TEMP_DIR
-        return ["sandbox-exec", "-D", f"WORK={self.work}", "-D", f"USERTMP={user_tmp}", "-p", rules, *command]
+        return ["sandbox-exec", "-D", f"WORK={self.work}", "-D", f"USERTMP={user_tmp}", "-D", f"MARK={self.mark}", "-p", rules,
+                *command]
 
     def swift(self, command: str, *rest: str, online: bool = False) -> list[str]:
         """--disable-sandbox: SwiftPM's own one can't start inside ours, and it lets a Package.swift read every file."""
@@ -502,13 +504,40 @@ class Mac:
                            seconds, blame, **self.how | how)
 
 
+    def stop_leftovers(self) -> None:
+        """Ends whatever the package left running, also outside its process group. macOS lets any process read the
+        environment of another one of the same user, sandboxed or not, and the upload step has a token in its own."""
+        if sys.platform != "darwin":
+            return
+        lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+        lib.sandbox_check.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int]  # and then the name: it is variadic
+
+        def may_look_up(pid: int, name: str) -> bool:  # 2: by service name, 0x40000000: don't log it
+            return lib.sandbox_check(pid, b"mach-lookup", 0x40000002, ctypes.c_char_p(name.encode())) == 0
+
+        for _ in range(100):
+            pids = [int(p) for p in run(["ps", "-axo", "pid="], 60).tail.split()]
+            left = [p for p in pids if may_look_up(p, self.mark) and not may_look_up(p, f"{self.mark}.other")]
+            if not left:
+                return
+            for pid in left:
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(pid, signal.SIGKILL)
+            time.sleep(0.05)
+        raise Stop("couldnt-run", "infra", "something the package started could not be stopped")
+
+
 @contextlib.contextmanager
 def mac_folder(trail: Trail) -> Iterator[Mac]:
     work = Path(tempfile.mkdtemp(prefix="prove-")).resolve()  # the profile compares real paths
+    mac = Mac(trail, work)
     try:
-        yield Mac(trail, work)
+        yield mac
     finally:
-        shutil.rmtree(work, ignore_errors=True)
+        try:
+            mac.stop_leftovers()
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def fill(template: str, **values: str) -> str:

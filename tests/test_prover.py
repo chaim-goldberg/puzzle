@@ -4,6 +4,7 @@ No third-party code and no containers run here: docker, swift, sandbox-exec and 
 put on PATH, which log how they were called and answer as each test tells them to.
 """
 
+import contextlib
 import copy
 import importlib.util
 import json
@@ -666,7 +667,8 @@ def test_swift_tools_get_their_own_home(normal):
 def test_the_profiles_deny_by_default_and_only_resolving_gets_a_network():
     offline, online = (re.sub(r";.*", "", text) for text in (OFFLINE, ONLINE))
     assert "(deny default)" in offline and "network" not in offline and "(allow default)" not in offline + online
-    assert "mach-lookup" not in offline + online, "launchd and LaunchServices could start a process outside the sandbox"
+    assert re.findall(r"\(allow mach\S*.*", offline + online) == ['(allow mach-lookup (global-name (param "MARK")))'], (
+        "launchd and LaunchServices could start a process outside the sandbox")
     assert re.findall(r"\(allow network\S*.*", online) == [
         '(allow network-outbound (remote tcp "*:443") (literal "/private/var/run/mDNSResponder"))']
     assert "file-read" not in online and "/Users" not in online
@@ -692,6 +694,26 @@ def test_the_real_profiles_keep_our_own_stub_in(tmp_path, online):
     assert works("/bin/ls", str(mac.work)) and works("/usr/bin/touch", str(mac.work / "x"))
     assert not works("/bin/ls", str(Path.home())) and not works("/bin/ls", f"/System/Volumes/Data{Path.home()}")
     assert not works("/usr/bin/touch", str(mac.work.parent / "x"))
+
+
+@MAC
+@pytest.mark.parametrize("failed", [False, True])
+def test_what_a_package_leaves_running_on_the_mac_is_stopped(failed):
+    """A later step of the workflow holds a token, and macOS lets any process read another one's environment."""
+    bystander = subprocess.Popen(["/bin/sleep", "60"], start_new_session=True)
+    try:
+        with contextlib.suppress(run_one.Stop), run_one.mac_folder(run_one.Trail()) as mac, run_one.mac_folder(run_one.Trail()) as other:
+            left = [subprocess.Popen(m.inside(online, "/bin/sleep", "60"), start_new_session=True)
+                    for m, online in ((mac, False), (mac, True), (other, False))]
+            time.sleep(0.5)
+            shutil.rmtree(mac.work)  # doesn't hide it
+            other.stop_leftovers()
+            assert [p.poll() for p in left] == [None, None, -9]
+            if failed:
+                raise run_one.Stop("fail", "raised")
+        assert [p.wait(timeout=5) for p in left] == [-9, -9, -9] and bystander.poll() is None
+    finally:
+        bystander.kill()
 
 
 @pytest.mark.parametrize("rule,want", [
