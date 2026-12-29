@@ -800,11 +800,11 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
         w for w, why in ctx.llm_log.about.items() if (why if w.startswith(DRAFT_OF) else w not in rated))
     store.save_meta(meta)
     text = report(caps, index, matches, inspections, result)
-    banner = rules_only_banner(meta, "Fix the cause and run it again.")
+    banner = rules_only_banner(meta, store.shown_path(), "Fix the cause and run it again.")
     if banner:
         title, _, body = text.partition("\n")
         text = f"{title}\n\n{banner}{body.lstrip()}"
-    for w in llm_warnings(meta):
+    for w in llm_warnings(meta, store.shown_path()):
         log(f"[puzzle] WARNING {w}")
     store.write_text("SKILLS_REPORT.md", text)
     import json as _json
