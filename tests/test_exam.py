@@ -596,17 +596,15 @@ def test_run_refuses_to_start_without_a_working_llm(lab, flags):
     assert not (lab.dir / "runs").exists() and not lab.published.joinpath("nope").exists()
 
 
-@pytest.mark.parametrize("quota", range(1, 37, 3))  # a full run makes 36 calls
+@pytest.mark.parametrize("quota", [*range(1, 35, 3), 35])
 def test_wherever_the_llm_dies_the_result_is_the_llms(lab, quota):
     """Halfway through any stage, even on its last call: stop, never publish the rules' decisions."""
     lab.seal()
     lab.llm.quota = quota
-    r = CliRunner().invoke(app, ["--config", str(lab.config), "--offline", "exam", "run", "--exam", str(lab.exam),
-                                 "--label", "dies"])
-    if r.exit_code == 75:
-        assert not list(lab.published.glob("*-dies.*"))
-        lab.llm.quota = None
-        lab.run("dies", "--resume")
+    lab.run("dies", code=75)  # a clean run makes 36 calls: if that changes, so must the quotas above
+    assert not list(lab.published.glob("*-dies.*"))
+    lab.llm.quota = None
+    lab.run("dies", "--resume")
     assert lab.outcomes("dies") == EXPECTED
     decided = [r for r in lab.private("dies")["rows"] if r["mode"] != "build"]
     assert decided and all(r["decided_by"].startswith("rules+llm") for r in decided)
@@ -661,7 +659,7 @@ def test_compare_refuses_apples_and_oranges(lab):
 # ---------------------------------------------------------------------------
 
 
-def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd):
+def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplog):
     """The whole flow, errors and all, then grep every published file and everything printed."""
     from puzzle.search import engine
 
@@ -684,10 +682,14 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd):
     lab.llm.broken["blind-zq-moon"] = lambda: {}[lab.world["repos"][1]["name"]]
     lab.run("broken")
     lab.seal()
-    monkeypatch.setattr("puzzle.exam.summarize", lambda *a, **k: 1 / 0)
+
+    def crash(rows, *a, **k):
+        raise ValueError(f"cannot sum {rows}")
+
+    monkeypatch.setattr("puzzle.exam.summarize", crash)
     lab.run("crash", code=1)
 
-    printed = lab.console + "".join(capfd.readouterr())
+    printed = lab.console + "".join(capfd.readouterr()) + caplog.text  # without pytest, warnings go to stderr
     inside = [p for p in lab.dir.rglob("*") if p.is_file()]
     outside = [p for p in lab.root.rglob("*") if p.is_file() and p not in inside and ".git" not in p.parts]
     published = [p for p in lab.published.iterdir()]

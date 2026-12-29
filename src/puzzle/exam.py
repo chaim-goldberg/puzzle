@@ -214,7 +214,7 @@ def git_ignores(path: Path) -> bool:
 def require_private(exam_path: Path) -> Path:
     """The exam's folder, once git is known to ignore the exam and everything we will write beside it."""
     folder = exam_path.resolve().parent
-    for p in [exam_path, *(folder / d / "x" for d in ("runs", "results", "store", "sandbox"))]:
+    for p in [exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", "error.txt", "seal-problems.txt"))]:
         if not git_ignores(p):
             raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
                             "published. Keep the exam under private/.")
@@ -328,7 +328,8 @@ class _ById(list):
 
 
 def _is_down(resp: Response) -> bool:
-    return resp.status >= 500 or resp.status == 429 or (resp.status == 403 and "rate limit" in resp.body.lower())
+    return resp.status >= 500 or resp.status == 429 or (
+        resp.status == 403 and any(x in resp.body.lower() for x in ("rate limit", "abuse")))
 
 
 class _WatchedLLM:
@@ -729,9 +730,11 @@ def _answer_ids(cfg: Config, folder: Path, exam: Exam, limit: int, ctx_kw: dict)
 
 
 def _secrets(exam: Exam) -> set[str]:
-    """Strings that must never be in a published file. Short ids are left to the tests: "2a" is in any hash."""
-    return {*(p.title for p in exam.plans.values()), *exam.repo_names(),
-            *(x for p in exam.pieces for x in (p.title, p.evidence, p.id) if len(x) > 5)}
+    """Strings that must never be in a published file: a last check, the tests are the real one. Short ids and
+    single words are left out, since "2a" is in any hash and "objective" is in every report."""
+    words = {*(p.title for p in exam.plans.values()), *exam.repo_names(),
+             *(x for p in exam.pieces for x in (p.title, p.evidence, p.id))}
+    return {w for w in words if len(w) > 5 and not w.isalpha()}
 
 
 # ---------------------------------------------------------------------------

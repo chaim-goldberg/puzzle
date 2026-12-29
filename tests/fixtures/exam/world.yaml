@@ -1,22 +1,22 @@
 # The fake GitHub behind the made-up exam: what search can find, and what an LLM would search for.
 repos:
-  - {id: 9001, name: glimmerknit/chartweaver, stars: 4200, language: Python, topics: [knitting-charts],
+  - {id: 770019001, name: glimmerknit/chartweaver, stars: 4200, language: Python, topics: [knitting-charts],
      description: Render knitting charts as vector images}
-  - {id: 9002, name: lunafolk/phasewheel, stars: 3100, language: TypeScript, topics: [moon-phases],
+  - {id: 770019002, name: lunafolk/phasewheel, stars: 3100, language: TypeScript, topics: [moon-phases],
      description: Compute moon phases for any calendar date, package: false}  # so: reference
-  - {id: 9003, name: madderroot/dyematch, stars: 2500, language: Python, topics: [dye-colours],
+  - {id: 770019003, name: madderroot/dyematch, stars: 2500, language: Python, topics: [dye-colours],
      description: Match dye colours between yarn brands, old_names: [madderroot/dyematch-classic]}
-  - {id: 9004, name: saltmarsh/tidewright, stars: 900, language: TypeScript, topics: [],
+  - {id: 770019004, name: saltmarsh/tidewright, stars: 900, language: TypeScript, topics: [],
      description: Almanac engine}
-  - {id: 9005, name: saltmarsh/ebbflow, stars: 21000, language: TypeScript, topics: [harbour-tides],
+  - {id: 770019005, name: saltmarsh/ebbflow, stars: 21000, language: TypeScript, topics: [harbour-tides],
      description: Predict harbour tides without a network}
-  - {id: 9006, name: heddleworks/shuttlepilot, stars: 700, language: Python, topics: [],
+  - {id: 770019006, name: heddleworks/shuttlepilot, stars: 700, language: Python, topics: [],
      description: Talks to weaving machines}
-  - {id: 9007, name: spindleton/bobbinparse, stars: 9900, language: Python, topics: [bobbin-winder],
+  - {id: 770019007, name: spindleton/bobbinparse, stars: 9900, language: Python, topics: [bobbin-winder],
      description: Parse bobbin winder logs}
-  - {id: 9008, name: spindleton/winderlog, stars: 650, language: Python, topics: [],
+  - {id: 770019008, name: spindleton/winderlog, stars: 650, language: Python, topics: [],
      description: Bobbin winder log reader for mills}
-  - {id: 9009, name: oakgauge/rulerette, stars: 5200, language: TypeScript, topics: [wooden-ruler],
+  - {id: 770019009, name: oakgauge/rulerette, stars: 5200, language: TypeScript, topics: [wooden-ruler],
      description: Draw a wooden ruler beside the graph}
 # piece id -> what the stub LLM answers when asked to write queries
 queries:
