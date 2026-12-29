@@ -139,8 +139,19 @@ def _rank(c: LicenseClass) -> int:
     return _ORDER.index(c)
 
 
-def license_modes(lc: LicenseClass, policy: dict) -> tuple[list[Mode], str]:
-    """Which modes a license allows for the target project, and why.
+_GPL_ID = re.compile(r"\bA?GPL-([123])(?:\.\d)?(-or-later|\+)?", re.I)
+
+
+def gpl_versions(spdx: str | None) -> set[int] | None:
+    """The GPL versions code may be combined under: GPL-2.0-only {2}, GPL-2.0-or-later {2, 3}. None: not GPL."""
+    found = [set(range(int(m[1]), 4)) if m[2] else {int(m[1])} for m in _GPL_ID.finditer(spdx or "")]
+    if not found:
+        return None
+    return set.intersection(*found) if re.search(r"\bAND\b", spdx or "", re.I) else set.union(*found)
+
+
+def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tuple[list[Mode], str]:
+    """Which modes a license allows for the target project, and why. With `spdx`, GPL versions are compared too.
 
     policy: {project_license, distribution: public|private, allow_gpl_dependencies, allow_agpl}
     """
@@ -155,6 +166,10 @@ def license_modes(lc: LicenseClass, policy: dict) -> tuple[list[Mode], str]:
     if lc == LicenseClass.STRONG_COPYLEFT:
         if not public:
             return all_modes, "GPL: fine while the project stays private; publishing makes the combined work GPL."
+        ours, theirs = gpl_versions(policy.get("project_license")), gpl_versions(spdx)
+        if ours is not None and theirs is not None and not ours & theirs:
+            return [Mode.REFERENCE], ("GPL versions that can't be combined: this one's terms and the project's share no version. "
+                                      "Reference only.")
         if policy.get("allow_gpl_dependencies"):
             return [Mode.DEPEND, Mode.REFERENCE], "GPL: allowed as a dependency by policy; copying makes the project GPL."
         return [Mode.REFERENCE], (
