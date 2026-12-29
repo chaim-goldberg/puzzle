@@ -325,7 +325,6 @@ def test_gone_at_the_first_look_is_news_not_a_newcomer(synth_ctx):
     assert "`b/two`" in section(md, "Gone") and "first time" not in md
 
 
-@open_bug("the name is looked up in the 72-hour cache, so the repo that is gone is tracked again")
 def test_adding_a_name_that_changed_hands_tracks_the_repo_behind_it_now(synth_ctx):
     track(synth_ctx, (1, "a/one"))
     put_repo(synth_ctx, 99, "a/one")
@@ -341,7 +340,6 @@ def test_remove_by_an_old_name_or_an_id(synth_ctx):
     assert remove(synth_ctx.db, ["a/one", "2"]) == ["a/uno", "b/two"] and tracked(synth_ctx.db) == []
 
 
-@open_bug("adding a repo again without --why blanks the reason it is tracked for")
 def test_adding_again_keeps_the_reason(synth_ctx):
     put_repo(synth_ctx, 1, "a/one")
     add_repos(synth_ctx, ["a/one"], "we ship it")
@@ -455,6 +453,13 @@ def test_a_snapshot_cut_off_halfway_then_run_again(synth_ctx):
     assert "2026-12-01 to 2026-12-08" in md and "**4 need a look**" in md and "ot read" not in md
 
 
+def test_adding_a_repo_whose_answer_is_broken_fails_for_that_one(synth_ctx):
+    put_fixture(synth_ctx.fx, f"{API}/repos/a/one", "<html>")
+    put_repo(synth_ctx, 2, "b/two")
+    added, failed = add_repos(synth_ctx, ["a/one", "b/two"])
+    assert added == ["b/two"] and [n for n, _ in failed] == ["a/one"]
+
+
 # -- GitHub misbehaving ------------------------------------------------------------------------
 
 
@@ -487,7 +492,6 @@ def test_no_error_status_is_ever_a_change(synth_ctx, monkeypatch, status):
     assert "one snapshot so far (2026-12-01)" in report(synth_ctx)
 
 
-@open_bug("three repos GitHub refuses to show (403) at the top of the list, and no other repo is ever read")
 def test_repos_that_are_blocked_do_not_starve_the_rest(synth_ctx):
     track(synth_ctx, *[(i, f"o/r{i}") for i in range(1, 7)])
     for i in (1, 2, 3):
@@ -496,12 +500,33 @@ def test_repos_that_are_blocked_do_not_starve_the_rest(synth_ctx):
 
 
 @pytest.mark.parametrize(("field", "value"), [("license", "MIT"), ("description", 5), ("topics", "x")])
-@open_bug("one answer with a field of another type ends the whole snapshot", raises=(AttributeError, TypeError, ValueError))
 def test_a_field_of_another_type_costs_one_repo_at_most(synth_ctx, field, value):
     track(synth_ctx, (1, "a/one"), (2, "b/two"))
     put_repo(synth_ctx, 1, "a/one", **{field: value})
-    snapshot(synth_ctx, at=D1)
+    res = snapshot(synth_ctx, at=D1)
     assert values(synth_ctx, 2)["stars"] == 1000
+    if field == "license":  # one of ours: left out, and the rest of the answer kept
+        assert values(synth_ctx, 1)["stars"] == 1000 and "license" not in values(synth_ctx, 1)
+    else:
+        assert res.failures == [("a/one", "an answer we can't read")] and values(synth_ctx, 1) == {}
+
+
+def test_when_only_releases_fail_the_rest_is_still_read_without_asking_40_times(synth_ctx, monkeypatch):
+    monkeypatch.setattr("puzzle.net.time.sleep", lambda s: None)
+    track(synth_ctx, *[(i, f"o/r{i}") for i in range(1, 11)])
+    inner, asked = synth_ctx.fetcher.transport, set()
+
+    class NoReleases:
+        def request(self, method, url, headers, body):
+            if "releases" in url:
+                asked.add(url)
+                return Response(503, {}, "", url)
+            return inner.request(method, url, headers, body)
+
+    synth_ctx.fetcher.transport = NoReleases()
+    res = snapshot(synth_ctx, at=D1)
+    assert res.read == 10 and len(res.failures) == 10 and len(asked) == synth_ctx.cfg["watch"]["stop_after_failures"]
+    assert res.failures[-1] == ("o/r10", "latest release: not asked: GitHub had stopped answering")
 
 
 # -- text from outside ---------------------------------------------------------------------------
@@ -651,14 +676,22 @@ def test_backfill_does_not_date_old_facts_to_the_day_they_were_scored_again(synt
     assert stars is None or stars.at[:10] == "2026-10-01"
 
 
-@open_bug("the cached answer of up to 72 hours ago overwrites what the snapshot stored, stamped as fetched now")
 def test_a_lookup_after_a_snapshot_does_not_bring_the_old_facts_back(synth_ctx):
     track(synth_ctx, (1, "a/one"))  # caches GitHub's answer, as a run or a lookup does
     put_repo(synth_ctx, 1, "a/one", archived=True)
     snapshot(synth_ctx, at=D1)
     assert synth_ctx.db.get_repo(1).archived
     synth_ctx.gh.get_repo("a/one")  # what lookup.check_repo asks
+    synth_ctx.gh.get_repo(1)
     assert synth_ctx.db.get_repo(1).archived
+
+
+def test_a_lookup_by_the_old_name_after_a_snapshot_is_fresh_too(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    put_repo(synth_ctx, 1, "a/uno")
+    put_repo(synth_ctx, 99, "a/one")
+    snapshot(synth_ctx, at=D1)
+    assert synth_ctx.gh.get_repo("a/one").id == 99 and synth_ctx.db.get_repo(1).full_name == "a/uno"
 
 
 @open_bug("rules are compared between GitHub's two labels only, but the run chose by the license read from the files")

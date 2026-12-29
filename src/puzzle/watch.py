@@ -19,6 +19,8 @@ import re
 import statistics
 import textwrap
 import unicodedata
+from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -120,7 +122,8 @@ def _track(db: Database, repo_id: int, name: str, use: Use) -> None:
         """INSERT INTO watched (repo_id, run, piece_id, full_name, piece_title, role, mode, other, why, added_at)
            VALUES (?,?,?,?,?,?,?,?,?,?)
            ON CONFLICT(repo_id, run, piece_id) DO UPDATE SET piece_title=excluded.piece_title,
-               role=excluded.role, mode=excluded.mode, other=excluded.other, why=excluded.why""",
+               role=excluded.role, mode=excluded.mode, other=excluded.other,
+               why=COALESCE(NULLIF(excluded.why, ''), why)""",
         (repo_id, use.run, use.piece_id, name, use.piece_title, use.role, use.mode, use.other, use.why, now_iso()))
 
 
@@ -132,9 +135,10 @@ def add_repos(ctx: Context, names: list[str], why: str = "") -> tuple[list[str],
         if not _NAME.fullmatch(name):
             failed.append((given, "not an owner/name"))
             continue
+        _forget(ctx, f"/repos/{name}")  # the name may have changed hands
         try:
             repo = ctx.gh.get_repo(name)
-        except NetError:
+        except (NetError, ValueError):
             repo = None
         if repo is None:
             failed.append((given, "GitHub has no such repo, or didn't answer"))
@@ -184,7 +188,11 @@ class Snapshot:
 
 
 class _NoAnswer(Exception):
-    pass
+    """We learned nothing about the repo. `down`: GitHub isn't serving us at all, so the next repo won't do better."""
+
+    def __init__(self, why: str, down: bool = False):
+        super().__init__(why)
+        self.down = down
 
 
 def _ask(ctx: Context, path: str, *final: int) -> tuple[int, Any]:
@@ -193,15 +201,16 @@ def _ask(ctx: Context, path: str, *final: int) -> tuple[int, Any]:
     try:
         resp = ctx.fetcher.request(f"{API}{path}", use_cache=False)
     except NetError:
-        raise _NoAnswer("no answer") from None
+        raise _NoAnswer("no answer", down=True) from None
     if resp.status in final:
         return resp.status, None
-    if resp.status != 200:
-        raise _NoAnswer("no answer" if resp.status == 599 else f"HTTP {resp.status}")
+    if resp.status != 200:  # a 403 without a rate limit is about this one repo
+        down = resp.status in (401, 429) or resp.status >= 500 or "rate limit" in resp.body.lower()
+        raise _NoAnswer("no answer" if resp.status == 599 else f"HTTP {resp.status}", down)
     try:
         return 200, resp.json()
     except ValueError:
-        raise _NoAnswer("an answer that isn't JSON") from None
+        raise _NoAnswer("an answer that isn't JSON", down=True) from None
 
 
 def _is_date(x: Any) -> bool:
@@ -217,22 +226,30 @@ _FIELDS = {"full_name": ("name", str), "stargazers_count": ("stars", int), "fork
            "default_branch": ("default_branch", str)}
 
 
+def _facts(data: dict) -> dict[str, Any]:
+    """What one GitHub answer says about a repo."""
+    facts = {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
+    if _is_date(data.get("pushed_at")):
+        facts["pushed_at"] = data["pushed_at"]
+    lic = data.get("license", "")
+    if lic is None or isinstance(lic, dict):  # null: GitHub found no license file. NOASSERTION: one it can't identify.
+        facts["license"] = None if lic is None else str(lic.get("spdx_id") or "NOASSERTION")
+    return facts
+
+
 def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
     status, data = _ask(ctx, f"/repositories/{repo.repo_id}", *GONE)
     if status in GONE:
         return {"status": status}
     if not isinstance(data, dict) or data.get("id") != repo.repo_id:
         raise _NoAnswer("an answer about another repo")
-    facts: dict[str, Any] = {"status": 200}
-    facts |= {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
-    if _is_date(data.get("pushed_at")):
-        facts["pushed_at"] = data["pushed_at"]
-    if "license" in data:  # null: GitHub found no license file. NOASSERTION: found one it can't identify.
-        lic = data["license"]
-        facts["license"] = (lic.get("spdx_id") or "NOASSERTION") if lic else None
+    facts = _facts(data)
     if facts.keys() >= {"name", "stars", "license", "archived"}:
-        ctx.db.upsert_repo(trim_repo(data, "github:repo"))
-    return facts
+        try:
+            ctx.db.upsert_repo(trim_repo(data, "github:repo"))
+        except (AttributeError, TypeError, ValueError):
+            raise _NoAnswer("an answer we can't read") from None
+    return {"status": 200} | facts
 
 
 def _names_taken(ctx: Context, repo: Tracked, current: str | None) -> dict[str, Any]:
@@ -271,46 +288,52 @@ def _release_history(ctx: Context, repo: Tracked, n: int) -> list[Obs]:
             for at, tag in by_time.items() for m, v in (("release_tag", tag), ("release_at", at))]
 
 
+def _forget(ctx: Context, *paths: str) -> None:
+    """Drop GitHub's cached answers, so that nobody puts older facts back over what we just read."""
+    for path in paths:
+        ctx.db.clear_cache(f"{API}{path}")
+
+
 def snapshot(ctx: Context, at: str | None = None) -> Snapshot:
     """Read every tracked repo from GitHub (two calls each, past the cache) and store the answers.
-    A repo's first snapshot takes a third call, for the releases before it.
+    A repo's first snapshot takes a third call, for the releases before it, and so does every old name.
 
-    Each repo is stored as soon as it is read, so an interrupted snapshot keeps what it has. After
-    `watch.stop_after_failures` repos in a row without an answer it stops asking.
+    Each repo is stored as soon as it is read, so an interrupted snapshot keeps what it has. Any question that
+    GitHub fails to answer for `watch.stop_after_failures` repos in a row isn't asked again.
     """
     series, repos = Series(ctx.db), tracked(ctx.db)
     stamp = utc(at or now_iso())
     taken = set(series.times(NAMESPACE))
     while stamp in taken:  # two snapshots in one second stay two snapshots
         stamp = utc(datetime.fromisoformat(stamp) + timedelta(seconds=1))
-    res, in_a_row = Snapshot(at=stamp), 0
+    res, missed = Snapshot(at=stamp), Counter[str]()
     limit, n_releases = (int(ctx.cfg["watch"][k]) for k in ("stop_after_failures", "release_history"))
+
+    def ask(repo: Tracked, what: str, call: Callable, *args: Any) -> Any:
+        """The answer to one question about one repo, or None with the failure noted."""
+        why = "not asked: GitHub had stopped answering"
+        if missed[what] < limit:
+            try:
+                out = call(ctx, repo, *args)
+                missed[what] = 0
+                return out
+            except _NoAnswer as e:
+                why, missed[what] = str(e), missed[what] + 1 if e.down else 0
+        res.failures.append((repo.name, f"{what}: {why}" if what else why))
+        return None
+
     for repo in repos:
-        if in_a_row >= limit:
-            res.failures.append((repo.name, "not asked: GitHub had stopped answering"))
-            continue
-        try:
-            facts, in_a_row = _repo_facts(ctx, repo), 0
-        except _NoAnswer as e:
-            in_a_row += 1
-            res.failures.append((repo.name, str(e)))
+        if (facts := ask(repo, "", _repo_facts)) is None:
             continue
         history: list[Obs] = []
         if facts["status"] == 200:
-            asked = "latest release"
-            try:
-                facts |= _release_facts(ctx, repo)
-                known = series.window(subject(repo.repo_id), "release_tag")
-                if facts["release_tag"] and n_releases and not any(o.source == HISTORY for o in known):
-                    asked = "earlier releases"
-                    history = _release_history(ctx, repo, n_releases)
-            except _NoAnswer as e:
-                res.failures.append((repo.name, f"{asked}: {e}"))
-        try:
-            facts |= _names_taken(ctx, repo, facts.get("name"))
-        except _NoAnswer as e:
-            res.failures.append((repo.name, f"who has its old name: {e}"))
+            facts |= ask(repo, "latest release", _release_facts) or {}
+            known = series.window(subject(repo.repo_id), "release_tag")
+            if facts.get("release_tag") and n_releases and not any(o.source == HISTORY for o in known):
+                history = ask(repo, "earlier releases", _release_history, n_releases) or []
+        facts |= ask(repo, "who has its old name", _names_taken, facts.get("name")) or {}
         series.record([*history, *(Obs(subject(repo.repo_id), m, stamp, v, "github:repo") for m, v in facts.items())])
+        _forget(ctx, f"/repositories/{repo.repo_id}", *(f"/repos/{n}" for n in _known_names(ctx.db, repo.repo_id)))
         res.read += 1
     return res
 
