@@ -19,6 +19,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -152,6 +153,11 @@ def fixture_name(key: str) -> str:
     return hashlib.sha1(key.encode()).hexdigest()[:20] + ".json"
 
 
+# Fixtures are committed to a public repo, and package registries list maintainers' addresses.
+_REGISTRY = re.compile(r"^https?://(registry\.npmjs\.org|pypi\.org|crates\.io)/")
+_EMAIL = re.compile(r"(?!git@)\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}")
+
+
 class RecordedTransport:
     """Replays JSON fixtures from a directory. With `inner` set, records misses."""
 
@@ -172,8 +178,9 @@ class RecordedTransport:
         resp = self.inner.request(method, url, headers, body)
         self.dir.mkdir(parents=True, exist_ok=True)
         keep = {k: v for k, v in resp.headers.items() if k in ("link", "content-type", "location")}
+        body = _EMAIL.sub("hidden@example.com", resp.body) if _REGISTRY.search(url) else resp.body
         path.write_text(json.dumps({"key": key, "status": resp.status, "headers": keep,
-                                    "body": resp.body}, indent=1))
+                                    "body": body}, indent=1))
         return resp
 
 
