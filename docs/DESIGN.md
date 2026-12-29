@@ -415,6 +415,12 @@ What changes one level down:
     nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
     because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
     Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
+67. **The exam publishes totals only, and a published group has at least 5 pieces** (`puzzle exam`). `seal` checks
+    the exam and freezes it by hash, and can't replace an earlier seal. It refuses any repo the dev set also uses.
+    Its errors say what kind of problem it is; the details stay in the private folder. `run` works on a copy of the
+    evidence store's answers, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
+    `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
+    kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
 
 ## Where I departed from the brief, and why
 
