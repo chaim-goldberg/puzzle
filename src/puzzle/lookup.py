@@ -32,7 +32,7 @@ from typing import Any
 
 from .config import Config, deep_merge
 from .context import Context
-from .decide import allowed_modes_for, decide, fit_of, risks_for, size_preferences
+from .decide import allowed_modes_for, decide, fit_of, risks_for, score_restrictions, size_preferences
 from .github import API, GitHub
 from .licenses import classify_spdx, obligations
 from .manifests import valid_full_name
@@ -87,8 +87,8 @@ class Budget:
 
     def run(self, fn: Callable[[], Any]) -> Any:
         """fn() on its own thread, abandoned at the deadline, so nothing it waits on (a lock held by
-        another process, a stuck socket) can hold the caller. An abandoned request still finishes
-        in the background and fills the cache for the next ask."""
+        another process, a stuck socket) can hold the caller. An abandoned request ends on its
+        own; its result is lost if the caller has closed the store by then."""
         box: SimpleQueue = SimpleQueue()
 
         def body() -> None:
@@ -330,9 +330,16 @@ class _Call:
 
     def modes(self, piece: Piece, s: CandidateScore, rep: ReadReport | None) -> tuple[list[Mode], str]:
         """What may be done with this repo here, and why: the decide stage's rules for one candidate."""
+        floor_ratio = float(self.ctx.cfg.get_path("score.floor_mode_ratio", 0.25))
         modes, why = allowed_modes_for(
-            s, rep, self.policy, piece=piece, floor_ratio=float(self.ctx.cfg.get_path("score.floor_mode_ratio", 0.25)),
+            s, rep, self.policy, piece=piece, floor_ratio=floor_ratio,
             min_license_confidence=float(self.ctx.cfg.get_path("decide.min_license_confidence", 0.6)))
+        # the scoring stage takes modes away without a word in `why`: say it here
+        limits = score_restrictions(s, floor_ratio)
+        if "other-language" in s.flags:
+            limits[Mode.COPY] = "it is written in another language, so port it (adapt) or study it"
+        why += "".join(f" {m.value.capitalize()} is off: {reason}." for m, reason in limits.items()
+                       if m not in modes and reason not in why)
         blocked = [g.name for g in s.gates if g.hard and not g.passed]
         if rep and rep.registry:
             blocked.append("deprecated in its package registry")
@@ -542,7 +549,7 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
         if lic is None else {"spdx": lic.spdx or "none", "class": lic.license_class.value, "source": lic.source,
                              "confidence": round(lic.confidence, 2)},
         "status": {"archived": facts.archived, "fork_of": fork_of if facts.is_fork else None,
-                   "last_push": f"{(facts.pushed_at or '')[:10]} ({pushed:.0f} days ago)" if pushed is not None else None,
+                   "last_push": f"{(facts.pushed_at or '')[:10]}, {pushed:.0f}d ago" if pushed is not None else None,
                    "registry": rep.registry},
         "stars": facts.stars, "health": _detail(s, "health"), "adoption": _detail(s, "adoption"),
         "authenticity": _detail(s, "authenticity"), "flags": flags, "advisories": rep.vulns, "packages": rep.package_names,

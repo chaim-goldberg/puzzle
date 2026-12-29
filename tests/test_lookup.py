@@ -466,3 +466,15 @@ def test_no_llm_is_asked_unless_config_says_so(ctx):
     out = find(ctx)
     assert ctx.llm.calls > 0 and out["suggestion"]["judge_says"] == "The judge wrote this."
     assert "wrote this" not in out["suggestion"]["why"]
+
+
+def test_every_mode_that_is_off_says_why(ctx):
+    """Seen live: "Permissive: depend, copy or adapt" beside a mode list without depend."""
+    tiny = repo_json(4, "tiny/human-dates", "Human dates", stars=20)
+    port = repo_json(5, "other/human-dates", "Human dates", language="Ruby")
+    put_search(ctx.fx, "human dates", [tiny, port])
+    put_repo(ctx.fx, tiny)
+    put_repo(ctx.fx, port)
+    by = {c["repo"]: c for c in find(ctx)["candidates"]}
+    assert "depend" not in by["tiny/human-dates"]["modes"] and "star floor" in by["tiny/human-dates"]["modes_why"]
+    assert "copy" not in by["other/human-dates"]["modes"] and "another language" in by["other/human-dates"]["modes_why"]
