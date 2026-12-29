@@ -11,6 +11,7 @@ from functools import wraps
 from pathlib import Path
 
 from .context import Context
+from .llm import LLMLog
 from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult, VerifyResult
 from .runstore import STAGE_ORDER, RunStore
 
@@ -35,19 +36,27 @@ def _tracked(ctx: Context, fn: Callable):
 LLM_NOTE = "LLM failed in "
 
 
+LLM_STALE = f"{LLM_NOTE}score, since rerun"  # score is redone, but the saved decisions used the old scores
+
+
 def _reports_llm_failures(stage: str):
     """Stages may fall back to rules when the LLM can't answer, but the run must say it happened."""
 
     def deco(fn: Callable):
         @wraps(fn)
         def inner(ctx: Context, store: RunStore, *a, **kw):
-            seen = len(getattr(ctx.llm, "failures", []))
+            ctx.llm_log = LLMLog()
             out = fn(ctx, store, *a, **kw)
-            failed = getattr(ctx.llm, "failures", [])[seen:]
+            why = ctx.llm_log.summary()
             meta = store.meta()
-            notes = [n for n in meta.notes if not n.startswith(f"{LLM_NOTE}{stage}:")]
-            if failed:
-                notes.append(f"{LLM_NOTE}{stage}: {len(failed)} call(s), rules decided instead. {failed[-1][:240]}")
+            old = [n for n in meta.notes if n.startswith(f"{LLM_NOTE}{stage}")
+                   or (stage == "decide" and n.startswith(LLM_STALE))]
+            notes = [n for n in meta.notes if n not in old]
+            if why:
+                notes.append(f"{LLM_NOTE}{stage}: {why}")
+            elif stage == "score" and old and store.has("decide"):
+                notes.append(f"{LLM_STALE}: the saved decisions still rest on rules-only scores. "
+                             f"Run `puzzle run --resume {store.dir.name} --start-at score`.")
             if notes != meta.notes:
                 meta.notes = notes
                 store.save_meta(meta)
@@ -58,6 +67,16 @@ def _reports_llm_failures(stage: str):
 
 def llm_warnings(store: RunStore) -> list[str]:
     return [n for n in store.meta().notes if n.startswith(LLM_NOTE)]
+
+
+def rules_only_banner(warnings: list[str], fix: str) -> str:
+    """Markdown for the top of a report. Empty when no result rests on rules that the LLM should have checked."""
+    from .report import md
+
+    if not any("rules decided" in w or "rules-only" in w for w in warnings):
+        return ""
+    return ("> **Partly or fully rules only.** This run asked for the LLM and didn't always get it, so fit and picks "
+            f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in warnings) + "\n")
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -199,14 +218,11 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
         lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
         if lines:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
-    warnings = llm_warnings(store)
-    if warnings:
-        from .report import md
-
-        title, _, body = report_md.partition("\n")
-        report_md = (f"{title}\n\n> **Partly or fully rules only.** This run asked for the LLM and didn't get it, so "
-                     "fit and picks are weaker than usual. Fix the cause and rerun score.\n"
-                     + "".join(f">\n> - {md(w)}\n" for w in warnings) + body)
+    title, _, body = report_md.partition("\n")
+    fix = f"Fix the cause, then run `puzzle run --resume {store.dir.name} --start-at score`."
+    banner = rules_only_banner(llm_warnings(store), fix)
+    if banner:
+        report_md = f"{title}\n\n{banner}{body.lstrip()}"
     store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
     store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos))  # type: ignore[arg-type]

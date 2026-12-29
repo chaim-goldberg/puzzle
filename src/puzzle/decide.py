@@ -714,11 +714,12 @@ def _ask_llm(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadRepor
         if extra is not None and extra not in shown:
             shown.append(extra)
     try:
-        ans = ctx.llm.complete_json(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
-                                    system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
+        ans = ctx.ask(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
+                      system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
         return ans, shown, ""
     except Exception as e:  # noqa: BLE001 - LLM is optional; rules stand
-        return None, shown, f"{type(e).__name__}: {e}"[:200]
+        ctx.llm_log.fall_back(piece.id, e)
+        return None, shown, ctx.llm_log.fell_back[piece.id]
 
 
 # ---------------------------------------------------------------------------
