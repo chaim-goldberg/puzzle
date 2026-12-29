@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from .config import PROJECT_ROOT, Config, load_config
 from .db import Database
 from .github import GitHub
-from .llm import LLM, CachedLLM, make_llm
+from .llm import LLM, CachedLLM, LLMLog, LLMUnavailable, clean_error, make_llm
 from .net import Fetcher, RateLimiter, make_transport
 
 
@@ -24,6 +25,21 @@ class Context:
     gh: GitHub
     llm: LLM
     root: Path = field(default=PROJECT_ROOT)
+    llm_log: LLMLog = field(default_factory=LLMLog)  # the current stage's calls; each stage starts a new one
+
+    def ask(self, prompt: str, schema: dict, **kw: Any) -> dict:
+        """How stages call the LLM. Every failure is logged, and raised as LLMUnavailable with a reason
+        that is safe to save. A caller that carries on without the answer calls `llm_log.fall_back`."""
+        log = self.llm_log
+        with log.lock:
+            log.asked += 1
+        try:
+            return self.llm.complete_json(prompt, schema, **kw)
+        except Exception as e:
+            why = clean_error(e if isinstance(e, LLMUnavailable) else f"{type(e).__name__}: {e}")
+            with log.lock:
+                log.failed.append(why)
+            raise LLMUnavailable(why) from e
 
     def close(self) -> None:
         self.db.close()

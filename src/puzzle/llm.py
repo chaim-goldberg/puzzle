@@ -15,9 +15,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import threading
 import time
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -26,6 +28,50 @@ from .models import CallStats
 
 class LLMUnavailable(RuntimeError):
     pass
+
+
+_CLEAN = [  # what a failing CLI prints ends up in runs/, which people commit
+    (re.compile(r"://[^/\s@]+@"), "://"),  # logins inside URLs
+    (re.compile(r"(?i)\b(bearer|token|api[-_ ]?key|password)\b(\s*[:=]\s*|\s+)\S+"), r"\1 <hidden>"),
+    (re.compile(r"\b(?:sk-|gh[a-z]_|github_pat_|xox[a-z]-)[\w-]{8,}"), "<hidden>"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "<email>"),
+    (re.compile(r"(?:/Users|/home)/[^/\s:]+|\b[A-Za-z]:\\Users\\[^\\\s]+"), "~"),
+]
+
+
+def clean_error(text: Any) -> str:
+    """An error as one short line without home paths, emails or credentials."""
+    s = " ".join(str(text or "").split())
+    for pattern, put in _CLEAN:
+        s = pattern.sub(put, s)
+    return (s if len(s) <= 240 else s[:239] + "…") or "no reason given"
+
+
+@dataclass
+class LLMLog:
+    """What happened to the LLM calls of one stage. Stages may fall back to rules, but the run has to say so."""
+
+    asked: int = 0
+    failed: list[str] = field(default_factory=list)  # one reason per failed call
+    fell_back: dict[str, str] = field(default_factory=dict)  # piece id -> why rules decided instead
+    lock: Any = field(default_factory=threading.Lock, repr=False)
+
+    def fall_back(self, who: str, why: Any) -> None:
+        with self.lock:
+            self.fell_back[who] = clean_error(why)
+
+    def recovered(self, who: str) -> None:
+        with self.lock:
+            self.fell_back.pop(who, None)
+
+    def summary(self, unit: str = "piece") -> str | None:
+        if not self.failed and not self.fell_back:
+            return None
+        n = max(len(self.failed), len(self.fell_back))  # an answer nobody could use is a failed call too
+        who = sorted(self.fell_back)  # threads finish in any order
+        what = (f"rules decided instead for {len(who)} {unit}(s): {', '.join(who[:8])}{', ...' if len(who) > 8 else ''}"
+                if who else f"every {unit} still got an LLM answer")
+        return f"{n} of {max(n, self.asked)} call(s); {what}. {[*self.fell_back.values(), *self.failed][-1]}"
 
 
 class LLM(Protocol):
@@ -83,13 +129,16 @@ class ClaudeCLI:
             except subprocess.TimeoutExpired:
                 last_err = "timeout"
                 continue
+            except OSError as e:  # no such binary
+                last_err = clean_error(f"{type(e).__name__}: {e}")
+                break
             try:
                 out = json.loads(p.stdout)
             except json.JSONDecodeError:
-                last_err = (p.stderr or p.stdout)[:500]
+                last_err = clean_error(p.stderr or p.stdout)
                 continue
             if out.get("is_error"):
-                last_err = str(out.get("result"))[:500]
+                last_err = clean_error(out.get("result"))
                 continue
             usage = out.get("usage") or {}
             with self._lock:
@@ -189,6 +238,17 @@ def make_llm(cfg: dict, backend: str | None = None) -> LLM:
         return FixtureLLM(llm_cfg.get("fixture_dir", "tests/fixtures/llm"),
                           inner=ClaudeCLI(model=llm_cfg.get("model", "sonnet")))
     raise ValueError(f"unknown llm backend {backend}")
+
+
+def probe(llm: LLM) -> str | None:
+    """One tiny real call. None when the LLM answers, else the reason it can't."""
+    inner = getattr(llm, "inner", None) or llm  # past the cache: a cached answer proves nothing
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+    try:
+        inner.complete_json('Reply {"ok": true}.', schema, tag="probe")
+    except LLMUnavailable as e:
+        return clean_error(str(e).removeprefix("claude-cli failed: "))
+    return None
 
 
 def available(llm: LLM) -> bool:
