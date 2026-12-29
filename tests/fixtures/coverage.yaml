@@ -6,8 +6,8 @@
 #   partly  some of it, or only in narrow cases
 #   no      it doesn't
 #   unknown the docs weren't checked
-# Used to label merges as sound or not: a moved piece counts as `covered` only on `yes`, and is
-# always reported apart from `pick`.
+# Used to say whether a merge was sound: only a move marked `yes` is. It is reported next to the piece's
+# grade and never changes it.
 label: ai-docs-read
 plans:
   "5":
