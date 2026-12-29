@@ -44,7 +44,7 @@ from puzzle.models import (
     SearchResult,
     SizeClass,
 )
-from puzzle.net import Response
+from puzzle.net import Response, fixture_key, fixture_name
 from puzzle.prose import Prose
 from puzzle.report import assembly_markdown, report_markdown
 from puzzle.verify import apply_verify, verify, verify_markdown, verify_summary
@@ -185,6 +185,9 @@ def net(synth_ctx):
 def npm_entry(ctx, name=NAME, repository=None, status=200, **kw):
     body = {"name": name, "version": "1.0.0", **({"repository": {"url": repository}} if repository else {}), **kw}
     put_fixture(ctx.fx, f"{NPM}/{name.replace('/', '%2F')}/latest", body, status=status)
+    signature = f"{DD}/NPM/packages/{name.replace('@', '%40').replace('/', '%2F')}/versions/1.0.0"
+    if not (ctx.fx / fixture_name(fixture_key("GET", signature, {}, None))).exists():
+        provenance(ctx, name=name)  # deps.dev answers: not signed. A test that wants another answer says so itself
 
 
 def provenance(ctx, repo=None, name=NAME, system="NPM", status=200, verified=True, extra=None):

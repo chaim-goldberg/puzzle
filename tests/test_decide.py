@@ -1,3 +1,5 @@
+import pytest
+
 from conftest import proven
 from puzzle.decide import decide, install_hint
 from puzzle.identity import identify
@@ -241,9 +243,9 @@ def test_big_standard_depends_with_risks(ctx):
 
 
 def test_unconfirmed_package_is_usable_but_flagged(ctx):
-    rd = read("acme/colorful", pkgs={"pypi": "colourpy2"}, status="unconfirmed")
+    rd = read("acme/colorful", pkgs={"pypi": "colorful2"}, status="unconfirmed")
     d = run(ctx, piece(), [cand("acme/colorful", 0.8)], [rd])
-    assert d.mode == Mode.DEPEND and d.install_hint == "uv add colourpy2" and "unconfirmed" in d.install_note
+    assert d.mode == Mode.DEPEND and d.install_hint == "uv add colorful2" and "unconfirmed" in d.install_note
     assert any("unconfirmed" in r and "look-alike" in r for r in d.risks) and "unconfirmed" in d.reason
 
 
@@ -440,6 +442,16 @@ def test_malware_in_the_current_release_is_never_a_dependency(ctx):
     assert d.pick == "acme/clean" and "listed as malware" in d.reason and "MAL-2026-1" in d.reason
     d = run(ctx, p, [cand("acme/graphs", 0.9)], [hit])
     assert d.mode != Mode.DEPEND and d.install_hint is None
+
+
+@pytest.mark.parametrize(("flagged", "language", "depends"), [("npm", "python", True), ("npm", "javascript", False), ("pypi", "python", False)])
+def test_only_the_package_being_installed_is_checked(ctx, flagged, language, depends):
+    """A repo with a clean PyPI package and a flagged npm one stays a Python dependency (review of #11, item 6)."""
+    rep = read("acme/thing", kb=300, pkgs={"npm": "thing", "pypi": "thing"})
+    rep.registry = {f"{flagged}:thing": "deprecated: use other-thing"}
+    d = run(ctx, piece(size=SizeClass.COMMODITY, language=language), [cand("acme/thing", 0.8)], [rep])
+    assert (d.mode == Mode.DEPEND) is depends
+    assert ("0 registry status" in rules(d)) is not depends
 
 
 def test_registry_deprecated_alone_is_never_a_dependency(ctx):

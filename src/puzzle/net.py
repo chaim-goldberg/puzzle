@@ -265,10 +265,10 @@ _JSON_API = re.compile(r"^https?://(?:api\.github\.com/|registry\.npmjs\.org/|py
 
 
 def _checked(url: str, headers: dict[str, str], resp: Response) -> Response:
-    """A 200 that should be JSON and isn't (a hotel login page, a proxy's notice, half a body) is no answer:
+    """A 200 that should be JSON and isn't (a hotel login page, a proxy's notice, half a body, nothing) is no answer:
     report it like a network failure, so nothing reads it as "nothing found" and it is never cached."""
     accept = headers.get("Accept", "json")
-    if resp.status != 200 or not resp.body or "json" not in accept or not _JSON_API.match(url):
+    if resp.status != 200 or "json" not in accept or not _JSON_API.match(url):
         return resp
     try:
         json.loads(resp.body)

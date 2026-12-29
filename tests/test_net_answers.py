@@ -43,7 +43,7 @@ def found(cut: bool, n=0) -> str:
 
 @pytest.mark.parametrize("url", [SEARCH, "https://registry.npmjs.org/x/latest", "https://pypi.org/pypi/x/json", "https://crates.io/api/v1/crates/x",
                                  "https://api.deps.dev/v3/projects/x", "https://api.osv.dev/v1/query", "https://api.github.com/repos/a/b"])
-@pytest.mark.parametrize("body", [LOGIN, '{"items": ['])
+@pytest.mark.parametrize("body", [LOGIN, '{"items": [', ""])
 def test_a_page_that_is_not_json_is_no_answer_and_is_not_cached(tmp_path, url, body):
     f, t = fetcher(tmp_path, (200, body), retries=0)
     assert f.request(url).status == 599 and f.get_json(url) is None

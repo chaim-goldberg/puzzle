@@ -36,9 +36,20 @@ from conftest import put_fixture
 from puzzle.board import board_data
 from puzzle.config import PROJECT_ROOT
 from puzzle.decide import decide
-from puzzle.identity import attach, identify, install_command, install_target, primary
+from puzzle.identity import (
+    attach,
+    can_depend,
+    identify,
+    install_command,
+    install_target,
+    primary,
+    prose_for,
+    shown_install,
+    why_no_package,
+)
 from puzzle.manifests import parse_manifest
 from puzzle.models import (
+    Decision,
     Mode,
     PackageIdentity,
     PackageStatus,
@@ -302,14 +313,63 @@ def test_numpy_style_release_repo_is_not_a_stranger(net):
     """numpy/numpy's wheels are built and signed in numpy/numpy-release: same owner, so still confirmed."""
     npm_entry(net, repository=FAMOUS)
     provenance(net, "acme/famous-release")
+    put_fixture(net.fx, f"{API}/repos/acme/famous-release", {"id": 8, "full_name": "acme/famous-release"})
     assert identify(net, "npm", NAME, report({"name": NAME})).status == CONFIRMED
 
 
-def test_an_unanswered_signature_check_is_mentioned(net):
+def test_an_unanswered_signature_check_confirms_nothing(net):
+    """The page links back, but the check that would show a stranger's signature failed (review of #11, item 5)."""
+    for name in (NAME, "famous-core"):
+        npm_entry(net, name, repository=FAMOUS)
+        provenance(net, name=name, status=500)
+        i = identify(net, "npm", name, report({"name": name}))
+        assert i.status == UNCONFIRMED and any("could not be checked" in e for e in i.evidence)
+    rep = report({"name": "famous-core"}, identities=[i])
+    command, note = shown_install(Decision(piece_id="p", mode=Mode.DEPEND, pick="acme/famous", pick_repo_id=7, reason="", license_consequence=""),
+                                  "javascript", rep)
+    assert command == "npm i famous-core"
+    assert note.startswith("unconfirmed") and "signed build record could not be checked" in note and "names no source repo" not in note
+    assert prose_for([rep]).text(f"Package `famous-core` is {note} (look-alike packages).") == f"Package `famous-core` is {note} (look-alike packages)."
+    # nothing but the failed check ties an unrelated name to the repo, so it isn't shown at all
+    assert install_target("javascript", "acme/famous", report({"name": NAME}, identities=[identify(net, "npm", NAME, report({"name": NAME}))])) is None
+
+
+def test_a_signature_from_the_same_name_on_another_host_is_a_strangers(net):
     npm_entry(net, repository=FAMOUS)
-    provenance(net, status=500)
-    i = identify(net, "npm", NAME, report({"name": NAME}))
-    assert i.status == CONFIRMED and any("could not be checked" in e for e in i.evidence)
+    provenance(net, extra={"attestations": [{"type": "x", "verified": True, "sourceRepository": "https://gitlab.com/acme/famous"}]})
+    assert identify(net, "npm", NAME, report({"name": NAME})).status == WRONG
+
+
+@pytest.mark.parametrize(("name", "shown"), [("my-app", False), ("server", False), ("@app/web", False), ("famous-js", True), ("@acme/web", True)])
+def test_a_generic_root_name_needs_to_resemble_the_repo(net, name, shown):
+    """`my-app` in the root manifest, on npm but not linked to the repo, is most likely someone else's (item 3)."""
+    npm_entry(net, name)
+    rep = report({"name": name})
+    attach(net, rep)
+    assert [i.status for i in rep.identities if i.name == name] == [UNCONFIRMED]
+    assert can_depend("javascript", "acme/famous", rep) is shown and (install_target("javascript", "acme/famous", rep) is not None) is shown
+    if not shown:
+        assert name not in why_no_package("javascript", rep)
+
+
+def test_a_generic_root_name_does_not_end_the_search_for_the_real_package(net):
+    tree(net, {"packages/core/package.json": {"name": "@acme/core"}})
+    npm_entry(net, "my-app")
+    npm_entry(net, "famous", status=404)
+    npm_entry(net, "@acme/core", repository=FAMOUS)
+    rep = report({"name": "my-app"})
+    attach(net, rep)
+    assert install_command(install_target("javascript", "acme/famous", rep), rep) == "npm i @acme/core"
+
+
+def test_a_list_of_side_packages_says_it_is_partial():
+    """vuejs/core, babel/babel and mui/material-ui: the main package was not among those checked (item 7)."""
+    side = [PackageIdentity(ecosystem="npm", name=f"@acme/{n}", status=CONFIRMED, source="x", evidence=[], manifest_path=f"packages/{n}/package.json")
+            for n in ("alpha", "beta", "gamma")]
+    why = why_no_package("javascript", report(identities=side))
+    assert "@acme/alpha, @acme/beta, @acme/gamma" in why
+    assert "not a full list" in why and "main one may be missing" in why and "choose the one you need" not in why
+    assert prose_for([report(identities=side)]).text(f"No install command: {why}.") == f"No install command: {why}."
 
 
 # ---------------------------------------------------------------------------
@@ -329,14 +389,13 @@ def test_an_old_npm_name_with_capitals_is_still_a_name(net):
 
 
 def test_unconfirmed_root_package_keeps_its_command_with_a_warning(net):
-    npm_entry(net)
-    provenance(net)
-    rep = report({"name": NAME})
+    npm_entry(net, "famous-core")
+    rep = report({"name": "famous-core"})
     attach(net, rep)
     d, out = outputs(net, rep)
-    assert d.install_hint == f"npm i {NAME}" and "unconfirmed" in d.install_note
+    assert d.install_hint == "npm i famous-core" and "unconfirmed" in d.install_note
     for ln in (out["ASSEMBLY.md"] + out["REPORT.md"]).splitlines():
-        assert f"npm i {NAME}" not in ln or "unconfirmed" in ln
+        assert "npm i famous-core" not in ln or "unconfirmed" in ln
 
 
 def test_wrong_for_one_language_does_not_block_the_other(net):

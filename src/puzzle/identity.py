@@ -299,10 +299,12 @@ def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> Packa
         # Anyone can link to this repo, and the name may be one it declares but never published. A
         # signature can't be faked: a stranger's build wins over the page. The same owner's is fine
         # (numpy signs its wheels from numpy/numpy-release).
-        if signed == "other" and builder.split("/")[1].lower() != read.full_name.split("/")[0].lower():
+        host, owner = (builder.lower().split("/") + ["", ""])[:2]
+        if signed == "other" and (host, owner) != ("github.com", read.full_name.split("/")[0].lower()):
             return result(WRONG, "attestation", f"a verified build attestation names {builder}", says, declares)
-        return result(CONFIRMED, "registry+manifest", says, declares,
-                      *(["its signed build record could not be checked"] if signed == "error" else []))
+        if signed == "error":  # a check that failed rules nothing out
+            return result(UNCONFIRMED, "registry+manifest", says, declares, "its signed build record could not be checked")
+        return result(CONFIRMED, "registry+manifest", says, declares)
     if signed == "this":
         return result(CONFIRMED, "attestation", "a verified build attestation names this repo", says, declares)
     if signed == "other":
@@ -337,6 +339,14 @@ def _same_name(read: ReadReport, package: str) -> bool:
     """Only picks which proven name is the main one, so a loose match can't let a wrong name in."""
     repo = read.full_name.rsplit("/", 1)[-1]
     return bool(_norm(package)) and _norm(package) in {_norm(repo), _norm(_LANG_AFFIX.sub("", repo))}
+
+
+def _resembles(read: ReadReport, i: PackageIdentity) -> bool:
+    """Is an unconfirmed name at least like the repo's? A package.json saying "server" or "my-app" is not
+    evidence that npm's `server` is theirs. A Go path is custom by nature and always shown as unconfirmed."""
+    owner, repo = read.full_name.split("/", 1)
+    scope = i.name.split("/", 1)[0] if i.name.startswith("@") else ""
+    return i.ecosystem == "go" or _related(i.name, [repo]) or bool(scope and _related(scope, [owner, repo]))
 
 
 def _settle_private(ctx: Context, read: ReadReport) -> None:
@@ -450,7 +460,7 @@ def published_names(ctx: Context, read: ReadReport) -> list[PackageIdentity]:
             m = fetch(eco, p)
             if m and not m.private and is_main(check(eco, m.package_name)):
                 return
-        if any(i.ecosystem == eco and i.status == UNCONFIRMED and _at_root(i) for i in out.values()):
+        if any(i.ecosystem == eco and i.status == UNCONFIRMED and _at_root(i) and _resembles(read, i) for i in out.values()):
             return  # the root names its package; the registry page just doesn't link back
         guess = read.full_name.split("/", 1)[-1].lower()
         if valid_package_name(eco, guess) and (eco, normalize(eco, guess)) not in out:
@@ -516,20 +526,9 @@ def ensure(ctx: Context, reads: ReadResult) -> bool:
 
 
 def usable(read: ReadReport | None) -> list[PackageIdentity]:
-    """Names that may be printed. An unconfirmed name buried in a subfolder must at least resemble
-    the repo: `server/package.json` saying "server" is not evidence that npm's `server` is theirs."""
-    out = []
-    for i in (read.identities if read else None) or []:
-        if not valid_package_name(i.ecosystem, i.name):
-            continue
-        if i.status == UNCONFIRMED:
-            owner, repo = read.full_name.split("/", 1)
-            scope = i.name.split("/", 1)[0] if i.name.startswith("@") else ""
-            if not (_at_root(i) or i.ecosystem == "go" or _related(i.name, [repo]) or (scope and _related(scope, [owner, repo]))):
-                continue
-        if i.status in (CONFIRMED, UNCONFIRMED):
-            out.append(i)
-    return out
+    """Names that may be printed: proven ones, and unconfirmed ones that resemble the repo."""
+    return [i for i in (read.identities if read else None) or [] if valid_package_name(i.ecosystem, i.name)
+            and (i.status == CONFIRMED or i.status == UNCONFIRMED and _resembles(read, i))]  # type: ignore[arg-type]
 
 
 def primary(read: ReadReport | None) -> dict[str, PackageIdentity]:
@@ -587,6 +586,9 @@ def status_note(target: PackageIdentity | None) -> str | None:
         return None
     if target.ecosystem == "go":
         return "unconfirmed: go.mod uses a custom module path that was not looked up; check it before installing"
+    if target.source == "registry+manifest":
+        return (f"unconfirmed: the {REGISTRY.get(target.ecosystem, target.ecosystem)} page links to this repo, but its signed build "
+                "record could not be checked, so a look-alike can't be ruled out; open the page and check it before installing")
     return (f"unconfirmed: the {REGISTRY.get(target.ecosystem, target.ecosystem)} page names no source repo, only this "
             "repo's own manifest claims the name; open the page and check it before installing")
 
@@ -599,8 +601,8 @@ def why_no_package(language: str | None, read: ReadReport | None) -> str:
         return "its package was not checked (this run was saved before package checks; rerun from read)"
     several = [i.name + (" (unconfirmed)" if i.status == UNCONFIRMED else "") for i in usable(read)]
     if several:
-        return (f"it publishes several packages and none is clearly the main one ({', '.join(several[:6])}"
-                + (", ..." if len(several) > 6 else "") + "): choose the one you need")
+        return (f"it publishes several packages and Puzzle could not tell which is the main one. It found {', '.join(several[:6])}, "
+                "but this is not a full list and the main one may be missing: look on the repo's own page")
     eco = ECOSYSTEM_BY_LANGUAGE.get((language or "").lower())
     if eco in NOT_CHECKED:
         return f"Puzzle does not check {eco} packages: find the name on the repo's own page"
@@ -609,7 +611,7 @@ def why_no_package(language: str | None, read: ReadReport | None) -> str:
         return f"its package was not checked ({', '.join(unknown)} could not be asked); rerun from read"
     named = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities})
     if named:
-        return (f"no installable package was found for it: the name(s) it uses are private, unpublished or "
+        return (f"no installable package was found for it: the name(s) it uses are private, unpublished, too general or "
                 f"someone else's on {', '.join(named)}")
     return "no installable package was found for it"
 
