@@ -48,6 +48,17 @@ def test_fetcher_caches(tmp_path):
     assert s.search_calls == 1 and s.cached_calls == 1
 
 
+def test_nested_tracking_removes_its_own_counter(tmp_path):
+    """Two counters that both read zero are equal, so removing by value could take the caller's."""
+    f = Fetcher(Database(tmp_path / "x.sqlite"), CountingTransport(), None)
+    for _ in range(300):
+        with f.track() as outer:
+            with f.track():
+                pass
+            assert f._trackers.stack[0] is outer and len(f._trackers.stack) == 1
+        assert not f._trackers.stack
+
+
 def test_recorded_transport_replays(tmp_path):
     url = "https://api.github.com/repos/a/b"
     key = fixture_key("GET", url, {}, None)

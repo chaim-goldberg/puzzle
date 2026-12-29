@@ -183,6 +183,12 @@ policy:                      # describes the target project; drives license cons
   allow_gpl_dependencies: false
   allow_agpl: false
 
+exam:                        # puzzle exam: the private held-out exam (exam.py)
+  dir: private/holdout       # where `exam compare` finds results by label, in the main checkout
+  min_cell: 5                # published groups and counts under this many pieces are merged or hidden
+  alpha: 0.05                # `exam compare` calls a difference real below this p
+  stop_after_failures: 3     # LLM calls or GitHub requests failing in a row before a run stops, to be resumed
+
 llm:
   backend: claude-cli        # claude-cli | none | fixture
   model: sonnet              # alias passed to `claude --model`

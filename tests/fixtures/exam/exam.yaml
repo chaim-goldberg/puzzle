@@ -1,0 +1,90 @@
+# A MADE-UP exam, only for tests/test_exam.py. None of these repos exist. The real held-out exam is
+# private and never published. Same format, so this is also the format's example.
+version: 1
+plans:
+  zplan-loom: {title: Quillfern loom companion, language: python}
+  zplan-tide: {title: Brackwater tide almanac, language: typescript}
+pieces:
+  # -- pieces with a known answer --
+  - id: zq-chart
+    plan: zplan-loom
+    title: Render knitting charts as vector images
+    size: small_focused
+    answers: [glimmerknit/chartweaver]
+    label: ai-pick
+    evidence: madeup-evidence-chart
+  - id: zq-moon
+    plan: zplan-tide
+    title: Compute moon phases for any calendar date
+    size: small_focused
+    answers: [lunafolk/phasewheel]
+    label: objective
+    evidence: madeup-evidence-moon
+  - id: zq-dye            # listed under its old name: matched by id
+    plan: zplan-loom
+    title: Match dye colours between yarn brands
+    size: small_focused
+    language_strict: true
+    answers: [madderroot/dyematch-classic]
+    label: project-fact
+    evidence: madeup-evidence-dye
+  - id: zq-harbour
+    plan: zplan-tide
+    title: Predict harbour tides without a network
+    size: big_standard
+    answers: [saltmarsh/tidewright]
+    acceptable: [saltmarsh/ebbflow]
+    label: ai-pick
+    evidence: madeup-evidence-harbour
+  - id: zq-serial         # its answer never shows up in search
+    plan: zplan-loom
+    title: Drive a floor loom over a serial cable
+    size: big_unusual
+    answers: [heddleworks/shuttlepilot]
+    label: person
+    evidence: madeup-evidence-serial
+  - id: zq-winder         # a trap: the better-looking repo must not be picked
+    plan: zplan-loom
+    title: Parse bobbin winder logs
+    size: small_focused
+    answers: [spindleton/winderlog]
+    avoid: [spindleton/bobbinparse]
+    label: objective
+    evidence: madeup-evidence-winder
+  # -- pieces to write yourself --
+  - id: zq-odd
+    plan: zplan-loom
+    title: Tell whether a stitch count is odd
+    size: commodity
+    build: true
+    label: objective
+    evidence: madeup-evidence-odd
+  - id: zq-greeting
+    plan: zplan-tide
+    title: Greet the lighthouse keeper by surname
+    size: commodity
+    build: true
+    label: ai-pick
+    evidence: madeup-evidence-greeting
+  - id: zq-fathom
+    plan: zplan-tide
+    title: Turn fathoms into metres
+    size: small_focused
+    language: any
+    build: true
+    label: objective
+    evidence: madeup-evidence-fathom
+  - id: zq-ruler          # Puzzle will find something for this one: a forced pick
+    plan: zplan-tide
+    title: Draw a wooden ruler beside the graph
+    size: small_focused
+    build: true
+    label: ai-pick
+    evidence: madeup-evidence-ruler
+  - id: zq-tassel
+    plan: zplan-loom
+    title: Count tassels along a scarf edge
+    size: small_focused
+    build: true
+    label: ai-pick
+    evidence: madeup-evidence-tassel

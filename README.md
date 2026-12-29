@@ -66,6 +66,20 @@ uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yam
 The trap set has answers that aren't judgement calls: deprecated or sabotaged packages
 that must not be picked, and trivial pieces that should be built.
 
+The number that counts comes from a held-out exam nobody tunes to. Its pieces stay in a git-ignored folder;
+the repo gets its SHA-256 and totals only (`evals/exam/`). Puzzle writes its own queries for it.
+
+```bash
+uv run puzzle exam seal --exam private/holdout/exam-v1.yaml             # check it, freeze it, once
+uv run puzzle exam run --exam private/holdout/exam-v1.yaml --label base # also: --no-llm, --search-only
+uv run puzzle exam compare base my-change                               # better, worse or noise (sign test)
+```
+
+A run needs a working LLM unless you say `--no-llm`, and stops (exit code 75) instead of falling back to rules
+when a usage limit hits; repeat the command with `--resume`. To grade decisions by hand,
+`puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
+(right, wrong or unsure), and `puzzle marks summary` counts it.
+
 ## The evidence store
 
 ```bash

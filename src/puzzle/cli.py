@@ -14,6 +14,8 @@ from rich.table import Table
 
 from .config import PROJECT_ROOT, load_config
 from .context import Context, make_context
+from .exam import exam_app
+from .marks import marks_app
 from .runstore import STAGE_ORDER, RunStore, latest_run
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
@@ -58,6 +60,10 @@ def resolve_run(run: Path | None) -> RunStore:
         console.print("[red]No runs yet. Start with `puzzle run PLAN.md`.[/red]")
         raise typer.Exit(1)
     return store
+
+
+app.add_typer(exam_app, name="exam")
+app.add_typer(marks_app, name="marks")
 
 
 # ---------------------------------------------------------------------------
