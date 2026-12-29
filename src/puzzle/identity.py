@@ -16,8 +16,8 @@ else's code, so every name goes through `identify`:
                registry links here but nothing in the repo declares it. Never printed.
   unknown      the registry could not be asked. Shown as "not checked", never as confirmed.
 
-npm, PyPI and crates.io are checked. Swift packages install by the repo's own URL and Go modules
-by path, so there is no registry name to steal. Maven, RubyGems and the rest are not checked.
+`ECOSYSTEMS` is the one list of what is checked where. Swift packages install by the repo's own URL
+and Go modules by path, so there is no registry name to steal.
 
 The result is stored on the ReadReport (`identities`). Everything downstream takes names from
 `primary` / `install_target` and nothing else; manifests are never consulted again.
@@ -29,7 +29,7 @@ import json
 import re
 import urllib.parse
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, NamedTuple
 
 from .context import Context
 from .depsdev import _norm, _related
@@ -52,15 +52,37 @@ from .repomap import excluded_dir
 GITHUB_API = "https://api.github.com"
 DEPS_DEV = "https://api.deps.dev/v3/systems"
 DEPS_DEV_SYSTEM = {"pypi": "PYPI", "npm": "NPM", "cargo": "CARGO", "go": "GO"}
-REGISTRY = {"npm": "npm", "pypi": "PyPI", "cargo": "crates.io"}  # the ones we check, by display name
-PARSED = {"pypi", "npm", "cargo", "go", "swiftpm"}  # ecosystems whose manifests the read stage understands
-NOT_CHECKED = {"rubygems", "maven"}  # installable, but no manifest parser: absence proves nothing
+
+
+class Ecosystem(NamedTuple):
+    """What Puzzle asks about packages here. What isn't asked is "not known", never "nothing found"."""
+
+    registry: str
+    page: bool = False  # the registry's page is read: whose package it is, its latest version, is it deprecated
+    from_repo: bool = False  # installs from the repo itself, by its URL or path
+    osv: str | None = None  # the name OSV lists its advisories under
+
+
+ECOSYSTEMS = {
+    "npm": Ecosystem("npm", page=True, osv="npm"),
+    "pypi": Ecosystem("PyPI", page=True, osv="PyPI"),
+    "cargo": Ecosystem("crates.io", page=True, osv="crates.io"),
+    "go": Ecosystem("the Go module proxy", from_repo=True, osv="Go"),
+    "swiftpm": Ecosystem("Swift Package Manager", from_repo=True, osv="SwiftURL"),
+    "maven": Ecosystem("Maven Central"), "rubygems": Ecosystem("RubyGems"), "composer": Ecosystem("Packagist"),
+    "nuget": Ecosystem("NuGet"), "pub": Ecosystem("pub.dev"), "hex": Ecosystem("Hex"), "cran": Ecosystem("CRAN"),
+    "clojars": Ecosystem("Clojars"), "hackage": Ecosystem("Hackage"), "cpan": Ecosystem("CPAN"), "luarocks": Ecosystem("LuaRocks"),
+}
+REGISTRY = {eco: e.registry for eco, e in ECOSYSTEMS.items() if e.page}
+NOT_CHECKED = {eco for eco, e in ECOSYSTEMS.items() if not (e.page or e.from_repo)}  # finding no name there proves nothing
 
 # piece language -> package ecosystem
 ECOSYSTEM_BY_LANGUAGE = {
     "python": "pypi", "javascript": "npm", "typescript": "npm", "js": "npm", "ts": "npm",
     "swift": "swiftpm", "objective-c": "swiftpm", "rust": "cargo", "go": "go", "ruby": "rubygems",
-    "java": "maven", "kotlin": "maven",
+    "java": "maven", "kotlin": "maven", "scala": "maven", "groovy": "maven", "clojure": "clojars", "php": "composer",
+    "c#": "nuget", "f#": "nuget", "visual basic .net": "nuget", "dart": "pub", "elixir": "hex", "erlang": "hex",
+    "r": "cran", "haskell": "hackage", "perl": "cpan", "lua": "luarocks",
 }
 
 CONFIRMED, UNCONFIRMED = PackageStatus.CONFIRMED, PackageStatus.UNCONFIRMED
@@ -137,7 +159,7 @@ def _is_this_repo(ctx: Context, read: ReadReport, link: tuple[str, str]) -> bool
         rid = ctx.gh.resolve_id(full)
         if rid is None:  # a 404 (cached, so free to ask again) means no such repo; anything else is a failure
             resp = ctx.fetcher.request(f"{GITHUB_API}/repos/{full}", cache_kind="repo")
-            return False if resp.status == 404 else None
+            return False if resp.status in (200, 404) else None  # 200: a private repo, so not the one that was read
     except Exception:  # noqa: BLE001 - offline or network trouble
         return None
     return rid == read.repo_id
@@ -480,6 +502,9 @@ def published_names(ctx: Context, read: ReadReport) -> list[PackageIdentity]:
         check("swiftpm", repo_url(read.full_name))
     for m in public("go")[:1]:
         check("go", m.package_name)
+    repo = ctx.db.get_repo(read.repo_id)
+    if repo and repo.language == "Go" and not public("go"):
+        check("go", f"github.com/{read.full_name}")  # without a go.mod it installs by the repo's own path
     seen = [e for e in REGISTRY if any(m.ecosystem == e for m in read.manifests)]
     # ecosystems declared near the root first; ones that only appear deep in the tree matter only
     # when those proved nothing
@@ -573,11 +598,33 @@ def install_command(target: PackageIdentity | None, read: ReadReport | None = No
     return install_hint(target.ecosystem, target.name, version)
 
 
+def unchecked_registry(language: str | None) -> str | None:
+    """The registry packages in this language come from, when Puzzle can't ask it."""
+    eco = ECOSYSTEM_BY_LANGUAGE.get((language or "").lower())
+    return ECOSYSTEMS[eco].registry if eco in NOT_CHECKED else None
+
+
+def not_vouched_for(language: str | None, full_name: str | None, read: ReadReport) -> str | None:
+    """The question about installing this repo that nobody answered, or None when each one was: whose package it is,
+    which version is the latest, is it deprecated, is it malware. Without them, "depend" is neither a yes nor a no."""
+    if registry := unchecked_registry(language):
+        return f"Puzzle can't check {registry}, where {language} packages come from"
+    target = install_target(language, full_name, read)
+    if target is not None:
+        return None if f"{target.ecosystem}:{target.name}" in read.vulns_checked else "nobody checked its package for advisories"
+    if usable(read):
+        return why_no_package(language, read)
+    if (language or "").lower() not in ECOSYSTEM_BY_LANGUAGE:
+        return ("GitHub names no language for it" if not language else f"Puzzle checks no registry for {language}") + \
+            ", so where its packages would be isn't known"
+    return None
+
+
 def can_depend(language: str | None, full_name: str | None, read: ReadReport | None) -> bool:
-    """Is there a proven package to depend on? RubyGems and Maven pass without a command: their
-    manifests aren't parsed, so finding no name says nothing."""
+    """Is there a proven package to depend on? One from a registry Puzzle doesn't check passes without a command:
+    finding no name there says nothing."""
     return (install_target(language, full_name, read) is not None or bool(usable(read))
-            or (read is not None and ECOSYSTEM_BY_LANGUAGE.get((language or "").lower()) in NOT_CHECKED))
+            or (read is not None and unchecked_registry(language) is not None))
 
 
 def status_note(target: PackageIdentity | None) -> str | None:
@@ -603,9 +650,8 @@ def why_no_package(language: str | None, read: ReadReport | None) -> str:
     if several:
         return (f"it publishes several packages and Puzzle could not tell which is the main one. It found {', '.join(several[:6])}, "
                 "but this is not a full list and the main one may be missing: look on the repo's own page")
-    eco = ECOSYSTEM_BY_LANGUAGE.get((language or "").lower())
-    if eco in NOT_CHECKED:
-        return f"Puzzle does not check {eco} packages: find the name on the repo's own page"
+    if registry := unchecked_registry(language):
+        return f"Puzzle does not check {registry} packages: find the name on the repo's own page"
     unknown = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if i.status == UNKNOWN})
     if unknown:
         return f"its package was not checked ({', '.join(unknown)} could not be asked); rerun from read"

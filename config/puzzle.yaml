@@ -198,6 +198,9 @@ llm:
 
 mcp:                         # `puzzle mcp`: one-piece lookups for other agents (lookup.py, mcp_server.py)
   time_budget_seconds: 45    # per call; then it answers with the evidence it has (many clients give up at 60)
+  store_wait_seconds: 2      # wait this long for another process that is writing to the store
+  max_age_hours: 24          # nothing that decides yes or no may be older: repo status, license, latest version, deprecation,
+                             # advisories, search results. Health figures keep github.cache_ttl_hours
   candidates: 5              # repos returned by find_piece
   query_words: 3             # words kept per query: GitHub needs every word to match
   max_alternates: 3          # other phrasings searched per call

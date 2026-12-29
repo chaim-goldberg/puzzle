@@ -90,7 +90,7 @@ See `src/puzzle/models.py`; it is the single source of truth. Key shapes:
 (README/LICENSE/manifest/tree/repomap text with sha + source + date) · `facts`
 (JSON facts with source + date: contributors, stargazer sample, scorecard,
 dependents, fork parent…) · `http_cache` · `api_calls` (every call, cached or not,
-for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table.
+for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table, without repos not known to be public.
 
 ## Stage notes
 
@@ -441,6 +441,23 @@ What changes one level down:
     (`exam.max_ungraded`) means no score is published, and `compare` gives no verdict. A crash in Puzzle still
     counts as wrong. A rate limit always stops the run, and a partial search result counts as no answer.
     Everything a run would print about a piece goes to a private log.
+75. **An answer Puzzle didn't get is never an answer** (`lookup.py`). A search counts as answered only when it
+    finished, whatever stopped it. If any request fails while a repo is read, `depend` is unknown, and an
+    unknown answer is never `complete`. Registries Puzzle can't check (Maven, RubyGems, Packagist, NuGet) give
+    unknown too, never yes or no. Facts that decide yes or no are at most 24 hours old, and each answer shows
+    the date of the oldest one. That costs time: a repeated search takes about 23 seconds after a day.
+76. **Private repos are dropped in every run, and never stored or exported.** The GitHub login can see the
+    maintainer's own private repos, so a link from npm could have put one in a public report. A repo whose
+    visibility isn't known counts as private.
+77. **GPL versions have to fit each other.** A GPL-2.0-only project can't take in GPL-3.0, LGPL-3.0 or Apache-2.0
+    code. The table follows gnu.org's list. Nothing changes for MIT, Apache-2.0 or proprietary projects.
+78. **What can stop or spoil an exam run** (`exam.py`, `exam_guard.py`). A full or locked evidence store counts as
+    an outage, like GitHub being down. Three pieces that crash in the same way stop the run
+    (`exam.stop_after_crashes`), and Ctrl-C ends it without printing anything about a piece. Every answer keeps the
+    exact model that gave it, cached ones too, and `compare` gives no verdict between two different models; with
+    and without an LLM can still be compared. `seal` checks the exam's repos against every committed example and
+    fixture file, not only the dev set, and keeps a second copy of the seal beside the exam. Run labels with words
+    from the exam are refused.
 
 ## Where I departed from the brief, and why
 

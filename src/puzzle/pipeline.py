@@ -106,7 +106,7 @@ def search_warnings(store: RunStore) -> list[str]:
     short = {p.piece_id: p.stats.failed_searches for p in store.load("search").pieces if p.stats.failed_searches}  # type: ignore[attr-defined]
     if not short:
         return []
-    return [f"{sum(short.values())} GitHub search(es) failed or were cut short, for {', '.join(sorted(short))}: repos may be "
+    return [f"{sum(short.values())} search(es) failed or were cut short, for {', '.join(sorted(short))}: repos may be "
             f"missing there, so don't read a \"build\" as proof that nothing exists. Run "
             f"`puzzle run --resume {store.shown_path()} --start-at search`."]
 
