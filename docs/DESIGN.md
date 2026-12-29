@@ -394,6 +394,40 @@ What changes one level down:
 62. **A hook backs the "no GitHub writes" rule** for agents that have a shell
     (`.claude/hooks/no_github_writes.py`): they run on a machine with a GitHub login and handle repo
     text that may try to steer them. It catches mistakes and simple injection; it is not a sandbox.
+63. **A stage records what its saved result rests on, and warnings are worked out from that** (`LLMUse` in
+    `run.json`). The first two versions counted failed LLM calls. Both were wrong in review: a retry can
+    fail while the kept scores are fine, or work while the kept scores are rules-only. A rejected LLM
+    answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
+    cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
+    Runs from before this record get it back from the failure text they saved.
+64. **A package name is proved before it is printed** (`identity.py`). Puzzle had told people to run
+    `npm i g6` for antvis/G6, and npm's `g6` is a stranger's package. *Confirmed* needs the registry page
+    to link back to the repo and a public manifest to declare the name, or a verified build attestation.
+    *Unconfirmed* (the page names no repo) keeps its command but always carries a warning. *Wrong* is never
+    printed, and "couldn't ask the registry" means no `depend` and no command. A repo with several
+    packages and no clear main one gets the list, not a guess. Maven and RubyGems aren't checked.
+    Known gap: if a repo declares a name it never published, a squatter who links back to it passes.
+65. **Recorded registry replies hide email addresses.** npm lists every maintainer's address, and
+    fixtures are committed.
+66. **The lookup server answers with evidence and lets the caller judge** (`lookup.py`, `puzzle mcp`). The
+    calling agent is an LLM already, so Puzzle's own judge is off there by default. Each call has 45
+    seconds; what didn't get an answer in time is listed as missing. If part of a search failed and
+    nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
+    because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
+    Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
+67. **The exam publishes totals only, and a published group has at least 5 pieces** (`puzzle exam`). `seal` checks
+    the exam and freezes it by hash, and can't replace an earlier seal. It refuses any repo the dev set also uses.
+    Its errors say what kind of problem it is; the details stay in the private folder. `run` works on a copy of the
+    evidence store's answers, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
+    `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
+    kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
+68. **Pieces can share a dependency, but only if it was already picked** (`merge.py`, `puzzle merge`, off by
+    default). After verify, the LLM rates which of the plan's own dependencies do another piece's *whole* job,
+    three times, with a sentence copied from the README each time. An exact solver then drops a dependency only
+    if that loses less than half a rating step. License, star floor, package and language rules are applied again
+    for the new piece. A failed call means no merges. The old picks are kept in `merge.json`, so any rerun starts
+    from them. It stays off until #3's exit test has run: both Music Mapper plans have nothing to merge, and the
+    test plans need a working LLM. `eval-run` counts a moved piece as *covered* or *moved*, never as a plain pick.
 
 ## Where I departed from the brief, and why
 

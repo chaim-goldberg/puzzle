@@ -261,6 +261,32 @@ class Manifest(BaseModel):
     version: str | None = None
     dependencies: list[str] = Field(default_factory=list)
     license_field: str | None = None
+    # the manifest says it is never published ("private": true, publish = false...);
+    # None: not recorded (runs saved before identity checks)
+    private: bool | None = None
+
+
+class PackageStatus(StrEnum):
+    """Does this registry package belong to the repo? (identity.py)"""
+
+    CONFIRMED = "confirmed"  # registry page and repo manifest name each other, or a signed attestation
+    UNCONFIRMED = "unconfirmed"  # only the repo's public manifest claims it; the registry names no repo
+    WRONG = "wrong"  # another project's package, a private name, or unpublished: never printed
+    UNKNOWN = "unknown"  # the registry could not be asked
+
+    @property
+    def label(self) -> str:
+        return "not checked" if self is PackageStatus.UNKNOWN else self.value
+
+
+class PackageIdentity(BaseModel):
+    ecosystem: str
+    name: str
+    status: PackageStatus
+    evidence: list[str] = Field(default_factory=list)  # what was seen; may name other repos, so not for reports
+    source: str = "none"  # "attestation" | "registry+manifest" | "manifest" | "registry" | "repo url" | "none"
+    manifest_path: str | None = None  # shallowest public manifest declaring the name
+    version: str | None = None  # the registry's current version
 
 
 class RepoMapEntry(BaseModel):
@@ -277,7 +303,10 @@ class ReadReport(BaseModel):
     licenses: list[LicenseFinding] = Field(default_factory=list)  # all findings, agreeing or not
     license: LicenseFinding | None = None  # resolved verdict
     manifests: list[Manifest] = Field(default_factory=list)
-    package_names: dict[str, str] = Field(default_factory=dict)  # ecosystem -> name (install hint)
+    # every package name looked at, with proof; None: never checked (run saved before identity checks).
+    # The one source for install names: read it through identity.primary / identity.install_target
+    identities: list[PackageIdentity] | None = None
+    package_names: dict[str, str] = Field(default_factory=dict)  # ecosystem -> name, copied from `identities`
     file_count: int = 0
     source_file_count: int = 0
     approx_source_kb: int = 0
@@ -320,7 +349,8 @@ class Decision(BaseModel):
     reason: str  # one paragraph
     license_consequence: str  # what this means for the project's license
     risks: list[str] = Field(default_factory=list)
-    install_hint: str | None = None  # e.g. "uv add librosa"
+    install_hint: str | None = None  # e.g. "uv add librosa": a bare command, safe to paste
+    install_note: str | None = None  # when the package is unconfirmed, or why there is no command
     confidence: float = 0.5
     rule_trace: list[RuleStep] = Field(default_factory=list)  # how rules narrowed it
     allowed_modes: list[Mode] = Field(default_factory=list)
@@ -375,6 +405,16 @@ class Ledger(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class LLMUse(BaseModel):
+    """What a stage asked the LLM and what its saved result rests on (see llm.llm_warnings)."""
+
+    asked: int = 0
+    failed: int = 0
+    reason: str = ""  # of the last failure
+    rules_only: list[str] = Field(default_factory=list)  # asked about, but the saved result has no LLM answer
+    from_scores: list[str] = Field(default_factory=list)  # decide: pieces whose scores were rules-only back then
+
+
 class RunMeta(BaseModel):
     run_id: str
     plan_title: str
@@ -383,6 +423,7 @@ class RunMeta(BaseModel):
     stages_done: list[str] = Field(default_factory=list)
     config_snapshot: dict[str, Any] = Field(default_factory=dict)
     stats: dict[str, CallStats] = Field(default_factory=dict)  # per stage
+    llm: dict[str, LLMUse] = Field(default_factory=dict)  # per stage
     notes: list[str] = Field(default_factory=list)
 
 
@@ -409,6 +450,7 @@ class PackageCheck(BaseModel):
     unknown: list[str] = Field(default_factory=list)  # deps with no license data
     error: str | None = None
     published: bool | None = None  # False: the registry answered 404 for this name
+    identity: str | None = None  # PackageStatus of the name
     piece_ids: list[str] = Field(default_factory=list)  # every piece this package is the pick for
 
 
@@ -422,7 +464,45 @@ class VerifyChange(BaseModel):
 class VerifyResult(BaseModel):
     resolves: list[ResolveCheck] = Field(default_factory=list)
     packages: list[PackageCheck] = Field(default_factory=list)
+    unproven: dict[str, str] = Field(default_factory=dict)  # depend piece id -> why no package is proven
     notes: list[str] = Field(default_factory=list)
     changes: list[VerifyChange] = Field(default_factory=list)  # what verify did to decisions
+    created_at: str = Field(default_factory=now_iso)
+    stats: CallStats = Field(default_factory=CallStats)
+
+
+# ---------------------------------------------------------------------------
+# Stage 6c: merge (one dependency for several pieces; off by default)
+# ---------------------------------------------------------------------------
+
+
+class CoverRating(BaseModel):
+    """How well a repo picked for one piece does another piece's whole job."""
+
+    piece_id: str
+    repo_id: int
+    full_name: str
+    passes: list[int] = Field(default_factory=list)  # each rating as answered, 0..3
+    rating: float = 0.0  # their mean, a pass without a real quote counting as 0
+    quote: str = ""  # from the repo's README
+    rejected: str = ""  # why it was not used
+
+
+class MergeChange(BaseModel):
+    piece_id: str
+    before: str
+    after: str
+    shared_with: list[str]  # the pieces `after` was already picked for
+    rating: float
+    quote: str
+
+
+class MergeResult(BaseModel):
+    dependencies_before: int = 0
+    dependencies_after: int = 0
+    ratings: list[CoverRating] = Field(default_factory=list)
+    changes: list[MergeChange] = Field(default_factory=list)
+    originals: list[Decision] = Field(default_factory=list)  # every decision it touched, as it was
+    notes: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)

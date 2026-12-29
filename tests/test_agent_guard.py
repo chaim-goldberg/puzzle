@@ -20,6 +20,10 @@ _spec.loader.exec_module(guard)
     "gh pr create --title x", "gh issue comment 3 -b hi", "gh auth token", "GH_TOKEN=x gh release create v1",
     "gh api repos/o/r/issues -f title=x", "gh api -X DELETE repos/o/r", "gh api --method PATCH repos/o/r",
     "echo $(gh pr merge 1)", "curl -X POST https://api.github.com/repos/o/r/issues",
+    "gh api repos/o/r/issues/3/comments \\\n  -f body=hi", "for b in a b; do git push origin $b; done",
+    "if true; then git push; fi", "timeout 60 git push", 'bash -c "git push"', "ls | xargs -n1 gh issue close",
+    'gh api -X "DELETE" repos/o/r', "gh api -XPOST repos/o/r", "/usr/bin/git push", 'echo "done: $(git push)"',
+    "cd x\ngit push", "git -c user.name=x push", "curl https://api.github.com/repos/o/r/issues -d '{}'",
 ])
 def test_writes_are_blocked(cmd):
     assert guard.blocked(cmd)
@@ -29,6 +33,9 @@ def test_writes_are_blocked(cmd):
     "git status", "git commit -m 'explain git push rules'", "git log --oneline", "gh pr view 1", "gh pr diff 1",
     "gh issue list", "gh api repos/o/r", "gh api -X GET search/repositories -f q=x", "uv run puzzle eval",
     "curl https://api.github.com/repos/o/r", "", "grep -rn push src",
+    "git stash push -m wip", "git log --grep push", 'git commit -m "Block push commands"',
+    "curl -s https://api.github.com/repos/o/r/readme | jq -r .content | base64 -d | head",
+    'git commit -m "line one\ngit push is blocked"', "git branch push", "echo gh pr create", "ls -la",
 ])
 def test_reads_and_local_work_are_allowed(cmd):
     assert guard.blocked(cmd) is None

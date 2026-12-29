@@ -15,6 +15,7 @@ runs/<run-id>/
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -22,10 +23,12 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from .config import load_config
 from .models import (
     CallStats,
     DecisionResult,
     Ledger,
+    MergeResult,
     PieceSet,
     ReadResult,
     RunMeta,
@@ -43,10 +46,11 @@ STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "read": ("reads.json", ReadResult),
     "decide": ("decisions.json", DecisionResult),
     "verify": ("verify.json", VerifyResult),
+    "merge": ("merge.json", MergeResult),
     "ledger": ("puzzle-ledger.json", Ledger),
 }
 
-STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "ledger", "report"]
+STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "merge", "ledger", "report"]
 
 
 def slugify(text: str, maxlen: int = 40) -> str:
@@ -72,6 +76,16 @@ class RunStore:
     @property
     def run_id(self) -> str:
         return self.dir.name
+
+    def shown_path(self) -> str:
+        """How to name this run in a command: findable by `resolve_run`, and without the username."""
+        d = self.dir.resolve()
+        if d.parent == load_config().path("runs").resolve():
+            return d.name
+        for base, prefix in ((Path.cwd(), ""), (Path.home(), "~/")):
+            if d.is_relative_to(base.resolve()):
+                return prefix + shlex.quote(str(d.relative_to(base.resolve())))
+        return shlex.quote(str(d))
 
     def file(self, name: str) -> Path:
         return self.dir / name
@@ -114,5 +128,6 @@ class RunStore:
 def latest_run(runs_root: Path) -> RunStore | None:
     if not runs_root.exists():
         return None
-    dirs = sorted([d for d in runs_root.iterdir() if (d / "run.json").exists()])
+    # `_sample` is a committed example: a command without --run must not overwrite it
+    dirs = sorted(d for d in runs_root.iterdir() if (d / "run.json").exists() and not d.name.startswith("_"))
     return RunStore(dirs[-1]) if dirs else None

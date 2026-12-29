@@ -56,6 +56,14 @@ def live_ctx(tmp_path):
     c.close()
 
 
+def proven(names: dict[str, str], status: str = "confirmed") -> dict:
+    """ReadReport fields for a repo whose packages were checked: {ecosystem: name}."""
+    from puzzle.models import PackageIdentity
+
+    return {"package_names": dict(names), "identities": [
+        PackageIdentity(ecosystem=e, name=n, status=status, manifest_path="manifest") for e, n in names.items()]}
+
+
 def put_fixture(d, url, body, status=200, accept="", link=None):
     """Write one synthetic recorded response (for tests that build their own HTTP world)."""
     headers = {"Accept": accept} if accept else {}

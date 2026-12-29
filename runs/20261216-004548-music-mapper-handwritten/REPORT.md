@@ -2,11 +2,11 @@
 
 Run `20261216-004548-music-mapper-handwritten` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 8 depend · 1 copy · 1 adapt · 5 reference**
+**15 pieces: 7 depend · 1 copy · 1 adapt · 6 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
-| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
+| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `1b` | Let a coding agent click through and control a desktop app | big, standard | **adapt** | `trycua/cua` ★ 36k | MIT | `vercel-labs/agent-desktop` |
 | `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `CapSoftware/Cap` ★ 27k | AGPL-3.0 | `wulkano/Kap` |
 | `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `Zulko/moviepy` ★ 15k | MIT | `remotion-dev/remotion` |
@@ -30,15 +30,13 @@ _big, unusual_
 
 Why it matters: The launch video needs an architecture explainer without hand-drawn diagrams.
 
-**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.70 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.50 · decided by rules+llm:claude-cli
 
 archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project, and it is published as npm @tt-a1i/archify-dsh. gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.
 
-Install: `npm i archify-repository`
-
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**Obligations:** Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
 - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.
@@ -49,6 +47,7 @@ Install: `npm i archify-repository`
 - The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change.
 - The star growth is very fast (618/day), which is unusual even though the authenticity check passed.
 - Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning.
+- no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm
 
 **Why the pick scored 0.697:**
 
@@ -235,7 +234,7 @@ Why it matters: Source of recordings, credits and sample relationships.
 
 python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. The read step identifies its license as BSD-2-Clause (permissive, 0.99 confidence), so the NOASSERTION flag looks like a tooling artifact, and it is compatible with an MIT public project. At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.
 
-Install: `uv add musicbrainzngs`
+Install: `uv add musicbrainzngs` (unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing)
 
 **License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -586,7 +585,7 @@ Why it matters: The main screen of the app; can run in a web view.
 
 antvis/G6 is a full interactive graph framework (nodes, edges, layouts, built-in behaviors, events) that does the whole job of the relationship view. It is MIT, so it is allowed under the project's policy. Health is strong: last push 2 days ago, 231 contributors, 12.4k stars, 151 npm dependents, and no vulnerability or authenticity flags. It is JavaScript/TypeScript, so it would run in a WKWebView inside the Swift app, which the piece description allows. 3d-force-graph is a weaker fit because it is 3D-only and less suited to a readable artist and sample map.
 
-Install: `npm i g6`
+Install: `npm i @antv/g6`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -772,6 +771,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 
 ## Build ourselves
 
+- **`1a` Turn a codebase into a captioned diagram walkthrough video**: write our own, after studying `tt-a1i/archify` (reference only, clean-room).
 - **`1c` Record the screen with auto-zoom and export a polished demo video**: write our own, after studying `CapSoftware/Cap` (reference only, clean-room).
 - **`2b` Read and write audio file tags (ID3, MP4, FLAC)**: write our own, after studying `quodlibet/mutagen` (reference only, clean-room).
 - **`2d` Fingerprint audio to find where one song samples another**: write our own, after studying `dpwe/audfprint` (reference only, clean-room).
@@ -780,7 +780,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 
 ## Risks
 
-- **`1a`** (depend)
+- **`1a`** (reference)
   - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting
   - License findings disagree (Apache-2.0, MIT): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
@@ -789,6 +789,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change
   - The star growth is very fast (618/day), which is unusual even though the authenticity check passed
   - Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning
+  - no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm
 - **`1b`** (adapt)
   - Reading the repo was incomplete (1 error(s)); evidence is partial
   - The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need
@@ -900,8 +901,8 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 | read | 0 | 6 | 6 | 249 | 0 | 0 / 0 | 14.8 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 20 | 0 | 0 / 0 | 0.0 |
-| **total** | **7** | **18** | **6** | **495** | **54** | **219,233 / 91,937** | **180.8** |
+| verify | 0 | 0 | 0 | 206 | 0 | 0 / 0 | 0.1 |
+| **total** | **7** | **18** | **6** | **681** | **54** | **219,233 / 91,937** | **180.9** |
 
 GitHub responses: 0.9 MB raw, trimmed to 184 KB before anything reached a model.
 
@@ -917,6 +918,7 @@ Repo reading pulled about 75,825 tokens of README/LICENSE/manifest/code into con
 ## Assembly check
 
 - `1b`: depend → adapt: pypi package `cua-workspace` is not published, so it can't be installed.
+- `1a`: depend → reference: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm.
 - All 4 pypi depend picks resolve together (35 packages, wheels only).
 
 Details: VERIFY.md

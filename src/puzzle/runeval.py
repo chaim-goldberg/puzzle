@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .context import Context
 from .evaluate import load_fixture
+from .models import Decision, Mode, PieceScores, PieceSearch
 from .runstore import RunStore
 
 _STOP = {"a", "an", "the", "and", "or", "of", "to", "for", "from", "in", "on", "with", "into",
@@ -72,6 +73,48 @@ def match_pieces(run_pieces: list, fx_pieces: list[dict], min_overlap: float = 0
     return out
 
 
+def grade_piece(ps: PieceSearch | None, sc: PieceScores | None, d: Decision | None,
+                good: set[int], ok: set[int]) -> dict:
+    """Outcome of one piece against its known-good and acceptable repo ids (see the module docstring).
+
+    Shared by the test-set check and the held-out exam, so both mean the same thing by each word.
+    """
+    live = [c for c in (ps.candidates if ps else []) if not c.dropped]
+    search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
+    dropped_good = next((c for c in (ps.candidates if ps else []) if c.dropped and c.repo_id in good), None)
+    scored = sc.scores if sc else []
+    cs = next((s for s in scored if s.repo_id in good), None)
+    eligible = [s for s in scored if s.eligible]
+    score_rank = next((i + 1 for i, s in enumerate(eligible) if s.repo_id in good), None)
+
+    if d and d.pick_repo_id in good:
+        outcome = "pick"
+    elif d and d.pick_repo_id in ok:
+        outcome = "acceptable"
+    elif search_rank is None and dropped_good is not None:
+        outcome = "gated"
+    elif search_rank is None:
+        outcome = "not-found"
+    elif cs is not None and not cs.eligible:
+        outcome = "gated"
+    elif score_rank and score_rank > 1:
+        outcome = "outranked"
+    else:
+        outcome = "decided-away"
+    why = ""
+    if outcome == "gated" and dropped_good is not None and search_rank is None:
+        why = f"dropped in search: {dropped_good.dropped}"
+    elif outcome == "gated" and cs:
+        why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
+    elif outcome == "outranked" and cs and eligible:
+        top = eligible[0]
+        why = f"{top.full_name} {top.total:.2f} vs {cs.total:.2f} (" + ", ".join(
+            f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
+    elif outcome == "decided-away" and d:
+        why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+    return {"outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why}
+
+
 def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[str, list[dict]]:
     store = RunStore(run_dir)
     fx = load_fixture(fixture)
@@ -88,6 +131,10 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
     sc_by = {p.piece_id: p for p in scores.pieces}  # type: ignore[attr-defined]
     d_by = {d.piece_id: d for d in decisions.decisions}  # type: ignore[attr-defined]
 
+    moved = {c.piece_id: c for c in store.load("merge").changes} if store.has("merge") else {}  # type: ignore[attr-defined]
+    covers = Path(fixture).with_name("coverage.yaml")  # which repo does another piece's whole job
+    covers_by = (load_fixture(covers).get("plans") or {}) if moved and covers.exists() else {}
+
     rows: list[dict] = []
     for p in pieces.pieces:  # type: ignore[attr-defined]
         f = mapping.get(p.id)
@@ -97,57 +144,30 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
         good = {i for i in (ctx.gh.resolve_id(n) for n in f.get("answers", [])) if i}
         ok = {i for i in (ctx.gh.resolve_id(n) for n in f.get("acceptable", []) or []) if i}
         d = d_by.get(p.id)
-        ps = s_by.get(p.id)
-        sc = sc_by.get(p.id)
-        live = [c for c in (ps.candidates if ps else []) if not c.dropped]
-        search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
-        dropped_good = next((c for c in (ps.candidates if ps else []) if c.dropped and c.repo_id in good), None)
-        scored = sc.scores if sc else []
-        cs = next((s for s in scored if s.repo_id in good), None)
-        eligible = [s for s in scored if s.eligible]
-        score_rank = next((i + 1 for i, s in enumerate(eligible) if s.repo_id in good), None)
-
-        if d and d.pick_repo_id in good:
-            outcome = "pick"
-        elif d and d.pick_repo_id in ok:
-            outcome = "acceptable"
-        elif search_rank is None and dropped_good is not None:
-            outcome = "gated"
-        elif search_rank is None:
-            outcome = "not-found"
-        elif cs is not None and not cs.eligible:
-            outcome = "gated"
-        elif score_rank and score_rank > 1:
-            outcome = "outranked"
-        else:
-            outcome = "decided-away"
-        why = ""
-        if outcome == "gated" and dropped_good is not None and search_rank is None:
-            why = f"dropped in search: {dropped_good.dropped}"
-        elif outcome == "gated" and cs:
-            why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
-        elif outcome == "outranked" and cs and eligible:
-            top = eligible[0]
-            why = f"{top.full_name} {top.total:.2f} vs {cs.total:.2f} (" + ", ".join(
-                f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
-        elif outcome == "decided-away" and d:
-            why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+        g = grade_piece(s_by.get(p.id), sc_by.get(p.id), d, good, ok)
+        if p.id in moved and g["outcome"] != "pick":
+            c = moved[p.id]
+            key = {k.lower(): v for k, v in (covers_by.get(str(f["plan"])) or {}).items()}
+            says = ((key.get(c.after.lower()) or {}).get(str(f["id"])) or {}).get("covers", "nothing")
+            g["outcome"] = "covered" if says == "yes" else "moved"
+            g["why"] = f"shares {c.after}, was {c.before}; the coverage key says {says}"
         rows.append({
             "piece": p.id, "title": p.title, "testset": f["id"], "answers": ", ".join(f.get("answers", [])),
             "picked_by": f.get("picked_by"), "mode": d.mode.value if d else None, "pick": d.pick if d else None,
-            "outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why,
+            **g,
         })
 
-    md = _markdown(store, rows, plan_ids)
+    md = _markdown(store, rows, plan_ids, len({d.pick_repo_id for d in d_by.values() if d.mode == Mode.DEPEND}))
     return md, rows
 
 
-def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
+def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None, dependencies: int) -> str:
     matched = [r for r in rows if r.get("testset")]
     counts: dict[str, int] = {}
     for r in matched:
         counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
     order = ["pick", "acceptable", "decided-away", "outranked", "gated", "not-found"]
+    order += [k for k in ("covered", "moved") if k in counts]
     lines = [
         f"# Test-set check: `{store.run_id}`",
         "",
@@ -160,7 +180,11 @@ def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
         "search-run-1's reasonable alternatives; otherwise the stage that lost it: *decided-away* "
         "(score ranked it first, decide chose otherwise), *outranked* (scored below another "
         "candidate), *gated* (a hard gate removed it), *not-found* (search never surfaced it). "
-        "26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow.",
+        "26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow."
+        + (" After a merge: *covered* = shares another piece's repo, and coverage.yaml says that repo does this job; "
+           "*moved* = shares one and the key doesn't say so." if "covered" in counts or "moved" in counts else ""),
+        "",
+        f"Distinct dependencies: {dependencies}.",
         "",
         "| Run piece | Test piece | Known-good | Decision | Outcome | Search rank | Score rank | Why |",
         "|---|---|---|---|---|---|---|---|",

@@ -66,6 +66,20 @@ uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yam
 The trap set has answers that aren't judgement calls: deprecated or sabotaged packages
 that must not be picked, and trivial pieces that should be built.
 
+The number that counts comes from a held-out exam nobody tunes to. Its pieces stay in a git-ignored folder;
+the repo gets its SHA-256 and totals only (`evals/exam/`). Puzzle writes its own queries for it.
+
+```bash
+uv run puzzle exam seal --exam private/holdout/exam-v1.yaml             # check it, freeze it, once
+uv run puzzle exam run --exam private/holdout/exam-v1.yaml --label base # also: --no-llm, --search-only
+uv run puzzle exam compare base my-change                               # better, worse or noise (sign test)
+```
+
+A run needs a working LLM unless you say `--no-llm`, and stops (exit code 75) instead of falling back to rules
+when a usage limit hits; repeat the command with `--resume`. To grade decisions by hand,
+`puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
+(right, wrong or unsure), and `puzzle marks summary` counts it.
+
 ## The evidence store
 
 ```bash
@@ -102,6 +116,33 @@ Series(db).record([Obs("topic:retry-libraries", "mentions_per_week", "2026-12-21
 The `/puzzle` Claude Code skill lives in `.claude/skills/puzzle/SKILL.md`. Copy
 that folder to `~/.claude/skills/puzzle/` to use it anywhere; it drives this CLI with
 `uv run --project ~/puzzle puzzle ...`.
+
+## Ask from any agent session (MCP)
+
+`puzzle mcp` lets any agent ask "is there something for this piece?" mid-task, without a run:
+
+```bash
+claude mcp add --scope user puzzle -- uv run --project ~/puzzle --extra mcp puzzle mcp
+```
+
+or, for one project, in its `.mcp.json` (absolute path: `~` isn't expanded there):
+
+```json
+{"mcpServers": {"puzzle": {"command": "uv",
+  "args": ["run", "--project", "/path/to/puzzle", "--extra", "mcp", "puzzle", "mcp"]}}}
+```
+
+| Tool | Answers |
+|---|---|
+| `find_piece` | the best candidates for one piece, what the license allows in this project, and depend / copy / adapt / reference / build |
+| `check_repo` | is this one repo safe to depend on or copy from: license and its source, deprecation, staleness, bought stars, advisories, obligations |
+| `explain_piece` | why a saved run decided what it did, by run id |
+
+The caller is an LLM, so it writes the search words and judges fit; Puzzle calls no other model unless
+`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. When
+time or GitHub's rate limit runs out, the answer says what is missing instead of guessing. The tools only read, apart
+from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
+`distribution`, or put `--config puzzle-policy.yaml` before `mcp`.
 
 ## Tests
 

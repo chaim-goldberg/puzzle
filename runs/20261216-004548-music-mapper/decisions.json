@@ -17,6 +17,7 @@
         "A permissive alternative may exist that this candidate list did not surface, so check before committing to build."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.72,
       "rule_trace": [
         {
@@ -65,6 +66,7 @@
         "Only 296 stars and no registry package linked to the repo, but the PyPI package musicbrainzngs exists"
       ],
       "install_hint": "uv add musicbrainzngs",
+      "install_note": "unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing",
       "confidence": 0.85,
       "rule_trace": [
         {
@@ -108,6 +110,7 @@
         "If the default estimator isn't accurate enough, we may need to borrow the harmonic-clustering idea from bpm-detector (reference) as a post-processing step"
       ],
       "install_hint": "uv add librosa",
+      "install_note": null,
       "confidence": 0.8,
       "rule_trace": [
         {
@@ -157,6 +160,7 @@
         "Dejavu's third_party vendored files may carry other licenses if code is copied"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.8,
       "rule_trace": [
         {
@@ -199,6 +203,7 @@
         "Fuzzy thresholds need tuning against MusicBrainz data to avoid false matches"
       ],
       "install_hint": "uv add RapidFuzz",
+      "install_note": null,
       "confidence": 0.88,
       "rule_trace": [
         {
@@ -244,6 +249,7 @@
         "Issue-closing time is slow (about 177 days median)."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.72,
       "rule_trace": [
         {
@@ -287,6 +293,7 @@
         "Retries must be limited to transient errors and respect MusicBrainz rate limits"
       ],
       "install_hint": "uv add tenacity",
+      "install_note": null,
       "confidence": 0.9,
       "rule_trace": [
         {
@@ -333,6 +340,7 @@
         "Adds a runtime dependency for a small feature"
       ],
       "install_hint": "uv add tqdm",
+      "install_note": null,
       "confidence": 0.88,
       "rule_trace": [
         {
@@ -374,7 +382,8 @@
         "OpenSSF scorecard is modest at 4.5/10",
         "Fewer dependents (151) than Cytoscape.js, so a smaller community knowledge base"
       ],
-      "install_hint": "npm i g6",
+      "install_hint": "npm i @antv/g6",
+      "install_note": null,
       "confidence": 0.78,
       "rule_trace": [
         {
@@ -420,6 +429,7 @@
         "The library does more than needed (35 files), so pin the version and watch for API changes"
       ],
       "install_hint": ".package(url: \"https://github.com/DenDmitriev/DominantColors\", from: \"<latest release tag>\")",
+      "install_note": null,
       "confidence": 0.82,
       "rule_trace": [
         {
@@ -464,6 +474,7 @@
         "SpotMenu's last release was 321d ago, so its approach may lag recent macOS changes."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.72,
       "rule_trace": [
         {
@@ -507,6 +518,7 @@
         "Mostly maintained by one author, so there is some bus-factor risk"
       ],
       "install_hint": ".package(url: \"https://github.com/sindresorhus/KeyboardShortcuts\", from: \"<latest release tag>\")",
+      "install_note": null,
       "confidence": 0.92,
       "rule_trace": [
         {
@@ -551,6 +563,7 @@
         "Sparkle is mostly Objective-C, so the Swift project links a binary framework and must set up EdDSA keys and an appcast."
       ],
       "install_hint": ".package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\")",
+      "install_note": null,
       "confidence": 0.93,
       "rule_trace": [
         {
@@ -599,6 +612,7 @@
         "The star counts and growth rates are extremely high, so check them for inflation."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.72,
       "rule_trace": [
         {
@@ -641,6 +655,7 @@
         "The app's own UI must expose a usable accessibility tree, or agent-desktop can't see its elements"
       ],
       "install_hint": "npm i agent-desktop",
+      "install_note": null,
       "confidence": 0.88,
       "rule_trace": [
         {
@@ -671,7 +686,7 @@
     },
     {
       "piece_id": "screen-recorder",
-      "mode": "depend",
+      "mode": "adapt",
       "pick": "getopenscreen/openscreen",
       "pick_repo_id": 1181567753,
       "runner_up": "wulkano/Kap",
@@ -682,10 +697,12 @@
         "No registry package was found (packages is empty). 'Depend' here means embedding or running the app, not a plain npm install.",
         "The repo is a large Electron + Rust + Swift app (about 10 MB of source), so it may be hard to use as a library. Adapting parts of it may be needed.",
         "It is a continuation fork of an archived original project. Long-term maintenance rests on new maintainers.",
-        "Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption."
+        "Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption.",
+        "no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on crates.io, npm"
       ],
-      "install_hint": "npm i openscreen",
-      "confidence": 0.72,
+      "install_hint": null,
+      "install_note": null,
+      "confidence": 0.5,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -702,10 +719,13 @@
         {
           "rule": "llm",
           "effect": "LLM agreed with the rules"
+        },
+        {
+          "rule": "verify: package identity",
+          "effect": "no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on crates.io, npm -> adapt"
         }
       ],
       "allowed_modes": [
-        "depend",
         "copy",
         "adapt",
         "reference",
@@ -729,7 +749,8 @@
         "Adoption signal is weak because packages naming the repo as their source look like republished copies",
         "Project is new and changing quickly, so the API may shift"
       ],
-      "install_hint": "npm i hyperframes-monorepo",
+      "install_hint": "npm i hyperframes",
+      "install_note": null,
       "confidence": 0.75,
       "rule_trace": [
         {

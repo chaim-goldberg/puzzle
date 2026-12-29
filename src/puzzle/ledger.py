@@ -15,8 +15,8 @@ from __future__ import annotations
 import re
 
 from .context import Context
+from .identity import install_target, shown_install
 from .licenses import classify_spdx, copyright_lines, obligations
-from .manifests import valid_package_name
 from .models import (
     Decision,
     DecisionResult,
@@ -36,22 +36,6 @@ ROLE = {
     Mode.ADAPT: "adapted from",
     Mode.REFERENCE: "learned from",
 }
-
-# piece language -> package ecosystem, for picking an install name
-ECOSYSTEM_BY_LANGUAGE = {
-    "python": "pypi", "javascript": "npm", "typescript": "npm", "js": "npm", "ts": "npm",
-    "swift": "swiftpm", "rust": "cargo", "go": "go", "java": "maven", "kotlin": "maven",
-    "ruby": "rubygems", "php": "packagist", "c#": "nuget", "csharp": "nuget",
-}
-# install command prefix -> ecosystem, for when the read stage found no package name
-INSTALL_PREFIX = [
-    (re.compile(r"^(?:uv add|uv pip install|pip install|pipx install|poetry add)\s+(\S+)"), "pypi"),
-    (re.compile(r"^(?:npm (?:i|install)|pnpm add|yarn add|bun add)\s+(?:-\S+\s+)*(\S+)"), "npm"),
-    (re.compile(r"^cargo add\s+(\S+)"), "cargo"),
-    (re.compile(r"^go get\s+(\S+)"), "go"),
-    (re.compile(r"^gem install\s+(\S+)"), "rubygems"),
-]
-
 
 def repo_url(full_name: str | None) -> str | None:
     return f"https://github.com/{full_name}" if full_name else None
@@ -103,26 +87,9 @@ def resolve_license(ctx: Context | None, repo_id: int | None, rr: ReadReport | N
 
 
 def package_for(piece: Piece, decision: Decision, rr: ReadReport | None) -> str | None:
-    """ecosystem:name for a depend pick."""
-    # repo-supplied names: keep only names well-formed for their registry
-    names = {e: n for e, n in (rr.package_names if rr else {}).items() if valid_package_name(e, n)}
-    if rr:
-        for m in rr.manifests:
-            if m.package_name and m.ecosystem not in names and m.ecosystem != "swiftpm" \
-                    and valid_package_name(m.ecosystem, m.package_name):
-                names[m.ecosystem] = m.package_name
-    want = ECOSYSTEM_BY_LANGUAGE.get((piece.language or "").lower())
-    if want and want in names:
-        return f"{want}:{names[want]}"
-    hint = (decision.install_hint or "").strip()
-    for rx, eco in INSTALL_PREFIX:
-        m = rx.match(hint)
-        if m:
-            return f"{eco}:{m.group(1)}"
-    if names:
-        eco, name = next(iter(names.items()))
-        return f"{eco}:{name}"
-    return None
+    """ecosystem:name for a depend pick, if the package is proven to be the repo's (identity.py)."""
+    target = install_target(piece.language, decision.pick, rr)
+    return f"{target.ecosystem}:{target.name}" if target else None
 
 
 def build_ledger(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
@@ -157,6 +124,11 @@ def build_ledger(ctx: Context, pieces: PieceSet, decisions: DecisionResult, read
                          "code is actually copied.")
         if rr is None or not rr.head_sha:
             notes.append("Commit SHA unknown (repo not read): pin one at assembly time.")
+        if d.mode == Mode.DEPEND:
+            _, package_note = shown_install(d, piece.language, rr)
+            if package_note:
+                notes.append(f"Package {package_note}." if package_for(piece, d, rr)
+                             else f"No package recorded: {package_note}.")
         lc = classify_spdx(spdx_root)
         if lc == LicenseClass.UNKNOWN:
             notes.append(f"License reported as {spdx_root or 'unknown'}: confirm by hand or with scancode.")

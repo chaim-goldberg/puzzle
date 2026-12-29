@@ -23,12 +23,15 @@ lint and the offline tests on every push and pull request.
 | Verify stage: uv wheels-only resolve, deps.dev transitive licenses, unpublished-package downgrade | done |
 | `puzzle skills`: role → published agent skills → install/adapt/reference/build + kit | done |
 
-`uv run pytest -q` → 263 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
+`uv run pytest -q` → 284 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
 
 ## Results to compare against
 
 Search eval (`evals/20261215-221531-tuned/SUMMARY.md`, 30 test pieces, top-5):
 D+E reproduces search-run-1 exactly (21 union); default set `puzzle` → 25 fused / 28 union.
+Rerun live on Dec 28 (`evals/20261228-185547-takestock-live`), same code: 24 fused / 28 union. One piece
+(3b) went from rank 5 to 6 because GitHub now ranks sigma.js higher. So ±1 between two dates is drift
+in GitHub's results, not a change in Puzzle: compare candidates on the same day or the same cache.
 
 Pipeline eval on Music Mapper (`runs/*/TESTSET_CHECK.md`):
 

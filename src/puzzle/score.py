@@ -34,6 +34,7 @@ from typing import Any
 from . import depsdev, fakestars, signals
 from .context import Context
 from .llm import available as llm_available
+from .llm import clean_error
 from .models import (
     Candidate,
     CandidateScore,
@@ -137,6 +138,18 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
 # ---------------------------------------------------------------------------
 # 1. cheap pass: gates, lexical fit, popularity, license, recency
 # ---------------------------------------------------------------------------
+
+
+def rescope(ctx: Context, piece: Piece, base: CandidateScore) -> CandidateScore:
+    """The same repo for another piece: gates, star floor, license and language are worked out again, what was
+    measured about the repo itself is kept. It has no fit part: whether it does this piece is not known here."""
+    scfg, now = ctx.cfg.get("score", {}), datetime.now(UTC)
+    st = _cheap_pass(ctx, piece, Candidate(repo_id=base.repo_id, full_name=base.full_name, rank=1), scfg, now, 0.0, 1)
+    st.parts |= {p.name: p.model_copy(deep=True) for p in base.parts if p.name in ("health", "adoption", "authenticity")}
+    for f in base.flags:
+        if f not in ("below-floor", "other-language"):
+            st.flag(f)
+    return _finish(st, None, scfg, {p.name: p.weight for p in base.parts if p.name != "fit"}, now)
 
 
 def _load_repo(ctx: Context, c: Candidate) -> tuple[Repo, str | None]:
@@ -358,8 +371,8 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
                 # independent asks, averaged to damp the judge's run-to-run noise
                 prompt = base if i == 0 else f"{base}\n\n(independent rating pass {i + 1})"
                 try:
-                    ans = ctx.llm.complete_json(prompt, FIT_SCHEMA, system=FIT_SYSTEM, model=model,
-                                                tag=f"fit-{pid}" + (f"-s{i + 1}" if i else ""))
+                    ans = ctx.ask(prompt, FIT_SCHEMA, about=pid, system=FIT_SYSTEM, model=model,
+                                  tag=f"fit-{pid}" + (f"-s{i + 1}" if i else ""))
                 except Exception:
                     if i == 0:
                         raise
@@ -379,8 +392,8 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
                     st.fit_ev["llm"] = f"rated by {ctx.llm.name}" + (f" ({len(v)} passes: {v})" if samples > 1 else "")
                 else:
                     st.fit_ev["llm"] = "LLM gave no rating for this repo; lexical only"
-        except Exception as e:  # any failure: fall back to lexical silently, log in evidence
-            msg = f"LLM fit failed, lexical only: {type(e).__name__}: {str(e)[:160]}"
+        except Exception as e:  # any failure: fall back to lexical, and say so (run notes, evidence)
+            msg = f"LLM fit failed, lexical only: {clean_error(e)}"
             for st in states:
                 st.fit_ev["llm"] = msg
         for st in states:

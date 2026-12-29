@@ -48,12 +48,36 @@ def test_fetcher_caches(tmp_path):
     assert s.search_calls == 1 and s.cached_calls == 1
 
 
+def test_nested_tracking_removes_its_own_counter(tmp_path):
+    """Two counters that both read zero are equal, so removing by value could take the caller's."""
+    f = Fetcher(Database(tmp_path / "x.sqlite"), CountingTransport(), None)
+    for _ in range(300):
+        with f.track() as outer:
+            with f.track():
+                pass
+            assert f._trackers.stack[0] is outer and len(f._trackers.stack) == 1
+        assert not f._trackers.stack
+
+
 def test_recorded_transport_replays(tmp_path):
     url = "https://api.github.com/repos/a/b"
     key = fixture_key("GET", url, {}, None)
     (tmp_path / fixture_name(key)).write_text(json.dumps({"status": 200, "body": '{"id": 5}'}))
     r = RecordedTransport(tmp_path).request("GET", url, {}, None)
     assert r.json() == {"id": 5}
+
+
+def test_recording_a_registry_hides_maintainers_emails(tmp_path):
+    class Registry:
+        def request(self, method, url, headers, body):
+            return Response(200, {}, '{"maintainers": [{"email": "a.person+npm@mail.co.uk"}], '
+                                     '"repository": "git+ssh://git@github.com/a/b.git"}', url)
+
+    r = RecordedTransport(tmp_path, inner=Registry())
+    url = "https://registry.npmjs.org/x/latest"
+    r.request("GET", url, {}, None)
+    saved = r.request("GET", url, {}, None).json()
+    assert saved == {"maintainers": [{"email": "hidden@example.com"}], "repository": "git+ssh://git@github.com/a/b.git"}
 
 
 def test_license_classes():
@@ -205,7 +229,9 @@ def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
     (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
     wt.mkdir()
     (wt / ".git").write_text(f"gitdir: {main}/.git/worktrees/wt\n")
-    assert main_checkout(wt) == main
+    assert main_checkout(wt) == main.resolve()
+    (wt / ".git").write_text("gitdir: ../main/.git/worktrees/wt\n")
+    assert main_checkout(wt) == main.resolve(), "relative gitdir is relative to the worktree"
     assert main_checkout(main) == main, "the main checkout is its own"
     assert main_checkout(tmp_path / "nowhere") == tmp_path / "nowhere", "not a git checkout: stay put"
     (wt / ".git").write_text("gitdir: /gone/.git/worktrees/wt\n")

@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from conftest import put_fixture
+from conftest import proven, put_fixture
 from puzzle.models import Decision, DecisionResult, Mode, PackageCheck, ReadReport, ReadResult, RuleStep, VerifyResult
 from puzzle.verify import (
     apply_verify,
@@ -26,8 +26,8 @@ def _dec(pid, mode, rid):
 
 def test_depend_packages_only_depend_with_known_registry():
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.COPY, 2), _dec("c", Mode.DEPEND, 3)])
-    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "lib1", "swiftpm": "X"}),
-                             ReadReport(repo_id=2, full_name="o/r2", package_names={"pypi": "lib2"}),
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "lib1", "swiftpm": "https://github.com/o/r1"})),
+                             ReadReport(repo_id=2, full_name="o/r2", **proven({"pypi": "lib2"})),
                              ReadReport(repo_id=3, full_name="o/r3")])
     assert depend_packages(dr, rr) == [("a", "pypi", "lib1")]
 
@@ -56,8 +56,8 @@ def test_audit_flags_gpl_dependency_of_mit_library(synth_ctx):
 def test_verify_offline_skips_resolution_and_reports(synth_ctx):
     _graph(synth_ctx.fx)
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.DEPEND, 2)])
-    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "mitlib"}),
-                             ReadReport(repo_id=2, full_name="o/r2", package_names={"pypi": "mitlib"})])
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "mitlib"})),
+                             ReadReport(repo_id=2, full_name="o/r2", **proven({"pypi": "mitlib"}))])
     v = verify(synth_ctx, dr, rr)
     assert v.resolves[0].ok is None and "offline" in v.resolves[0].error
     assert any("one dependency covers them" in n for n in v.notes)
@@ -119,9 +119,42 @@ def test_stage_verify_rerun_keeps_its_record_of_changes(synth_ctx, tmp_path):
     put_fixture(synth_ctx.fx, "https://pypi.org/pypi/ghost/json", {"message": "Not Found"}, status=404)
     store = RunStore.create(tmp_path / "runs", "t")
     store.save("decide", DecisionResult(decisions=[_depend("p")]))
-    store.save("read", ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", package_names={"pypi": "ghost"})]))
+    store.save("read", ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "ghost"}))]))
     for _ in range(2):  # second pass: decision is already adapt, the record must survive
         v = stage_verify(synth_ctx, store)
         assert [(c.piece_id, c.after) for c in v.changes] == [("p", "adapt")]
     assert store.load("decide").decisions[0].mode == Mode.ADAPT
     assert "Decisions changed" in store.file("VERIFY.md").read_text()
+
+
+def test_verify_corrects_the_command_stored_in_an_old_run(synth_ctx, tmp_path):
+    from puzzle.pipeline import stage_verify
+    from puzzle.runstore import RunStore
+
+    synth_ctx.cfg["verify"]["deps_dev"] = False
+    store = RunStore.create(tmp_path / "runs", "t")
+    a, b = _depend("a"), _depend("b")
+    b.pick, b.pick_repo_id = "o/r2", 2
+    a.install_hint = b.install_hint = "npm i stranger"
+    a.reason = "Best fit. Install: npm i stranger."
+    store.save("decide", DecisionResult(decisions=[a, b]))
+    store.save("read", ReadResult(reports=[
+        ReadReport(repo_id=1, full_name="o/r1", **proven({"npm": "@o/r1"})),
+        ReadReport(repo_id=2, full_name="o/r2", **proven({"npm": "stranger"}, "wrong"))]))
+    stage_verify(synth_ctx, store)
+    got = {d.piece_id: d for d in store.load("decide").decisions}
+    assert got["a"].mode == Mode.DEPEND and got["a"].install_hint == "npm i @o/r1"
+    assert got["b"].mode != Mode.DEPEND and got["b"].install_hint is None
+    assert "stranger" not in store.file("decisions.json").read_text()
+
+
+def test_a_failed_resolve_does_not_save_home_paths_or_logins(monkeypatch):
+    import subprocess
+
+    from puzzle import verify as v
+
+    err = "error: failed\n\n  in /Users/qzuser/.cache/uv\n  at https://bob:hunter2@pypi.corp/simple\n"
+    monkeypatch.setattr(v.shutil, "which", lambda name: name)
+    monkeypatch.setattr(v.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err))
+    chk = v.resolve_python(["x"])
+    assert "error: failed" in chk.error and "qzuser" not in chk.error and "hunter2" not in chk.error

@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from .config import PROJECT_ROOT, Config, load_config
 from .db import Database
 from .github import GitHub
-from .llm import LLM, CachedLLM, make_llm
+from .llm import LLM, CachedLLM, LLMLog, LLMUnavailable, clean_error, make_llm
 from .net import Fetcher, RateLimiter, make_transport
 
 
@@ -24,6 +25,29 @@ class Context:
     gh: GitHub
     llm: LLM
     root: Path = field(default=PROJECT_ROOT)
+    llm_log: LLMLog = field(default_factory=LLMLog)  # the current stage's calls; each stage starts a new one
+
+    def ask(self, prompt: str, schema: dict, *, about: str | None = None, **kw: Any) -> dict:
+        """How stages call the LLM. Every call is logged under the piece it is `about`, and a failure is raised
+        as LLMUnavailable with a reason that is safe to save."""
+        log = self.llm_log
+        with log.lock:
+            log.asked += 1
+        try:
+            out = self.llm.complete_json(prompt, schema, **kw)
+            if not isinstance(out, dict):
+                raise LLMUnavailable(f"the answer was not a JSON object: {out!r}")
+        except Exception as e:
+            why = clean_error(e if isinstance(e, LLMUnavailable) else f"{type(e).__name__}: {e}")
+            with log.lock:
+                log.failed.append(why)
+                if about:
+                    log.about[about] = why
+            raise LLMUnavailable(why) from e
+        if about:
+            with log.lock:
+                log.about[about] = ""
+        return out
 
     def close(self) -> None:
         self.db.close()
@@ -32,7 +56,10 @@ class Context:
 def make_context(cfg: Config | None = None, *, transport: str | None = None,
                  llm_backend: str | None = None, db_path: str | Path | None = None,
                  fixture_dir: str | Path | None = None, use_cache: bool = True,
-                 rate_limit: bool = True, tag: str | None = None) -> Context:
+                 rate_limit: bool = True, tag: str | None = None,
+                 limiter_dir: str | Path | None = None) -> Context:
+    """`limiter_dir`: where the rate-limit files live, when that isn't beside the store. A run with
+    its own store must still share the one request budget GitHub gives this login."""
     cfg = cfg or load_config()
     db = Database(db_path or cfg.path("db"))
     gcfg = cfg["github"]
@@ -40,7 +67,7 @@ def make_context(cfg: Config | None = None, *, transport: str | None = None,
     t = make_transport(tname, fixture_dir)
     limiter = None
     if rate_limit and tname not in ("recorded",):
-        limiter = RateLimiter(Path(db.path).parent, gcfg.get("rate_limits", {}))
+        limiter = RateLimiter(Path(limiter_dir or Path(db.path).parent), gcfg.get("rate_limits", {}))
     fetcher = Fetcher(db, t, limiter, ttl_hours=gcfg.get("cache_ttl_hours"),
                       retries=gcfg.get("retries", 4), backoff=gcfg.get("backoff_seconds", 5),
                       use_cache=use_cache, tag=tag)

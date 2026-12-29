@@ -14,7 +14,8 @@ even if it is a candidate for several pieces), in this order:
    sandbox/, a repo map of signatures (tree-sitter or regex), SPDX headers and
    copyright lines from source files, vendored license files, scancode if present.
    Cloned code is never executed and its dependencies are never installed.
-5. OSV advisories for the package names found (free, keyless).
+5. Which registry packages are really this repo's (identity.py): the names later stages may print.
+6. OSV advisories and registry status for those packages (free, keyless).
 
 One repo failing never stops the stage: its report carries `errors`.
 """
@@ -23,9 +24,9 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.parse
 
 from .context import Context
+from .identity import attach, registry_url
 from .licenses import (
     classify_spdx,
     copyright_lines,
@@ -37,7 +38,7 @@ from .licenses import (
     scancode_scan,
     spdx_headers,
 )
-from .manifests import OSV_ECOSYSTEM, manifest_license, package_json_private, package_names, parse_manifest
+from .manifests import OSV_ECOSYSTEM, manifest_license, parse_manifest
 from .models import LicenseClass, LicenseFinding, PieceSet, ReadReport, ReadResult, RepoMapEntry, ScoreResult
 from .repomap import classify_tree, file_symbols, focus_terms, is_source, language_of, rank_files, render_map
 from .sandbox import read_text, shallow_clone
@@ -191,7 +192,6 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
                 notices.append(path)
 
         manifests = []
-        private_npm: set[str] = set()
         for path in sorted(info.manifests, key=lambda p: (p.count("/"), p))[:6]:
             text = steps.run(f"manifest {path}", ctx.gh.file_text, full_name, path, ref)
             if not text:
@@ -201,10 +201,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
             m = parse_manifest(path, text)
             if m:
                 manifests.append(m)
-                if path.endswith("package.json") and package_json_private(text):
-                    private_npm.add(path)
         rep.manifests = manifests
-        rep.package_names = package_names(manifests, full_name, private_npm)
         spdx, m = manifest_license(manifests)
         if spdx and m:
             findings.append(LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="manifest",
@@ -227,17 +224,20 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         verdict.notes = (verdict.notes + "; " if verdict.notes else "") + "NOTICE file(s): " + ", ".join(notices)
     rep.license = verdict
     ctx.db.put_fact(repo.id, "license_verdict", verdict.model_dump(), "puzzle:read")
+
+    # 5. whose packages are these? Only proven names go further
+    steps.run("package identity", attach, ctx, rep)
     if rep.package_names:
         ctx.db.put_fact(repo.id, "package_names", rep.package_names, "puzzle:read")
 
-    # 5. OSV advisories
+    # 6. OSV advisories
     if (ctx.cfg.get("external", {}) or {}).get("osv", True) and rep.package_names:
         vulns = steps.run("osv", osv_vulns, ctx, rep)
         if vulns is not None:
             rep.vulns = vulns
             ctx.db.put_fact(repo.id, "osv_vulns", vulns, "osv.dev")
 
-    # 6. package registry status: maintainers can deprecate a package without archiving the repo
+    # 7. package registry status: maintainers can deprecate a package without archiving the repo
     if (ctx.cfg.get("external", {}) or {}).get("registry_status", True) and rep.package_names:
         status = steps.run("registry", registry_status, ctx, rep)
         if status:
@@ -503,13 +503,12 @@ def registry_status(ctx: Context, rep: ReadReport) -> dict[str, str]:
     out: dict[str, str] = {}
     for eco, name in rep.package_names.items():
         if eco == "npm":
-            data = ctx.fetcher.get_json(f"https://registry.npmjs.org/{urllib.parse.quote(name, safe='@')}/latest",
-                                        cache_kind="other")
+            data = ctx.fetcher.get_json(registry_url(eco, name), cache_kind="other")
             msg = (data or {}).get("deprecated")
             if msg:
                 out[f"npm:{name}"] = f"deprecated: {str(msg)[:200]}"
         elif eco == "pypi":
-            data = ctx.fetcher.get_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/json", cache_kind="other")
+            data = ctx.fetcher.get_json(registry_url(eco, name), cache_kind="other")
             classifiers = ((data or {}).get("info") or {}).get("classifiers") or []
             if any("Development Status :: 7 - Inactive" in c for c in classifiers):
                 out[f"pypi:{name}"] = "inactive: classifier 'Development Status :: 7 - Inactive'"
@@ -521,7 +520,7 @@ def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
 
     Marks advisories that list the manifest's current version as affected."""
     out: list[str] = []
-    versions = {m.ecosystem: m.version for m in rep.manifests if m.version}
+    versions = {(m.ecosystem, m.package_name): m.version for m in rep.manifests if m.version}
     for eco, name in rep.package_names.items():
         osv_eco = OSV_ECOSYSTEM.get(eco)
         if not osv_eco or eco == "swiftpm":
@@ -532,7 +531,7 @@ def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
             raise RuntimeError(f"OSV HTTP {resp.status}")
         vulns = (resp.json() or {}).get("vulns") or []
         vulns.sort(key=lambda v: v.get("published") or v.get("modified") or "", reverse=True)
-        cur = versions.get(eco)
+        cur = versions.get((eco, name))
         for v in vulns[:limit]:
             ids = [v.get("id", "?")] + [a for a in v.get("aliases", []) if a.startswith("CVE-")][:1]
             affected_now = bool(cur) and any(cur in (a.get("versions") or []) for a in v.get("affected", []))

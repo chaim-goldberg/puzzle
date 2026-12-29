@@ -1,0 +1,8 @@
+{
+ "key": "GET https://crates.io/api/v1/crates/itoa",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"crate\": {\"name\": \"itoa\", \"newest_version\": \"1.0.19\", \"max_stable_version\": \"1.0.19\", \"repository\": \"https://github.com/dtolnay/itoa\", \"homepage\": null}}"
+}
