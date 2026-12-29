@@ -264,6 +264,12 @@ def test_crashes_print_no_exam_text(lab, monkeypatch):
     assert log.count("Traceback") == 3 and "glimmerknit" in log
 
 
+@pytest.mark.parametrize("exposed", ["exam-v1.yaml", "runs/", "results/", "store/", "sandbox/", "log.txt", "seal-problems.txt"])
+def test_one_path_git_would_publish_is_enough_to_refuse(lab, exposed):
+    (lab.root / ".gitignore").write_text(f"data/\nprivate/holdout/*\n!private/holdout/{exposed}\n")
+    assert "git does not ignore" in flat(lab.seal(code=1))
+
+
 def test_no_log_where_git_would_publish_it(lab, monkeypatch):
     """The refusal of an exam git doesn't ignore comes with no file beside it."""
     (lab.root / ".gitignore").write_text("data/\nprivate/holdout/*.yaml\n")

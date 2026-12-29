@@ -24,6 +24,8 @@ from typer.testing import CliRunner
 from puzzle.cli import app
 from puzzle.config import deep_merge, load_config
 from puzzle.context import make_context
+from puzzle.db import Database
+from puzzle.exam import _git
 from puzzle.llm import LLMUnavailable, NoLLM
 from puzzle.models import CallStats, Candidate, CandidateScore, Decision, Mode, PieceScores, PieceSearch, now_iso
 from puzzle.net import RecordedTransport, Response
@@ -273,6 +275,17 @@ class StubLLM:
                 "confidence": 0.8}
 
 
+@functools.cache
+def this_checkout(*args):
+    return _git(*args)
+
+
+class UnsyncedDatabase(Database):
+    def __init__(self, path):
+        super().__init__(path)
+        self.conn.execute("PRAGMA synchronous=OFF")
+
+
 class Lab:
     def __init__(self, root, monkeypatch):
         self.root = root
@@ -285,8 +298,13 @@ class Lab:
         self.llm = StubLLM(self.world["queries"])
         self.dir.mkdir(parents=True)
         self.exam.write_text((FIX / "exam" / "exam.yaml").read_text())
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "init", "-q", "--template=", str(root)], check=True)
         (root / ".gitignore").write_text("private/\ndata/\n")
+        # three things that take most of the time and change no result: YAML parsed in Python, git asked again and
+        # again about this checkout, and every commit to a throwaway store forced to disk
+        monkeypatch.setattr(yaml, "SafeLoader", getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        monkeypatch.setattr("puzzle.exam._git", this_checkout)
+        monkeypatch.setattr("puzzle.context.Database", UnsyncedDatabase)
         self.config = root / "lab.yaml"
         self.set_config()
         monkeypatch.setattr("puzzle.context.make_transport", lambda *a, **k: self.github)

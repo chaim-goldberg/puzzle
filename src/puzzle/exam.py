@@ -36,6 +36,7 @@ import fcntl
 import hashlib
 import json
 import logging
+import os
 import re
 import subprocess
 import time
@@ -207,21 +208,21 @@ def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[st
 LOG = "log.txt"
 
 
-def git_ignores(path: Path) -> bool:
-    """Would git leave this path out of a commit? Outside a repo the answer is no: nothing protects it."""
-    path = path.resolve()
-    base = next(p for p in path.parents if p.is_dir())
-    return subprocess.run(["git", "-C", str(base), "check-ignore", "-q", "--", str(path)],
-                          capture_output=True).returncode == 0
+def git_ignores(*paths: Path) -> bool:
+    """Would git leave all of these out of a commit? Outside a repo the answer is no: nothing protects them."""
+    names = {os.fsencode(p.resolve()) for p in paths}
+    base = next(p for p in paths[0].resolve().parents if p.is_dir())
+    p = subprocess.run(["git", "-C", str(base), "check-ignore", "-z", "--stdin"], input=b"\0".join(names) + b"\0",
+                       capture_output=True)
+    return p.returncode == 0 and set(p.stdout.split(b"\0")) - {b""} == names
 
 
 def require_private(exam_path: Path) -> Path:
     """The exam's folder, once git is known to ignore the exam and everything we will write beside it."""
     folder = exam_path.resolve().parent
-    for p in [exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, "seal-problems.txt"))]:
-        if not git_ignores(p):
-            raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
-                            "published. Keep the exam under private/.")
+    if not git_ignores(exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, "seal-problems.txt"))):
+        raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
+                        "published. Keep the exam under private/.")
     return folder
 
 
