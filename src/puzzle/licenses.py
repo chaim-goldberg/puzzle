@@ -6,7 +6,10 @@ classify_spdx / obligations live here so every stage agrees. Text matching
 
 from __future__ import annotations
 
+import functools
 import re
+from collections.abc import Callable
+from typing import Any
 
 from .license_match import surplus
 from .models import LicenseClass, LicenseFinding, Mode
@@ -33,6 +36,39 @@ SOURCE_AVAILABLE = {"BUSL-1.0", "BUSL-1.1", "Elastic-2.0", "SSPL-1.0", "LicenseR
                     "Commons-Clause", "PolyForm-Noncommercial-1.0.0", "PolyForm-Small-Business-1.0.0",
                     "PolyForm-Strict-1.0.0", "PolyForm-Shield-1.0.0", "PolyForm-Perimeter-1.0.0",
                     "PolyForm-Internal-Use-1.0.0", "PolyForm-Free-Trial-1.0.0"}
+
+
+_GNU = re.compile(
+    r"(?:the )?(?:gnu )?(?P<kind>a|affero |l|lesser |library )?(?:gpl|general public licen[cs]e)"
+    r"(?:[ ,-]*(?:version |v\.? ?)?(?P<version>[123](?:\.[01])?))?(?P<then>[ ,-]*(?:\+|or-later|only))?(?: licen[cs]e)?", re.I)
+_OR_LATER = re.compile(r"[ ,-]+or[ -](?:\(at your option\) )?(?:any[ -])?(?:later|newer)(?:[ -]version)?\b", re.I)
+_OPERATOR = re.compile(r"(\s+(?:OR|AND|WITH)\s+|[()])", re.I)
+
+
+def _one_name(name: str) -> str:
+    """The SPDX id for one license as people write it, or the text as it came."""
+    low = name.lower()
+    known = {i.lower(): i for i in _known_ids()}
+    if low in known:
+        return known[low]
+    if m := _GNU.fullmatch(name):
+        kind = {"a": "A", "l": "L"}.get((m["kind"] or "")[:1].lower(), "")
+        version = f"-{m['version']}" + ("" if "." in m["version"] else ".0") if m["version"] else ""
+        then = (m["then"] or "").strip(" ,-").lower()
+        return f"{kind}GPL{version}" + ({"only": "-only"}.get(then, "-or-later") if then and version else "")
+    bare = re.sub(r"^the | licen[cs]e$", "", low)
+    return next((spdx for rx, spdx in _NAME_RE if rx.fullmatch(low) or rx.fullmatch(bare)), name)
+
+
+@functools.lru_cache(maxsize=4096)
+def normalize_spdx(spdx: str | None) -> str | None:
+    """License names as people write them ("GPLv3", "GNU GPL v2 or later", "mit or apache 2.0") as SPDX ids. Every rule
+    below reads its license through this. A name that isn't fully understood stays as it is, so it counts as unknown."""
+    if not spdx:
+        return spdx
+    parts = _OPERATOR.split(_OR_LATER.sub("-or-later", " ".join(spdx.split())))
+    return "".join(f" {x.strip().upper()} " if x.strip().upper() in ("OR", "AND", "WITH") else x if x in ("(", ")") else _one_name(x)
+                   for x in parts)
 
 
 def _is_source_available(s: str) -> bool:
@@ -68,64 +104,67 @@ class _ExprError(ValueError):
     pass
 
 
-def _parse_expr(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """or-expr := and-expr (OR and-expr)* ; OR -> the most permissive option."""
-    lc, i = _parse_and(tokens, i)
-    opts = [lc]
-    while i < len(tokens) and tokens[i].upper() == "OR":
-        lc, i = _parse_and(tokens, i + 1)
-        opts.append(lc)
-    return min(opts, key=_rank), i
+def _parse_expr(tokens: list[str], i: int, atom: Callable, any_of: Callable, all_of: Callable) -> tuple[Any, int]:
+    """or-expr := and-expr (OR and-expr)* ; and-expr := atom (AND atom)*, so AND binds tighter than OR.
+    `atom(id, exception)` values one license, `any_of` and `all_of` join a list of values."""
+    options = []
+    while True:
+        parts = []
+        while True:
+            value, i = _parse_atom(tokens, i, atom, any_of, all_of)
+            parts.append(value)
+            if i >= len(tokens) or tokens[i].upper() != "AND":
+                break
+            i += 1
+        options.append(all_of(parts))
+        if i >= len(tokens) or tokens[i].upper() != "OR":
+            return any_of(options), i
+        i += 1
 
 
-def _parse_and(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """and-expr := atom (AND atom)* ; AND binds tighter than OR; -> the most restrictive."""
-    lc, i = _parse_atom(tokens, i)
-    parts = [lc]
-    while i < len(tokens) and tokens[i].upper() == "AND":
-        lc, i = _parse_atom(tokens, i + 1)
-        parts.append(lc)
-    return max(parts, key=_rank), i
-
-
-def _parse_atom(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """atom := '(' or-expr ')' | id [WITH exception]; "X WITH Y" counts as X (exceptions
-    only grant extra permissions), except Commons Clause, which takes them away."""
+def _parse_atom(tokens: list[str], i: int, atom: Callable, any_of: Callable, all_of: Callable) -> tuple[Any, int]:
+    """atom := '(' or-expr ')' | id [WITH exception]"""
     if i >= len(tokens):
         raise _ExprError("unexpected end")
     t = tokens[i]
     if t == "(":
-        lc, i = _parse_expr(tokens, i + 1)
+        value, i = _parse_expr(tokens, i + 1, atom, any_of, all_of)
         if i >= len(tokens) or tokens[i] != ")":
             raise _ExprError("missing )")
-        return lc, i + 1
+        return value, i + 1
     if t == ")" or t.upper() in ("AND", "OR", "WITH"):
         raise _ExprError(f"unexpected {t}")
-    lc = _classify_id(t)
-    i += 1
-    if i < len(tokens) and tokens[i].upper() == "WITH":
-        if i + 1 >= len(tokens) or tokens[i + 1] in ("(", ")"):
+    if i + 1 < len(tokens) and tokens[i + 1].upper() == "WITH":
+        if i + 2 >= len(tokens) or tokens[i + 2] in ("(", ")"):
             raise _ExprError("WITH without exception")
-        if _is_source_available(tokens[i + 1]):
-            lc = LicenseClass.SOURCE_AVAILABLE
-        i += 2
-    return lc, i
+        return atom(t, tokens[i + 2]), i + 3
+    return atom(t, None), i + 1
+
+
+def _evaluate(tokens: list[str], atom: Callable, any_of: Callable, all_of: Callable) -> Any:
+    value, i = _parse_expr(tokens, 0, atom, any_of, all_of)
+    if i != len(tokens):
+        raise _ExprError("trailing tokens")
+    return value
+
+
+def _class_with(spdx: str, exception: str | None) -> LicenseClass:
+    """"X WITH Y" counts as X (exceptions only grant extra permissions), except Commons Clause, which takes them away."""
+    return LicenseClass.SOURCE_AVAILABLE if exception and _is_source_available(exception) else _classify_id(spdx)
 
 
 def classify_spdx(spdx: str | None) -> LicenseClass:
     """Class of an SPDX id or expression. Expressions are parsed with SPDX precedence:
     parentheses first, AND binds tighter than OR; OR -> the most permissive option,
     AND -> the most restrictive part, "X WITH exception" -> X."""
+    spdx = normalize_spdx(spdx)
     if spdx is None or spdx.strip() == "" or spdx.strip().upper() == "NONE":
         return LicenseClass.NONE
     tokens = _TOKEN.findall(spdx)
     if len(tokens) == 1:
         return _classify_id(tokens[0])
     try:
-        lc, i = _parse_expr(tokens, 0)
-        if i != len(tokens):
-            raise _ExprError("trailing tokens")
-        return lc
+        return _evaluate(tokens, _class_with, lambda opts: min(opts, key=_rank), lambda parts: max(parts, key=_rank))
     except _ExprError:
         return LicenseClass.UNKNOWN  # malformed expression: a license exists, we can't read it
 
@@ -139,24 +178,55 @@ def _rank(c: LicenseClass) -> int:
     return _ORDER.index(c)
 
 
-_GPL_ID = re.compile(r"\bA?GPL-([123])(?:\.\d)?(-or-later|\+)?", re.I)
+_EVERY_GPL = frozenset({1, 2, 3})
+# Which GPL versions code under these may be combined with, where that isn't all of them (gnu.org/licenses/license-list.html)
+_GPL_FIT = {
+    **dict.fromkeys(("Apache-2.0", "LGPL-3.0", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later",
+                     "CC-BY-SA-4.0"), frozenset({3})),
+    **dict.fromkeys(("MPL-1.1", "EPL-1.0", "EPL-2.0", "CDDL-1.0", "CDDL-1.1", "OSL-3.0", "AFL-3.0", "MS-PL", "MS-RL", "BSD-4-Clause",
+                     "AGPL-1.0"), frozenset())}
+_GPL_ID = re.compile(r"GPL(?:-([123])\.\d(-or-later|\+)?)?(?:-only)?")
+_LINKING_EXCEPTION = re.compile(r"(?:LLVM-exception|(?:Classpath|GCC)-exception-\d\.\d)", re.I)  # written to allow the combination
+_OTHER_EXCEPTION = re.compile(r"(?:Autoconf|Bison|Bootloader|Font|Libtool|Linux-syscall|OCaml-LGPL-linking|OpenJDK-assembly|Qt-L?GPL|Swift|u-boot|WxWindows)"
+                              r"-(?:exception|note)(?:-\d\.\d)?", re.I)
 
 
-def gpl_versions(spdx: str | None) -> set[int] | None:
-    """The GPL versions code may be combined under: GPL-2.0-only {2}, GPL-2.0-or-later {2, 3}. None: not GPL."""
-    found = [set(range(int(m[1]), 4)) if m[2] else {int(m[1])} for m in _GPL_ID.finditer(spdx or "")]
-    if not found:
-        return None
-    return set.intersection(*found) if re.search(r"\bAND\b", spdx or "", re.I) else set.union(*found)
+def is_known_name(token: str) -> bool:
+    """One word of a license expression that comes from the SPDX list. A repo may write anything else there."""
+    return (token.upper() in ("AND", "OR", "WITH", "NOASSERTION", "NONE", "OTHER") or token in _known_ids()
+            or bool(_LINKING_EXCEPTION.fullmatch(token) or _OTHER_EXCEPTION.fullmatch(token)))
+
+
+def _gpl_fit(spdx: str, exception: str | None = None) -> frozenset[int]:
+    if exception and _LINKING_EXCEPTION.fullmatch(exception):
+        return _EVERY_GPL
+    if (m := _GPL_ID.fullmatch(spdx)) and m[1]:  # without a version, the GPL itself says: any version
+        return frozenset(range(int(m[1]), 4)) if m[2] else frozenset({int(m[1])})
+    return _GPL_FIT.get(spdx, _EVERY_GPL)
+
+
+def gpl_versions(spdx: str | None) -> frozenset[int]:
+    """The GPL versions code under this license may be combined with: GPL-2.0-only {2}, Apache-2.0 {3}, MIT all of them."""
+    tokens = _TOKEN.findall(normalize_spdx(spdx) or "")
+    try:
+        return _evaluate(tokens, _gpl_fit, lambda opts: frozenset().union(*opts), lambda parts: frozenset.intersection(*parts))
+    except _ExprError:
+        return _EVERY_GPL  # not a license we can read: its class says so already
 
 
 def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tuple[list[Mode], str]:
-    """Which modes a license allows for the target project, and why. With `spdx`, GPL versions are compared too.
+    """Which modes a license allows for the target project, and why. With `spdx`, a published GPL project is also asked
+    whether its GPL version can be combined with that license.
 
     policy: {project_license, distribution: public|private, allow_gpl_dependencies, allow_agpl}
     """
     public = policy.get("distribution", "public") == "public"
     all_modes = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
+    ours = policy.get("project_license")
+    if (public and spdx and classify_spdx(ours) in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT)
+            and not gpl_versions(ours) & gpl_versions(spdx)):
+        return [Mode.REFERENCE], (f"This license can't be combined with the project's {normalize_spdx(ours)}: no version of the GPL "
+                                  "fits both. Reference only.")
     if lc == LicenseClass.PERMISSIVE:
         return all_modes, "Permissive: depend, copy or adapt, keeping the copyright and license notice."
     if lc == LicenseClass.WEAK_COPYLEFT:
@@ -166,10 +236,6 @@ def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tu
     if lc == LicenseClass.STRONG_COPYLEFT:
         if not public:
             return all_modes, "GPL: fine while the project stays private; publishing makes the combined work GPL."
-        ours, theirs = gpl_versions(policy.get("project_license")), gpl_versions(spdx)
-        if ours is not None and theirs is not None and not ours & theirs:
-            return [Mode.REFERENCE], ("GPL versions that can't be combined: this one's terms and the project's share no version. "
-                                      "Reference only.")
         if policy.get("allow_gpl_dependencies"):
             return [Mode.DEPEND, Mode.REFERENCE], "GPL: allowed as a dependency by policy; copying makes the project GPL."
         return [Mode.REFERENCE], (
@@ -192,6 +258,7 @@ def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tu
 
 def obligations(spdx: str | None, mode: Mode) -> list[str]:
     """What the project must do if it uses this piece in this mode."""
+    spdx = normalize_spdx(spdx)
     lc = classify_spdx(spdx)
     if mode in (Mode.REFERENCE, Mode.BUILD):
         return ["Write our own code; do not paste or closely paraphrase the source."]
