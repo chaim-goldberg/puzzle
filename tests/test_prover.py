@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -162,7 +163,7 @@ stdin = sys.stdin.read() if "--interactive" in argv else None
 with open(os.path.join(here, "calls.jsonl"), "a") as f:
     f.write(json.dumps(dict(tool=me, argv=argv, stdin=stdin, env=dict(os.environ), cwd=os.getcwd(),
         files={n: open(n).read() for n in ("Package.swift", "Sources/ProveSmoke/Use.swift") if os.path.exists(n)})) + "\\n")
-line = " ".join([me, *argv])
+line = " ".join([me, *(a for a in argv if "(version 1)" not in a)])
 for needle, act in json.load(open(os.path.join(here, "rules.json"))):
     if needle in line:
         sys.stdout.write(act.get("out", "") * act.get("times", 1))
@@ -172,6 +173,11 @@ for needle, act in json.load(open(os.path.join(here, "rules.json"))):
 """
 GOOD = [["docker inspect", {"out": "{}\n"}], [" load ", {"code": 42}], [" use ", {"code": 42}],
         ["swift run", {"code": 42}], [" own ", {"code": 42}], ["swift test", {"out": "Executed 3 tests, with 0 failures\n"}]]
+
+
+def said(argv):
+    """A command as one line, without the sandbox profile: its comments hold words the rules look for."""
+    return " ".join(a for a in argv if "(version 1)" not in a)
 
 
 class Fakes:
@@ -194,7 +200,7 @@ class Fakes:
     def answer(self, argv, seconds, *, stdin=None, env=None, cwd=None):
         with (self.dir / "calls.jsonl").open("a") as f:
             f.write(json.dumps({"tool": argv[0], "argv": argv[1:], "stdin": (stdin or b"").decode()}) + "\n")
-        line = " ".join(argv)
+        line = said(argv)
         act = next((act for needle, act in json.loads((self.dir / "rules.json").read_text()) if needle in line), {})
         return run_one.Done(act.get("code", 0), act.get("out", "").encode())
 
@@ -209,7 +215,7 @@ class Fakes:
 
     @property
     def lines(self):
-        return [" ".join([c["tool"], *c["argv"]]) for c in self.calls]
+        return [said([c["tool"], *c["argv"]]) for c in self.calls]
 
     def where(self, needle):
         """Position of the one call that contains this text."""
@@ -431,6 +437,8 @@ def test_a_refused_spec_prints_no_spec_text(real_fakes, capfd):
     (b"/private/var/x/T/prove-a_1/Sources/ProveLoad/main.swift:2:8: error: no such module 'X'\n1 | import X\n"
      b"  |        `- error: no such module 'X'\nerror: fatalError\nemit-module failed\n",
      "Sources/ProveLoad/main.swift:2:8: error: no such module 'X' / error: fatalError"),
+    (b"swift: error: couldn't create cache file '/var/x/T/xcrun_db-1' (errno=Operation not permitted)\nerror: real\n",
+     "error: real"),
 ])
 def test_evidence_is_cleaned(raw, want):
     assert run_one.clean(raw) == want
@@ -515,15 +523,23 @@ def test_own_none_is_recorded(fakes):
 
 # --- Swift on macOS ---------------------------------------------------------------------------------
 
-def test_swift_builds_and_runs_only_inside_the_offline_sandbox(real_fakes):
-    r = real_fakes.run(SWIFT, own="none")
+def rules_of(call):
+    """The sandbox profile a call ran under."""
+    return call["argv"][call["argv"].index("-p") + 1]
+
+
+OFFLINE, ONLINE = ((HARNESS / name).read_text() for name in ("offline.sb", "online.sb"))
+
+
+def test_swift_never_runs_outside_our_sandbox(real_fakes):
+    r = real_fakes.run(SWIFT, own="swift-test")
     assert verdict(r["smoke"]) == ("pass", None, "use") and r["isolation"] == "sandbox-exec"
-    outside = [line for line in real_fakes.lines if not line.startswith("sandbox-exec")]
-    assert len(outside) == 1 and outside[0].startswith("swift package resolve")
-    inside = [line for line in real_fakes.lines if line.startswith("sandbox-exec")]
-    assert [re.search(r"swift (build|run) .*?(Prove\w+)", line).groups() for line in inside] == [
-        ("build", "ProveLoad"), ("run", "ProveLoad"), ("build", "ProveSmoke"), ("run", "ProveSmoke")]
-    assert all(f"-f {HARNESS / 'offline.sb'}" in line for line in inside)
+    assert not [line for line in real_fakes.lines if line.startswith("swift")]
+    inside = [(c, line) for c, line in zip(real_fakes.calls, real_fakes.lines, strict=True) if c["tool"] == "sandbox-exec"]
+    steps = [(re.search(r" swift (package|build|run|test) (.*)", line, re.S), rules_of(c)) for c, line in inside]
+    assert [m[1] for m, _ in steps] == ["package", "build", "run", "build", "run", "package", "build", "test"]
+    assert all("--disable-sandbox" in m[2] for m, _ in steps), "SwiftPM's own sandbox lets a manifest read every file"
+    assert all(rules == OFFLINE + (ONLINE if m[1] == "package" else "") for m, rules in steps), "online only to resolve"
     assert not Path(real_fakes.calls[0]["cwd"]).exists(), "the work folder is removed"
 
 
@@ -542,16 +558,41 @@ def test_swift_tools_get_their_own_home(normal):
         assert c["env"]["CFFIXED_USER_HOME"] == c["env"]["HOME"] and c["env"]["GIT_TERMINAL_PROMPT"] == "0"
 
 
-def test_offline_profile_denies_by_default_and_never_mentions_network():
-    rules = re.sub(r";.*", "", (HARNESS / "offline.sb").read_text())
-    assert "(deny default)" in rules and "network" not in rules and "(allow default)" not in rules
-    assert "mach-lookup" not in rules, "launchd and LaunchServices could start a process outside the sandbox"
+def test_the_profiles_deny_by_default_and_only_resolving_gets_a_network():
+    offline, online = (re.sub(r";.*", "", text) for text in (OFFLINE, ONLINE))
+    assert "(deny default)" in offline and "network" not in offline and "(allow default)" not in offline + online
+    assert "mach-lookup" not in offline + online, "launchd and LaunchServices could start a process outside the sandbox"
+    assert re.findall(r"\(allow network\S*.*", online) == [
+        '(allow network-outbound (remote tcp "*:443") (literal "/private/var/run/mDNSResponder"))']
+    assert "file-read" not in online and "/Users" not in online
+
+
+MAC = pytest.mark.skipif(sys.platform != "darwin", reason="needs the real sandbox-exec")
+
+
+@MAC
+@pytest.mark.parametrize("online", [False, True])
+def test_the_real_profiles_keep_our_own_stub_in(tmp_path, online):
+    """Runs only ls, touch and nc from macOS itself, on this machine, without leaving it."""
+    (tmp_path / "work").mkdir()
+    mac = run_one.Mac(run_one.Trail(), (tmp_path / "work").resolve())
+
+    def works(*command):
+        return subprocess.run(mac.inside(online, *command), capture_output=True, timeout=20).returncode == 0
+
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = str(server.getsockname()[1])
+        assert subprocess.run(["/usr/bin/nc", "-z", "127.0.0.1", port], capture_output=True).returncode == 0
+        assert not works("/usr/bin/nc", "-z", "-w", "2", "127.0.0.1", port)
+    assert works("/bin/ls", str(mac.work)) and works("/usr/bin/touch", str(mac.work / "x"))
+    assert not works("/bin/ls", str(Path.home())) and not works("/bin/ls", f"/System/Volumes/Data{Path.home()}")
+    assert not works("/usr/bin/touch", str(mac.work.parent / "x"))
 
 
 @pytest.mark.parametrize("rule,want", [
-    (["package resolve", {"code": 1, "out": "error: no such version"}], ("fail", "install-failed", "install")),
-    (["package resolve", {"code": 1, "out": "fatal: Could not resolve host: github.com"}], ("couldnt-run", "infra", "install")),
-    (["package resolve", {"code": 1, "out": "error: package 'x' is using Swift tools version 9.0.0 but the installed version is 6.3"}],
+    ([" resolve", {"code": 1, "out": "error: no such version"}], ("fail", "install-failed", "install")),
+    ([" resolve", {"code": 1, "out": "fatal: Could not resolve host: github.com"}], ("couldnt-run", "infra", "install")),
+    ([" resolve", {"code": 1, "out": "error: package 'x' is using Swift tools version 9.0.0 but the installed version is 6.3"}],
      ("couldnt-run", "unsupported", "install")),
     (["--product ProveLoad", {"code": 1, "out": "error: no such module"}], ("fail", "load-failed", "load")),
     (["ProveLoad", {"code": 0}], ("fail", "load-failed", "load")),
@@ -577,8 +618,7 @@ def test_swift_own_tests(fakes, rule, want):
     fakes.rules(rule)
     r = fakes.run(SWIFT, own="swift-test", cannot="needs-gui")
     assert verdict(r["own"]) == want
-    outside = [line for line in fakes.lines if not line.startswith("sandbox-exec")]
-    assert not [line for line in outside if re.search(r"swift (build|test|run)", line)]
+    assert not [line for line in fakes.lines if line.startswith("swift")]
 
 
 # --- the harness, against stub packages of our own --------------------------------------------------

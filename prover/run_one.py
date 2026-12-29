@@ -202,7 +202,7 @@ def run(argv: list[str], seconds: float, *, stdin: bytes | None = None, env: dic
 
 _ANSI = re.compile(r"\x1b(?:\[[0-9;?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)?|.)")
 _ERROR = re.compile(r"\berror:|\w+Error:|fatal:|npm error|exception:", re.I)
-_NOISE = re.compile(r"complete log of this run|log files were not written|^/ ", re.I)  # "/ " was a "| " code frame
+_NOISE = re.compile(r"complete log of this run|xcrun_db|log files were not written|^/ ", re.I)  # "/ " was a "| " code frame
 _FOLDER = re.compile(r"/\S*/prove-\w+/")
 
 
@@ -413,7 +413,7 @@ def own_docker(trail: Trail, job: dict, spec: dict) -> None:
 # --- macOS: sandbox-exec ----------------------------------------------------------------------------
 
 class Mac:
-    """A temp folder, and the only two ways to run `swift`: resolve packages online, or anything else offline."""
+    """A temp folder, and the only way to run `swift`: under our own sandbox rules, offline except to fetch packages."""
 
     def __init__(self, trail: Trail, work: Path):
         self.trail, self.work = trail, work
@@ -426,14 +426,19 @@ class Mac:
             "GIT_CONFIG_GLOBAL": "/dev/null"}}
         self.cache = ["--cache-path", str(work / "cache")]
 
-    def resolve(self, seconds: float, blame: tuple[str, str], **how) -> None:
-        """Clones the packages. The only third-party code this runs is each Package.swift, in SwiftPM's own sandbox."""
-        self.trail.install(["swift", "package", "resolve", *self.cache], seconds, blame, **self.how | how)
+    def inside(self, online: bool, *command: str) -> list[str]:
+        rules = "".join((HARNESS / name).read_text(encoding="utf-8") for name in ("offline.sb", "online.sb")[:1 + online])
+        user_tmp = os.path.realpath(os.confstr(65537)) if sys.platform == "darwin" else "/nonexistent"  # _CS_DARWIN_USER_TEMP_DIR
+        return ["sandbox-exec", "-D", f"WORK={self.work}", "-D", f"USERTMP={user_tmp}", "-p", rules, *command]
 
-    def offline(self, *command: str) -> list[str]:
-        user_tmp = os.confstr(65537) if sys.platform == "darwin" else "/nonexistent"  # _CS_DARWIN_USER_TEMP_DIR
-        return ["sandbox-exec", "-D", f"WORK={self.work}", "-D", f"USERTMP={os.path.realpath(user_tmp)}/TemporaryItems",
-                "-f", str(HARNESS / "offline.sb"), "swift", *command[:1], "--disable-sandbox", *self.cache, *command[1:]]
+    def swift(self, command: str, *rest: str, online: bool = False) -> list[str]:
+        """--disable-sandbox: SwiftPM's own one can't start inside ours, and it lets a Package.swift read every file."""
+        return self.inside(online, "swift", command, "--disable-sandbox", *self.cache, *rest)
+
+    def resolve(self, seconds: float, blame: tuple[str, str], **how) -> None:
+        """Fetches the packages. Each Package.swift is outside code, and it runs here with a network."""
+        self.trail.install(self.swift("package", "--disable-keychain", "--disable-netrc", "resolve", online=True),
+                           seconds, blame, **self.how | how)
 
 
 @contextlib.contextmanager
@@ -474,13 +479,13 @@ def smoke_swift(trail: Trail, job: dict, spec: dict) -> None:
                                      ("use", "ProveSmoke", ("couldnt-run", "test-wrong"))):
             trail.reached = phase
             with building:
-                done = trail.run(mac.offline("build", "--product", target), building.left, **mac.how)
+                done = trail.run(mac.swift("build", "--product", target), building.left, **mac.how)
             if done.timed_out:
                 raise Stop("couldnt-run", "timeout")
             if done.code:
                 raise Stop(*(("couldnt-run", "infra") if done.code in INFRA else blame))
             with running:
-                trail.harness(phase, mac.offline("run", "--skip-build", target, str(mac.work / "job.json")), running.left,
+                trail.harness(phase, mac.swift("run", "--skip-build", target, str(mac.work / "job.json")), running.left,
                               **mac.how)
 
 
@@ -499,9 +504,9 @@ def own_swift(trail: Trail, job: dict, spec: dict) -> None:
         with building:
             mac.resolve(building.left, blame, cwd=repo)
         with building:
-            trail.install(mac.offline("build", "--build-tests"), building.left, blame, **how)
+            trail.install(mac.swift("build", "--build-tests"), building.left, blame, **how)
         trail.reached = "use"
-        done = trail.run(mac.offline("test", "--skip-build"), limits["own"], **how)
+        done = trail.run(mac.swift("test", "--skip-build"), limits["own"], **how)
         if done.timed_out:
             raise Stop("couldnt-run", "timeout")
         if done.code in INFRA:
