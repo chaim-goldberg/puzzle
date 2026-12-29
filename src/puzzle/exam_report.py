@@ -110,6 +110,8 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
         "llm_calls_failed": state["failed"].get(LLM, 0), "llm_calls_unanswered": state["unanswered"].get(LLM, 0),
         "github_requests_failed": state["failed"].get(GITHUB, 0),
         "github_requests_unanswered": state["unanswered"].get(GITHUB, 0),
+        "registry_requests_failed": sum(n for who, n in state["failed"].items() if who not in (LLM, GITHUB)),
+        "registry_requests_unanswered": sum(n for who, n in state["unanswered"].items() if who not in (LLM, GITHUB)),
     }
     if detail and len(known) >= floor:
         right = [r for r in known if ok(r)]
@@ -146,8 +148,9 @@ def summary_markdown(res: dict, floor: int) -> str:
               "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
     if s["errors"]:
         L += [f"**{s['errors']} of {s['pieces']} pieces ended in an error** and count as not correct.", ""]
-    L += [f"LLM calls that failed: {s['llm_calls_failed']}, never answered: {s['llm_calls_unanswered']}. GitHub requests "
-          f"that failed: {s['github_requests_failed']}, never answered: {s['github_requests_unanswered']}.", ""]
+    L += ["Calls that failed, and pieces lost to it after a second try: " + ", ".join(
+        f"{name} {s[f'{key}_failed']} and {s[f'{key}_unanswered']}" for name, key in (
+            ("LLM", "llm_calls"), ("GitHub", "github_requests"), ("package registries", "registry_requests"))) + ".", ""]
     head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
     measure = "correct" if full else "known answer in the top 5"
     for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):

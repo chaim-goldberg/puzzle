@@ -113,72 +113,118 @@ def test_masked_counts_cannot_be_read_off_another_table():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "only exceptions count as LLM failures; run.json's rules_only list is ignored, so rules are "
-    "graded as the LLM")
-@pytest.mark.parametrize("answer", [{"ratings": []}, [], {"ratings": None}], ids=["no-ratings", "a-list", "null"])
+@pytest.mark.parametrize("answer", [
+    {"ratings": []}, [], {"ratings": None}, {}, {"ratings": [{"repo": "some/other", "score": 3, "why": "x"}]},
+], ids=["no-ratings", "a-list", "null", "empty", "another-repo"])
 def test_an_unusable_fit_answer_is_not_graded_as_the_llms(lab, answer):
     lab.seal()
     for rating_pass in ("", "-s2", "-s3"):
         lab.llm.broken[f"fit-zq-chart{rating_pass}"] = answer
     lab.run("unusable")
-    folder = next((lab.dir / "runs").glob("*-unusable")) / "zplan-loom"
-    assert json.loads((folder / "run.json").read_text())["llm"]["score"]["rules_only"] == ["zq-chart"], "Puzzle knows"
-    assert lab.outcomes("unusable")["zq-chart"] == "error"
+    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.public("unusable")["summary"]["llm_calls_unanswered"] >= 1
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "Context.ask rejects a non-object after the guard has counted it as a success; the rules' "
-    "decision is graded")
 def test_an_unusable_decision_is_not_graded_as_the_llms(lab):
     lab.seal()
     lab.llm.broken["decide-zq-chart"] = ["depend"]
     lab.run("unusable")
-    row = next(r for r in lab.private("unusable")["rows"] if r["piece"] == "zq-chart")
-    assert row["outcome"] == "error" or row["decided_by"].startswith("rules+llm")
+    assert lab.outcomes("unusable") == {**EXPECTED, "zq-chart": "error"}
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "HTTP 401 is not in _is_down: every search comes back empty and a score is "
-    "published")
-@pytest.mark.parametrize("after", [0, 25])
-def test_an_expired_github_login_stops_the_run(lab, after):
+def test_a_rating_pass_that_never_comes_is_an_error_too(lab):
+    """Puzzle would go on with the other passes. That is a different judge from the one other pieces get."""
+    def never():
+        raise LLMUnavailable("claude-cli failed: timeout")
+
     lab.seal()
-    seen = []
+    lab.llm.broken["fit-zq-chart-s2"] = never
+    lab.run("two-of-three")
+    assert lab.outcomes("two-of-three") == {**EXPECTED, "zq-chart": "error"}
 
-    def expired(url):
-        if "api.github.com" in url:
+
+@pytest.mark.parametrize("answer", [{"nonsense": True}, []])
+def test_malformed_queries_are_asked_for_again(lab, answer):
+    good, asked = lab.world["queries"]["zq-chart"], []
+
+    def once():
+        asked.append(1)
+        return answer if len(asked) == 1 else {"language_strict": False, **good}
+
+    lab.seal()
+    lab.llm.broken["blind-zq-chart"] = once
+    lab.run("again")
+    assert len(asked) == 2 and lab.outcomes("again") == EXPECTED
+
+
+@pytest.mark.parametrize("status, body", [
+    (401, "Bad credentials"), (403, "Sorry. Your account was suspended"), (403, "API rate limit exceeded"),
+    (429, "slow down"), (407, "proxy login"), (503, "down")])
+@pytest.mark.parametrize("after", [0, 25])
+def test_a_github_that_refuses_us_stops_the_run(lab, after, status, body):
+    lab.seal()
+    seen, healed = [], []
+
+    def refuse(url):
+        if "api.github.com" in url and not healed:
             seen.append(url)
             if len(seen) > after:
-                return Response(401, {}, '{"message": "Bad credentials"}', url)
+                return Response(status, {}, json.dumps({"message": body}), url)
 
-    intercept(lab, expired)
-    lab.run("expired", code=75)
-    assert not list(lab.published.glob("*-expired.*"))
+    intercept(lab, refuse)
+    lab.run("refused", code=75)
+    assert not list(lab.published.glob("*-refused.*"))
+    healed.append(1)
+    lab.run("refused", "--resume")
+    assert lab.outcomes("refused") == EXPECTED
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "the guard sees status codes only; exceptions and unreadable bodies become empty searches and a "
-    "score")
-@pytest.mark.parametrize("how", ["cut-off-mid-body", "half-a-json"])
-def test_broken_github_answers_stop_the_run(lab, how):
-    """http.client.IncompleteRead is no OSError, so the transport lets it through; the engine swallows it."""
+def test_a_single_rate_limited_search_stops_the_run(lab):
+    """GitHub's front page has another limit than its search, so asking it proves nothing here."""
     lab.seal()
+    lab.github.outage = None
+    intercept(lab, lambda url: Response(429, {}, "secondary rate limit", url) if "q=harbour+tides&" in url else None)
+    assert "rate limit" in lab.run("limited", code=75)
+
+
+def test_answers_about_one_repo_are_not_outages(lab):
+    """404, 409 (empty repo), 410, 451 (taken down) and GitHub's 403 for huge contributor lists."""
+    lab.seal()
+    odd = {"/contributors": (403, "The history or contributor list is too large to list via the API."),
+           "/releases": (451, "Repository access blocked"), "/issues": (410, "Issues are disabled")}
+
+    def answer(url):
+        for path, (status, body) in odd.items():
+            if path in url:
+                return Response(status, {}, json.dumps({"message": body}), url)
+
+    intercept(lab, answer)
+    lab.run("odd")
+    s = lab.public("odd")["summary"]
+    assert lab.outcomes("odd") == EXPECTED and s["github_requests_failed"] == s["errors"] == 0
+
+
+@pytest.mark.parametrize("how", ["cut-off-mid-body", "half-a-json", "login-page", "partial-results"])
+def test_broken_github_answers_stop_the_run_and_are_not_kept(lab, how):
+    """http.client.IncompleteRead is no OSError, so the transport lets it through and the engine swallows it."""
+    lab.seal()
+    healed = []
 
     def broken(url):
-        if "/search/" in url:
-            if how == "half-a-json":
-                return Response(200, {}, '{"total_count": 3, "items": [{"id"', url)
-            raise http.client.IncompleteRead(b"{")
+        if "/search/" in url and not healed:
+            if how == "cut-off-mid-body":
+                raise http.client.IncompleteRead(b"{")
+            return Response(200, {}, {"half-a-json": '{"total_count": 3, "items": [{"id"', "login-page": "<html>Sign in</html>",
+                                      "partial-results": '{"total_count": 0, "incomplete_results": true, "items": []}'}[how], url)
 
     intercept(lab, broken)
     lab.run("broken", code=75)
     assert not list(lab.published.glob("*-broken.*"))
+    healed.append(1)
+    lab.run("broken", "--resume")
+    assert lab.outcomes("broken") == EXPECTED, "a broken answer must not come back from the cache"
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "an unanswered GitHub request is counted in the summary, but its piece is graded as a "
-    "miss")
 @pytest.mark.parametrize("flags", [("--search-only",), ()], ids=["search-only", "full"])
 def test_a_search_github_never_answers_is_an_error_not_a_miss(lab, flags):
     """The module promises: if one piece's call keeps failing, that piece is an error."""
@@ -194,38 +240,73 @@ def test_a_search_github_never_answers_is_an_error_not_a_miss(lab, flags):
     assert rows[1]["outcome"] == "error"
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "the guard watches api.github.com only, so npm, PyPI and deps.dev can be down without a word in "
-    "the summary")
-def test_a_registry_outage_leaves_a_trace(lab):
-    """npm is one of the default search strategies for TypeScript pieces."""
+@pytest.mark.parametrize("host", ["registry.npmjs.org", "pypi.org", "deps.dev", "osv.dev"])
+def test_a_registry_outage_stops_the_run(lab, host):
     asked = []
-    lab.github.outage = lambda url: "npmjs.org" in url and not asked.append(url)
+    lab.github.outage = lambda url: host in url and not asked.append(url)
     lab.seal()
-    lab.run("npm-down")
-    assert asked
-    published = json.dumps(lab.public("npm-down")["summary"]).lower()
-    assert lab.public("npm-down")["summary"]["github_requests_failed"] or "npm" in published or "registry" in published
+    out = lab.run("registry", code=75)
+    assert asked and "--resume" in out and not list(lab.published.glob("*-registry.*"))
+    lab.github.outage = None
+    lab.run("registry", "--resume")
+    assert lab.outcomes("registry") == EXPECTED
+    assert lab.public("registry")["summary"]["registry_requests_failed"] >= 1
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "the outage check asks the fast model only, so a limit on the main model becomes piece errors "
-    "and is published")
+def test_one_package_a_registry_never_answers_about_is_that_pieces_error(lab):
+    lab.seal()
+    lab.github.outage = lambda url: "pypi.org" in url and "chartweaver" in url
+    lab.run("one-package")
+    assert lab.outcomes("one-package") == {**EXPECTED, "zq-chart": "error"}
+    s = lab.public("one-package")["summary"]
+    assert s["registry_requests_unanswered"] >= 1 and s["github_requests_failed"] == 0
+
+
+@pytest.mark.parametrize("why", ["every time", "once", "no git host"])
+def test_a_clone_that_fails_is_noticed(lab, monkeypatch, why):
+    """git doesn't go through the fetcher, and the read stage only writes the failure down."""
+    from puzzle.sandbox import Clone
+
+    tries = []
+
+    def clone(url, root, full_name, *a, **k):
+        if "chartweaver" in full_name:
+            tries.append(1)
+            if why != "once" or len(tries) == 1:
+                raise RuntimeError("git clone failed: unable to access: Could not resolve host")
+        return Clone(root, "a" * 40)
+
+    monkeypatch.setattr("puzzle.read.shallow_clone", clone)
+    lab.set_config(read={"deep_top_n": 1})
+    lab.seal()
+    if why == "no git host":  # the API is another host, and still answers
+        lab.github.outage = lambda url: url.startswith("https://github.com/")
+        assert "--resume" in lab.run("clone", code=75)
+        return
+    lab.run("clone")
+    assert len(tries) >= 2
+    assert lab.outcomes("clone") == (EXPECTED if why == "once" else {**EXPECTED, "zq-chart": "error"})
+
+
 def test_the_main_model_running_out_is_an_outage(lab):
     """The check asks only the fast model. The decisions come from the main one, and have their own limit."""
     lab.edit(lambda d: d.update(pieces=[p for p in d["pieces"] if p["plan"] == "zplan-loom" or p["id"] == "zq-moon"]))
     lab.seal()
-    real = lab.llm.complete_json
+    real, out = lab.llm.complete_json, []
 
     def main_model_out(prompt, schema, *, system=None, model=None, tag=None):
-        if tag == "decide-zq-moon":
-            assert model is None
+        if tag == "decide-zq-moon" and not out:
+            out.append(1)
+        if out == [1] and model is None:
             raise LLMUnavailable("claude-cli failed: weekly limit reached for this model")
         return real(prompt, schema, system=system, model=model, tag=tag)
 
     lab.llm.complete_json = main_model_out
-    lab.run("main-out", code=75)
+    assert "weekly limit" in " ".join(lab.run("main-out", code=75).split())
     assert not list(lab.published.glob("*-main-out.*"))
+    out.append(2)
+    lab.run("main-out", "--resume")
+    assert lab.public("main-out")["summary"]["errors"] == 0
 
 
 @pytest.mark.parametrize("stage", ["pieces", "search", "score", "read", "decide", "verify"])
@@ -467,7 +548,7 @@ def test_the_same_run_twice_gives_the_same_grades(lab):
     asked = len(lab.llm.tags)
     lab.run("second")
     assert lab.private("first")["rows"] == lab.private("second")["rows"]
-    assert lab.llm.tags[asked:] == ["exam-ping"], "everything else came from the cache"
+    assert set(lab.llm.tags[asked:]) == {"exam-ping"}, "everything else came from the cache"
     a, b = (lab.public(x)["summary"] for x in ("first", "second"))
     assert {k: v for k, v in a.items() if k != "cost"} == {k: v for k, v in b.items() if k != "cost"}
 

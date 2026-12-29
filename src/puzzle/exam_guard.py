@@ -1,18 +1,29 @@
-"""What can stop an exam: a refusal, or a service that no longer answers."""
+"""What can stop an exam: a refusal, or a service that no longer answers.
+
+Puzzle's stages carry on without an answer: a failed search is an empty search, a failed rating is a rule's.
+That is right for a user's run and wrong for a measurement, so the guard sits under every outside call and
+counts what never got an answer. When in doubt, there is no score.
+"""
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import threading
 from collections import Counter
+from dataclasses import dataclass
 from typing import Any
 
 from .context import Context
-from .llm import CachedLLM, available
+from .llm import CachedLLM, LLMUnavailable, available, clean_error
 from .models import CallStats
 from .net import Response, classify
 
 LLM, GITHUB = "LLM", "GitHub"
+# classify() -> a name that is safe to print. Never the host itself: it can be a repo's own site
+SERVICES = {"search": GITHUB, "code_search": GITHUB, "core": GITHUB, "raw": GITHUB, "npm": "npm", "pypi": "PyPI",
+            "crates": "crates.io", "deps_dev": "deps.dev", "osv": "OSV"}
 
 
 class ExamError(RuntimeError):
@@ -20,31 +31,111 @@ class ExamError(RuntimeError):
 
 
 class ExamStopped(BaseException):
-    """The LLM or GitHub stopped answering. Not an Exception on purpose: the stages catch those and
-    fall back, which is right for a user's run and wrong for a measurement."""
+    """A service stopped answering. Not an Exception on purpose: the stages catch those and fall back.
+    Its message is printed too."""
 
     def __init__(self, who: str, message: str):
         super().__init__(message)
         self.who = who
 
 
+@dataclass(frozen=True)
+class Failure:
+    who: str  # LLM or a name from SERVICES
+    what: str  # tag or URL: private
+    limited: bool = False  # by a rate limit: about us, not about what was asked
+
+
+# ---------------------------------------------------------------------------
+# What counts as an answer
+# ---------------------------------------------------------------------------
+
+
+def _limited(resp: Response) -> bool:
+    return resp.status == 429 or resp.status == 403 and any(x in resp.body.lower() for x in ("rate limit", "abuse"))
+
+
+def no_answer(resp: Response) -> str:
+    """Why this response says nothing about what was asked, or "". A 404 is an answer, and so are the other
+    codes about one repo (409 empty, 410 switched off, 451 taken down) or a bad question (400, 422)."""
+    if resp.status >= 500 or resp.status in (401, 407, 408) or _limited(resp):
+        return f"HTTP {resp.status}"
+    if resp.status == 403 and not ("api.github.com/repos/" in resp.url and
+                                   any(x in resp.body.lower() for x in ("too large", "blocked"))):
+        return "HTTP 403"
+    return ""
+
+
+def _unreadable(resp: Response, accept: str) -> str:
+    """Why a 200 can't be used: a login page, half a body, or a search GitHub gave up on halfway."""
+    if not resp.ok or not resp.body or accept and "json" not in accept:
+        return ""
+    try:
+        data = json.loads(resp.body)
+    except ValueError:
+        return "not JSON"
+    return "partial results" if isinstance(data, dict) and data.get("incomplete_results") else ""
+
+
+# What `git clone` asks first. Clones don't go through the fetcher, so their failures come from the read report
+CLONE = "https://github.com/octocat/Hello-World.git/info/refs?service=git-upload-pack"
+
+
+def neutral_question(who: str, url: str) -> str:
+    """The same kind of question about something everybody knows. The front page is no test: GitHub's can load
+    while its search, or every readme, is down."""
+    if url == CLONE:
+        return CLONE
+    if who == GITHUB:
+        for pattern, to in ((r"(?<=api.github.com/repos/)[^/?]+/[^/?]+", "octocat/Hello-World"),
+                            (r"(?<=api.github.com/repositories/)\d+", "1296269"),  # the same repo
+                            (r"(?<=api.github.com/search/)(\w+)\?.*", r"\1?q=octocat&per_page=1"),
+                            (r"(?<=api.github.com/users/)[^/?]+", "octocat")):
+            url, n = re.subn(pattern, to, url)
+            if n:
+                return url
+    return {"npm": "https://registry.npmjs.org/left-pad/latest", "PyPI": "https://pypi.org/pypi/pip/json",
+            "crates.io": "https://crates.io/api/v1/crates/serde", "OSV": "https://api.osv.dev/v1/vulns/GHSA-29mw-wpgm-hmr9",
+            "deps.dev": "https://api.deps.dev/v3/systems/npm/packages/left-pad"}.get(who, "https://api.github.com/")
+
+
+def _says_nothing(answer: Any, schema: dict) -> bool:
+    """Not an object, a required field missing or of another type, or nothing in any of them."""
+    kinds = {"array": list, "object": dict, "string": str}
+    need, props = schema.get("required", []), schema.get("properties", {})
+
+    def fits(key: str) -> bool:
+        kind = props.get(key, {}).get("type")
+        return key in answer and isinstance(answer[key], kinds.get(kind, object) if isinstance(kind, str) else object)
+
+    return not isinstance(answer, dict) or not all(map(fits, need)) or \
+        bool(need) and all(answer[k] in ("", [], {}, None) for k in need)
+
+
+# ---------------------------------------------------------------------------
+# The guard
+# ---------------------------------------------------------------------------
+
 PING_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
 
 
 class Guard:
-    """Watches a context's LLM and GitHub calls: remembers what failed for good, and raises ExamStopped
-    after `limit` failures in a row.
+    """Watches a context's LLM and web calls: remembers what got no answer. After `limit` failures of one
+    service in a row it checks whether the service still answers at all, and raises ExamStopped if not.
 
     Cached answers don't count as signs of life: a resumed run mixes them with fresh calls.
     """
 
     def __init__(self, ctx: Context, limit: int):
         self.limit = max(1, limit)
-        self.failures: list[tuple[str, str]] = []  # (LLM | GITHUB, tag or URL)
+        self.failures: list[Failure] = []
         self._streak: Counter[str] = Counter()
         self._lock = threading.Lock()
         self._log = logging.getLogger("puzzle.exam")
-        self._fast_model = ctx.cfg.get_path("llm.fast_model")
+        self._db = ctx.db
+        # None is the backend's own default: the main model, which writes the queries and the decisions
+        fast, main = ctx.cfg.get_path("llm.fast_model"), ctx.cfg.get_path("llm.model")
+        self._models = [None] if fast in (None, main) else [fast, None]
         self._request = ctx.fetcher.request
         ctx.fetcher.request = self.request  # type: ignore[method-assign]
         self._llm: Any = None  # the backend itself, under any cache
@@ -56,43 +147,70 @@ class Guard:
                 self._llm = ctx.llm
                 ctx.llm = _WatchedLLM(self._llm, self)
 
-    def note(self, who: str, what: str, ok: bool, why: str = "") -> None:
+    def note(self, who: str, what: str, why: str = "", limited: bool = False) -> None:
+        """`why` is empty for an answer."""
         with self._lock:
-            if ok:
+            if not why:
                 self._streak[who] = 0
                 return
-            self._log.warning("%s call failed: %s %s", who, what, why)
-            self.failures.append((who, what))
+            self._log.warning("%s gave no answer: %s %s", who, what, why)
+            failure = Failure(who, what, limited)
+            self.failures.append(failure)
             self._streak[who] += 1
-            if self._streak[who] >= self.limit:
-                raise ExamStopped(who, f"{self._streak[who]} {who} calls failed in a row")
+            if self._streak[who] < self.limit:
+                return
+            self._streak[who] = 0
+        self.check([failure])  # still here? Then it is about what was asked, and the run sorts that out
 
     def request(self, url: str, **kw: Any) -> Response:
-        resp = self._request(url, **kw)
-        if not resp.cached and classify(url) in ("search", "code_search", "core"):
-            self.note(GITHUB, url, not _is_down(resp), f"HTTP {resp.status}")
+        who = SERVICES.get(classify(url), "another site")
+        try:
+            resp = self._request(url, **kw)
+        except Exception as e:  # a connection cut in the middle of a body
+            self.note(who, url, f"{type(e).__name__}: {e}")
+            raise
+        if resp.cached:
+            return resp
+        why = no_answer(resp)
+        if not why and (why := _unreadable(resp, (kw.get("headers") or {}).get("Accept", ""))):
+            self._db.execute("DELETE FROM http_cache WHERE url=?", (url,))  # the fetcher keeps every 200
+        self.note(who, url, why, _limited(resp))
         return resp
 
-    def outage(self, who: str) -> str | None:
-        """Ask for something tiny. None: it answers. Else why not; safe to print, no exam text was sent."""
-        if who == LLM and self._llm is not None:
+    def check(self, failures: list[Failure]) -> None:
+        """Raise ExamStopped if a service that failed doesn't answer other questions of that kind either."""
+        for f in {(f.who, f.limited, neutral_question(f.who, f.what)): f for f in failures}.values():
+            if why := self._outage(f):
+                raise ExamStopped(f.who, why)
+
+    def _outage(self, failure: Failure) -> str | None:
+        """Why the service is gone, or None. Safe to print: nothing about the exam was asked."""
+        who = failure.who
+        if failure.limited:
+            return f"{who} rate limit reached"
+        if who == LLM:
+            return self.llm_outage()
+        url = neutral_question(who, failure.what)
+        try:
+            resp = self._request(url, use_cache=False)
+        except Exception as e:  # noqa: BLE001
+            return f"{who} does not answer: {type(e).__name__}"
+        why = no_answer(resp) or _unreadable(resp, "*/*" if url == CLONE else "")
+        return f"{who} does not answer: {why}" if why else None
+
+    def llm_outage(self) -> str | None:
+        """Ask each model for something tiny: they have separate usage limits."""
+        for model in self._models if self._llm is not None else []:
             try:
-                self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=self._fast_model, tag="exam-ping")
+                self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=model, tag="exam-ping")
             except Exception as e:  # noqa: BLE001 - an expired login, a usage limit, no `claude` binary
-                return f"the LLM does not answer: {type(e).__name__}: {e}"[:400]
-        if who == GITHUB:
-            resp = self._request("https://api.github.com/rate_limit", use_cache=False)
-            if _is_down(resp):
-                return f"GitHub does not answer: HTTP {resp.status}"
+                return f"the LLM does not answer: {clean_error(f'{type(e).__name__}: {e}')}"
         return None
 
 
-def _is_down(resp: Response) -> bool:
-    return resp.status >= 500 or resp.status == 429 or (
-        resp.status == 403 and any(x in resp.body.lower() for x in ("rate limit", "abuse")))
-
-
 class _WatchedLLM:
+    """Sits under the answer cache, so an answer it refuses is not kept."""
+
     def __init__(self, inner: Any, guard: Guard):
         self.inner, self.guard, self.name = inner, guard, inner.name
 
@@ -100,11 +218,13 @@ class _WatchedLLM:
     def stats(self) -> CallStats:
         return self.inner.stats
 
-    def complete_json(self, *a: Any, tag: str | None = None, **kw: Any) -> dict:
+    def complete_json(self, prompt: str, schema: dict, *, tag: str | None = None, **kw: Any) -> dict:
         try:
-            out = self.inner.complete_json(*a, tag=tag, **kw)
+            out = self.inner.complete_json(prompt, schema, tag=tag, **kw)
+            if _says_nothing(out, schema):
+                raise LLMUnavailable("the answer can't be used")
         except Exception as e:
-            self.guard.note(LLM, tag or "", False, f"{type(e).__name__}: {e}")
+            self.guard.note(LLM, tag or "", f"{type(e).__name__}: {e}")
             raise
-        self.guard.note(LLM, tag or "", True)
+        self.guard.note(LLM, tag or "")
         return out

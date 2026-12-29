@@ -585,7 +585,8 @@ def test_a_piece_the_llm_never_answers_is_an_error_not_a_rules_result(lab, tag):
     lab.run("stubborn")
     assert lab.outcomes("stubborn") == {**EXPECTED, "zq-chart": "error"}
     s = lab.public("stubborn")["summary"]
-    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (2, 1, 1)
+    # asked twice with its plan and, for a rating or a decision, twice more on its own
+    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (2 if tag.startswith("blind") else 4, 1, 1)
 
 
 @pytest.mark.parametrize("flags", [(), ("--search-only",)])
@@ -597,12 +598,12 @@ def test_run_refuses_to_start_without_a_working_llm(lab, flags):
     assert not (lab.dir / "runs").exists() and not lab.published.joinpath("nope").exists()
 
 
-@pytest.mark.parametrize("quota", [*range(1, 35, 3), 35])
+@pytest.mark.parametrize("quota", [*range(2, 36, 3), 36])
 def test_wherever_the_llm_dies_the_result_is_the_llms(lab, quota):
     """Halfway through any stage, even on its last call: stop, never publish the rules' decisions."""
     lab.seal()
     lab.llm.quota = quota
-    lab.run("dies", code=75)  # a clean run makes 36 calls: if that changes, so must the quotas above
+    lab.run("dies", code=75)  # a clean run makes 37 calls: if that changes, so must the quotas above
     assert not list(lab.published.glob("*-dies.*"))
     lab.llm.quota = None
     lab.run("dies", "--resume")

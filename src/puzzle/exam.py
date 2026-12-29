@@ -54,9 +54,8 @@ from .config import PROJECT_ROOT, Config, deep_merge, main_checkout, rel_path
 from .context import Context, make_context
 from .decompose import clean_topic, normalize_language
 from .evaluate import blind_queries, fused_rank, load_fixture
-from .exam_guard import LLM, ExamError, ExamStopped, Guard
+from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard
 from .exam_report import compare_results, find_result, summarize, summary_markdown
-from .llm import LLMUnavailable
 from .models import CallStats, Mode, Piece, PieceSet, QuerySet, SearchResult, SizeClass, now_iso
 from .runeval import grade_piece
 from .runstore import RunStore
@@ -341,6 +340,10 @@ def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backe
     }
 
 
+class NoAnswer(RuntimeError):
+    """A service that works never answered a call of this stage. args: which services."""
+
+
 class ExamRun:
     """One labelled run: its folder, its state, and the stages it still has to do.
 
@@ -385,8 +388,14 @@ class ExamRun:
                 unit["status"] = "split" if len(pieces) > 1 else "error"
                 if len(pieces) == 1:
                     self.state["errors"][pieces[0].id] = f"{stage}: {type(e).__name__}: {e}"[:500]
+                    if isinstance(e, NoAnswer):
+                        self._count("unanswered", e.args)
             self.save()
         return unit["status"] != "split"
+
+    def _count(self, what: str, services: Iterable[str]) -> None:
+        for who in services:
+            self.state[what][who] = self.state[what].get(who, 0) + 1
 
     def _stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
         if stage == "pieces":
@@ -399,31 +408,38 @@ class ExamRun:
             getattr(pipeline, f"stage_{stage}")(self.ctx, store)
 
     def _run_stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
-        """Run a stage; if a call in it failed, run it once more (only what failed is asked again)."""
+        """Run a stage; if a call in it got no answer, run it once more (only what failed is asked again).
+
+        Still none? Then either the service is gone, and the run stops; or it answers other questions, and
+        this is about one piece. The plan is split to find out which one, and that piece is an error.
+        """
         self.ctx.fetcher.tag = f"exam:{self.dir.name}:{store.run_id}:{stage}"
-        failed: list[tuple[str, str]] = []
+        lost: list[Failure] = []
         for _ in range(2):
-            raised: LLMUnavailable | None = None
             seen = len(self.guard.failures)
             with self._metered():
                 try:
                     self._stage(store, stage, pieces)
-                except LLMUnavailable as e:
-                    raised = e
-            failed = self.guard.failures[seen:]
-            if not failed and not raised:
+                except Exception:
+                    if len(self.guard.failures) == seen:
+                        raise  # a bug, not an outage
+                lost = self.guard.failures[seen:] or self._fallbacks(store, stage)
+            if not lost:
                 return
-        for who in sorted({w for w, _ in failed} | ({LLM} if raised else set())):
-            if why := self.guard.outage(who):
-                raise ExamStopped(who, why)
-        # It answers other questions, so this is about the piece. Its rules-only result is not the LLM's.
-        for who, what in failed:
-            self.state["unanswered"][who] = self.state["unanswered"].get(who, 0) + 1
-            for p in pieces:
-                if who == LLM and what in (f"fit-{p.id}", f"decide-{p.id}"):
-                    self.state["errors"][p.id] = f"{stage}: the LLM failed twice on this piece"
-        if raised:
-            raise raised
+        self.guard.check(lost)
+        if stage != "pieces":
+            raise NoAnswer(*sorted({f.who for f in lost}))
+        self._count("unanswered", [f.who for f in lost])  # _write_pieces has marked the pieces
+
+    def _fallbacks(self, store: RunStore, stage: str) -> list[Failure]:
+        """What the stage itself wrote down about answers it had to do without."""
+        if stage in ("score", "decide") and not self.no_llm:
+            use = store.meta().llm.get(stage)
+            return [Failure(LLM, pid) for pid in (use.rules_only if use else [])]
+        if stage == "read" and store.has("read"):
+            return [Failure(GITHUB, CLONE) for r in store.load("read").reports  # type: ignore[attr-defined]
+                    if any("git clone failed" in e for e in r.errors)]
+        return []
 
     @contextlib.contextmanager
     def _metered(self):
@@ -441,8 +457,7 @@ class ExamRun:
             spent.seconds = time.monotonic() - t0
             self.state["cost"] = CallStats(**self.state["cost"]).add(spent).model_dump()
             self.state["llm_cached"] += self.ctx.llm.stats.cached_calls - llm.cached_calls
-            for who, _ in self.guard.failures[seen:]:
-                self.state["failed"][who] = self.state["failed"].get(who, 0) + 1
+            self._count("failed", (f.who for f in self.guard.failures[seen:]))
             self.save()
 
     def _write_pieces(self, store: RunStore, pieces: list[ExamPiece]) -> None:
@@ -571,7 +586,7 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
     ctx = open_context(cfg, folder, **ctx_kw)
     try:
         guard = Guard(ctx, limit)
-        if not no_llm and (why := guard.outage(LLM)):
+        if not no_llm and (why := guard.llm_outage()):
             raise ExamError(f"not started, {why}. Fix that, or measure the rules alone with --no-llm.")
         commit = _git("rev-parse", "HEAD")
         state["commits"] += [commit] if commit not in state["commits"] else []
@@ -580,12 +595,9 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
             ids = _answer_ids(cfg, folder, exam, limit, ctx_kw)
             run = ExamRun(run_dir, exam, state, ctx, guard)
             run.save()
-            try:
-                for n, plan in enumerate(exam.plans, 1):
-                    run.run_plan(plan)
-                    say(f"  {n} of {len(exam.plans)} plans done")
-            except ExamStopped as e:  # the failed call's own message can quote the exam: ask again for a clean one
-                raise ExamStopped(e.who, (guard.outage(LLM) if e.who == LLM else None) or str(e)) from None
+            for n, plan in enumerate(exam.plans, 1):
+                run.run_plan(plan)
+                say(f"  {n} of {len(exam.plans)} plans done")
             rows = run.rows(ids)
     finally:
         ctx.close()

@@ -180,7 +180,7 @@ exam:                        # puzzle exam: the private held-out exam (exam.py)
   dir: private/holdout       # where `exam compare` finds results by label, in the main checkout
   min_cell: 5                # published groups and counts under this many pieces are merged or hidden
   alpha: 0.05                # `exam compare` calls a difference real below this p
-  stop_after_failures: 3     # LLM calls or GitHub requests failing in a row before a run stops, to be resumed
+  stop_after_failures: 3     # calls to one service failing in a row before checking whether it still answers at all
 
 llm:
   backend: claude-cli        # claude-cli | none | fixture
