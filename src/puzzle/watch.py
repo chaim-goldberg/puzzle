@@ -106,6 +106,13 @@ def tracked(db: Database) -> list[Tracked]:
     return list(out.values())
 
 
+def _known_names(db: Database, repo_id: int) -> list[str]:
+    """Every name a repo has had since it was tracked. People still install and clone by the old ones."""
+    rows = db.query("""SELECT full_name AS name FROM watched WHERE repo_id=?
+                       UNION SELECT text FROM observations WHERE subject=? AND metric='name'""", (repo_id, subject(repo_id)))
+    return sorted(r["name"] for r in rows if _NAME.fullmatch(r["name"] or ""))
+
+
 def _track(db: Database, repo_id: int, name: str, use: Use) -> None:
     db.execute(SCHEMA)
     db.execute(
@@ -157,8 +164,7 @@ def remove(db: Database, names: list[str]) -> list[str]:
     """Stop tracking, for every run. What was observed stays in the store."""
     wanted, gone = {n.lower() for n in names}, []
     for r in tracked(db):
-        old = {row["full_name"].lower() for row in db.query("SELECT full_name FROM watched WHERE repo_id=?", (r.repo_id,))}
-        if wanted & (old | {r.name.lower(), str(r.repo_id)}):
+        if wanted & {str(r.repo_id), *(n.lower() for n in _known_names(db, r.repo_id))}:
             db.execute("DELETE FROM watched WHERE repo_id=?", (r.repo_id,))
             gone.append(r.name)
     return gone
@@ -213,18 +219,10 @@ _FIELDS = {"full_name": ("name", str), "stargazers_count": ("stars", int), "fork
 def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
     status, data = _ask(ctx, f"/repositories/{repo.repo_id}", *GONE)
     if status in GONE:
-        facts: dict[str, Any] = {"status": status}
-        if _NAME.fullmatch(repo.name):
-            try:  # the name can live on with another repo behind it, which matters more than the 404
-                _, other = _ask(ctx, f"/repos/{repo.name}", *GONE)
-                if other and other.get("id") not in (None, repo.repo_id):
-                    facts["name_taken_by"] = other["id"]
-            except _NoAnswer:
-                pass
-        return facts
+        return {"status": status}
     if not isinstance(data, dict) or data.get("id") != repo.repo_id:
         raise _NoAnswer("an answer about another repo")
-    facts = {"status": 200}
+    facts: dict[str, Any] = {"status": 200}
     facts |= {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
     if _is_date(data.get("pushed_at")):
         facts["pushed_at"] = data["pushed_at"]
@@ -234,6 +232,15 @@ def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
     if facts.keys() >= {"name", "stars", "license", "archived"}:
         ctx.db.upsert_repo(trim_repo(data, "github:repo"))
     return facts
+
+
+def _names_taken(ctx: Context, repo: Tracked, current: str | None) -> dict[str, Any]:
+    """The names this repo no longer answers to that lead to another repo now; None when none does.
+    Costs a call per such name, so nothing for a repo that is still there under its first name."""
+    old = [n for n in _known_names(ctx.db, repo.repo_id) if n.lower() != (current or "").lower()]
+    answers = [(n, _ask(ctx, f"/repos/{n}", *GONE)[1]) for n in old]
+    taken = [n for n, d in answers if isinstance(d, dict) and d.get("id") not in (None, repo.repo_id)]
+    return {"names_taken": " ".join(taken) or None} if old else {}
 
 
 def _release_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
@@ -298,6 +305,10 @@ def snapshot(ctx: Context, at: str | None = None) -> Snapshot:
                     history = _release_history(ctx, repo, n_releases)
             except _NoAnswer as e:
                 res.failures.append((repo.name, f"{asked}: {e}"))
+        try:
+            facts |= _names_taken(ctx, repo, facts.get("name"))
+        except _NoAnswer as e:
+            res.failures.append((repo.name, f"who has its old name: {e}"))
         series.record([*history, *(Obs(subject(repo.repo_id), m, stamp, v, "github:repo") for m, v in facts.items())])
         res.read += 1
     return res
@@ -416,8 +427,13 @@ def _plan(run: str) -> str:
 class _View:
     """One tracked repo at both ends of the report's period."""
     repo: Tracked
-    before: dict[str, Obs]
+    since: str
+    before: dict[str, Obs]  # as it was at `since`, or the first value after it
     now: dict[str, Obs]
+
+    def was(self, metric: str) -> Any:
+        """The value already known when the period began, None if we first looked later."""
+        return self.before[metric].value if metric in self.before and str(self.before[metric].at) <= self.since else None
 
     def val(self, metric: str) -> Any:
         return self.now[metric].value if metric in self.now else None
@@ -447,9 +463,18 @@ class _View:
         return 100 * self.gained / b.value if b and b.value else 0.0  # type: ignore[operator]
 
     @property
-    def new_release(self) -> bool:
-        """A release published after the period began."""
-        return bool(self.val("release_tag")) and _days(str(self.before["name"].at), self.val("release_at")) > 0
+    def asked(self) -> str:
+        """When we last knew the latest release before this period. Later than that, any release is news."""
+        return min([self.since, *(str(self.before[m].at) for m in ("name", "release_tag") if m in self.before)])
+
+    @property
+    def newer_release(self) -> bool:
+        return bool(self.val("release_tag")) and _days(self.asked, self.val("release_at")) > 0
+
+    @property
+    def new_taken(self) -> set[str]:
+        """Old names that another repo got in this period."""
+        return set((self.val("names_taken") or "").split()) - set((self.was("names_taken") or "").split())
 
 
 class _Report:
@@ -459,16 +484,23 @@ class _Report:
         self.policy = ctx.cfg.get("policy", {})
         self.series = Series(ctx.db)
         self.total = len(repos)
-        views = [_View(r, self.series.baseline(subject(r.repo_id), since), self.series.state(subject(r.repo_id)))
-                 for r in repos]
+        views = [self._view(r) for r in repos]
         self.unread = [v.repo.name for v in views if self._behind(v, "status")]
         self.unread_release = [v.repo.name for v in views if v.val("status") == 200 and v.repo.name not in self.unread
                                and self._behind(v, "release_tag")]
         self.views = [v for v in views if "name" in v.now or "status" in v.now]
-        # a repo seen at one moment only has nothing to be compared with
-        self.new = [v for v in self.views if v.repo.name not in self.unread
+        # a repo seen at one moment only has nothing to be compared with, but it was there when it was tracked
+        self.new = [v for v in self.views if v.repo.name not in self.unread and v.val("status") not in GONE
                     and len({s[m].at for s in (v.before, v.now) for m in ("name", "status") if m in s}) == 1]
         self.old = [v for v in self.views if v not in self.new]
+
+    def _view(self, r: Tracked) -> _View:
+        s = subject(r.repo_id)
+        before, now = self.series.baseline(s, self.since), self.series.state(s)
+        # the history says what came out and when, not which release GitHub called the latest: only our own answers do
+        if asked := [o for o in self.series.window(s, "release_tag") if o.source != HISTORY]:
+            before["release_tag"] = next((o for o in reversed(asked) if str(o.at) <= self.since), asked[0])
+        return _View(r, self.since, before, now)
 
     def _behind(self, v: _View, metric: str) -> bool:
         return metric not in v.now or str(v.now[metric].at) < self.last
@@ -477,16 +509,20 @@ class _Report:
 
     def gone(self, v: _View) -> str | None:
         status = v.val("status")
-        if status not in GONE or (v.before["status"].value in GONE and v.before["status"].at != v.now["status"].at):
-            if v.changed("disabled") == (0, 1):
-                return f"{v.link} is now marked disabled by GitHub, so its code may not be reachable."
-            return None
+        if status not in GONE:
+            return f"{v.link} is now marked disabled by GitHub, so its code may not be reachable." \
+                if v.changed("disabled") == (0, 1) else None
+        if v.was("status") in GONE:
+            return f"{_code(v.repo.name)} is still gone.{self.taken(v.new_taken)}" if v.new_taken else None
         first = next(o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at)
                      if o.value in GONE)
-        text = f"{_code(v.repo.name)}: {GONE[status]}. First seen missing on {str(first.at)[:10]}."
-        if v.val("name_taken_by"):
-            text += " A different repo now has this name: don't install or clone by name before checking who owns it."
-        return text
+        return (f"{_code(v.repo.name)}: {GONE[status]}. First seen missing on {str(first.at)[:10]}."
+                f"{self.taken(v.new_taken)}")
+
+    @staticmethod
+    def taken(names: set[str]) -> str:
+        return f" A different repo now has the name {_names(sorted(names))}: don't install or clone by that name " \
+               "before checking who owns it." if names else ""
 
     def archived(self, v: _View) -> str | None:
         if v.changed("archived") == (0, 1):
@@ -510,14 +546,14 @@ class _Report:
         return text
 
     def renamed(self, v: _View) -> str | None:
-        change = v.changed("name")
-        if not change or change[0].lower() == change[1].lower():
-            return None
-        old, new = change
+        old, new = v.changed("name") or ("", "")
+        if old.lower() == new.lower():
+            return f"{v.link} had another name before.{self.taken(v.new_taken)}" if v.new_taken else None
         same = old.split("/")[0].lower() == new.split("/")[0].lower()
-        return f"{_code(old)} is now {_link(new)}: " + (
-            "same owner, new name. Old links redirect until someone takes the old name." if same else
+        text = f"{_code(old)} is now {_link(new)}: " + (
+            "same owner, new name." if same else
             "a new owner. Check who publishes its releases before the next upgrade.")
+        return text + (self.taken(v.new_taken) or (" Old links redirect until someone takes the old name." if same else ""))
 
     def quiet_since(self, v: _View, at: str) -> bool:
         pushed = v.val("pushed_at")
@@ -531,18 +567,21 @@ class _Report:
                 f"(last one {str(v.val('pushed_at'))[:10]}). It may be finished, or left behind.")
 
     def major(self, v: _View) -> str | None:
-        if not v.val("release_tag") or not v.new_release:
+        if not v.val("release_tag") or not (v.newer_release or v.changed("release_tag")):
             return None
         tag, day = str(v.val("release_tag")), str(v.val("release_at"))[:10]
         new = parse_version(tag)
-        if new is None or new[1] in (int(day[:4]), int(day[2:4])):  # 2026.1 and v26.1 are dates
+        if new is None:
             return None
-        # the highest version of the same package known when the period began
-        earlier = [(p, o.value) for o in self.series.window(subject(v.repo.repo_id), "release_tag", None, v.before["name"].at)
+        # the highest version of the same package that was out when we last asked
+        earlier = [(p, o.value) for o in self.series.window(subject(v.repo.repo_id), "release_tag", None, v.asked)
                    if o.value and (p := parse_version(str(o.value))) and p[0] == new[0]]
-        if not earlier or new[1] <= max(earlier)[0][1]:
+        if not earlier or new[1] <= (last := max(earlier))[0][1]:
             return None
-        return (f"{v.link} released {_code(tag)} on {day} (was {_code(max(earlier)[1])}). Read its notes before "
+        year = int(day[:4])  # 2026.1 is a date, and so is v26.1 when it follows v25
+        if new[1] == year or (new[1] == year % 100 and last[0][1] == new[1] - 1):
+            return None
+        return (f"{v.link} released {_code(tag)} on {day} (was {_code(last[1])}). Read its notes before "
                 "upgrading: expect breaking changes.")
 
     def stars(self, v: _View) -> str | None:
@@ -612,11 +651,15 @@ class _Report:
         return out
 
     def small_change(self, v: _View) -> bool:
-        return v.new_release or bool(v.changed("default_branch")) or \
+        return v.newer_release or bool(v.changed("release_tag") or v.changed("default_branch")) or \
             abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
 
     def row(self, v: _View) -> str:
-        release = f"{_code(v.val('release_tag'))} on {str(v.val('release_at'))[:10]}" if v.new_release else ""
+        release = ""
+        if v.newer_release:
+            release = f"{_code(v.val('release_tag'))} on {str(v.val('release_at'))[:10]}"
+        elif c := v.changed("release_tag"):  # pulled, promoted, or another one marked as the latest
+            release = "latest release {} → {}".format(*(_code(x) if x else "none" for x in c))
         note = "default branch {} → {}".format(*map(_code, c)) if (c := v.changed("default_branch")) else ""
         used = "; ".join(dict.fromkeys(f"{_title(u.piece_title, 60)} ({u.role})" for u in v.repo.uses if u.role))
         stars = f"{v.val('stars'):,}" if v.val("stars") is not None else "?"

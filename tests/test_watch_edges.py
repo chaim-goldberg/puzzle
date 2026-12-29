@@ -68,6 +68,10 @@ def missing(ctx, rid):
     put_fixture(ctx.fx, f"{API}/repositories/{rid}", {"message": "Not Found"}, 404)
 
 
+def missing_name(ctx, name):
+    put_fixture(ctx.fx, f"{API}/repos/{name}", {"message": "Not Found"}, 404)
+
+
 def table_row(md, name):
     return next((ln for ln in md.splitlines() if ln.startswith(f"| [`{name}`]")), "")
 
@@ -246,7 +250,6 @@ def test_an_archived_repo_does_not_also_go_quiet(synth_ctx):
     assert not section(md, "Went quiet") and re.search(r"archived: `a/one`", md)
 
 
-@open_bug("a repo whose first status is a 404 only counts as news in the first report after it")
 def test_a_pick_gone_since_the_run_is_reported_with_since(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one")
     run = make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)],
@@ -261,17 +264,22 @@ def test_a_pick_gone_since_the_run_is_reported_with_since(synth_ctx, tmp_path):
     assert "nothing needs a look" not in md and "`a/one`" in section(md, "Gone")
 
 
-@open_bug("the name of a deleted repo being taken is only reported if it happens before the repo is first missed")
 def test_somebody_takes_the_name_of_a_repo_that_was_already_gone(synth_ctx):
     two_snapshots(synth_ctx, {"status": 404})
     put_repo(synth_ctx, 99, "a/one")
     missing(synth_ctx, 1)
     snapshot(synth_ctx, at=D3)
-    assert values(synth_ctx, 1)["name_taken_by"] == 99  # it was seen, and stored
-    assert "different repo" in report(synth_ctx)
+    assert values(synth_ctx, 1)["names_taken"] == "a/one"
+    s = section(report(synth_ctx), "Gone")
+    assert "`a/one` is still gone" in s and "different repo now has the name `a/one`" in s
+    snapshot(synth_ctx, at="2026-12-22T09:00:00+00:00")
+    assert not section(report(synth_ctx), "Gone")  # told once
+    missing_name(synth_ctx, "a/one")  # and when the name is free again, nobody has it
+    snapshot(synth_ctx, at="2026-12-29T09:00:00+00:00")
+    assert values(synth_ctx, 1)["names_taken"] is None
+    assert "different repo" not in report(synth_ctx, since="2026-12-01")
 
 
-@open_bug("the old name is never looked up after a rename; the report says old links still redirect")
 def test_renamed_and_somebody_took_the_old_name(synth_ctx):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at=D1)
@@ -279,7 +287,34 @@ def test_renamed_and_somebody_took_the_old_name(synth_ctx):
     put_repo(synth_ctx, 99, "a/one")
     snapshot(synth_ctx, at=D2)
     s = section(report(synth_ctx), "Renamed or moved")
-    assert "`a/one` is now" in s and "different repo" in s
+    assert "`a/one` is now" in s and "different repo now has the name `a/one`" in s and "redirect" not in s
+
+
+def test_an_old_name_taken_long_after_the_rename(synth_ctx):
+    assert "Old links redirect until" in section(two_snapshots(synth_ctx, {"name": "a/uno"}), "Renamed or moved")
+    put_repo(synth_ctx, 99, "a/one")
+    snapshot(synth_ctx, at=D3)
+    s = section(report(synth_ctx), "Renamed or moved")
+    assert "[`a/uno`]" in s and "different repo now has the name `a/one`" in s
+
+
+def test_a_name_we_could_not_look_up_is_listed_and_nothing_is_claimed(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/uno")
+    next(f for f in synth_ctx.fx.iterdir() if f"{API}/repos/a/one " in json.loads(f.read_text())["key"] + " ").unlink()
+    assert snapshot(synth_ctx, at=D2).failures == [("a/one", "who has its old name: no answer")]
+    assert "names_taken" not in values(synth_ctx, 1) and "different repo" not in report(synth_ctx)
+
+
+def test_gone_at_the_first_look_is_news_not_a_newcomer(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    track(synth_ctx, (2, "b/two"))
+    missing(synth_ctx, 2)
+    snapshot(synth_ctx, at=D2)
+    md = report(synth_ctx)
+    assert "`b/two`" in section(md, "Gone") and "first time" not in md
 
 
 @open_bug("the name is looked up in the 72-hour cache, so the repo that is gone is tracked again")
@@ -324,7 +359,6 @@ def test_a_major_version_going_backwards_is_not_a_new_major(synth_ctx):
     assert not section(md, "New major release") and "`v3.9.9` on 2026-12-05" in table_row(md, "a/one")
 
 
-@open_bug("release news is judged by publish date, so a release missed on D2 is never reported at all")
 def test_a_release_missed_by_a_failed_call_is_in_the_next_report(synth_ctx):
     synth_ctx.fetcher.retries = 0
     put_repo(synth_ctx, 1, "a/one", release="v1.9.3")
@@ -343,15 +377,14 @@ def test_a_release_missed_by_a_failed_call_is_in_the_next_report(synth_ctx):
     pytest.param(("v2.0.0", "2026-11-20"), ("v1.9.3", "2026-11-10"), id="release pulled"),
     pytest.param(("v2.0.0", "2026-11-20"), (None, "2026-11-20"), id="every release deleted"),
 ])
-@open_bug("the recorded release tag changed, but the report files the repo under 'No change worth a row'")
 def test_a_release_that_changed_without_a_new_date_is_not_no_change(synth_ctx, before, after):
     md = two_snapshots(synth_ctx, {"release": after[0], "released": f"{after[1]}T00:00:00Z"},
                        before={"release": before[0], "released": f"{before[1]}T00:00:00Z"})
     assert values(synth_ctx, 1)["release_tag"] == after[0] != before[0]
     assert "**No change worth a row** (1): `a/one`" not in md
+    assert f"`{before[0]}`" in md and (f"`{after[0]}`" if after[0] else "→ none") in md
 
 
-@open_bug("a major equal to the year is taken for a date, whatever came before it")
 def test_major_26_in_2026_is_a_major(synth_ctx):
     md = two_snapshots(synth_ctx, {"release": "v26.0.0", "released": "2026-12-05T00:00:00Z"}, before={"release": "v24.9.0"})
     assert "`v26.0.0`" in section(md, "New major release")
