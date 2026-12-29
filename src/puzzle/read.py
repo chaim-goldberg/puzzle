@@ -32,7 +32,7 @@ from .licenses import (
     copyright_lines,
     is_license_path,
     license_from_readme,
-    match_license_texts,
+    read_license_text,
     resolve_license,
     scancode_available,
     scancode_scan,
@@ -164,7 +164,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
             findings.append(LicenseFinding(spdx=gh_spdx, license_class=classify_spdx(gh_spdx), source="github-api",
                                            confidence=0.5 if gh_spdx in ("NOASSERTION", "OTHER") else 0.9,
                                            copyright_lines=cr, file_path=path))
-        findings += _text_findings(text, path, cr)
+        findings += _text_findings(text, path, cr, gh_spdx)
 
     # 3. Tree, manifests, other root license files, NOTICE
     tree = steps.run("tree", ctx.gh.tree, full_name, ref)
@@ -280,15 +280,16 @@ def _license_endpoint_failure(ctx: Context, full_name: str) -> str | None:
     return f"license endpoint returned HTTP {resp.status}"
 
 
-def _text_findings(text: str, path: str, cr: list[str]) -> list[LicenseFinding]:
-    found = match_license_texts(text)
-    if not found:
+_CODE_FILE = re.compile(r"\.(?:[cm]?[jt]s|py|rb|sh|go|rs|java|json|ya?ml|toml)$", re.I)  # license-update.mjs is a script
+_COPYRIGHT_FILE = re.compile(r"(?:^|/)copyright(?:\.\w+)?$", re.I)  # often only names
+
+
+def _text_findings(text: str, path: str, cr: list[str], claimed: str | None = None) -> list[LicenseFinding]:
+    spdx, conf, notes = read_license_text(text, claimed)
+    if spdx is None or _CODE_FILE.search(path):
         return []
-    spdx, conf = found[0]
-    notes = ""
-    if len(found) > 1:
-        notes = "file also contains: " + ", ".join(s for s, _ in found[1:])
-        conf = min(conf, 0.6)
+    if spdx == "NOASSERTION" and claimed is None and _COPYRIGHT_FILE.search(path):
+        return []
     return [LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="license-file-match",
                            confidence=conf, copyright_lines=cr, file_path=path, notes=notes)]
 
@@ -390,10 +391,10 @@ def _deep_read(ctx: Context, rep: ReadReport, info, findings: list[LicenseFindin
                 and "/" in f["path"] and _is_vendored(f["path"])][:10]
     for p in vendored:
         text = read_text(clone, p, max_bytes=60000) or ""
-        found = match_license_texts(text)
-        spdx = found[0][0] if found else "NOASSERTION"
+        spdx, conf, _ = read_license_text(text)
+        spdx = spdx or "NOASSERTION"
         findings.append(LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="vendored-license",
-                                       confidence=found[0][1] if found else 0.3, file_path=p,
+                                       confidence=conf or 0.3, file_path=p,
                                        copyright_lines=copyright_lines(text, 2),
                                        notes=f"applies to {p.rsplit('/', 1)[0]}/ only"))
 

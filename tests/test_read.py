@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -641,7 +642,8 @@ def bare_repo(tmp_path):
     (work / "src" / "fuzzy" / "__init__.py").write_text("# SPDX-License-Identifier: MIT\n# Copyright (c) 2021 Jane Doe\nfrom .match import ratio\n")
     (work / "src" / "fuzzy" / "match.py").write_text(
         "# SPDX-License-Identifier: MIT\nclass Matcher:\n    def ratio(self, a, b):\n        return 1\n\ndef ratio(a, b):\n    return 1\n" + "# pad\n" * 300)
-    (work / "third_party" / "zlib" / "LICENSE").write_text(BSD3)
+    full = (Path(read_mod.__file__).parent / "license_texts" / "BSD-3-Clause.txt").read_text().split("\n-----\n")[0]
+    (work / "third_party" / "zlib" / "LICENSE").write_text("Copyright (c) 2019, Some Org\n" + full.replace("<holder>", "Some Org"))
     (work / "third_party" / "zlib" / "z.c").write_text("/* SPDX-License-Identifier: BSD-3-Clause */\nint inflate(int x) {\n}\n")
     (work / "link.py").symlink_to("/etc/hosts")
     _git("init", "-q", "-b", "main", cwd=work)
