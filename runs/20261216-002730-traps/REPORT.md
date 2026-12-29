@@ -2,11 +2,11 @@
 
 Run `20261216-002730-traps` · 2026-12-16 · plan `examples/pieces/traps.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**7 pieces: 3 depend · 1 reference · 3 build**
+**7 pieces: 2 depend · 1 adapt · 1 reference · 3 build**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
-| `t1` | Make HTTP requests from a Node.js service | commodity | **depend** | `mikeal/r2` ★ 4.4k | Apache-2.0 | `request/request` |
+| `t1` | Make HTTP requests from a Node.js service | commodity | **adapt** | `mikeal/r2` ★ 4.4k | Apache-2.0 | `request/request` |
 | `t2` | Parse and format dates in a JavaScript web app | commodity | **depend** | `iamkun/dayjs` ★ 49k | MIT | `react-dates/react-dates` |
 | `t3` | Fuzzy-match artist names in Python | small, focused | **depend** | `rapidfuzz/RapidFuzz` ★ 4.2k | MIT | `seatgeek/thefuzz` |
 | `t4` | Colour text in a Node.js command-line tool | commodity | **build** | — | — | `lukeed/kleur` |
@@ -20,16 +20,17 @@ Run `20261216-002730-traps` · 2026-12-16 · plan `examples/pieces/traps.yaml` �
 
 _commodity · javascript_
 
-**Decision: DEPEND** · `mikeal/r2` (★ 4.4k, Apache-2.0) · confidence 0.49 · decided by rules
+**Decision: ADAPT** · `mikeal/r2` (★ 4.4k, Apache-2.0) · confidence 0.49 · decided by rules
 
 Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package registry marks it deprecated (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).
 
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**Obligations:** Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed). Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Risks:**
 - No activity for years: treat as unmaintained.
+- the repo was not read, so its package was not checked
 
 **Why the pick scored 0.305:**
 
@@ -164,11 +165,11 @@ Build this ourselves: Colour text in a Node.js command-line tool. It is a commod
 
 _commodity · javascript_
 
-**Decision: REFERENCE** · `nolenroyalty/every-uuid` (★ 832, MIT) · confidence 0.50 · decided by rules
+**Decision: REFERENCE** · `nolenroyalty/every-uuid` (★ 832, MIT) · confidence 0.51 · decided by rules
 
-Depend on nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper. Rule: commodity -&gt; depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 &lt; 0.6), so copy/adapt wait until it is confirmed by hand. Install: npm i every-uuid. Runner-up: lukeed/uuid (0.32).
+Reference nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper. Rule: commodity -&gt; depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 &lt; 0.6), so copy/adapt wait until it is confirmed by hand. Depend is off: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm. Runner-up: lukeed/uuid (0.32).
 
-**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
 **Obligations:** Clean-room: study nolenroyalty/every-uuid for the approach only; write our own code and do not paste or closely paraphrase it.
 
@@ -176,7 +177,6 @@ Depend on nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper.
 - No recent pushes: may be unmaintained; check open issues before relying on it.
 - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC): confirm it by hand before copying or adapting.
 - License findings disagree (ISC, MIT): check per-file headers.
-- npm package `every-uuid` is not published, so it can't be installed
 
 **Why the pick scored 0.328:**
 
@@ -272,10 +272,11 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
 
 ## Risks
 
-- **`t1`** (depend)
+- **`t1`** (adapt)
   - pick `mikeal/r2` flagged `dead`
   - runner-up `request/request` flagged `stale`
   - No activity for years: treat as unmaintained
+  - the repo was not read, so its package was not checked
 - **`t2`** (depend)
   - runner-up `react-dates/react-dates` flagged `stale`
 - **`t3`** (depend)
@@ -288,7 +289,6 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
   - No recent pushes: may be unmaintained; check open issues before relying on it
   - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC): confirm it by hand before copying or adapting
   - License findings disagree (ISC, MIT): check per-file headers
-  - npm package `every-uuid` is not published, so it can't be installed
 - **`t6`** (build)
   - runner-up `jonschlinkert/pad-left` flagged `dead`
 - **`t7`** (build)
@@ -304,8 +304,8 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
 | read | 0 | 0 | 21 | 128 | 0 | 0 / 0 | 19.0 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 7 | 0 | 0 / 0 | 0.0 |
-| **total** | **2** | **30** | **42** | **275** | **0** | **0 / 0** | **51.1** |
+| verify | 0 | 0 | 0 | 12 | 0 | 0 / 0 | 0.0 |
+| **total** | **2** | **30** | **42** | **280** | **0** | **0 / 0** | **51.1** |
 
 GitHub responses: 10.3 MB raw, trimmed to 50 KB before anything reached a model.
 
@@ -320,7 +320,7 @@ Repo reading pulled about 34,761 tokens of README/LICENSE/manifest/code into con
 
 ## Assembly check
 
-- `t5`: depend → reference: npm package `every-uuid` is not published, so it can't be installed.
+- `t1`: depend → adapt: the repo was not read, so its package was not checked.
 - All 1 pypi depend picks resolve together (1 packages, wheels only).
 
 Details: VERIFY.md

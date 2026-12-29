@@ -1,6 +1,6 @@
 {
   "project": "music mapper",
-  "generated_at": "2026-12-16T12:07:27+00:00",
+  "generated_at": "2026-12-29T00:36:37+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -30,7 +30,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -64,9 +64,11 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
-      "notes": []
+      "notes": [
+        "Package unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing."
+      ]
     },
     {
       "component": "Estimate BPM of each track from audio",
@@ -91,7 +93,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -119,7 +121,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -153,7 +155,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -183,7 +185,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -217,7 +219,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -244,7 +246,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -266,11 +268,11 @@
         "Copyright (c) 2018 Alipay.inc"
       ],
       "modified": false,
-      "package": "npm:g6",
+      "package": "npm:@antv/g6",
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -298,7 +300,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -325,7 +327,7 @@
       "obligations": [
         "Clean-room: study kmikiy/SpotMenu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -353,7 +355,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -390,7 +392,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -420,7 +422,7 @@
       "obligations": [
         "Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -449,14 +451,14 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
     {
       "component": "Screen recording with smooth auto-zoom and MP4 export",
       "piece_id": "screen-recorder",
-      "mode": "depend",
+      "mode": "adapt",
       "source_repo_url": "https://github.com/getopenscreen/openscreen",
       "source_repo_id": 1181567753,
       "commit_sha": "211cfab73c777d37fb39f1400e1170b10bd1cb71",
@@ -475,14 +477,17 @@
         "Copyright (c) 2025-2026 OpenScreen contributors",
         "Copyright © 2018 Wim Taymans"
       ],
-      "modified": false,
-      "package": "npm:openscreen",
+      "modified": true,
+      "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Keep the original copyright line and license text with the copied files.",
+        "Mark the files as modified (header comment with date and what changed)."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-29T00:36:37+00:00",
+      "source_role": "adapted from",
+      "notes": [
+        "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
+      ]
     },
     {
       "component": "Assemble clips and title card into one video from a script",
@@ -503,12 +508,12 @@
         "Copyright 2026 HeyGen, Inc."
       ],
       "modified": false,
-      "package": "npm:hyperframes-monorepo",
+      "package": "npm:hyperframes",
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T12:07:27+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     }

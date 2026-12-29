@@ -23,5 +23,5 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 | `app-updater` | 3c | sparkle-project/Sparkle | depend `sparkle-project/Sparkle` | **pick** | 1 | 1 |  |
 | `architecture-animation` | 1a ★ | tt-a1i/archify | reference `tt-a1i/archify` | **pick** | 2 | 1 |  |
 | `mac-ui-automation` | 1b | vercel-labs/agent-desktop | depend `vercel-labs/agent-desktop` | **pick** | 3 | 1 |  |
-| `screen-recorder` | 1c | webadderallorg/recordly | depend `getopenscreen/openscreen` | **not-found** | – | – |  |
+| `screen-recorder` | 1c | webadderallorg/recordly | adapt `getopenscreen/openscreen` | **not-found** | – | – |  |
 | `programmatic-video` | 1d | heygen-com/hyperframes | depend `heygen-com/hyperframes` | **pick** | 11 | 1 |  |

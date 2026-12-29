@@ -62,6 +62,11 @@ def _dep_names(deps) -> list[str]:
     return out
 
 
+def _never_published(classifiers) -> bool:
+    """PyPI refuses uploads carrying a "Private :: ..." classifier."""
+    return any(str(c).strip().lower().startswith("private ::") for c in classifiers or [])
+
+
 def parse_pyproject(text: str, path: str = "pyproject.toml") -> Manifest | None:
     data = tomllib.loads(text)
     proj = data.get("project") or {}
@@ -74,8 +79,11 @@ def parse_pyproject(text: str, path: str = "pyproject.toml") -> Manifest | None:
         lic = _classifier_license(proj.get("classifiers") or poetry.get("classifiers") or [])
     deps = _dep_names(proj.get("dependencies")) or _dep_names(poetry.get("dependencies"))
     version = proj.get("version") or poetry.get("version")
+    uv = (data.get("tool") or {}).get("uv") or {}
+    private = (_never_published(proj.get("classifiers") or poetry.get("classifiers"))
+               or uv.get("package") is False or poetry.get("package-mode") is False)
     return Manifest(path=path, ecosystem="pypi", package_name=name, version=str(version) if version else None,
-                    dependencies=deps, license_field=lic)
+                    dependencies=deps, license_field=lic, private=private)
 
 
 def parse_setup_cfg(text: str, path: str = "setup.cfg") -> Manifest | None:
@@ -95,7 +103,8 @@ def parse_setup_cfg(text: str, path: str = "setup.cfg") -> Manifest | None:
     if version and version.startswith(("attr:", "file:")):
         version = None
     return Manifest(path=path, ecosystem="pypi", package_name=md.get("name"), version=version,
-                    dependencies=deps, license_field=(lic or "").strip() or None)
+                    dependencies=deps, license_field=(lic or "").strip() or None,
+                    private=_never_published(md.get("classifiers", "").splitlines()))
 
 
 def _kw(text: str, key: str) -> str | None:
@@ -117,7 +126,8 @@ def parse_setup_py(text: str, path: str = "setup.py") -> Manifest | None:
     if not (name or deps or lic):
         return None  # a bare setup() shim: metadata lives in pyproject.toml/setup.cfg
     return Manifest(path=path, ecosystem="pypi", package_name=name, version=_kw(text, "version"),
-                    dependencies=deps, license_field=lic)
+                    dependencies=deps, license_field=lic,
+                    private=_never_published(re.findall(r"['\"](Private ::[^'\"]+)['\"]", text, re.I)))
 
 
 def parse_package_json(text: str, path: str = "package.json") -> Manifest | None:
@@ -127,16 +137,17 @@ def parse_package_json(text: str, path: str = "package.json") -> Manifest | None
     lic = _license_field(data.get("license") or data.get("licenses"))
     deps = list((data.get("dependencies") or {}).keys()) + list((data.get("peerDependencies") or {}).keys())
     name = data.get("name")
-    # a "private": true package keeps its name here; package_names() skips it (not on npm)
+    # a "private": true package keeps its name here; identity.py never uses it as an install name
     return Manifest(path=path, ecosystem="npm", package_name=name, version=data.get("version"),
-                    dependencies=deps[:40], license_field=lic)
+                    dependencies=deps[:40], license_field=lic, private=bool(data.get("private")))
 
 
-def package_json_private(text: str) -> bool:
-    try:
-        return bool(json.loads(text).get("private"))
-    except Exception:
-        return False
+def _cargo_private(pkg: dict) -> bool | None:
+    """`publish = false` or `publish = []`; None when the value is inherited from the workspace root."""
+    publish = pkg.get("publish", True)
+    if isinstance(publish, dict):
+        return None
+    return publish is False or publish == []
 
 
 def parse_cargo(text: str, path: str = "Cargo.toml") -> Manifest | None:
@@ -149,14 +160,16 @@ def parse_cargo(text: str, path: str = "Cargo.toml") -> Manifest | None:
             return Manifest(path=path, ecosystem="cargo", package_name=None,
                             version=pkg.get("version") if isinstance(pkg.get("version"), str) else None,
                             dependencies=list((ws.get("dependencies") or {}).keys())[:40],
-                            license_field=pkg.get("license") if isinstance(pkg.get("license"), str) else None)
+                            license_field=pkg.get("license") if isinstance(pkg.get("license"), str) else None,
+                            private=_cargo_private(pkg))
         return None
     lic = pkg.get("license") if isinstance(pkg.get("license"), str) else None
     if not lic and isinstance(pkg.get("license-file"), str):
         lic = f"file:{pkg['license-file']}"
     version = pkg.get("version") if isinstance(pkg.get("version"), str) else None
     return Manifest(path=path, ecosystem="cargo", package_name=pkg.get("name"), version=version,
-                    dependencies=list((data.get("dependencies") or {}).keys())[:40], license_field=lic)
+                    dependencies=list((data.get("dependencies") or {}).keys())[:40], license_field=lic,
+                    private=_cargo_private(pkg))
 
 
 def parse_go_mod(text: str, path: str = "go.mod") -> Manifest | None:
@@ -165,7 +178,7 @@ def parse_go_mod(text: str, path: str = "go.mod") -> Manifest | None:
         return None
     deps = re.findall(r"^\s*([a-z0-9][\w.\-]*\.[a-z]{2,}/\S+)\s+v[\w.\-+]+", text, re.M)
     return Manifest(path=path, ecosystem="go", package_name=m.group(1).strip('"'),
-                    dependencies=[d for d in dict.fromkeys(deps)][:40])
+                    dependencies=[d for d in dict.fromkeys(deps)][:40], private=False)
 
 
 def parse_package_swift(text: str, path: str = "Package.swift") -> Manifest | None:
@@ -174,7 +187,7 @@ def parse_package_swift(text: str, path: str = "Package.swift") -> Manifest | No
         return None
     deps = re.findall(r"\.package\s*\([^)]*?url\s*:\s*\"([^\"]+)\"", text, re.S)
     deps += [f"path:{p}" for p in re.findall(r"\.package\s*\(\s*path\s*:\s*\"([^\"]+)\"", text)]
-    return Manifest(path=path, ecosystem="swiftpm", package_name=m.group(1), dependencies=deps[:40])
+    return Manifest(path=path, ecosystem="swiftpm", package_name=m.group(1), dependencies=deps[:40], private=False)
 
 
 _PARSERS = {
@@ -253,33 +266,18 @@ def invalid_package_names(manifests: list[Manifest]) -> list[tuple[str, str]]:
             if m.package_name and m.ecosystem != "swiftpm" and not valid_package_name(m.ecosystem, m.package_name)]
 
 
-def package_names(manifests: list[Manifest], full_name: str, private_npm: set[str] | None = None) -> dict[str, str]:
-    """ecosystem -> install name, from the shallowest manifest of each ecosystem.
-
-    swiftpm packages install by URL, so the value is the repo URL. Names that are not
-    well-formed for their registry are dropped (see valid_package_name)."""
-    out: dict[str, str] = {}
-    private_npm = private_npm or set()
-    for m in sorted(manifests, key=lambda m: (m.path.count("/"), m.path)):
-        if m.ecosystem in out:
-            continue
-        if m.ecosystem == "swiftpm":
-            url = repo_url(full_name)
-            if url:
-                out["swiftpm"] = url
-        elif m.package_name and not (m.ecosystem == "npm" and m.path in private_npm):
-            if valid_package_name(m.ecosystem, m.package_name):
-                out[m.ecosystem] = m.package_name
-    return out
-
-
-def install_hint(ecosystem: str, name: str) -> str | None:
+def install_hint(ecosystem: str, name: str, version: str | None = None) -> str | None:
+    """The command (or manifest line) that installs `name`. The only place install commands are
+    built; callers take the name from identity.py, which proves whose package it is."""
     if not valid_package_name(ecosystem, name):
         return None
+    if ecosystem == "swiftpm":
+        if not version or not re.fullmatch(r"v?[0-9A-Za-z][0-9A-Za-z.+-]{0,40}", version):
+            version = "<latest release tag>"
+        return f'.package(url: "{name}", from: "{version}")'
     return {
         "pypi": f"uv add {name}",
-        "npm": f"npm install {name}",
+        "npm": f"npm i {name}",
         "cargo": f"cargo add {name}",
         "go": f"go get {name}",
-        "swiftpm": f'.package(url: "{name}", from: "<version>")',
-    }.get(ecosystem, name)
+    }.get(ecosystem)

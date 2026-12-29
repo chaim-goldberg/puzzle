@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/PYPI/packages/musicbrainzngs/versions/0.7.1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"musicbrainzngs\",\"version\":\"0.7.1\"},\"publishedAt\":\"2020-01-11T17:38:45Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"BSD-2-Clause\"],\"advisoryKeys\":[],\"links\":[],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://pypi.org/simple\"],\"relatedProjects\":[],\"projectStatus\":{\"status\":\"active\",\"reason\":\"\"}}"
+}
