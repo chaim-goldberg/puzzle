@@ -5,9 +5,11 @@ the git-ignored private/holdout/ and no test may open it.
 """
 
 import base64
+import functools
 import hashlib
 import json
 import logging
+import os
 import re
 import sqlite3
 import subprocess
@@ -300,10 +302,32 @@ class Lab:
             "exam": {"dir": str(self.dir)}}, extra)))
 
     def cli(self, *args, code=0):
-        r = CliRunner().invoke(app, ["--config", str(self.config), "--offline", *map(str, args)])
-        self.console += r.output
+        """Run a command. Every exam command must also keep the exam to itself: see _leaks."""
+        logger, terminal = logging.getLogger(), self.root.parent / "terminal.txt"
+        handlers, logger.handlers = logger.handlers, []  # without pytest's, a warning goes to stderr as in real life
+        saved = [os.dup(1), os.dup(2)]
+        try:
+            with terminal.open("wb") as f:  # what bypasses sys.stdout: child processes, C code
+                os.dup2(f.fileno(), 1)
+                os.dup2(f.fileno(), 2)
+                r = CliRunner().invoke(app, ["--config", str(self.config), "--offline", *map(str, args)])
+        finally:
+            for fd, old in enumerate(saved, 1):
+                os.dup2(old, fd)
+                os.close(old)
+            logger.handlers = handlers
+        self.console += r.output + terminal.read_text(errors="replace")
+        leaks = self.leaks(r.output + terminal.read_text(errors="replace")) if "exam" in args else {}
+        assert not leaks, f"{args} leaks {leaks}"
         assert r.exit_code == code, f"exit {r.exit_code}: {r.output} {r.exception!r}"
         return r.output
+
+    def leaks(self, printed):
+        """Where something about the exam can be read: in what was printed, or in a file git would add."""
+        files = subprocess.run(["git", "-C", str(self.root), "ls-files", "-co", "--exclude-standard"], check=True,
+                               capture_output=True, text=True).stdout.splitlines()
+        texts = {"the terminal": printed, **{f: f + (self.root / f).read_text(errors="replace") for f in files}}
+        return {k: found for k, text in texts.items() if (found := [s for s in self.secrets() if s in text.lower()])}
 
     def seal(self, code=0):
         return self.cli("exam", "seal", "--exam", self.exam, code=code)
@@ -325,6 +349,7 @@ class Lab:
     def outcomes(self, label):
         return {r["piece"]: r["outcome"] for r in self.private(label)["rows"]}
 
+    @functools.cache  # noqa: B019 - of two fixture files
     def secrets(self):
         """Every string that identifies something in the exam or in what Puzzle found for it."""
         ex = yaml.safe_load((FIX / "exam" / "exam.yaml").read_text())
@@ -333,7 +358,7 @@ class Lab:
             out |= {p["id"], p["title"], p["evidence"], *p.get("answers", []), *p.get("acceptable", []), *p.get("avoid", [])}
         for r in yaml.safe_load((FIX / "exam" / "world.yaml").read_text())["repos"]:
             out |= {r["name"], *r["name"].split("/"), r["description"], str(r["id"])}
-        out |= {q["short"] for q in self.world["queries"].values()}
+        out |= {q["short"] for q in yaml.safe_load((FIX / "exam" / "world.yaml").read_text())["queries"].values()}
         return {s.lower() for s in out}
 
 
@@ -661,7 +686,7 @@ def test_compare_refuses_apples_and_oranges(lab):
 # ---------------------------------------------------------------------------
 
 
-def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplog):
+def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch):
     """The whole flow, errors and all, then grep every published file and everything printed."""
     from puzzle.search import engine
 
@@ -691,14 +716,13 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplo
     monkeypatch.setattr("puzzle.exam.summarize", crash)
     lab.run("crash", code=1)
 
-    printed = lab.console + "".join(capfd.readouterr()) + caplog.text  # without pytest, warnings go to stderr
     inside = [p for p in lab.dir.rglob("*") if p.is_file()]
     outside = [p for p in lab.root.rglob("*") if p.is_file() and p not in inside and ".git" not in p.parts]
     published = [p for p in lab.published.iterdir()]
     assert len(published) == 1 + 2 * 4, "the seal, and .json + .md of the four finished runs"
     secrets = lab.secrets()
     assert len(secrets) > 60
-    for where, text in [("console", printed)] + [(p.name, p.read_text(errors="replace")) for p in outside]:
+    for where, text in [("console", lab.console)] + [(p.name, p.read_text(errors="replace")) for p in outside]:
         found = [s for s in secrets if s in f"{where}\n{text}".lower()]
         assert not found, f"{where} leaks {found}"
     # the check itself works: the same strings are all over the private side

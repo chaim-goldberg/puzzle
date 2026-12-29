@@ -1,19 +1,28 @@
-"""What can stop an exam: a refusal, or a service that no longer answers.
+"""What keeps an exam private, and what can stop one: a refusal, or a service that no longer answers.
 
 Puzzle's stages carry on without an answer: a failed search is an empty search, a failed rating is a rule's.
 That is right for a user's run and wrong for a measurement, so the guard sits under every outside call and
 counts what never got an answer. When in doubt, there is no score.
+
+Those stages also log what failed, by name. So a whole exam command runs hushed: the terminal shows only what
+the command itself prints.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
+import os
 import re
+import sys
 import threading
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
+
+from rich.console import Console
 
 from .context import Context
 from .llm import CachedLLM, LLMUnavailable, available, clean_error
@@ -44,6 +53,43 @@ class Failure:
     who: str  # LLM or a name from SERVICES
     what: str  # tag or URL: private
     limited: bool = False  # by a rate limit: about us, not about what was asked
+
+
+# ---------------------------------------------------------------------------
+# Keeping quiet
+# ---------------------------------------------------------------------------
+
+
+@contextlib.contextmanager
+def hushed(log: Path | None):
+    """Yield the only console that still reaches the terminal. Everything else that would (logging, print,
+    warnings, child processes) goes to `log`, or nowhere without one.
+
+    Around the whole command, and down to the file descriptors, so it also holds for a call added later.
+    """
+    root, out, err = logging.getLogger(), sys.stdout, sys.stderr
+    out.flush()
+    err.flush()
+    handlers, saved = root.handlers, [os.dup(1), os.dup(2)]
+    try:
+        terminal = out.fileno() == 1
+    except (OSError, ValueError):  # not a real file: a test's
+        terminal = False
+    with (open(log or os.devnull, "a", encoding="utf-8", errors="replace", buffering=1) as f,
+          open(os.dup(1), "w", encoding=out.encoding, errors="replace") if terminal else contextlib.nullcontext(out) as shown):
+        handler = logging.StreamHandler(f)
+        handler.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s"))
+        try:
+            root.handlers, sys.stdout, sys.stderr = [handler], f, f
+            for fd in (1, 2):
+                os.dup2(f.fileno(), fd)
+            yield Console(file=shown)
+        finally:
+            shown.flush()
+            for fd, old in enumerate(saved, 1):
+                os.dup2(old, fd)
+                os.close(old)
+            root.handlers, sys.stdout, sys.stderr = handlers, out, err
 
 
 # ---------------------------------------------------------------------------

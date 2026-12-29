@@ -3,7 +3,8 @@
 The exam file is written by someone else and lives in a git-ignored folder. This module never
 prints or publishes anything that identifies a piece. The split:
 
-  beside the exam file (private)       runs/<stamp>-<label>/     run folders, state.json, log.txt
+  beside the exam file (private)       log.txt                   warnings and tracebacks of every command
+                                       runs/<stamp>-<label>/     run folders, state.json
                                        results/<stamp>-<label>.json   one row per piece
                                        store/puzzle.sqlite       the evidence store of exam runs
                                        store/answers.sqlite      ids of the repos the exam names
@@ -54,7 +55,7 @@ from .config import PROJECT_ROOT, Config, deep_merge, main_checkout, rel_path
 from .context import Context, make_context
 from .decompose import clean_topic, normalize_language
 from .evaluate import blind_queries, fused_rank, load_fixture
-from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard
+from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard, hushed
 from .exam_report import compare_results, find_result, summarize, summary_markdown
 from .models import CallStats, Mode, Piece, PieceSet, QuerySet, SearchResult, SizeClass, now_iso
 from .runeval import grade_piece
@@ -185,6 +186,9 @@ def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[st
 # ---------------------------------------------------------------------------
 
 
+LOG = "log.txt"
+
+
 def git_ignores(path: Path) -> bool:
     """Would git leave this path out of a commit? Outside a repo the answer is no: nothing protects it."""
     path = path.resolve()
@@ -196,7 +200,7 @@ def git_ignores(path: Path) -> bool:
 def require_private(exam_path: Path) -> Path:
     """The exam's folder, once git is known to ignore the exam and everything we will write beside it."""
     folder = exam_path.resolve().parent
-    for p in [exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", "error.txt", "seal-problems.txt"))]:
+    for p in [exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, "seal-problems.txt"))]:
         if not git_ignores(p):
             raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
                             "published. Keep the exam under private/.")
@@ -219,22 +223,6 @@ def write_json(path: Path, obj: Any) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(obj, indent=1, default=str) + "\n")
     tmp.replace(path)
-
-
-@contextlib.contextmanager
-def private_logs(path: Path):
-    """Send the package's warnings (they name pieces and repos) to a file instead of stderr."""
-    log = logging.getLogger("puzzle")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handler, propagate = logging.FileHandler(path, encoding="utf-8"), log.propagate
-    log.addHandler(handler)
-    log.propagate = False
-    try:
-        yield
-    finally:
-        log.removeHandler(handler)
-        log.propagate = propagate
-        handler.close()
 
 
 # ---------------------------------------------------------------------------
@@ -591,14 +579,13 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
         commit = _git("rev-parse", "HEAD")
         state["commits"] += [commit] if commit not in state["commits"] else []
         state["dirty"] |= bool(_git("status", "--porcelain", "--", "src", "config", "uv.lock"))
-        with private_logs(run_dir / "log.txt"):
-            ids = _answer_ids(cfg, folder, exam, limit, ctx_kw)
-            run = ExamRun(run_dir, exam, state, ctx, guard)
-            run.save()
-            for n, plan in enumerate(exam.plans, 1):
-                run.run_plan(plan)
-                say(f"  {n} of {len(exam.plans)} plans done")
-            rows = run.rows(ids)
+        ids = _answer_ids(cfg, folder, exam, limit, ctx_kw)
+        run = ExamRun(run_dir, exam, state, ctx, guard)
+        run.save()
+        for n, plan in enumerate(exam.plans, 1):
+            run.run_plan(plan)
+            say(f"  {n} of {len(exam.plans)} plans done")
+        rows = run.rows(ids)
     finally:
         ctx.close()
 
@@ -647,27 +634,25 @@ _EXAM = typer.Option(..., "--exam", help="The exam YAML, in a folder git ignores
 
 @contextlib.contextmanager
 def _discreet(folder: Path):
-    """Print refusals; keep tracebacks, which can quote the exam, in the exam's folder."""
+    """Run a whole command hushed. Prints refusals; tracebacks, which can quote the exam, stay in its folder."""
     from rich.markup import escape
 
-    from .cli import console
-
-    try:
-        yield console
-    except ExamError as e:
-        console.print(f"[red]{escape(str(e))}[/red]")
-        raise typer.Exit(1) from None
-    except (ExamStopped, KeyboardInterrupt) as e:
-        console.print(f"[yellow]Stopped: {escape(str(e)) or 'interrupted'}. Nothing was graded. When it works again, "
-                      "repeat the command; `run` continues where it was with --resume.[/yellow]")
-        raise typer.Exit(TEMPFAIL) from None
-    except Exception as e:  # noqa: BLE001
-        where = ""
-        if folder.is_dir() and git_ignores(folder / "error.txt"):
-            (folder / "error.txt").write_text(traceback.format_exc())
-            where = " Details: error.txt, beside the exam file."
-        console.print(f"[red]Unexpected {type(e).__name__}.{where}[/red]")
-        raise typer.Exit(1) from None
+    log = folder / LOG if folder.is_dir() and git_ignores(folder / LOG) else None
+    with hushed(log) as console:
+        try:
+            yield console
+        except ExamError as e:
+            console.print(f"[red]{escape(str(e))}[/red]")
+            raise typer.Exit(1) from None
+        except (ExamStopped, KeyboardInterrupt) as e:
+            console.print(f"[yellow]Stopped: {escape(str(e)) or 'interrupted'}. Nothing was graded. When it works again, "
+                          "repeat the command; `run` continues where it was with --resume.[/yellow]")
+            raise typer.Exit(TEMPFAIL) from None
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("puzzle.exam").exception("the command crashed")
+            where = f" Details: {LOG}, beside the exam file." if log else ""
+            console.print(f"[red]Unexpected {type(e).__name__}.{where}[/red]")
+            raise typer.Exit(1) from None
 
 
 def _cli_setup() -> tuple[Config, dict]:

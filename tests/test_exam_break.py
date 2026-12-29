@@ -8,8 +8,12 @@ mark goes away.
 import http.client
 import json
 import logging
+import os
 import re
+import subprocess
+import sys
 import threading
+import warnings
 
 import pytest
 import yaml
@@ -59,21 +63,119 @@ def queries_for(lab, *ids):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "seal watches GitHub without private_logs, so a failed lookup prints the answer's URL on "
-    "stderr")
-def test_seal_does_not_print_answers_when_github_hiccups(lab, monkeypatch):
-    """Outside pytest, a warning without a handler goes to stderr."""
-    monkeypatch.setattr(logging.getLogger(), "handlers", [])
-    lab.github.outage = lambda url: "chartweaver" in url
-    out = lab.seal(code=1)
-    assert not [s for s in lab.secrets() if s in out.lower()]
+# Every kind of outside call a run makes. A new one belongs here: test_every_outside_call_is_on_the_list
+CALLS = {
+    "search": r"api.github.com/search/repositories", "code search": r"api.github.com/search/code",
+    "repo": r"api.github.com/repos/[^/]+/[^/?]+$", "repo by id": r"api.github.com/repositories/\d+$",
+    **{x: rf"api.github.com/repos/[^/]+/[^/]+/{x}\b" for x in (
+        "readme", "license", "contents", "git/trees", "commits", "contributors", "releases", "issues")},
+    "npm": r"registry.npmjs.org", "PyPI": r"pypi.org", "deps.dev": r"api.deps.dev", "OSV": r"api.osv.dev",
+    **{x: rf"^{x}-" for x in ("exam", "blind", "fit", "decide")},
+    "git clone": r"^clone ",
+}
+
+
+@pytest.fixture
+def outside(lab, monkeypatch):
+    """Everything that leaves this computer passes `outside.hook(what)`: a URL, an LLM tag or a clone."""
+    from puzzle.sandbox import Clone
+
+    class Outside:
+        asked, hook = [], None
+
+        def __call__(self, what):
+            self.asked.append(what)
+            return self.hook(what) if self.hook else None
+
+    out = Outside()
+    out.asked = []
+    llm = lab.llm.complete_json
+
+    def ask(prompt, schema, *, tag=None, **kw):
+        out(tag)
+        return llm(prompt, schema, tag=tag, **kw)
+
+    def clone(url, root, full_name, *a, **k):
+        out(f"clone {full_name}")
+        return Clone(root, "a" * 40)
+
+    intercept(lab, out)
+    lab.llm.complete_json = ask
+    monkeypatch.setattr("puzzle.read.shallow_clone", clone)
+    lab.set_config(read={"deep_top_n": 1})
+    return out
+
+
+def test_every_outside_call_is_on_the_list(lab, outside):
+    lab.seal()
+    lab.run("healthy")
+    asked = {next((k for k, pattern in CALLS.items() if re.search(pattern, what)), what) for what in outside.asked}
+    assert not asked - set(CALLS), "add it to CALLS, so that the next test makes it fail"
+    assert not set(CALLS) - asked, "never asked: the next test would test nothing"
+
+
+@pytest.mark.parametrize("call, how", [(c, how) for c, pattern in CALLS.items() for how in ("raises", "refuses")
+                                       if how == "raises" or pattern[0] != "^"])
+def test_no_failing_call_prints_or_publishes_exam_text(lab, outside, call, how):
+    """Lab.cli looks for exam text in all output and in every file git tracks, after every command."""
+    text = f"about {sorted(lab.secrets())}"
+
+    def fail(what):
+        if re.search(CALLS[call], what):
+            if how == "refuses":
+                return Response(500, {}, text, what)
+            raise RuntimeError(text)
+
+    if call == "repo":
+        outside.hook = fail
+        lab.seal(code=1)
+    outside.hook = None
+    lab.seal()
+    outside.hook = fail
+    lab.run("failing", code=1 if call == "exam" else 75 if call != "git clone" else 0)
+    assert call == "exam" or "glimmerknit" in (lab.dir / "log.txt").read_text()
+
+
+def test_calls_that_talk_print_nothing(lab, outside):
+    """A library that answers, and quotes the question on every channel there is."""
+    text = f"about {sorted(lab.secrets())}"
+
+    def talk(what):
+        print(text)
+        print(text, file=sys.stderr)
+        os.write(1, text.encode())
+        os.write(2, text.encode())
+        subprocess.run(["echo", text], check=True)
+        warnings.warn(text, stacklevel=1)
+        logging.getLogger("some.library").error(text)
+
+    outside.hook = talk
+    out = lab.seal()
+    out += lab.run("loud")
+    assert lab.outcomes("loud") == EXPECTED
+    assert "sealed" in out and "2 of 2 plans done" in out and "published" in out
+    assert "unchanged 11" in lab.cli("exam", "compare", "loud", "loud")
+
+
+def test_a_real_terminal_shows_the_result_and_only_that(lab):
+    """As a user runs it: stdout is file descriptor 1, which is pointed elsewhere while the command works."""
+    code = """if True:
+        import logging, os, sys
+        from pathlib import Path
+        from puzzle.exam_guard import hushed
+        with hushed(Path(sys.argv[1])) as console:
+            print("secret"); os.write(1, b"secret"); os.system("echo secret; echo secret >&2")
+            logging.getLogger("x").warning("secret")
+            console.print("shown")
+        print("after"); logging.getLogger("x").warning("after")
+        """
+    p = subprocess.run([sys.executable, "-c", code, lab.dir / "log.txt"], capture_output=True, text=True, check=True)
+    assert (p.stdout, p.stderr) == ("shown\nafter\n", "after\n")
+    assert (lab.dir / "log.txt").read_text().count("secret") == 5
 
 
 def test_crashes_print_no_exam_text(lab, monkeypatch):
     """Whatever breaks outside the stages: the type of the error, never its message."""
-    monkeypatch.setattr(logging.getLogger(), "handlers", [])
-
     def crash(*a, **k):
         raise ValueError(f"cannot handle {sorted(lab.secrets())}")
 
@@ -89,8 +191,15 @@ def test_crashes_print_no_exam_text(lab, monkeypatch):
         m.setattr("puzzle.exam.compare_results", crash)
         out += lab.cli("exam", "compare", "a", "a", code=1)
     assert out.count("Unexpected ValueError") == 3
-    assert not [s for s in lab.secrets() if s in out.lower()]
-    assert "glimmerknit" in (lab.dir / "error.txt").read_text()
+    log = (lab.dir / "log.txt").read_text()
+    assert log.count("Traceback") == 3 and "glimmerknit" in log
+
+
+def test_no_log_where_git_would_publish_it(lab, monkeypatch):
+    """The refusal of an exam git doesn't ignore comes with no file beside it."""
+    (lab.root / ".gitignore").write_text("data/\nprivate/holdout/*.yaml\n")
+    lab.seal(code=1)
+    assert [p.name for p in lab.dir.iterdir()] == [lab.exam.name]
 
 
 @pytest.mark.xfail(strict=True, reason="the Traps table shows a trap count that the Lost table hides as <5")
@@ -486,7 +595,7 @@ def test_an_answer_that_is_gone_and_unknown_stops_the_run_without_naming_it(lab)
         f.unlink()
     lab.world["repos"].remove(repo(lab, "glimmerknit/chartweaver"))
     out = lab.run("gone", code=1)
-    assert "1 of the exam's repos" in flat(out) and not [s for s in lab.secrets() if s in out.lower()]
+    assert "1 of the exam's repos" in flat(out)
     assert not list(lab.published.glob("*-gone.*"))
 
 
