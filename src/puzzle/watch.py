@@ -749,7 +749,8 @@ def _times(a: float, b: float) -> str:
     return f"{a / b:,.0f}×" if a / b >= 10 else f"{a / b:.1f}×"
 
 
-def _compose(ctx: Context, since: str | None) -> tuple[str, Obs | None]:
+def _compose(ctx: Context, since: str | None) -> tuple[str, str | None]:
+    """(the report, the snapshot it goes up to)"""
     title = "# What changed in the repos we track\n\n"
     repos, series = tracked(ctx.db), Series(ctx.db)
     if not repos:
@@ -758,17 +759,17 @@ def _compose(ctx: Context, since: str | None) -> tuple[str, Obs | None]:
     if not snaps:
         return title + (f"{_count(len(repos), 'repo is', 'repos are')} tracked, but no snapshot has been taken yet. "
                         "Run `puzzle watch snapshot`.\n"), None
-    last, reports = snaps[-1], {str(o.at): o.value for o in series.window(REPORTS, "since")}
+    last = snaps[-1]
     if since:
         if (limit := utc(since, end_of_day=True)) >= last:
             raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
         start = max((t for t in snaps if t <= limit), default=None)
     else:
-        start = reports[last] if last in reports else max((t for t in reports if t < last), default=None)
+        start = max((t for t in series.times(REPORTS) if t < last), default=None)
     # the first report starts just before the first snapshot: what that one found is news too
-    first = str(start or snaps[0])
+    first = start or snaps[0]
     before = first if start else utc(datetime.fromisoformat(first) - timedelta(seconds=1))
-    return _Report(ctx, before, first, last, repos).render(), Obs(REPORTS, "since", last, start, "puzzle watch")
+    return _Report(ctx, before, first, last, repos).render(), last
 
 
 def report(ctx: Context, since: str | None = None, deliver: Callable[[str], Any] = lambda text: None) -> str:
@@ -778,10 +779,10 @@ def report(ctx: Context, since: str | None = None, deliver: Callable[[str], Any]
     change is news in one report. Until there is a newer snapshot, asking again gives the same report.
     `since` compares with an earlier snapshot instead, and doesn't count.
     """
-    text, period = _compose(ctx, since)
+    text, last = _compose(ctx, since)
     deliver(text)
-    if period and not since:
-        Series(ctx.db).record([period])
+    if last and not since:
+        Series(ctx.db).record([Obs(REPORTS, "delivered", last, 1, "puzzle watch")])
     return text
 
 

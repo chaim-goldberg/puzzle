@@ -693,6 +693,17 @@ def test_a_repo_that_changed_and_then_vanished_tells_both(synth_ctx):
     assert "](https://github.com" not in md and "redirect" not in md  # nothing to link to any more
 
 
+def test_a_repo_that_came_back_changed_tells_both(synth_ctx):
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    add_repos(synth_ctx, ["a/one"])
+    weekly(synth_ctx, "2026-12-01")
+    missing(synth_ctx, 1)
+    weekly(synth_ctx, "2026-12-08")
+    put_repo(synth_ctx, 1, "a/one")
+    md, = weekly(synth_ctx, "2026-12-15")
+    assert "is back. It was missing on 2026-12-08" in section(md, "Back") and "was unarchived" in section(md, "Back")
+
+
 def test_what_a_finding_already_says_gets_no_second_line(synth_ctx):
     md = two_snapshots(synth_ctx, {"release": "v2.0.0", "released": "2026-12-05T00:00:00Z"})
     assert section(md, "New major release") and not table_row(md, "a/one")
