@@ -21,8 +21,6 @@ app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="Puzzle: find what to reuse for each piece of a plan.")
 db_app = typer.Typer(no_args_is_help=True, help="Inspect and export the evidence store.")
 app.add_typer(db_app, name="db")
-app.add_typer(exam_app, name="exam")
-app.add_typer(marks_app, name="marks")
 console = Console()
 
 _STATE: dict = {}
@@ -421,6 +419,10 @@ def check():
     console.print(f"      policy: {cfg.get('policy')}")
     if not ok:
         raise typer.Exit(1)
+
+
+app.add_typer(exam_app, name="exam")
+app.add_typer(marks_app, name="marks")
 
 
 def main() -> None:
