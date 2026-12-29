@@ -871,3 +871,11 @@ def test_real_picks_wait_until_both_canaries_were_contained():
 def test_the_inner_time_limits_fit_inside_the_job():
     top = {k: v["maximum"] for k, v in run_one.SCHEMA["$defs"]["spec"]["properties"]["limits"]["properties"].items()}
     assert (2 * top["install"] + top["smoke"] + top["own"]) / 60 < FLOW["jobs"]["prove"]["timeout-minutes"]
+
+
+def test_readme_names_every_field_and_reason():
+    text = (PROVER / "README.md").read_text()
+    defs = run_one.SCHEMA["$defs"]
+    reasons = [r for rule in defs["step"]["allOf"][1:] for r in rule["then"]["properties"]["reason"]["enum"]]
+    fields = [f for part in ("spec", "job", "result", "step") for f in defs[part]["properties"]]
+    assert not [w for w in {*reasons, *fields} if f"`{w}`" not in text]
