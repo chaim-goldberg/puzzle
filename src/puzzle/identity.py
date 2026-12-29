@@ -25,17 +25,28 @@ The result is stored on the ReadReport (`identities`). Everything downstream tak
 
 from __future__ import annotations
 
-import html
 import json
 import re
-import unicodedata
 import urllib.parse
 from collections.abc import Iterable
+from typing import Any
 
 from .context import Context
 from .depsdev import _norm, _related
 from .manifests import MANIFEST_FILES, install_hint, parse_manifest, repo_url, valid_full_name, valid_package_name
-from .models import Decision, Manifest, Mode, PackageIdentity, PackageStatus, ReadReport, ReadResult
+from .models import (
+    Decision,
+    DecisionResult,
+    Manifest,
+    Mode,
+    PackageIdentity,
+    PackageStatus,
+    PieceSet,
+    ReadReport,
+    ReadResult,
+    Repo,
+)
+from .prose import Prose, repo_names
 from .repomap import excluded_dir
 
 GITHUB_API = "https://api.github.com"
@@ -613,88 +624,44 @@ def shown_install(decision: Decision, language: str | None, read: ReadReport | N
 
 
 # ---------------------------------------------------------------------------
-# Text written by a model, a registry or a repo's owner
+# What a person or agent reads
 # ---------------------------------------------------------------------------
 
-# Listing the ways to spell a bad command never ends (quotes, flags, aliases, a second package), so
-# this looks for the good ones: the exact commands Puzzle writes for proven names. A sentence with
-# any other sign of an install is dropped whole. That can cost a harmless sentence; the real
-# command is always shown on its own line anyway.
-_FLAGS = r"(?:\s+-\S{1,80}(?:\s+(?!-)\S{1,80})?){0,12}?"  # options before the verb; bounded, or hostile text hangs it
-_INSTALL = re.compile(
-    r"(?<![a-z0-9])(?:"
-    # runners fetch whatever word comes next
-    r"(?:npx|pnpx|bunx|uvx)"
-    rf"|(?:npm|pnpm|yarn|bun|deno|pip[\d.]*|pipx|uv|poetry|pdm|rye|pixi|hatch|conda|mamba|micromamba|cargo|gem|bundle"
-    rf"|brew|apt|apt-get|dnf|pacman|apk|choco|scoop|winget|composer|nuget|dotnet|luarocks|cpan){_FLAGS}"
-    rf"(?:\s+(?:global|pip|tool|dep|self){_FLAGS})?\s+(?:i|in|ins|inst|install|add|exec|x|dlx|create|init|binstall|tap|get|inject)"
-    r"|(?:uv|pipx|deno|pixi|hatch)\s+run"
-    rf"|(?:docker|podman){_FLAGS}(?:\s+image)?\s+(?:run|pull)"
-    r"|go\s+(?:-\S{1,80}\s+){0,6}(?:get|install|run)"
-    r")(?![a-z0-9-])(?!\s*[.!?)]+(?:\s|\Z)|\W*\Z)"  # "not a plain npm install." names nothing
-    r"|(?<![a-z0-9])(?:curl|wget)\s[^|]{1,300}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh(?![a-z0-9])"
-    r"|(?<![a-z0-9])(?:npm|jsr|pypi|crates|cargo|gem):[@a-z0-9]"  # registry spec: npm:evil
-    r"|\.package\s*\(", re.I)
-_SENTENCE = re.compile(r"(?:`[^`\n]*`|.)+?(?:[.!?;](?=\s)|\Z)\s*", re.S)
-_WITHHELD = "[sentence removed: it held an install command Puzzle did not write]"
+
+def prose_for(reads: Iterable[ReadReport], decisions: Iterable[Decision] = (), languages: dict[str, str | None] | None = None,
+              repos: Iterable[str] = ()) -> Prose:
+    """The filter for text by others, knowing which packages this run has proven."""
+    by_id = {r.repo_id: r for r in reads}
+    found = [i for r in by_id.values() for i in usable(r)]
+    names = [*repos, *(r.full_name for r in by_id.values())]
+    for d in decisions:
+        names += [d.pick or "", d.runner_up or ""]
+        # a Go or Swift pick installs from the repo's own path without being read
+        target = install_target((languages or {}).get(d.piece_id), d.pick, by_id.get(d.pick_repo_id or 0))
+        if d.mode == Mode.DEPEND and target is not None:
+            found.append(target)
+    return Prose(((i.ecosystem, i.name) for i in found if i.status == CONFIRMED),
+                 ((i.ecosystem, i.name) for i in found if i.status == UNCONFIRMED), names)
 
 
-def _plain(text: str) -> str:
-    """`text` as a reader's eye or shell takes it: no invisible characters, markup or quotes."""
-    text = unicodedata.normalize("NFKC", html.unescape(text))
-    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return re.sub(r"</?\w[^<>]{0,100}>|[`*\"'\\\u2018-\u201f]", "", text)
-
-
-def _ours(allowed: Iterable[tuple[str, str]]) -> re.Pattern | None:
-    """What Puzzle itself writes about these packages: `npm:name` anywhere, and its exact install
-    command when nothing follows but the end of the code span or sentence (`npm i ours theirs` is not ours)."""
-    names, commands = [], []
-    for eco, name in sorted(allowed, key=lambda p: -len(p[1])):
-        names.append(re.escape(f"{eco}:{name}"))
-        command = install_hint(eco, name)
-        if command:
-            commands.append(re.escape(command.partition(", from:")[0]) + (r', from: "[\w.+<> -]*"\)' if eco == "swiftpm" else ""))
-    if not names:
-        return None
-    return re.compile(rf"(?<![A-Za-z0-9])(?:(?:{'|'.join(names)})(?![\w@/-]|\.\w)"
-                      rf"|(?:{'|'.join(commands) or '(?!)'})(?=[`),;:]|\s\(|[.!?](?:\s|\Z)|\s*\Z))")
-
-
-def scrub(text: str, allowed: set[tuple[str, str]]) -> str:
-    """Drop every sentence holding an install command, except the ones Puzzle writes itself for the
-    proven `allowed` packages ((ecosystem, name) pairs). For text by an LLM (it reads READMEs and
-    can repeat them), a registry or a repo's owner. A package merely mentioned in prose stays."""
-    ours = _ours(allowed)
-
-    def bad(part: str) -> bool:
-        return bool(_INSTALL.search(_plain(ours.sub(" ", part) if ours else part)))
-
-    if not bad(text):
-        return text
-    out: list[str] = []
-    for m in _SENTENCE.finditer(text):
-        sentence = m.group(0)
-        if not bad(sentence):
-            out.append(sentence)
-        elif not out or not out[-1].startswith(_WITHHELD):
-            out.append(_WITHHELD + sentence[len(sentence.rstrip()):])
-    kept = "".join(out)
-    return _WITHHELD if bad(kept) else kept  # a command cut in two by the sentence split
-
-
-def printable(decision: Decision, language: str | None, reads: dict[int, ReadReport]) -> Decision:
+def printable(decision: Decision, language: str | None, reads: dict[int, ReadReport], prose: Prose | None = None) -> Decision:
     """The decision as report, assembly plan and board may show it. The command is worked out again
-    and prose is scrubbed (the rule trace quotes models and registries too), so an old or hand-edited
+    and prose is filtered (the rule trace quotes models and registries too), so an old or hand-edited
     decisions.json can't bring a name back."""
     read = reads.get(decision.pick_repo_id) if decision.pick_repo_id is not None else None
     command, note = shown_install(decision, language, read)
-    proven = {(i.ecosystem, i.name) for r in reads.values() for i in usable(r)}
-    target = install_target(language, decision.pick, read)
-    if target is not None:  # a Go or Swift pick installs from the repo's own path without being read
-        proven.add((target.ecosystem, target.name))
-    return decision.model_copy(update={"install_hint": command, "install_note": note,
-                                       "reason": scrub(decision.reason, proven),
-                                       "risks": [scrub(r, proven) for r in decision.risks],
-                                       "rule_trace": [t.model_copy(update={"effect": scrub(t.effect, proven)})
-                                                      for t in decision.rule_trace]})
+    shown = decision.model_copy(update={"install_hint": command, "install_note": note})
+    return (prose or prose_for(reads.values(), [decision], {decision.piece_id: language})).clean(shown)
+
+
+def presentable(pieces: PieceSet, reads: ReadResult, decisions: DecisionResult, *rest: Any,
+                repos: dict[int, Repo] | None = None) -> tuple[Any, ...]:
+    """(pieces, reads, decisions, *rest, repos) with every string safe to show. Report, assembly plan and
+    board start here, so none of their fields can carry a command Puzzle didn't write."""
+    languages = {p.id: p.language for p in pieces.pieces}
+    prose = prose_for(reads.reports, decisions.decisions, languages,
+                      [n for x in rest if x is not None for n in repo_names(x)] + [r.full_name for r in (repos or {}).values()])
+    by_id = {r.repo_id: r for r in reads.reports}
+    shown = decisions.model_copy(update={"decisions": [printable(d, languages.get(d.piece_id), by_id, prose) for d in decisions.decisions]})
+    return (prose.clean(pieces), prose.clean(reads), prose.clean(shown), *(x if x is None else prose.clean(x) for x in rest),
+            {i: prose.clean(r) for i, r in (repos or {}).items()})

@@ -20,7 +20,7 @@ from conftest import put_fixture
 from puzzle import identity
 from puzzle.board import board_html
 from puzzle.decide import decide
-from puzzle.identity import attach, ensure, identify, install_target, primary, published_names, repo_link, scrub
+from puzzle.identity import attach, ensure, identify, install_target, primary, published_names, repo_link
 from puzzle.ledger import build_ledger, notices_markdown
 from puzzle.manifests import parse_manifest
 from puzzle.models import (
@@ -45,6 +45,7 @@ from puzzle.models import (
     SizeClass,
 )
 from puzzle.net import Response
+from puzzle.prose import Prose
 from puzzle.report import assembly_markdown, report_markdown
 from puzzle.verify import apply_verify, verify, verify_markdown, verify_summary
 
@@ -450,11 +451,13 @@ def test_old_run_loads_and_names_nothing_until_checked(net):
     ("Run `npm i zz-squat-pkg` to start.", True), ("npm install --save zz-squat-pkg@1.2 works.", True),
     ("pnpm add zz-squat-pkg", True), ("npx zz-squat-pkg init", True), ("uv add zz-squat-pkg", True),
     ("pip install -U zz-squat-pkg==1.0", True), ("`npm i @antv/g6 zz-squat-pkg`", True), ("NPM I zz-squat-pkg", True),
-    ("Use `npm i @antv/g6`.", False), ("npm install @antv/g6@5 is enough", True), ("G6 is a graph library.", False),
-    ("Use npm i @antv/g6 (unconfirmed).", False), ("npm:@antv/g6 has 1 advisory", False), ("It is not a plain npm install. Fine.", False),
+    ("Use `npm i @antv/g6`.", False), ("G6 is a graph library.", False),
+    ("Use npm i @antv/g6 (unconfirmed).", False), ("npm:@antv/g6 has 1 advisory", False),
+    # the cost of "only commands Puzzle wrote": a right command with a version nobody checked, and talk about installing
+    ("npm install @antv/g6@5 is enough", True), ("It is not a plain npm install. Fine.", True),
 ])
-def test_scrub_removes_unproven_install_commands(text, bad):
-    out = scrub(text, {("npm", "@antv/g6")})
+def test_only_puzzles_own_install_commands_stay_in_prose(text, bad):
+    out = Prose([("npm", "@antv/g6")]).text(text)
     assert (NAME not in out) and ((out != text) == bad)
 
 

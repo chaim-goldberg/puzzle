@@ -1,0 +1,254 @@
+"""Text written by a model, a registry or a repo's owner, before anyone reads it.
+
+Puzzle has its own field for install commands, so prose never needs one. Two versions of this filter
+listed the ways to write a bad command, and each review found new ones. So it works the other way
+round: what Puzzle itself writes (its exact command for a package proven to be the repo's, `npm:name`,
+its own fixed sentences) is set aside first, and a sentence that still talks about installing or
+fetching a package goes, whatever verb it uses. That costs a harmless sentence now and then.
+
+`Prose.text` cleans one string, `Prose.clean` every string in a stage's output. Fields nobody listed
+get the strict rule, so a field added later is covered without anyone remembering to.
+"""
+
+from __future__ import annotations
+
+import html
+import re
+import unicodedata
+from collections.abc import Iterable
+from typing import Any, TypeVar
+
+from pydantic import BaseModel
+
+from .manifests import install_hint
+
+CUT = "(part removed by Puzzle)"
+GONE = "Removed by Puzzle: this text talked about installing something."
+
+# ---------------------------------------------------------------------------
+# What Puzzle writes
+# ---------------------------------------------------------------------------
+
+_CMD, _SAID = "\x00", "\x01"  # stand-ins for one of our commands, and for our other words
+_REG = r"(?:npm|pypi|crates\.io|cargo|go|swiftpm|rubygems|maven|nuget)"
+# Puzzle's own sentences that would otherwise count as talk about installing (test_prose.py finds
+# any that are missing here). Nothing in them names a package.
+_OWN = re.compile("|".join((
+    r"\bno install(?: command was generated from it| command|able package was found for it)",
+    r"\bthis text talked about installing something\b", r"\bcheck it before installing\b", r"\bso it can't be installed\b", r"\bnothing installed\b",
+    r"\bthe one an install fetches now\b", r"\binstalls (?:packages\b|(?:by|from) this repo's own (?:url|path)\b)",
+    r"\bInstall(?: it:|, then edit the SKILL\.md for this role:)",
+    rf"\bthe {_REG} page (?=(?:links to|points at|names)\b)", rf"\bthe {_REG} package (?=deps\.dev links to it\b)",
+    rf"\ba package on {_REG} (?=to it\b)", r"(?<!\S)[\w.@/-]{1,200}\.(?:json|toml|cfg|py|mod|swift)(?= declares it\b)",
+    rf"\b{_REG}(?:, {_REG}){{0,3}} (?=could not be asked\b|answered HTTP\b)", rf"\b(?:un)?published on (?:the )?{_REG}(?: registry)?(?![\w:/-])",
+    rf"\bsomeone else's on {_REG}(?:, {_REG}){{0,3}}(?![\w:/-])", rf"\bnot a (?:well-formed|valid) {_REG} name\b",
+    rf"\b(?:check|checks|recorded) {_REG} package(?:s|(?= name is malformed))\b", rf"\b{_REG} is not a registry Puzzle checks\b",
+)), re.I)
+
+# ---------------------------------------------------------------------------
+# What gives a sentence away
+# ---------------------------------------------------------------------------
+
+# "install" in the languages repo descriptions come in
+_INSTALL = r"instal|安装|安裝|インストール|설치|установ"
+# names of registries and package tools that mean nothing else: naming one is enough
+_ONLY = (r"npm(?:js|rc)?|npx|pnpm|pnpx|bunx|uvx|yarnpkg|corepack|jsr|pypi|pip[\d.]*|pipx|pipenv|easy_install|conda|miniconda|micromamba"
+         r"|apt-get|dpkg|zypper|nuget|rubygems|crates\.io|homebrew|linuxbrew|macports|choco|chocolatey|winget|cocoapods|packagist"
+         r"|luarocks|cpanm|opam|vcpkg|nix-env|nix-shell|flatpak|tlmgr")
+# tools whose name is also a normal word: they count when a word follows that no plain sentence
+# would put there ("yarn evil", "composer require"), whatever that word is
+_SHARED = (r"gem|apt|yum|dnf|pacman|emerge|scoop|helm|composer|hatch|rye|brew|cargo|yarn|bun|deno|uv|poetry|pdm|pixi"
+           r"|mamba|nix|guix|conan|cabal|mvn|spack|mise|asdf|volta|dotnet|cpan")
+_PLAIN_NEXT = (
+    r"(?:a|an|the|and|or|but|nor|so|yet|to|from|in|on|at|by|for|of|with|without|into|onto|over|under|via|as|than|that|which|who|whose"
+    r"|this|these|those|it|its|is|are|was|were|be|been|being|has|have|had|does|did|can|could|will|would|shall|should|may|might|must"
+    r"|not|no|if|when|while|where|because|since|after|before|between|through|during|about|against|among|beyond|like|unlike|plus"
+    r"|also|both|either|only|just|then|there|their|they|you|your|we|our|all|any|some|each|every|more|most|much|many|other|such|same"
+    r"|too|very|packages?|librar(?:y|ies)|modules?|apps?|applications?|projects?|clients?|servers?|code|bindings?|implementations?"
+    r"|versions?|files?|developers?|users?|programming|languages?|runtimes?|compilers?|ecosystem|support|team|community|frameworks?"
+    r"|sdk|api|wrappers?|web|backend|services?|programs?|tools|toolkit|images|containers|environments?|\d[\w.+-]*)(?![\w@/:-])")
+_WORD = r"(?=[a-z0-9@.~/$+\x00])"  # the next word is one a shell would take
+_L, _R = r"(?<![a-z0-9])", r"(?![a-z0-9])"
+_COMMAND = "|".join((
+    rf"{_L}(?:{_ONLY}|{_SHARED}){_R}\s+(?!{_PLAIN_NEXT}){_WORD}",
+    rf"{_L}(?:npm|zypper)\s+in\s+(?!{_PLAIN_NEXT}|ci\b){_WORD}",  # `in` is short for install there
+    # these are everyday words in descriptions, and fetch with a few subcommands only
+    rf"{_L}(?:go\s+(?:get|run|mod)|(?:docker|podman)\s+(?:(?:container|image|model|plugin)\s+)?(?:run|pull|create)"
+    rf"|bundle\s+add|apk\s+(?:add|fetch)|snap\s+(?:run|download|refresh)|port\s+(?:fetch|upgrade)){_R}",
+    rf"{_L}(?:npm|jsr|pypi|crates|cargo|gem|pkg):[@a-z0-9]", r"\.package\s*\(", r"\badd-dependency\b",  # npm:evil, pkg:npm/evil
+    r"(?:^|\s)--?[a-z][\w-]*",  # a flag: `emerge -av evil`, whatever the tool
+    r"<\(|\$\(|\bsudo\b", r"\|\s*(?:\S{0,40}/)?(?:env\s+)?(?:\w{0,3}sh|python[\d.]*|node|perl|ruby|php|deno|bun|iex)" + _R,
+    rf"{_L}(?:curl|wget|iwr|irm|invoke-webrequest){_R}[^\n]{{0,300}}?https?:",
+    r"https?://\S{1,300}\.(?:sh|ps1|py|tgz|tar\.\w{1,4}|zip|whl|gem|crate|deb|rpm|dmg|pkg|exe|msi)" + _R,
+))
+_LOOKS_LIKE_COMMAND = re.compile(_COMMAND, re.I)
+_TALKS = re.compile(rf"{_INSTALL}|{_L}(?:{_ONLY}){_R}|{_L}(?:from|via|with|using|through|by)\s+(?:{_SHARED}){_R}|{_COMMAND}", re.I)
+# "Install it with `npm i ours`" talks about nothing but our own command
+_ABOUT_OURS = re.compile(rf"\binstall(?:ed|ing|s)?\b[\s:]*(?:(?:it|this|with|via|using|by|running|the|package|command)\b[\s:]*){{0,6}}{_CMD}", re.I)
+
+_NEW_BLOCK = r"\n(?=[ \t]*(?:\n|```|~~~|[-*+#>|]|\d{1,3}[.)]\s))"
+_SENTENCE = re.compile(rf"(?:`[^`\n]*`|.)+?(?:[.!?;](?=\s)|(?={_NEW_BLOCK})|\Z)\s*", re.S)
+_CLAUSE = re.compile(r"[,:;](?=\s)|\s[-\u2013\u2014|](?=\s)|\s(?=\()|\n")
+_REPO = re.compile(r"(?<![\w./@-])(?:https?://github\.com/([\w.-]{1,100}/[\w.-]{1,100})(?:/[\w./#-]{0,200})?|([\w.-]{1,100}/[\w.-]{1,100})(?![\w/@-]))")
+_SPEC = re.compile(r"(?:npm|jsr|pypi|crates|cargo|gem|pkg):[@\w]", re.I)
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def plain(text: str) -> str:
+    """`text` as a reader's eye or a shell takes it: no invisible characters, markup or quotes."""
+    if not text.isascii() or "&" in text:
+        text = unicodedata.normalize("NFKC", html.unescape(text))
+        text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return re.sub(r"</?[a-z][^<>]{0,100}>|[`*\"'\\\u2018-\u201f]", "", text, flags=re.I)
+
+
+def repo_names(obj: Any) -> list[str]:
+    """Every repo a stage's output names, so npm/cli isn't taken for a mention of npm."""
+    if isinstance(obj, BaseModel):
+        return [n for f in type(obj).model_fields for v in [getattr(obj, f)]
+                for n in ([v] if f in ("full_name", "pick", "runner_up") and isinstance(v, str) else repo_names(v))]
+    return [n for x in obj for n in repo_names(x)] if isinstance(obj, (list, tuple)) else []
+
+
+# ---------------------------------------------------------------------------
+# Fields
+# ---------------------------------------------------------------------------
+
+# Left alone: Puzzle's searches, and commands it built itself (Decision.install_hint has its own check)
+_EXACT = {("QuerySet", None), ("StrategyHit", "query"), ("Capability", "queries"),
+          ("SkillDecision", "install"), ("SkillDecision", "reason")}  # built from repo names and numbers, no outside sentence
+# Only something that looks like a command goes. The plan is the user's own text ("an installer for the app"),
+# code symbols and folder names are full of these words, and a copyright line has to be kept as written.
+_LENIENT = {("Piece", "title"), ("Piece", "description"), ("Piece", "why"), ("Piece", "notes"), ("PieceSet", "plan_title"),
+            ("PieceSet", "skipped"), ("RunMeta", "plan_title"), ("RunMeta", "plan_path"), ("PieceSet", "plan_path"),
+            ("Ledger", "project"), ("LedgerEntry", "component"), ("LedgerEntry", "copyright"), ("LicenseFinding", "copyright_lines"),
+            ("RepoMapEntry", "symbols"), ("Manifest", "dependencies"), ("ReadReport", "tree_summary"),
+            ("Capability", None), ("CapabilitySet", "role"), ("SkillsResult", "role"), ("SkillDecision", "draft")}
+
+
+class Prose:
+    """The filter for one run. `confirmed` and `unconfirmed` are (ecosystem, name) pairs from
+    identity.py; `repos` are the full names in the run, which may hold a tool's name (npm/cli)."""
+
+    def __init__(self, confirmed: Iterable[tuple[str, str]] = (), unconfirmed: Iterable[tuple[str, str]] = (),
+                 repos: Iterable[str] = ()):
+        sure, unsure = set(confirmed), set(unconfirmed)
+        self.unsure = unsure - sure
+        self.sure = sure
+        self.repos = {r.lower() for r in repos if r}
+        self._ours = self._patterns()
+
+    def _patterns(self) -> list[tuple[re.Pattern, str]]:
+        """Our commands: a whole code span, or followed by the end of the sentence and not by another word
+        (`npm i ours, evil` is not ours). For an unconfirmed package only with the warning right after it."""
+        def commands(pairs: set[tuple[str, str]]) -> str:
+            out = []
+            for eco, name in sorted(pairs, key=lambda p: (-len(p[1]), p)):
+                c = install_hint(eco, name)
+                if c:
+                    out.append(re.escape(c.partition(", from:")[0]) + (r', from: "[\w.+<> -]{0,60}"\)' if eco == "swiftpm" else ""))
+            return "|".join(out) or r"(?!)"
+
+        def names(pairs: set[tuple[str, str]], form: str) -> str:
+            return "|".join(form.format(re.escape(e), re.escape(n)) for e, n in sorted(pairs, key=lambda p: (-len(p[1]), p))) or r"(?!)"
+
+        end = rf"(?=\)(?!\w)|\s\(|[.!?]?(?:\s*\Z|{_NEW_BLOCK})|[.!?]\s)"
+        warned = r"(?=\s\(unconfirmed\b)"
+        before, after = r"(?<![A-Za-z0-9])", r"(?![\w@/-]|\.\w)"
+        return [
+            (re.compile(rf"(?<!\w)`(?:{commands(self.sure)})`(?=[.,;:!?)]*(?:[\s(]|\Z))|{before}(?:{commands(self.sure)}){end}"), _CMD),
+            (re.compile(rf"(?<!\w)`(?:{commands(self.unsure)})`{warned}|{before}(?:{commands(self.unsure)}){warned}"), _CMD),
+            (re.compile(rf"{before}(?:{names(self.sure, '{}:{}')}){after}|{before}(?:{names(self.unsure, '{}:{}')}){warned}"), _SAID),
+            # the rule trace: npm `name` confirmed: ...
+            (re.compile(rf"{before}(?:{names(self.sure | self.unsure, '{} `{}`')})(?= (?:un)?confirmed:)"), _SAID),
+        ]
+
+    def bad(self, text: str, own: bool = False) -> bool:
+        """Does `text` still talk about getting a package once Puzzle's words are set aside? With `own`
+        (the user's plan, code, copyright lines) only what looks like a command counts."""
+        text = text.replace(_CMD, "").replace(_SAID, "")
+        for rx, mark in self._ours:
+            text = rx.sub(mark, text)
+        text = _OWN.sub(_SAID, text)
+        if self.repos:
+            text = _REPO.sub(lambda m: _SAID if (m.group(1) or m.group(2)).rstrip(".").removesuffix(".git").lower() in self.repos
+                             else m.group(0), text)
+        text = _ABOUT_OURS.sub(_CMD, plain(text))
+        return bool((_LOOKS_LIKE_COMMAND if own else _TALKS).search(text))
+
+    def _head(self, sentence: str, own: bool) -> str:
+        """The clauses before the first bad one: "Great tool, pip install evil" -> "Great tool"."""
+        cuts = [m.start() for m in _CLAUSE.finditer(sentence[:2000])]
+        lo, hi = 0, len(cuts)  # a longer start is never cleaner, so halve
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if self.bad(sentence[:cuts[mid]], own):
+                hi = mid
+            else:
+                lo = mid + 1
+        head = sentence[:cuts[lo - 1]].strip() if lo else ""
+        return head if re.search(r"[^\W\d_]{2}", head) else ""
+
+    def text(self, text: str, own: bool = False) -> str:
+        """`text` without the sentences that talk about getting a package. What was cut is marked."""
+        if not text or not self.bad(text, own):
+            return text
+        out: list[str] = []
+        kept = False
+        for m in _SENTENCE.finditer(text):
+            sentence = m.group(0)
+            if not self.bad(sentence, own):
+                out.append(sentence)
+                kept = kept or bool(sentence.strip()) and not sentence.strip().startswith(CUT)
+                continue
+            head, space = self._head(sentence, own), sentence[len(sentence.rstrip()):]
+            kept = kept or bool(head)
+            if head:
+                out.append(f"{head} {CUT}.{space}")
+            elif not out or not out[-1].rstrip().endswith(f"{CUT}."):
+                out.append(f"{CUT}.{space}")
+        clean = "".join(out)
+        return clean if kept and not self.bad(clean, own) else GONE  # bad again: a command cut in two by the split
+
+    def command(self, hint: str | None) -> str | None:
+        """A stored install command, if it is one Puzzle writes for a package it may name."""
+        if hint is None:
+            return None
+        return hint if any(rx.fullmatch(hint) for rx, mark in self._ours if mark == _CMD) or hint in {
+            install_hint(*p) for p in self.unsure} else None
+
+    def clean(self, obj: M) -> M:
+        """A copy of a stage's output with every string in it cleaned."""
+        return self._model(obj)
+
+    def _model(self, obj: Any) -> Any:
+        kind, update = type(obj).__name__, {}
+        if (kind, None) in _EXACT:
+            return obj
+        for field in type(obj).model_fields:
+            old = getattr(obj, field)
+            if (kind, field) in _EXACT:
+                continue
+            if (kind, field) == ("Decision", "install_hint"):
+                new = self.command(old)
+            else:
+                new = self._value(old, (kind, field) in _LENIENT or (kind, None) in _LENIENT)
+            if new is not old:
+                update[field] = new
+        return obj.model_copy(update=update) if update else obj
+
+    def _value(self, v: Any, own: bool) -> Any:
+        if type(v) is str:
+            if v and not re.search(r"\s", plain(v).strip()):  # one word: a name, a path, a date, a URL
+                return GONE if not own and _SPEC.match(v) and tuple(v.split(":", 1)) not in self.sure | self.unsure else v
+            return self.text(v, own)
+        if isinstance(v, BaseModel):
+            return self._model(v)
+        if isinstance(v, (list, tuple)):
+            new = [self._value(x, own) for x in v]
+            return v if all(a is b for a, b in zip(new, v, strict=True)) else type(v)(new)
+        if isinstance(v, dict):
+            new_d = {k: self._value(x, own) for k, x in v.items()}
+            return v if all(new_d[k] is v[k] for k in v) else new_d
+        return v

@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from typing import Any
 
-from .identity import printable, scrub, usable
+from .identity import presentable
 from .models import (
     CallStats,
     CandidateScore,
@@ -69,7 +69,7 @@ def load_repos(db: Any, *results: Any) -> dict[int, Repo]:
 
 
 def repo_facts(repo_id: int | None, repos: dict[int, Repo] | None,
-               score: CandidateScore | None = None, reads: dict[int, ReadReport] | None = None) -> dict[str, Any]:
+               score: CandidateScore | None = None) -> dict[str, Any]:
     """stars / description / license / pushed_at / language for a repo, best source first."""
     facts: dict[str, Any] = {"stars": None, "description": None, "license": None,
                              "pushed_at": None, "language": None, "archived": False}
@@ -88,9 +88,6 @@ def repo_facts(repo_id: int | None, repos: dict[int, Repo] | None,
                 facts["license"] = ev["spdx"]
             if facts["pushed_at"] is None and isinstance(ev.get("pushed_at"), str):
                 facts["pushed_at"] = ev["pushed_at"]
-    if facts["description"]:  # the repo owner's own words: they may say "pip install <anything>"
-        proven = {(i.ecosystem, i.name) for i in usable((reads or {}).get(repo_id or 0))}
-        facts["description"] = scrub(facts["description"], proven)
     return facts
 
 
@@ -190,8 +187,7 @@ class _Index:
                  repos: dict[int, Repo] | None = None):
         self.pieces = {p.id: p for p in pieces.pieces}
         self.reads = {r.repo_id: r for r in reads.reports}
-        self.decisions = {d.piece_id: printable(d, self.pieces[d.piece_id].language if d.piece_id in self.pieces else None,
-                                                self.reads) for d in decisions.decisions}
+        self.decisions = {d.piece_id: d for d in decisions.decisions}
         self.scores = {ps.piece_id: ps.scores for ps in (scores.pieces if scores else [])}
         self.search = {ps.piece_id: ps for ps in (search.pieces if search else [])}
         self.repos = repos or {}
@@ -202,7 +198,7 @@ class _Index:
         return next((s for s in self.scores.get(piece_id, []) if s.repo_id == repo_id), None)
 
     def facts(self, piece_id: str, repo_id: int | None) -> dict[str, Any]:
-        return repo_facts(repo_id, self.repos, self.score(piece_id, repo_id), self.reads)
+        return repo_facts(repo_id, self.repos, self.score(piece_id, repo_id))
 
     def license(self, piece_id: str, repo_id: int | None) -> str | None:
         return resolved_license(repo_id, self.reads, self.facts(piece_id, repo_id))
@@ -230,6 +226,8 @@ def _stats_rows(meta: RunMeta) -> list[tuple[str, CallStats]]:
 def report_markdown(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
                     decisions: DecisionResult, ledger: Ledger, meta: RunMeta, *,
                     repos: dict[int, Repo] | None = None) -> str:
+    pieces, reads, decisions, search, scores, ledger, meta, repos = presentable(
+        pieces, reads, decisions, search, scores, ledger, meta, repos=repos)
     ix = _Index(pieces, decisions, reads, scores, search, repos)
     ledger_by = {e.piece_id: e for e in ledger.entries}
     date = (meta.created_at or "")[:10]
@@ -468,6 +466,7 @@ def _vendor_dir(full_name: str) -> str:
 
 def assembly_markdown(pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
                       ledger: Ledger) -> str:
+    pieces, reads, decisions, ledger, _ = presentable(pieces, reads, decisions, ledger)
     ix = _Index(pieces, decisions, reads)
     ledger_by: dict[str, LedgerEntry] = {e.piece_id: e for e in ledger.entries}
     ordered, warnings = topo_order(pieces.pieces)

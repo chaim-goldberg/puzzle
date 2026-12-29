@@ -187,7 +187,8 @@ def verify(ctx: Context, decisions: DecisionResult, reads: ReadResult, pieces: P
         seen.setdefault((eco, name), []).append(pid)
     for (eco, name), pids in seen.items():
         if len(pids) > 1:
-            result.notes.append(f"{eco}:{name} is the pick for {', '.join(pids)}: one dependency covers them")
+            unsure = " (unconfirmed)" if status.get((eco, name)) == PackageStatus.UNCONFIRMED else ""
+            result.notes.append(f"{eco}:{name}{unsure} is the pick for {', '.join(pids)}: one dependency covers them")
     if (ctx.cfg.get("external", {}) or {}).get("deps_dev", True) and vcfg.get("audit_licenses", True):
         for (eco, name), pids in seen.items():
             try:
@@ -286,5 +287,6 @@ def verify_summary(v: VerifyResult) -> list[str]:
                        f"({len(r.resolved)} packages, wheels only).")
     for p in v.packages:
         if p.flagged and not any(c.piece_id == p.piece_id for c in v.changes):
-            out.append(f"`{p.piece_id}` ({p.ecosystem}:{p.package}) pulls in: " + "; ".join(p.flagged[:3]))
+            unsure = ", unconfirmed" if p.identity == PackageStatus.UNCONFIRMED else ""
+            out.append(f"`{p.piece_id}` ({p.ecosystem}:{p.package}{unsure}) pulls in: " + "; ".join(p.flagged[:3]))
     return out

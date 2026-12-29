@@ -149,7 +149,7 @@ def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
     # rerunning it is idempotent
     first = store.file(FIRST_PASS)
     if first.exists():
-        sr = SearchResult.model_validate_json(first.read_text())
+        sr = store.readable(SearchResult.model_validate_json(first.read_text()))
     else:
         sr = store.load("search")
         first.write_text(sr.model_dump_json(indent=2))
@@ -224,7 +224,7 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
             stats = stats.add(more)
     result.changes = earlier + changes
     store.save("verify", result, stats)
-    store.write_text("VERIFY.md", verify_markdown(result))
+    store.write_text("VERIFY.md", verify_markdown(store.load("verify")))  # type: ignore[arg-type]
     return result
 
 
