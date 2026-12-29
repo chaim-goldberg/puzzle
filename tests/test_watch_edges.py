@@ -31,10 +31,20 @@ from puzzle.cli import app
 from puzzle.config import Config, load_config
 from puzzle.context import make_context
 from puzzle.db import Database
-from puzzle.models import Mode
+from puzzle.models import (
+    Candidate,
+    Mode,
+    Piece,
+    PieceSearch,
+    PieceSet,
+    QuerySet,
+    SearchResult,
+    SizeClass,
+)
 from puzzle.net import Response
 from puzzle.pipeline import run_all
 from puzzle.runstore import RunStore
+from puzzle.score import score as score_stage
 from puzzle.series import Series
 from puzzle.watch import (
     add_repos,
@@ -579,3 +589,56 @@ def test_the_pipeline_never_touches_the_watch_tables(tmp_path):
     assert not {"watched", "observations"} & tables(tmp_path / "with.sqlite")
     old_config = Config({k: v for k, v in cfg.items() if k != "watch"})
     assert run(old_config, "without") == with_watch
+
+
+# -- where snapshots meet the rest of Puzzle -----------------------------------------------------------------
+
+
+@open_bug("a run scored again reuses stored facts of any age, and backfill dates them to the day of the rescoring")
+def test_backfill_does_not_date_old_facts_to_the_day_they_were_scored_again(synth_ctx, tmp_path):
+    put_repo(synth_ctx, 1, "a/one")
+    synth_ctx.gh.get_repo("a/one")
+    synth_ctx.db.execute("UPDATE repos SET fetched_at='2026-10-01T00:00:00+00:00' WHERE id=1")
+    pieces = PieceSet(plan_title="Demo", pieces=[
+        Piece(id="t", title="one", size=SizeClass.SMALL_FOCUSED, queries=QuerySet(short="one"))])
+    found = SearchResult(strategy_set="none", pieces=[PieceSearch(piece_id="t", strategies=[], candidates=[
+        Candidate(repo_id=1, full_name="a/one", rank=1, fused_score=1.0)])])
+    run = RunStore(tmp_path / "20261001-000000-old")
+    run.dir.mkdir()
+    run.save("score", score_stage(synth_ctx, pieces, found))
+    backfill(synth_ctx, run)
+    stars = Series(synth_ctx.db).latest(subject(1), "stars")
+    assert stars is None or stars.at[:10] == "2026-10-01"
+
+
+@open_bug("the cached answer of up to 72 hours ago overwrites what the snapshot stored, stamped as fetched now")
+def test_a_lookup_after_a_snapshot_does_not_bring_the_old_facts_back(synth_ctx):
+    track(synth_ctx, (1, "a/one"))  # caches GitHub's answer, as a run or a lookup does
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    snapshot(synth_ctx, at=D1)
+    assert synth_ctx.db.get_repo(1).archived
+    synth_ctx.gh.get_repo("a/one")  # what lookup.check_repo asks
+    assert synth_ctx.db.get_repo(1).archived
+
+
+@open_bug("rules are compared between GitHub's two labels only, but the run chose by the license read from the files")
+def test_a_license_that_forbids_what_the_run_chose_says_so(synth_ctx, tmp_path):
+    put_repo(synth_ctx, 1, "a/one", license=None)  # GitHub saw none; the read stage found one and allowed depend
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)]))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/one", license={"spdx_id": "AGPL-3.0"})
+    snapshot(synth_ctx, at=D2)
+    s = section(report(synth_ctx), "License changed")
+    assert "`AGPL-3.0`" in s and "no longer allows" in s and "stay the same" not in s
+
+
+def test_a_dependency_shared_by_merge_names_every_piece_it_does(synth_ctx, tmp_path):
+    put_repo(synth_ctx, 1, "a/one")
+    put_repo(synth_ctx, 2, "b/two")
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [  # as merge leaves it: b/two was the pick for p2
+        ("p1", "Tables", Mode.DEPEND, (1, "a/one"), None), ("p2", "Progress bars", Mode.DEPEND, (1, "a/one"), (2, "b/two"))]))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    snapshot(synth_ctx, at=D2)
+    s = section(report(synth_ctx), "Archived")
+    assert "“Tables”" in s and "“Progress bars” in the demo plan. The runner-up was `b/two`" in s
