@@ -405,6 +405,16 @@ class Ledger(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class LLMUse(BaseModel):
+    """What a stage asked the LLM and what its saved result rests on (see llm.llm_warnings)."""
+
+    asked: int = 0
+    failed: int = 0
+    reason: str = ""  # of the last failure
+    rules_only: list[str] = Field(default_factory=list)  # asked about, but the saved result has no LLM answer
+    from_scores: list[str] = Field(default_factory=list)  # decide: pieces whose scores were rules-only back then
+
+
 class RunMeta(BaseModel):
     run_id: str
     plan_title: str
@@ -413,6 +423,7 @@ class RunMeta(BaseModel):
     stages_done: list[str] = Field(default_factory=list)
     config_snapshot: dict[str, Any] = Field(default_factory=dict)
     stats: dict[str, CallStats] = Field(default_factory=dict)  # per stage
+    llm: dict[str, LLMUse] = Field(default_factory=dict)  # per stage
     notes: list[str] = Field(default_factory=list)
 
 

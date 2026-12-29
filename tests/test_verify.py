@@ -146,3 +146,15 @@ def test_verify_corrects_the_command_stored_in_an_old_run(synth_ctx, tmp_path):
     assert got["a"].mode == Mode.DEPEND and got["a"].install_hint == "npm i @o/r1"
     assert got["b"].mode != Mode.DEPEND and got["b"].install_hint is None
     assert "stranger" not in store.file("decisions.json").read_text()
+
+
+def test_a_failed_resolve_does_not_save_home_paths_or_logins(monkeypatch):
+    import subprocess
+
+    from puzzle import verify as v
+
+    err = "error: failed\n\n  in /Users/qzuser/.cache/uv\n  at https://bob:hunter2@pypi.corp/simple\n"
+    monkeypatch.setattr(v.shutil, "which", lambda name: name)
+    monkeypatch.setattr(v.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err))
+    chk = v.resolve_python(["x"])
+    assert "error: failed" in chk.error and "qzuser" not in chk.error and "hunter2" not in chk.error

@@ -19,20 +19,23 @@ import re
 import subprocess
 import threading
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from .models import CallStats
+from .models import CallStats, LLMUse, RunMeta
 
 
 class LLMUnavailable(RuntimeError):
     pass
 
 
+_SECRET_NAME = r"[\w-]*(?:token|api[-_ ]?key|password|secret|authorization|credential)[\w-]*"
 _CLEAN = [  # what a failing CLI prints ends up in runs/, which people commit
     (re.compile(r"://[^/\s@]+@"), "://"),  # logins inside URLs
-    (re.compile(r"(?i)\b(bearer|token|api[-_ ]?key|password)\b(\s*[:=]\s*|\s+)\S+"), r"\1 <hidden>"),
+    (re.compile(rf"(?i)({_SECRET_NAME}[\"']?\s*[:=]\s*[\"']?)(?:(?:bearer|basic)\s+)?[^\s\"',;&}}]+"), r"\1<hidden>"),
+    (re.compile(r"(?i)\bbearer\s+\S+"), "bearer <hidden>"),
     (re.compile(r"\b(?:sk-|gh[a-z]_|github_pat_|xox[a-z]-)[\w-]{8,}"), "<hidden>"),
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "<email>"),
     (re.compile(r"(?:/Users|/home)/[^/\s:]+|\b[A-Za-z]:\\Users\\[^\\\s]+"), "~"),
@@ -40,38 +43,65 @@ _CLEAN = [  # what a failing CLI prints ends up in runs/, which people commit
 
 
 def clean_error(text: Any) -> str:
-    """An error as one short line without home paths, emails or credentials."""
+    """An error as one short line without credentials, emails, home paths or the name of whoever ran it."""
     s = " ".join(str(text or "").split())
     for pattern, put in _CLEAN:
         s = pattern.sub(put, s)
+    user = Path.home().name
+    if len(user) > 2 and user.lower() not in ("root", "user", "home", "admin", "runner"):  # these are ordinary words
+        s = re.sub(rf"(?i)(?<![a-z0-9]){re.escape(user)}(?![a-z0-9])", "~", s)
     return (s if len(s) <= 240 else s[:239] + "…") or "no reason given"
 
 
 @dataclass
 class LLMLog:
-    """What happened to the LLM calls of one stage. Stages may fall back to rules, but the run has to say so."""
+    """The LLM calls of one stage. Kept by Context.ask; the stage turns it into the LLMUse it saves."""
 
     asked: int = 0
     failed: list[str] = field(default_factory=list)  # one reason per failed call
-    fell_back: dict[str, str] = field(default_factory=dict)  # piece id -> why rules decided instead
+    about: dict[str, str] = field(default_factory=dict)  # piece id -> why its latest call failed ("" = answered)
     lock: Any = field(default_factory=threading.Lock, repr=False)
 
-    def fall_back(self, who: str, why: Any) -> None:
-        with self.lock:
-            self.fell_back[who] = clean_error(why)
+    def use(self, rules_only: Iterable[str]) -> LLMUse:
+        """`rules_only` comes from the result being saved, not from the calls: a retry can fail or work without
+        its answer being the one that is kept."""
+        only = sorted(rules_only)
+        reason = self.failed[-1] if self.failed else "The answers had no usable rating." if only else ""
+        return LLMUse(asked=self.asked, failed=len(self.failed), reason=reason, rules_only=only)
 
-    def recovered(self, who: str) -> None:
-        with self.lock:
-            self.fell_back.pop(who, None)
 
-    def summary(self, unit: str = "piece") -> str | None:
-        if not self.failed and not self.fell_back:
-            return None
-        n = max(len(self.failed), len(self.fell_back))  # an answer nobody could use is a failed call too
-        who = sorted(self.fell_back)  # threads finish in any order
-        what = (f"rules decided instead for {len(who)} {unit}(s): {', '.join(who[:8])}{', ...' if len(who) > 8 else ''}"
-                if who else f"every {unit} still got an LLM answer")
-        return f"{n} of {max(n, self.asked)} call(s); {what}. {[*self.fell_back.values(), *self.failed][-1]}"
+def _names(ids: list[str]) -> str:
+    return ", ".join(ids[:8]) + (f" and {len(ids) - 8} more" if len(ids) > 8 else "")
+
+
+def _stale(meta: RunMeta) -> list[str]:
+    """Pieces decided on rules-only scores that have been scored properly since."""
+    decide, score = meta.llm.get("decide", LLMUse()), meta.llm.get("score", LLMUse())
+    return sorted(set(decide.from_scores) - set(score.rules_only))
+
+
+def llm_warnings(meta: RunMeta) -> list[str]:
+    """What a reader has to know. Worked out from what the stages recorded, so it can't outlive its cause."""
+    out = []
+    for stage, u in meta.llm.items():
+        if u.failed or u.rules_only:
+            out.append(f"LLM failed in {stage}: {u.failed} of {u.asked} calls failed; "
+                       + (f"rules decided instead for {_names(u.rules_only)}" if u.rules_only
+                          else "nothing was left to the rules") + f". {u.reason}")
+    if _stale(meta):
+        out.append(f"The decisions for {_names(_stale(meta))} still rest on rules-only scores; the scores are fixed "
+                   f"since. Run `puzzle run --resume {meta.run_id} --start-at score`.")
+    return out
+
+
+def rules_only_banner(meta: RunMeta, fix: str) -> str:
+    """Markdown for the top of a report. Empty when no result rests on rules that the LLM should have checked."""
+    from .report import md
+
+    if not _stale(meta) and not any(u.rules_only for u in meta.llm.values()):
+        return ""
+    return ("> **Partly or fully rules only.** This run asked for the LLM and didn't always get it, so fit and picks "
+            f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in llm_warnings(meta)) + "\n")
 
 
 class LLM(Protocol):
@@ -136,6 +166,9 @@ class ClaudeCLI:
                 out = json.loads(p.stdout)
             except json.JSONDecodeError:
                 last_err = clean_error(p.stderr or p.stdout)
+                continue
+            if not isinstance(out, dict):
+                last_err = clean_error(f"unexpected output: {p.stdout}")
                 continue
             if out.get("is_error"):
                 last_err = clean_error(out.get("result"))

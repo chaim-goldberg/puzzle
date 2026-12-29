@@ -32,6 +32,7 @@ from .context import Context
 from .identity import DEPS_DEV, can_depend, primary, registry_url, why_no_package
 from .identity import DEPS_DEV_SYSTEM as SYSTEMS
 from .licenses import classify_spdx
+from .llm import clean_error
 from .models import (
     Decision,
     DecisionResult,
@@ -99,7 +100,8 @@ def resolve_python(names: list[str], python_version: str = "3.12", timeout: int 
     if chk.ok:
         chk.resolved = [ln.strip() for ln in p.stdout.splitlines() if ln.strip() and not ln.startswith("#")]
     else:
-        chk.error = "\n".join(p.stderr.strip().splitlines()[:14])
+        # saved in runs/, so no home paths or index logins
+        chk.error = "\n".join(clean_error(ln) for ln in p.stderr.splitlines() if ln.strip())[:2000]
     return chk
 
 

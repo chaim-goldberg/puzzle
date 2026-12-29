@@ -22,6 +22,7 @@ import json
 from typing import Any
 
 from .identity import printable
+from .llm import llm_warnings
 from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
 from .report import PART_ORDER, repo_facts, resolved_license
 
@@ -134,7 +135,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         "v": 1,
         "plan": {"title": meta.plan_title or pieces.plan_title, "run": meta.run_id,
                  "date": (meta.created_at or "")[:10], "path": meta.plan_path or pieces.plan_path,
-                 "warnings": [n for n in meta.notes if n.startswith("LLM failed in ")],
+                 "warnings": llm_warnings(meta),
                  "strategy": search.strategy_set, "policy": decisions.policy,
                  "weights": scores.weights},
         "cost": {"search": total.search_calls + total.code_search_calls, "core": total.core_calls,

@@ -34,6 +34,7 @@ from typing import Any
 from . import depsdev, fakestars, signals
 from .context import Context
 from .llm import available as llm_available
+from .llm import clean_error
 from .models import (
     Candidate,
     CandidateScore,
@@ -358,7 +359,7 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
                 # independent asks, averaged to damp the judge's run-to-run noise
                 prompt = base if i == 0 else f"{base}\n\n(independent rating pass {i + 1})"
                 try:
-                    ans = ctx.ask(prompt, FIT_SCHEMA, system=FIT_SYSTEM, model=model,
+                    ans = ctx.ask(prompt, FIT_SCHEMA, about=pid, system=FIT_SYSTEM, model=model,
                                   tag=f"fit-{pid}" + (f"-s{i + 1}" if i else ""))
                 except Exception:
                     if i == 0:
@@ -371,7 +372,6 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
                         whys.setdefault(key, str(item.get("why", ""))[:200])
                     except (KeyError, TypeError, ValueError):
                         continue
-            ctx.llm_log.recovered(pid)  # escalation can score a piece again: the latest try counts
             for st in ranked:
                 key = st.repo.full_name.lower()
                 if key in votes:
@@ -381,8 +381,7 @@ def _llm_fit_all(ctx: Context, groups: list[tuple[str, list[_State]]], scfg: dic
                 else:
                     st.fit_ev["llm"] = "LLM gave no rating for this repo; lexical only"
         except Exception as e:  # any failure: fall back to lexical, and say so (run notes, evidence)
-            ctx.llm_log.fall_back(pid, e)
-            msg = f"LLM fit failed, lexical only: {ctx.llm_log.fell_back[pid]}"
+            msg = f"LLM fit failed, lexical only: {clean_error(e)}"
             for st in states:
                 st.fit_ev["llm"] = msg
         for st in states:

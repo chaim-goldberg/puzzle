@@ -27,19 +27,25 @@ class Context:
     root: Path = field(default=PROJECT_ROOT)
     llm_log: LLMLog = field(default_factory=LLMLog)  # the current stage's calls; each stage starts a new one
 
-    def ask(self, prompt: str, schema: dict, **kw: Any) -> dict:
-        """How stages call the LLM. Every failure is logged, and raised as LLMUnavailable with a reason
-        that is safe to save. A caller that carries on without the answer calls `llm_log.fall_back`."""
+    def ask(self, prompt: str, schema: dict, *, about: str | None = None, **kw: Any) -> dict:
+        """How stages call the LLM. Every call is logged under the piece it is `about`, and a failure is raised
+        as LLMUnavailable with a reason that is safe to save."""
         log = self.llm_log
         with log.lock:
             log.asked += 1
         try:
-            return self.llm.complete_json(prompt, schema, **kw)
+            out = self.llm.complete_json(prompt, schema, **kw)
         except Exception as e:
             why = clean_error(e if isinstance(e, LLMUnavailable) else f"{type(e).__name__}: {e}")
             with log.lock:
                 log.failed.append(why)
+                if about:
+                    log.about[about] = why
             raise LLMUnavailable(why) from e
+        if about:
+            with log.lock:
+                log.about[about] = ""
+        return out
 
     def close(self) -> None:
         self.db.close()

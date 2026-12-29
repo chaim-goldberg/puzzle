@@ -32,7 +32,7 @@ from .identity import (
     usable,
     why_no_package,
 )
-from .llm import available
+from .llm import available, clean_error
 from .manifests import invalid_package_names, valid_package_name
 from .models import (
     CandidateScore,
@@ -658,11 +658,10 @@ def _ask_llm(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadRepor
             shown.append(extra)
     try:
         ans = ctx.ask(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
-                      system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
+                      about=piece.id, system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
         return ans, shown, ""
     except Exception as e:  # noqa: BLE001 - LLM is optional; rules stand
-        ctx.llm_log.fall_back(piece.id, e)
-        return None, shown, ctx.llm_log.fell_back[piece.id]
+        return None, shown, clean_error(e)
 
 
 # ---------------------------------------------------------------------------
