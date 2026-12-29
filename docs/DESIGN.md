@@ -428,6 +428,11 @@ What changes one level down:
     for the new piece. A failed call means no merges. The old picks are kept in `merge.json`, so any rerun starts
     from them. It stays off until #3's exit test has run: both Music Mapper plans have nothing to merge, and the
     test plans need a working LLM. `eval-run` counts a moved piece as *covered* or *moved*, never as a plain pick.
+69. **A snapshot says "unknown" when it didn't get an answer, never "no change"** (`puzzle watch`). Growth counts as
+    unusual only if it beats the repo's own earlier pace and the median of the tracked group. A comparison needs a
+    baseline at least a day old. Three failures in a row stop a snapshot, and it can be resumed. A repo's first
+    snapshot also asks for its past releases, and older star counts come from saved runs. If a name now leads to
+    another repo, the report says so. Nothing runs on a schedule yet.
 
 ## Where I departed from the brief, and why
 
