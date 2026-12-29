@@ -177,6 +177,7 @@ merge:                       # one dependency for several pieces (merge.py); `pu
   passes: 3                  # rating passes when the first one finds something
   readme_chars: 3000
   max_pieces: 3              # a repo rated high for more other pieces than this is not believed
+  max_steps: 50000000        # how long to look for the best combination (a few seconds); past it nothing is merged
 
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
