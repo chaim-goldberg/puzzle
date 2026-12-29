@@ -646,3 +646,18 @@ def test_an_older_reply_does_not_make_a_hidden_repo_public_again(ctx):
     ctx.db.hide_repo(1)
     ctx.db.upsert_repo(ctx.db.get_repo(1).model_copy(update={"private": False, "fetched_at": "2020-01-01T00:00:00+00:00"}))
     assert ctx.db.get_repo(1).private is True
+
+
+def test_a_repo_left_out_because_nobody_said_it_is_public_is_told(ctx, monkeypatch):
+    put_search(ctx.fx, "human dates", [DATES])
+    put_repo(ctx.fx, DATES)
+    search = lookup.search
+
+    def forgetful(*a):
+        found = search(*a)
+        ctx.db.execute("UPDATE repos SET private=NULL")
+        return found
+
+    monkeypatch.setattr(lookup, "search", forgetful)
+    out = find(ctx)
+    assert out["candidates"] == [] and out["suggestion"]["mode"] == "unknown" and out["complete"] is False and out["notes"]

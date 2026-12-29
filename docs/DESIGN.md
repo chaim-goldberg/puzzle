@@ -90,7 +90,7 @@ See `src/puzzle/models.py`; it is the single source of truth. Key shapes:
 (README/LICENSE/manifest/tree/repomap text with sha + source + date) · `facts`
 (JSON facts with source + date: contributors, stargazer sample, scorecard,
 dependents, fork parent…) · `http_cache` · `api_calls` (every call, cached or not,
-for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table.
+for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table, without repos not known to be public.
 
 ## Stage notes
 
