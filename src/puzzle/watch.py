@@ -725,12 +725,14 @@ class _Report:
         rest = [v for v in self.old if v.repo.repo_id not in hit]
         small = [v for v in rest if v.val("status") not in GONE and self.small_change(v)
                  and not (v in self.unread and v.gained is None)]
-        same = [v for v in rest if v not in small and v not in self.unread]
-
         start, end = self.since[:10], self.last[:10]
+        same = [v for v in rest if v not in small and v not in self.unread]
+        late = [v for v in same if "stars" in v.before and str(v.before["stars"].at)[:10] > start]
+        same = [v for v in same if v not in late]
         counts = [f"**{len(hit)} need{'s' if len(hit) == 1 else ''} a look**" if hit else "nothing needs a look"]
         unread = [v for v in self.unread if v not in small and v.repo.repo_id not in hit]
         counts += [f"{n} {what}" for n, what in ((len(small), "had small changes"), (len(same), "barely changed"),
+                                                 (len(late), "counted for only part of that time"),
                                                  (len(self.new), "seen for the first time"), (len(unread), "not read")) if n]
         out = [f"# What changed in the repos we track, {start} to {end}", "",
                f"{_count(self.total, 'repo')} over {_count(round(_days(self.since, self.last)), 'day')}: " + ", ".join(counts) + ".", ""]
@@ -747,6 +749,9 @@ class _Report:
         tail = []
         if same:
             tail.append(f"**No change worth a row** ({len(same)}): {_names([v.repo.name for v in same])}.")
+        if late:
+            tail.append("**Counted for only part of that time**, with no change worth a row since: "
+                        + ", ".join(f"{_code(v.repo.name)} (from {str(v.before['stars'].at)[:10]})" for v in late) + ".")
         if self.new:
             tail.append(f"**Seen for the first time**, so nothing to compare yet: {_names([v.repo.name for v in self.new])}.")
         if standing := self.standing([v for v in self.old if v.repo.repo_id not in hit] + self.new):

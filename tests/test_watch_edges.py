@@ -220,6 +220,19 @@ def test_a_change_over_a_longer_period_than_the_title_says_so(synth_ctx):
     assert "| +40 since 2026-12-01 |" in table_row(md, "a/one")
 
 
+def test_a_repo_counted_for_part_of_the_period_did_not_barely_change(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    track(synth_ctx, (2, "b/two"))
+    snapshot(synth_ctx, at=D2)
+    snapshot(synth_ctx, at=D3)
+    md = report(synth_ctx, since="2026-12-01")
+    assert "1 barely changed, 1 counted for only part of that time" in md
+    assert "**No change worth a row** (1): `a/one`." in md
+    assert "**Counted for only part of that time**, with no change worth a row since: `b/two` (from 2026-12-08)." in md
+    assert "2 barely changed." in report(synth_ctx) and "only part" not in report(synth_ctx)
+
+
 def test_an_answer_from_after_the_last_snapshot_does_not_leak_into_its_report(synth_ctx, tmp_path):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at="2026-11-10T09:00:00Z")
