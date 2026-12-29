@@ -115,9 +115,11 @@ class World:
 
 
 @pytest.fixture
-def world(synth_ctx):
+def world(synth_ctx, tmp_path):
     synth_ctx.llm = NoLLM()
-    return World(synth_ctx)
+    w = World(synth_ctx)
+    w.results = tmp_path / "made-up"
+    return w
 
 
 @pytest.fixture
@@ -629,7 +631,7 @@ def test_a_repair_that_does_not_help_keeps_the_first_result(one, tmp_path, said)
 def proved(world, smoke=None, tmp="r", **kw):
     """Plan with one good test, then collect one made-up result."""
     world.plan(Writer(answer()))
-    world.jobs, world.folder = world.spec(), Path(world.ctx.cfg["paths"]["runs"]) / tmp
+    world.jobs, world.folder = world.spec(), world.results / tmp
     put(world.folder, 0, result_of(world.jobs.jobs[0], smoke, **kw))
     collect(world)
     return world
