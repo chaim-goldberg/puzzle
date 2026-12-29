@@ -32,7 +32,10 @@ class Context:
 def make_context(cfg: Config | None = None, *, transport: str | None = None,
                  llm_backend: str | None = None, db_path: str | Path | None = None,
                  fixture_dir: str | Path | None = None, use_cache: bool = True,
-                 rate_limit: bool = True, tag: str | None = None) -> Context:
+                 rate_limit: bool = True, tag: str | None = None,
+                 limiter_dir: str | Path | None = None) -> Context:
+    """`limiter_dir`: where the rate-limit files live, when that isn't beside the store. A run with
+    its own store must still share the one request budget GitHub gives this login."""
     cfg = cfg or load_config()
     db = Database(db_path or cfg.path("db"))
     gcfg = cfg["github"]
@@ -40,7 +43,7 @@ def make_context(cfg: Config | None = None, *, transport: str | None = None,
     t = make_transport(tname, fixture_dir)
     limiter = None
     if rate_limit and tname not in ("recorded",):
-        limiter = RateLimiter(Path(db.path).parent, gcfg.get("rate_limits", {}))
+        limiter = RateLimiter(Path(limiter_dir or Path(db.path).parent), gcfg.get("rate_limits", {}))
     fetcher = Fetcher(db, t, limiter, ttl_hours=gcfg.get("cache_ttl_hours"),
                       retries=gcfg.get("retries", 4), backoff=gcfg.get("backoff_seconds", 5),
                       use_cache=use_cache, tag=tag)

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .context import Context
 from .evaluate import load_fixture
+from .models import Decision, PieceScores, PieceSearch
 from .runstore import RunStore
 
 _STOP = {"a", "an", "the", "and", "or", "of", "to", "for", "from", "in", "on", "with", "into",
@@ -72,6 +73,48 @@ def match_pieces(run_pieces: list, fx_pieces: list[dict], min_overlap: float = 0
     return out
 
 
+def grade_piece(ps: PieceSearch | None, sc: PieceScores | None, d: Decision | None,
+                good: set[int], ok: set[int]) -> dict:
+    """Outcome of one piece against its known-good and acceptable repo ids (see the module docstring).
+
+    Shared by the test-set check and the held-out exam, so both mean the same thing by each word.
+    """
+    live = [c for c in (ps.candidates if ps else []) if not c.dropped]
+    search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
+    dropped_good = next((c for c in (ps.candidates if ps else []) if c.dropped and c.repo_id in good), None)
+    scored = sc.scores if sc else []
+    cs = next((s for s in scored if s.repo_id in good), None)
+    eligible = [s for s in scored if s.eligible]
+    score_rank = next((i + 1 for i, s in enumerate(eligible) if s.repo_id in good), None)
+
+    if d and d.pick_repo_id in good:
+        outcome = "pick"
+    elif d and d.pick_repo_id in ok:
+        outcome = "acceptable"
+    elif search_rank is None and dropped_good is not None:
+        outcome = "gated"
+    elif search_rank is None:
+        outcome = "not-found"
+    elif cs is not None and not cs.eligible:
+        outcome = "gated"
+    elif score_rank and score_rank > 1:
+        outcome = "outranked"
+    else:
+        outcome = "decided-away"
+    why = ""
+    if outcome == "gated" and dropped_good is not None and search_rank is None:
+        why = f"dropped in search: {dropped_good.dropped}"
+    elif outcome == "gated" and cs:
+        why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
+    elif outcome == "outranked" and cs and eligible:
+        top = eligible[0]
+        why = f"{top.full_name} {top.total:.2f} vs {cs.total:.2f} (" + ", ".join(
+            f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
+    elif outcome == "decided-away" and d:
+        why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+    return {"outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why}
+
+
 def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[str, list[dict]]:
     store = RunStore(run_dir)
     fx = load_fixture(fixture)
@@ -97,45 +140,11 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
         good = {i for i in (ctx.gh.resolve_id(n) for n in f.get("answers", [])) if i}
         ok = {i for i in (ctx.gh.resolve_id(n) for n in f.get("acceptable", []) or []) if i}
         d = d_by.get(p.id)
-        ps = s_by.get(p.id)
-        sc = sc_by.get(p.id)
-        live = [c for c in (ps.candidates if ps else []) if not c.dropped]
-        search_rank = next((c.rank or i + 1 for i, c in enumerate(live) if c.repo_id in good), None)
-        dropped_good = next((c for c in (ps.candidates if ps else []) if c.dropped and c.repo_id in good), None)
-        scored = sc.scores if sc else []
-        cs = next((s for s in scored if s.repo_id in good), None)
-        eligible = [s for s in scored if s.eligible]
-        score_rank = next((i + 1 for i, s in enumerate(eligible) if s.repo_id in good), None)
-
-        if d and d.pick_repo_id in good:
-            outcome = "pick"
-        elif d and d.pick_repo_id in ok:
-            outcome = "acceptable"
-        elif search_rank is None and dropped_good is not None:
-            outcome = "gated"
-        elif search_rank is None:
-            outcome = "not-found"
-        elif cs is not None and not cs.eligible:
-            outcome = "gated"
-        elif score_rank and score_rank > 1:
-            outcome = "outranked"
-        else:
-            outcome = "decided-away"
-        why = ""
-        if outcome == "gated" and dropped_good is not None and search_rank is None:
-            why = f"dropped in search: {dropped_good.dropped}"
-        elif outcome == "gated" and cs:
-            why = ", ".join(g.name for g in cs.gates if g.hard and not g.passed)
-        elif outcome == "outranked" and cs and eligible:
-            top = eligible[0]
-            why = f"{top.full_name} {top.total:.2f} vs {cs.total:.2f} (" + ", ".join(
-                f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
-        elif outcome == "decided-away" and d:
-            why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+        g = grade_piece(s_by.get(p.id), sc_by.get(p.id), d, good, ok)
         rows.append({
             "piece": p.id, "title": p.title, "testset": f["id"], "answers": ", ".join(f.get("answers", [])),
             "picked_by": f.get("picked_by"), "mode": d.mode.value if d else None, "pick": d.pick if d else None,
-            "outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why,
+            **g,
         })
 
     md = _markdown(store, rows, plan_ids)
