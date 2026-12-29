@@ -5,6 +5,9 @@ by name. Every scraped fact keeps its source and fetch date. The HTTP cache
 lives in the same file (table http_cache) so reruns cost nothing; clear it
 with `puzzle db clear-cache` without losing repo facts.
 
+Private repos are never stored (github.py drops them), and an export holds only repos known to
+be public: a store can be older than that rule.
+
 Nothing here is GitHub-specific beyond the repo columns, and everything can
 be exported to CSV/JSON (`puzzle db export`), so the store is never a trap.
 """
@@ -13,9 +16,11 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sqlite3
 import threading
 import time
+import urllib.parse
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -104,6 +109,10 @@ CREATE TABLE IF NOT EXISTS api_calls (
 
 EXPORTABLE = ("repos", "repo_names", "documents", "facts", "api_calls")
 
+# the repo an API address names, by name or by id
+_REPO_URL = re.compile(r"^https://(?:api\.github\.com/(?:repos/(?P<name>[^/?]+/[^/?]+)|repositories/(?P<id>\d+))"
+                       r"|api\.deps\.dev/v3/projects/github\.com%2F(?P<project>[^/?:]+))", re.I)
+
 
 class Database:
     def __init__(self, path: str | Path):
@@ -113,7 +122,7 @@ class Database:
         self.conn = sqlite3.connect(str(self.path), check_same_thread=False, timeout=30)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA journal_mode=WAL")
-        self.conn.execute("PRAGMA busy_timeout=30000")
+        self.wait_at_most(30)
         self.conn.executescript(SCHEMA)
         self._add_column("repos", "private", "INTEGER")
         self.conn.commit()
@@ -132,6 +141,10 @@ class Database:
 
     # -- low level -----------------------------------------------------------
 
+    def wait_at_most(self, seconds: float) -> None:
+        """How long to wait for another process that is writing."""
+        self.conn.execute(f"PRAGMA busy_timeout={int(seconds * 1000)}")
+
     def execute(self, sql: str, params: Iterable[Any] = ()) -> sqlite3.Cursor:
         with self._lock:
             cur = self.conn.execute(sql, tuple(params))
@@ -149,6 +162,7 @@ class Database:
     # -- repos ---------------------------------------------------------------
 
     def upsert_repo(self, repo: Repo) -> None:
+        """Newer facts replace older ones, never the other way round: a cached reply can be older than the row."""
         now = now_iso()
         with self._lock:
             self.conn.execute(
@@ -166,7 +180,8 @@ class Database:
                        topics=excluded.topics, language=excluded.language,
                        homepage=excluded.homepage, html_url=excluded.html_url,
                        source=excluded.source, fetched_at=excluded.fetched_at,
-                       private=COALESCE(excluded.private, repos.private)""",
+                       private=COALESCE(excluded.private, repos.private)
+                   WHERE repos.fetched_at IS NULL OR excluded.fetched_at >= repos.fetched_at""",
                 (
                     repo.id, repo.full_name, repo.description, repo.stars, repo.forks,
                     repo.open_issues, repo.license_spdx, int(repo.archived), int(repo.is_fork),
@@ -182,6 +197,10 @@ class Database:
                 (repo.id, repo.full_name, now, now),
             )
             self.conn.commit()
+
+    def hide_repo(self, repo_id: int) -> None:
+        """GitHub no longer shows this repo to everyone. What was stored while it did is kept, and shown to nobody."""
+        self.execute("UPDATE repos SET private=1, fetched_at=? WHERE id=?", (now_iso(), repo_id))
 
     @staticmethod
     def _row_to_repo(row: dict) -> Repo:
@@ -310,10 +329,35 @@ class Database:
         out["cached_calls"] = self.query("SELECT COUNT(*) AS n FROM api_calls WHERE cached=1")[0]["n"]
         return out
 
-    def export(self, table: str, fmt: str, out_path: str | Path) -> int:
+    def _public_only(self, table: str, rows: list[dict]) -> list[dict]:
+        """Without every row that is about, or names, a repo not known to be public."""
+        public = {r["id"] for r in self.query("SELECT id FROM repos WHERE private=0")}
+        names: dict[str, set[int]] = {}
+        for r in self.query("SELECT id, full_name FROM repos UNION SELECT repo_id, full_name FROM repo_names"):
+            names.setdefault(r["full_name"].lower(), set()).add(r["id"])
+
+        def may_show(row: dict) -> bool:
+            if table == "api_calls":
+                m = _REPO_URL.match(row["url"] or "")
+                if m is None:
+                    return True
+                name = urllib.parse.unquote(m["name"] or m["project"] or "").lower()
+                ids = {int(m["id"])} if m["id"] else names.get(name)
+                return bool(ids) and ids <= public
+            if row["id" if table == "repos" else "repo_id"] not in public:
+                return False
+            if table == "facts" and row["key"] in ("fork_parent", "fork_source"):  # these name another repo
+                return ((json.loads(row["value"] or "null") or {}).get("id")) in public
+            return True
+
+        return [r for r in rows if may_show(r)]
+
+    def export(self, table: str, fmt: str, out_path: str | Path) -> tuple[int, int]:
+        """-> (rows written, rows left out because they are about a repo not known to be public)"""
         if table not in EXPORTABLE:
             raise ValueError(f"table must be one of {EXPORTABLE}")
-        rows = self.query(f"SELECT * FROM {table}")
+        found = self.query(f"SELECT * FROM {table}")
+        rows = self._public_only(table, found)
         out_path = Path(out_path)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         if fmt == "json":
@@ -326,4 +370,4 @@ class Database:
                     w.writerows(rows)
         else:
             raise ValueError("fmt must be json or csv")
-        return len(rows)
+        return len(rows), len(found) - len(rows)

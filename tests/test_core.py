@@ -19,12 +19,12 @@ def test_db_repo_roundtrip_and_rename(tmp_path):
 
 def test_db_facts_documents_export(tmp_path):
     db = Database(tmp_path / "x.sqlite")
-    db.upsert_repo(Repo(id=2, full_name="a/b"))
+    db.upsert_repo(Repo(id=2, full_name="a/b", private=False))
     db.put_fact(2, "contributors", 42, "github:contributors")
     db.put_document(2, "readme", "README.md", "hello", "github:readme")
     assert db.get_fact(2, "contributors") == 42
     assert db.get_document(2, "readme", "README.md")["content"] == "hello"
-    n = db.export("facts", "csv", tmp_path / "facts.csv")
+    n, _ = db.export("facts", "csv", tmp_path / "facts.csv")
     assert n == 1 and "contributors" in (tmp_path / "facts.csv").read_text()
 
 

@@ -44,6 +44,7 @@ class Response:
     url: str
     cached: bool = False
     raw_bytes: int = 0
+    fetched_at: float = field(default_factory=time.time)  # when the service said it, also for a cached reply
 
     def json(self) -> Any:
         return json.loads(self.body) if self.body else None
@@ -285,6 +286,15 @@ def cut_short(resp: Response) -> bool:
     return resp.ok and classify(resp.url) in ("search", "code_search") and bool(_CUT_SHORT.search(resp.body[:300]))
 
 
+_PRIVATE = re.compile(r'"private"\s*:\s*true')
+_ONE_REPO = re.compile(r"^https://api\.github\.com/(repos|repositories)/.*")
+
+
+def _tells_of_a_private_repo(url: str, resp: Response) -> bool:
+    """The user's login can open private repos. A reply that describes one is used, not kept."""
+    return "api.github.com/" in url and bool(_PRIVATE.search(resp.body))
+
+
 _STAT_FIELD = {"search": "search_calls", "code_search": "code_search_calls", "core": "core_calls"}
 
 
@@ -364,9 +374,11 @@ class Fetcher:
         if cache_on:
             hit = self.db.cache_get(key)
             if hit is not None:
-                self._account(resource, True, 0)
-                self.db.log_call(resource, url, True, hit["status"], hit["bytes"] or 0, 0, self.tag)
-                return Response(hit["status"], hit["headers"], hit["body"] or "", url, cached=True)
+                resp = Response(hit["status"], hit["headers"], hit["body"] or "", url, cached=True, fetched_at=hit["fetched_at"])
+                if self._usable(url, resp):
+                    self._account(resource, True, 0)
+                    self.db.log_call(resource, url, True, hit["status"], hit["bytes"] or 0, 0, self.tag)
+                    return resp
 
         attempt = 0
         while True:
@@ -381,7 +393,9 @@ class Fetcher:
                 raise
             ms = int((time.time() - t0) * 1000)
             self._account(resource, False, resp.raw_bytes)
-            self.db.log_call(resource, url, False, resp.status, resp.raw_bytes, ms, self.tag)
+            private = _tells_of_a_private_repo(url, resp)
+            self.db.log_call(resource, _ONE_REPO.sub(r"https://api.github.com/\1/(private)", url) if private else url, False,
+                             resp.status, resp.raw_bytes, ms, self.tag)
 
             retry_after = self._retry_delay(resp, attempt)
             if retry_after is None:
@@ -390,10 +404,14 @@ class Fetcher:
 
         if not resp.ok or cut_short(resp):
             self._search_failed(resource)
-        if cache_on and (resp.ok or resp.status == 404) and not cut_short(resp):
+        if cache_on and (resp.ok or resp.status == 404) and not cut_short(resp) and not private and self._usable(url, resp):
             keep = {k: v for k, v in resp.headers.items() if k in ("link", "content-type", "location")}
             self.db.cache_put(key, url, resp.status, keep, resp.body, self.ttl_for(cache_kind))
         return resp
+
+    def _usable(self, url: str, resp: Response) -> bool:
+        """May this reply be kept, or taken from the cache? lookup.py is stricter."""
+        return True
 
     def _search_failed(self, resource: str) -> None:
         if resource in ("search", "code_search"):
