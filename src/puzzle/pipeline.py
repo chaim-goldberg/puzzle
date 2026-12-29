@@ -41,6 +41,18 @@ def _reads(ctx: Context, store: RunStore) -> ReadResult:
     return reads
 
 
+def _correct_commands(store: RunStore, decisions: DecisionResult, reads: ReadResult, pieces: PieceSet | None) -> None:
+    """Install commands stored before packages were checked (or edited by hand) are worked out again."""
+    from .identity import printable
+
+    lang = {p.id: p.language for p in pieces.pieces} if pieces else {}
+    by_id = {r.repo_id: r for r in reads.reports}
+    fixed = [printable(d, lang.get(d.piece_id), by_id) for d in decisions.decisions]
+    if fixed != decisions.decisions:
+        decisions.decisions = fixed
+        store.save("decide", decisions)
+
+
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
                     pieces_path: str | Path | None = None) -> PieceSet:
     from .decompose import decompose, load_pieces
@@ -127,6 +139,7 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     decisions = store.load("decide")
     pieces = store.load("pieces") if store.has("pieces") else None
     reads = _reads(ctx, store)
+    _correct_commands(store, decisions, reads, pieces)  # type: ignore[arg-type]
     result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
     earlier = []  # a rerun on decisions verify already corrected keeps the record of those changes
     if store.has("verify"):

@@ -125,3 +125,24 @@ def test_stage_verify_rerun_keeps_its_record_of_changes(synth_ctx, tmp_path):
         assert [(c.piece_id, c.after) for c in v.changes] == [("p", "adapt")]
     assert store.load("decide").decisions[0].mode == Mode.ADAPT
     assert "Decisions changed" in store.file("VERIFY.md").read_text()
+
+
+def test_verify_corrects_the_command_stored_in_an_old_run(synth_ctx, tmp_path):
+    from puzzle.pipeline import stage_verify
+    from puzzle.runstore import RunStore
+
+    synth_ctx.cfg["verify"]["deps_dev"] = False
+    store = RunStore.create(tmp_path / "runs", "t")
+    a, b = _depend("a"), _depend("b")
+    b.pick, b.pick_repo_id = "o/r2", 2
+    a.install_hint = b.install_hint = "npm i stranger"
+    a.reason = "Best fit. Install: npm i stranger."
+    store.save("decide", DecisionResult(decisions=[a, b]))
+    store.save("read", ReadResult(reports=[
+        ReadReport(repo_id=1, full_name="o/r1", **proven({"npm": "@o/r1"})),
+        ReadReport(repo_id=2, full_name="o/r2", **proven({"npm": "stranger"}, "wrong"))]))
+    stage_verify(synth_ctx, store)
+    got = {d.piece_id: d for d in store.load("decide").decisions}
+    assert got["a"].mode == Mode.DEPEND and got["a"].install_hint == "npm i @o/r1"
+    assert got["b"].mode != Mode.DEPEND and got["b"].install_hint is None
+    assert "stranger" not in store.file("decisions.json").read_text()
