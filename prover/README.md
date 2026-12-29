@@ -15,9 +15,12 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 
 ## Running it
 
-1. Put a spec at `prover/jobs.json` on a branch named `sandbox/<something>` and push it.
+1. `puzzle prove plan --run <run>` writes a spec, `prove-jobs.json`, in the run's folder. Read it, then put it at
+   `prover/jobs.json` on a branch named `sandbox/<something>` and push it.
 2. The workflow checks the spec, runs both canaries, and only then runs one machine per job.
 3. Download the artifacts: `result-<job number>/result.json`, and `canary-0` and `canary-1`.
+4. `puzzle prove collect --run <run> --from <folder> --actions-run <id>` reads them into the report.
+   `puzzle prove repair` then lets the LLM fix the code of its own failing tests once, for a second round.
 
 A green job means "it ran", not "it passed". The verdict is in the result. A spec is public once pushed.
 

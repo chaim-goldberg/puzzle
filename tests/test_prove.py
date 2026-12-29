@@ -564,7 +564,7 @@ FIXED = CODE.replace("nap and ", "nap and '' + ")
 
 
 def broken(world, tmp_path, smoke):
-    world.plan(Writer(answer(), {"code": FIXED, "cases": [case("9", "9")]}))
+    world.plan(Writer(answer(), {"code": FIXED, "cases": [case("9", "9")]}, {"code": FIXED + "# again"}))
     world.jobs, world.folder = world.spec(), tmp_path / "first"
     put(world.folder, 0, result_of(world.jobs.jobs[0], smoke))
     collect(world)
@@ -662,13 +662,14 @@ def test_applying_the_same_results_twice_changes_nothing(one):
     assert prove.apply_prove(once, one.result, now, one.ctx.cfg["prove"]) == once
 
 
-def other_pick(w):
-    w.add("x", "o/other", name="other")
-    w.decisions[0].pick, w.decisions[0].pick_repo_id = "o/other", rid("o/other")
+def other_pick(w, repo="o/other", name="other"):
+    w.add("x", repo, name=name)
+    w.decisions[0].pick, w.decisions[0].pick_repo_id = repo, rid(repo)
 
 
 @pytest.mark.parametrize("change,counts", [
     (other_pick, False),
+    (lambda w: other_pick(w, "fork/tenacity", "tenacity"), False),  # another repo behind the same package name
     (lambda w: w.resolved("numpy==2.5.5", "tenacity==9.1.1"), False),
     (lambda w: setattr(w, "verify", None), False),  # the registry's version is another one
     (lambda w: setattr(w.reads[0].identities[0], "name", "tenacity-fork"), False),
@@ -791,6 +792,24 @@ def test_plan_refuses_a_run_git_ignores(saved, where):
         saved.pipe.stage_prove_plan(saved.ctx, store)
     assert not store.has("prove-jobs") and not store.has("prove")
     assert saved.ctx.llm.stats.llm_calls == 0
+
+
+def test_a_link_to_a_private_run_is_refused_too(saved):
+    hidden = saved.make_store("private/b-run")
+    link = saved.store.dir.parent / "b-run"
+    link.symlink_to(hidden.dir)
+    with pytest.raises(prove.ProveError, match="git ignores"):
+        saved.pipe.stage_prove_plan(saved.ctx, type(saved.store)(link))
+
+
+def test_a_proof_from_before_the_versions_changed_is_not_held_against_the_pick(saved):
+    run_stages(saved, INSTALL)
+    saved.resolved("tenacity==9.9.9")
+    saved.store.save("verify", saved.verify)
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    report = saved.store.file("REPORT.md").read_text()
+    assert "failed" not in report.split("## Proof")[0] and "No result for the pick as it is now: `retry`" in report
+    assert "changed after it was tested" in saved.store.file("PROVE.md").read_text()
 
 
 def test_off_means_the_commands_refuse_and_old_results_do_nothing(saved):

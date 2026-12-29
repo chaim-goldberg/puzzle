@@ -324,7 +324,7 @@ def _free_text(job: ProveJob) -> str:
 def write_smoke(ctx: Context, piece: Piece, t: Target, read: ReadReport) -> ProveJob:
     """One LLM call -> one job with a test. Raises NoTest."""
     if not available(ctx.llm):
-        raise NoTest("no test was written: there is no LLM in this setup")
+        raise NoTest("there is no LLM in this setup")
     products: dict[str, str] = {}
     try:
         if t.template == "swiftpm":
@@ -333,13 +333,13 @@ def write_smoke(ctx: Context, piece: Piece, t: Target, read: ReadReport) -> Prov
         else:
             modules = _python_modules(ctx, read, str(t.name)) if t.template == "pypi" else [str(t.name)]
     except NetError as e:
-        raise NoTest(f"no test was written: {clean_error(e)}") from None
+        raise NoTest(clean_error(e)) from None
     if not modules:
-        raise NoTest("no test was written: what to import couldn't be found in the repo")
+        raise NoTest("what to import couldn't be found in the repo")
     try:
         said = ctx.ask(_prompt(piece, t, modules, read, ctx.cfg["prove"]), SCHEMA, about=piece.id, system=SYSTEM, tag="prove-test")
     except LLMUnavailable as e:
-        raise NoTest(f"no test was written: the LLM failed ({e})") from None
+        raise NoTest(f"the LLM failed ({e})") from None
     if said.get("cannot_run") in CANNOT_RUN:
         raise NoTest(clean_error(said.get("why")), str(said["cannot_run"]))
     module = said.get("module")
@@ -457,8 +457,6 @@ def _claimed_key(path: Path) -> object:
 
 def _read_result(path: Path, job: ProveJob) -> dict | None:
     """The result if the runner could have written it for this job, else None."""
-    if path.parent.is_symlink():
-        return None
     said = runner().read_result(path, job.model_dump(mode="json"))
     if said is None:
         return None
@@ -599,7 +597,7 @@ def unproven(decisions: DecisionResult, result: ProveResult, now: dict[str, Targ
 
 WORDS = {
     "install-failed": "it didn't install", "load-failed": "it installed but didn't load",
-    "wrong-result": "it gave a wrong answer", "raised": "it stopped with an error", "tests-failed": "some fail",
+    "wrong-result": "it gave a wrong answer", "raised": "it stopped with an error", "tests-failed": "some of them fail",
     "no-package": "no package to install", "no-test": "no test was written", "no-tests": "none to run",
     "build-failed": "they couldn't be built", "needs-service": "it needs another service", "needs-gui": "it needs a display",
     "needs-browser": "it needs a browser", "timeout": "it ran out of time", "unsupported": "not possible on the test machine",
@@ -681,7 +679,7 @@ def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str
             out.append("- The pick, package or version changed after it was tested. Plan and run it again."
                        if d.piece_id in rows and rows[d.piece_id].smoke.reason != "no-result" else "- No result yet.")
             continue
-        out += [f"- {md(r.note)}"] if r.note else []
+        out += [f"- {md(r.note[:1].upper() + r.note[1:])}."] if r.note else []
         out.append(_step_line("Our test", r.smoke))
         out += [_step_line(f"Our test, version {i}, since rewritten", s) for i, s in enumerate(r.repairs, 1)]
         if r.job is None:
