@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS repos (
     homepage TEXT,
     html_url TEXT,
     source TEXT,          -- where these columns came from (github:search, github:repo, ...)
-    fetched_at TEXT
+    fetched_at TEXT,
+    private INTEGER       -- NULL: not known
 );
 CREATE INDEX IF NOT EXISTS repos_name ON repos(full_name COLLATE NOCASE);
 
@@ -114,7 +115,20 @@ class Database:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA busy_timeout=30000")
         self.conn.executescript(SCHEMA)
+        self._add_column("repos", "private", "INTEGER")
         self.conn.commit()
+
+    def _add_column(self, table: str, name: str, kind: str) -> None:
+        """For a store made before the column existed."""
+        def there() -> bool:
+            return name in {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+
+        if not there():
+            try:
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+            except sqlite3.OperationalError:
+                if not there():  # otherwise another process was first
+                    raise
 
     # -- low level -----------------------------------------------------------
 
@@ -140,8 +154,8 @@ class Database:
             self.conn.execute(
                 """INSERT INTO repos (id, full_name, description, stars, forks, open_issues,
                        license_spdx, archived, is_fork, is_template, pushed_at, created_at,
-                       default_branch, topics, language, homepage, html_url, source, fetched_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                       default_branch, topics, language, homepage, html_url, source, fetched_at, private)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                    ON CONFLICT(id) DO UPDATE SET
                        full_name=excluded.full_name, description=excluded.description,
                        stars=excluded.stars, forks=excluded.forks, open_issues=excluded.open_issues,
@@ -151,13 +165,14 @@ class Database:
                        default_branch=COALESCE(excluded.default_branch, repos.default_branch),
                        topics=excluded.topics, language=excluded.language,
                        homepage=excluded.homepage, html_url=excluded.html_url,
-                       source=excluded.source, fetched_at=excluded.fetched_at""",
+                       source=excluded.source, fetched_at=excluded.fetched_at,
+                       private=COALESCE(excluded.private, repos.private)""",
                 (
                     repo.id, repo.full_name, repo.description, repo.stars, repo.forks,
                     repo.open_issues, repo.license_spdx, int(repo.archived), int(repo.is_fork),
                     int(repo.is_template), repo.pushed_at, repo.created_at, repo.default_branch,
                     json.dumps(repo.topics), repo.language, repo.homepage, repo.html_url,
-                    repo.source, repo.fetched_at,
+                    repo.source, repo.fetched_at, None if repo.private is None else int(repo.private),
                 ),
             )
             self.conn.execute(

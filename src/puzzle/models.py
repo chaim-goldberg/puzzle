@@ -117,6 +117,7 @@ class Repo(BaseModel):
     archived: bool = False
     is_fork: bool = False
     is_template: bool = False
+    private: bool | None = None  # None: stored before this was kept, so not known to be public
     pushed_at: str | None = None
     created_at: str | None = None
     default_branch: str | None = None

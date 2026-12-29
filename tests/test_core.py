@@ -241,3 +241,18 @@ def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
     assert main_checkout(wt) == wt, "a main checkout that no longer exists is ignored"
     (wt / ".git").write_text(f"gitdir: {main}/.git/modules/sub\n")
     assert main_checkout(wt) == wt, "a submodule is not a worktree"
+
+
+def test_an_older_store_learns_which_repos_are_private(tmp_path):
+    """Opened twice at once, too: both processes may try to add the column."""
+    path = tmp_path / "old.sqlite"
+    db = Database(path)
+    db.upsert_repo(Repo(id=1, full_name="a/b"))
+    db.execute("ALTER TABLE repos DROP COLUMN private")
+    db.close()
+    one, two = Database(path), Database(path)
+    assert one.get_repo(1).private is None  # not known, which is not the same as public
+    one.upsert_repo(Repo(id=1, full_name="a/b", private=False))
+    assert two.get_repo(1).private is False
+    two.upsert_repo(Repo(id=1, full_name="a/b"))  # a writer that doesn't know changes nothing
+    assert one.get_repo(1).private is False

@@ -34,6 +34,7 @@ def trim_repo(item: dict, source: str) -> Repo:
         archived=bool(item.get("archived")),
         is_fork=bool(item.get("fork")),
         is_template=bool(item.get("is_template")),
+        private=item.get("private"),
         pushed_at=item.get("pushed_at"),
         created_at=item.get("created_at"),
         default_branch=item.get("default_branch"),
