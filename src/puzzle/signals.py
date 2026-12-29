@@ -505,10 +505,10 @@ def adoption_part(dd: dict | None, neutral: float = 0.5) -> tuple[float, str, di
     dep = dd.get("dependents")
     prim = dd.get("primary_package")
     system = str(prim or "").split(":", 1)[0]
-    linked = f"the {_REGISTRY_NAME.get(system, 'registry')} package deps.dev links to it"
+    registry = _REGISTRY_NAME.get(system, "registry")
     if dep is not None:
         comps.append((0.5, min(1.0, math.log10(dep + 1) / 3.0)))
-        bits.append(f"{dep:,} dependents of {linked}")
+        bits.append(f"{dep:,} dependents of the {registry} package deps.dev links to it")
     sc = dd.get("scorecard")
     if sc is not None:
         comps.append((0.3, max(0.0, min(1.0, sc / 10.0))))
@@ -519,7 +519,7 @@ def adoption_part(dd: dict | None, neutral: float = 0.5) -> tuple[float, str, di
         comps.append((0.2, 0.3))
         bits.append(dd.get("note") or "no registry package built from this repo")
     if dep is None and prim:
-        bits.append(f"dependents of {linked} unknown (best effort)")
+        bits.append(f"deps.dev links a package on {registry} to it; dependents unknown (best effort)")
     wsum = sum(w for w, _ in comps)
     v = sum(w * x for w, x in comps) / wsum if wsum else neutral
     return v, "; ".join(bits), {k: dd.get(k) for k in ("dependents", "scorecard", "maintained")} | {

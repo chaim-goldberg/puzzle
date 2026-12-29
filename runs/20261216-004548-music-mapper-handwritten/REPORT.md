@@ -56,7 +56,7 @@ archify has the best fit (0.85). Its README lists story walkthroughs with 1080p 
 | fit | 0.85 | 0.35 | lexical 0.72 (matched codebas, diagram, architectur, visualizat, video, walkthrough); search rank #2 -&gt; 0.87; LLM 2.67/3: Turns codebases into diagrams and story videos plus PR walkthroughs. |
 | health | 1.00 | 0.2 | last push 0d ago; 114 contributors; issues closed in ~4d (median of 8); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 111,034 stars, above the 5,000 floor for this size |
-| adoption | 0.29 | 0.1 | 0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh |
+| adoption | 0.29 | 0.1 | 0 dependents of the npm package deps.dev links to it |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 140 stars over 0.22 days (618.73/day, peak window 0.3x), 12 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -102,7 +102,7 @@ trycua/cua fits the piece (fit 0.87). It is a computer-use framework with a desk
 | fit | 0.87 | 0.35 | lexical 0.59 (matched comput, desktop, automat, agent); search rank #2 -&gt; 0.70; LLM 3/3: Computer-use agent framework with desktop drivers, sandboxes, and automation tooling. |
 | health | 1.00 | 0.2 | last push 0d ago; 170 contributors; issues closed in ~0d (median of 10); latest release 1d ago |
 | popularity | 0.93 | 0.15 | 35,939 stars, above the 5,000 floor for this size |
-| adoption | 1.00 | 0.1 | published as npm:@trycua/cua; dependents unknown (best effort) |
+| adoption | 1.00 | 0.1 | deps.dev links a package on npm to it; dependents unknown (best effort) |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 49 stars over 0.38 days (125.04/day, peak window 1.7x), 8 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -207,11 +207,11 @@ Install: `uv add moviepy`
 | fit | 0.79 | 0.35 | lexical 0.43 (matched video, edit); search rank #5 -&gt; 0.35; LLM 3/3: Python library that concatenates video clips and creates text title cards directly. |
 | health | 0.79 | 0.2 | last push 112d ago; 193 contributors; issues closed in ~641d (median of 18); latest release 573d ago |
 | popularity | 0.74 | 0.15 | 15,322 stars, above the 5,000 floor for this size |
-| adoption | 0.80 | 0.1 | 813 dependents of pypi:moviepy@2.2.1; OpenSSF scorecard 3.9/10; published as pypi:moviepy |
+| adoption | 0.80 | 0.1 | 813 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.60 | 0.1 | last 61 stars over 8.61 days (6.97/day, peak window 2.1x), 24 forks in the same feed; 2/8 sampled stargazers are new empty accounts (some) |
 
-**Runner-up:** `remotion-dev/remotion` (★ 80k, MIT-0), score 0.562
+**Runner-up:** `remotion-dev/remotion` (★ 80k, NOASSERTION), score 0.562
 
 **Also considered:**
 - `heygen-com/hyperframes`: ★ 107k, Apache-2.0, score 0.451. Open-source AI video editor: edit your own footage, or create and remake any video with C…
@@ -304,7 +304,7 @@ mutagen is the best fit (0.92): it reads and writes ID3, MP4 and FLAC, and it is
 | fit | 0.92 | 0.35 | lexical 0.64 (matched audio, tag, music, mp4, flac); search rank #1 -&gt; 1.00; LLM 3/3: Canonical Python library for reading and writing ID3, MP4, and FLAC tags. |
 | health | 0.88 | 0.2 | last push 43d ago; 54 contributors; issues closed in ~175d (median of 11); latest release 174d ago |
 | popularity | 0.80 | 0.15 | 2,001 stars, above the 500 floor for this size |
-| adoption | 0.93 | 0.1 | 1,254 dependents of pypi:mutagen@1.48.1; OpenSSF scorecard 7.6/10; published as pypi:mutagen |
+| adoption | 0.93 | 0.1 | 1,254 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 7.6/10 |
 | license | 0.25 | 0.1 | GPL-2.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. |
 | authenticity | 1.00 | 0.1 | last 19 stars over 28.87 days (0.62/day, peak window 0.8x), 26 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -354,7 +354,7 @@ Install: `uv add librosa`
 | fit | 0.82 | 0.35 | lexical 0.54 (matched music, analysis, audio); search rank #2 -&gt; 0.90; LLM 2.67/3: Audio analysis library that includes tempo/beat estimation; a strong base. |
 | health | 0.89 | 0.2 | last push 0d ago; 155 contributors; issues closed in ~148d (median of 5); latest release 2d ago |
 | popularity | 0.65 | 0.15 | 10,127 stars, above the 5,000 floor for this size |
-| adoption | 0.76 | 0.1 | 427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa |
+| adoption | 0.76 | 0.1 | 427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | ISC (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 145 stars over 3.05 days (47.29/day, peak window 3.3x), 33 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -452,7 +452,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.92 | 0.35 | lexical 0.62 (matched fuzzy, match, string); search rank #1 -&gt; 1.00; LLM 3/3: Fast Python fuzzy string matching with token and ratio scorers; ideal for names. |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -508,7 +508,7 @@ The piece is a reference design: its stated goal is to learn import, matching-co
 | fit | 0.93 | 0.35 | lexical 0.65 (matched music, tag, manag, musicbrainz, brainz); search rank #1 -&gt; 1.00; LLM 3/3: Python music library manager with built-in MusicBrainz tagging; matches the reference design directly. |
 | health | 0.88 | 0.2 | last push 2d ago; 821 contributors; issues closed in ~177d (median of 11); latest release 10d ago |
 | popularity | 0.75 | 0.15 | 16,087 stars, above the 5,000 floor for this size |
-| adoption | 0.69 | 0.1 | 83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets |
+| adoption | 0.69 | 0.1 | 83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 41 stars over 7.96 days (5.03/day, peak window 1.8x), 11 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -605,7 +605,7 @@ Install: `npm i @antv/g6`
 | fit | 0.57 | 0.35 | lexical 0.36 (matched graph, visualizat); search rank #2 -&gt; 0.92; LLM 1.67/3: Full interactive graph framework with nodes, edges, and behaviors; JavaScript, so a porting reference only. |
 | health | 0.91 | 0.2 | last push 2d ago; 231 contributors; issues closed in ~72d (median of 8); latest release 243d ago |
 | popularity | 0.70 | 0.15 | 12,430 stars, above the 5,000 floor for this size |
-| adoption | 0.70 | 0.1 | 151 dependents of npm:@antv/g6@5.1.1; OpenSSF scorecard 4.5/10; published as npm:@antv/g6 |
+| adoption | 0.70 | 0.1 | 151 dependents of the npm package deps.dev links to it; OpenSSF scorecard 4.5/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 32 stars over 18.1 days (1.71/day, peak window 1.2x), 8 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 

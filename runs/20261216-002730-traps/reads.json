@@ -244,7 +244,7 @@
       "depth": "deep",
       "tokens_estimate": 2633,
       "vulns": [
-        "npm:request GHSA-p8p7-x288-28g6 / CVE-2023-28155: Server-Side Request Forgery in Request",
+        "npm:request GHSA-p8p7-x288-28g6 / CVE-2023-28155: Server-Side Request Forgery in Request [affects 2.88.2]",
         "npm:request GHSA-7xfp-9c55-5vqj / CVE-2017-16026: Remote Memory Exposure in request"
       ],
       "registry": {

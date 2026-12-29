@@ -790,6 +790,7 @@
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 0,
     "other_calls": 0,
     "cached_calls": 0,

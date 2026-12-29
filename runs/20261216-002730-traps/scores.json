@@ -122,40 +122,13 @@
               "name": "adoption",
               "value": 0.3522,
               "weight": 0.1,
-              "detail": "1 dependents of npm:@wiajs/request@3.0.39; OpenSSF scorecard 3.4/10; published as npm:@wiajs/request",
+              "detail": "1 dependents of the npm package deps.dev links to it; OpenSSF scorecard 3.4/10",
               "evidence": {
                 "dependents": 1,
-                "dependents_version": "3.0.39",
                 "scorecard": 3.4,
                 "maintained": 0,
-                "primary_package": "npm:@wiajs/request",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@wiajs/request",
-                    "versions": 25
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@luminati-io/request",
-                    "versions": 7
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@hola.org/request",
-                    "versions": 5
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@quadricia/request",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@rocketsoftware/request",
-                    "versions": 3
-                  }
-                ]
+                "registry": "npm",
+                "packages": 1315
               }
             },
             {
@@ -328,40 +301,13 @@
               "name": "adoption",
               "value": 0.769,
               "weight": 0.1,
-              "detail": "11,255 dependents of npm:request-promise@4.2.6; OpenSSF scorecard 2.3/10; published as npm:request-promise",
+              "detail": "11,255 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.3/10",
               "evidence": {
                 "dependents": 11255,
-                "dependents_version": "4.2.6",
                 "scorecard": 2.3,
                 "maintained": 0,
-                "primary_package": "npm:request-promise",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "request-promise",
-                    "versions": 38
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "request-promise-ssrf-fixed",
-                    "versions": 14
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:request-promise",
-                    "versions": 6
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "request-promise-sec-fix-pkg",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@bluelovers/request-promise",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 257
               }
             },
             {
@@ -534,40 +480,13 @@
               "name": "adoption",
               "value": 0.769,
               "weight": 0.1,
-              "detail": "26,751 dependents of npm:request-promise-native@1.0.9; OpenSSF scorecard 2.3/10; published as npm:request-promise-native",
+              "detail": "26,751 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.3/10",
               "evidence": {
                 "dependents": 26751,
-                "dependents_version": "1.0.9",
                 "scorecard": 2.3,
                 "maintained": 0,
-                "primary_package": "npm:request-promise-native",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "request-promise-native",
-                    "versions": 22
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "request-promise-nativev2",
-                    "versions": 8
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:request-promise-native",
-                    "versions": 8
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@automattic/request-promise-native",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@implydata/request-promise-native",
-                    "versions": 4
-                  }
-                ]
+                "registry": "npm",
+                "packages": 479
               }
             },
             {
@@ -2288,40 +2207,13 @@
               "name": "adoption",
               "value": 0.856,
               "weight": 0.1,
-              "detail": "93,293 dependents of npm:dayjs@1.11.23; OpenSSF scorecard 5.2/10; published as npm:dayjs",
+              "detail": "93,293 dependents of the npm package deps.dev links to it; OpenSSF scorecard 5.2/10",
               "evidence": {
                 "dependents": 93293,
-                "dependents_version": "1.11.23",
                 "scorecard": 5.2,
                 "maintained": 7,
-                "primary_package": "npm:dayjs",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "dayjs",
-                    "versions": 106
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@edgeros/dayjs",
-                    "versions": 11
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@magieno/dayjs",
-                    "versions": 8
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@depup/dayjs",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@bughiding/dayjs",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 1304
               }
             },
             {
@@ -2487,40 +2379,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of npm:@alesdrobysh/react-dates@21.8.1; published as npm:@alesdrobysh/react-dates",
+              "detail": "0 dependents of the npm package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "21.8.1",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "npm:@alesdrobysh/react-dates",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "react-dates-light",
-                    "versions": 122
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "react-dates-multiple-input-format",
-                    "versions": 10
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:react-dates",
-                    "versions": 10
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "react-dates-fork-r18",
-                    "versions": 6
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "emidates",
-                    "versions": 4
-                  }
-                ]
+                "registry": "npm",
+                "packages": 16
               }
             },
             {
@@ -2689,40 +2554,13 @@
               "name": "adoption",
               "value": 0.796,
               "weight": 0.1,
-              "detail": "2,196 dependents of npm:date-fns-tz@3.2.0; OpenSSF scorecard 3.2/10; published as npm:date-fns-tz",
+              "detail": "2,196 dependents of the npm package deps.dev links to it; OpenSSF scorecard 3.2/10",
               "evidence": {
                 "dependents": 2196,
-                "dependents_version": "3.2.0",
                 "scorecard": 3.2,
                 "maintained": 0,
-                "primary_package": "npm:date-fns-tz",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "date-fns-tz",
-                    "versions": 122
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "tynliuk-date-fns-tz",
-                    "versions": 18
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@jeromefitz/date-fns-tz",
-                    "versions": 16
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:date-fns-tz",
-                    "versions": 10
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@doto-solutions/date-fns-tz",
-                    "versions": 6
-                  }
-                ]
+                "registry": "npm",
+                "packages": 59
               }
             },
             {
@@ -3950,20 +3788,13 @@
               "name": "adoption",
               "value": 0.868,
               "weight": 0.1,
-              "detail": "5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz",
+              "detail": "5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10",
               "evidence": {
                 "dependents": 5374,
-                "dependents_version": "3.14.7",
                 "scorecard": 5.6,
                 "maintained": 10,
-                "primary_package": "pypi:rapidfuzz",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "rapidfuzz",
-                    "versions": 45
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -4135,25 +3966,13 @@
               "name": "adoption",
               "value": 0.748,
               "weight": 0.1,
-              "detail": "473 dependents of pypi:thefuzz@0.22.1; OpenSSF scorecard 3.4/10; published as pypi:thefuzz",
+              "detail": "473 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.4/10",
               "evidence": {
                 "dependents": 473,
-                "dependents_version": "0.22.1",
                 "scorecard": 3.4,
                 "maintained": 0,
-                "primary_package": "pypi:thefuzz",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "thefuzz",
-                    "versions": 4
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "f-bomb",
-                    "versions": 1
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -5721,40 +5540,13 @@
               "name": "adoption",
               "value": 0.79,
               "weight": 0.1,
-              "detail": "34,626 dependents of npm:kleur@4.1.5; OpenSSF scorecard 3.0/10; published as npm:kleur",
+              "detail": "34,626 dependents of the npm package deps.dev links to it; OpenSSF scorecard 3.0/10",
               "evidence": {
                 "dependents": 34626,
-                "dependents_version": "4.1.5",
                 "scorecard": 3,
                 "maintained": 0,
-                "primary_package": "npm:kleur",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "kleur",
-                    "versions": 42
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.mvnpm:kleur",
-                    "versions": 4
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:kleur",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@kristoferbaxter/kleur",
-                    "versions": 3
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@depup/kleur",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 68
               }
             },
             {
@@ -5923,20 +5715,13 @@
               "name": "adoption",
               "value": 0.3915,
               "weight": 0.1,
-              "detail": "4 dependents of npm:terminalizer@0.12.0; OpenSSF scorecard 2.5/10; published as npm:terminalizer",
+              "detail": "4 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.5/10",
               "evidence": {
                 "dependents": 4,
-                "dependents_version": "0.12.0",
                 "scorecard": 2.5,
                 "maintained": 0,
-                "primary_package": "npm:terminalizer",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "terminalizer",
-                    "versions": 75
-                  }
-                ]
+                "registry": "npm",
+                "packages": 1
               }
             },
             {
@@ -6107,40 +5892,13 @@
               "name": "adoption",
               "value": 0.6483,
               "weight": 0.1,
-              "detail": "129 dependents of npm:@brillout/picocolors@1.0.31; OpenSSF scorecard 3.2/10; published as npm:@brillout/picocolors",
+              "detail": "129 dependents of the npm package deps.dev links to it; OpenSSF scorecard 3.2/10",
               "evidence": {
                 "dependents": 129,
-                "dependents_version": "1.0.31",
                 "scorecard": 3.2,
                 "maintained": 0,
-                "primary_package": "npm:@brillout/picocolors",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@brillout/picocolors",
-                    "versions": 62
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "picocolors",
-                    "versions": 17
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.mvnpm:picocolors",
-                    "versions": 10
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:picocolors",
-                    "versions": 10
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@nyxb/picocolors",
-                    "versions": 6
-                  }
-                ]
+                "registry": "npm",
+                "packages": 92
               }
             },
             {
@@ -7698,25 +7456,13 @@
               "name": "adoption",
               "value": 0.784,
               "weight": 0.1,
-              "detail": "2,365 dependents of npm:@lukeed/uuid@2.0.1; OpenSSF scorecard 2.8/10; published as npm:@lukeed/uuid",
+              "detail": "2,365 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.8/10",
               "evidence": {
                 "dependents": 2365,
-                "dependents_version": "2.0.1",
                 "scorecard": 2.8,
                 "maintained": 0,
-                "primary_package": "npm:@lukeed/uuid",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@lukeed/uuid",
-                    "versions": 8
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.mvnpm.at.lukeed:uuid",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 2
               }
             },
             {
@@ -7882,30 +7628,13 @@
               "name": "adoption",
               "value": 0.4692,
               "weight": 0.1,
-              "detail": "17 dependents of npm:uuidjs@5.1.0; OpenSSF scorecard 2.0/10; published as npm:uuidjs",
+              "detail": "17 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.0/10",
               "evidence": {
                 "dependents": 17,
-                "dependents_version": "5.1.0",
                 "scorecard": 2,
                 "maintained": 0,
-                "primary_package": "npm:uuidjs",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "uuidjs",
-                    "versions": 60
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.bower:uuid.js",
-                    "versions": 4
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@types/uuidjs",
-                    "versions": 1
-                  }
-                ]
+                "registry": "npm",
+                "packages": 3
               }
             },
             {
@@ -9410,30 +9139,13 @@
               "name": "adoption",
               "value": 0.7316,
               "weight": 0.1,
-              "detail": "647 dependents of npm:pad-left@2.1.0; OpenSSF scorecard 2.1/10; published as npm:pad-left",
+              "detail": "647 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.1/10",
               "evidence": {
                 "dependents": 647,
-                "dependents_version": "2.1.0",
                 "scorecard": 2.1,
                 "maintained": 0,
-                "primary_package": "npm:pad-left",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "pad-left",
-                    "versions": 22
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:pad-left",
-                    "versions": 3
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@ohos-ports/gl-plot3d>2.4.7-beta.0>pad-left",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 3
               }
             },
             {
@@ -9757,25 +9469,13 @@
               "name": "adoption",
               "value": 0.5582,
               "weight": 0.1,
-              "detail": "27 dependents of npm:@stdlib/string-left-pad@0.2.3; OpenSSF scorecard 3.9/10; published as npm:@stdlib/string-left-pad",
+              "detail": "27 dependents of the npm package deps.dev links to it; OpenSSF scorecard 3.9/10",
               "evidence": {
                 "dependents": 27,
-                "dependents_version": "0.2.3",
                 "scorecard": 3.9,
                 "maintained": 2,
-                "primary_package": "npm:@stdlib/string-left-pad",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@stdlib/string-left-pad",
-                    "versions": 15
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@stdlib/string-left-pad-cli",
-                    "versions": 5
-                  }
-                ]
+                "registry": "npm",
+                "packages": 2
               }
             },
             {
@@ -11191,40 +10891,13 @@
               "name": "adoption",
               "value": 0.6641,
               "weight": 0.1,
-              "detail": "182 dependents of npm:nouislider@15.8.1; OpenSSF scorecard 2.9/10; published as npm:nouislider",
+              "detail": "182 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.9/10",
               "evidence": {
                 "dependents": 182,
-                "dependents_version": "15.8.1",
                 "scorecard": 2.9,
                 "maintained": 0,
-                "primary_package": "npm:nouislider",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "nouislider",
-                    "versions": 116
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.npm:nouislider",
-                    "versions": 39
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "nouislider-algolia-fork",
-                    "versions": 18
-                  },
-                  {
-                    "system": "MAVEN",
-                    "name": "org.webjars.bower:nouislider",
-                    "versions": 6
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@andrewstart/nouislider",
-                    "versions": 4
-                  }
-                ]
+                "registry": "npm",
+                "packages": 9
               }
             },
             {
@@ -11391,20 +11064,13 @@
               "name": "adoption",
               "value": 0.3873,
               "weight": 0.1,
-              "detail": "3 dependents of npm:is-up@5.0.0; OpenSSF scorecard 2.9/10; published as npm:is-up",
+              "detail": "3 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.9/10",
               "evidence": {
                 "dependents": 3,
-                "dependents_version": "5.0.0",
                 "scorecard": 2.9,
                 "maintained": 0,
-                "primary_package": "npm:is-up",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "is-up",
-                    "versions": 22
-                  }
-                ]
+                "registry": "npm",
+                "packages": 1
               }
             },
             {

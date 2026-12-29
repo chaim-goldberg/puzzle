@@ -7,7 +7,7 @@
       "pick_repo_id": 101939229,
       "runner_up": "request/request",
       "runner_up_repo_id": 1283503,
-      "reason": "Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package registry marks it deprecated (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).",
+      "reason": "Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package is marked deprecated in its registry (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).",
       "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
       "risks": [
         "No activity for years: treat as unmaintained.",
@@ -19,7 +19,7 @@
       "rule_trace": [
         {
           "rule": "0 registry status",
-          "effect": "request/request: npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142 -> no depend; mikeal/r2 (fit 0.57, not deprecated) goes first"
+          "effect": "request/request: npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142 -> no depend; mikeal/r2 (fit 0.57, no such problem) goes first"
         },
         {
           "rule": "1 reuse threshold",
@@ -274,10 +274,11 @@
     "allow_gpl_dependencies": false,
     "allow_agpl": false
   },
-  "created_at": "2026-12-29T00:36:38+00:00",
+  "created_at": "2026-12-29T02:14:18+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 0,
     "other_calls": 0,
     "cached_calls": 0,

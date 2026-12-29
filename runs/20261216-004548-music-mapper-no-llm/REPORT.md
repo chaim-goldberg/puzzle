@@ -50,7 +50,7 @@ Reference tt-a1i/archify (score 0.61, fit 0.78) for a big, unusual piece (few di
 | fit | 0.78 | 0.35 | lexical 0.72 (matched codebas, diagram, architectur, visualizat, video, walkthrough); search rank #2 -&gt; 0.87 |
 | health | 1.00 | 0.2 | last push 0d ago; 114 contributors; issues closed in ~4d (median of 8); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 111,034 stars, above the 5,000 floor for this size |
-| adoption | 0.29 | 0.1 | 0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh |
+| adoption | 0.29 | 0.1 | 0 dependents of the npm package deps.dev links to it |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 140 stars over 0.22 days (618.73/day, peak window 0.3x), 12 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -174,7 +174,7 @@ Adapt nexu-io/html-video (score 0.35, fit 0.60) for a big, standard piece (an ob
 **Runner-up:** `dmtrKovalenko/fframes` (★ 7.2k, MIT), score 0.345
 
 **Also considered:**
-- `remotion-dev/remotion`: ★ 80k, MIT-0, score 0.263, `license-unclear`. 🎥 Make videos programmatically with React
+- `remotion-dev/remotion`: ★ 80k, NOASSERTION, score 0.263, `license-unclear`. 🎥 Make videos programmatically with React
 - `ybouane/VideoFlow`: ★ 174, Apache-2.0, score 0.190, `below-floor`. Programmatic video for the web. Define videos with a fluent TypeScript API, compile them…
 - `Zulko/moviepy`: ★ 15k, MIT, score 0.186. Video editing with Python
 - `0xS4N4TG/kinetograph`: ★ 581, Apache-2.0, score 0.139, `below-floor`. A blazingly fast programmatic video engine, made for agents.
@@ -211,7 +211,7 @@ Install: `uv add beets`
 | fit | 0.66 | 0.35 | lexical 0.43 (matched musicbrainz, music, brainz); search rank #1 -&gt; 1.00 |
 | health | 0.88 | 0.2 | last push 2d ago; 821 contributors; issues closed in ~177d (median of 11); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 16,087 stars, above the 500 floor for this size |
-| adoption | 0.69 | 0.1 | 83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets |
+| adoption | 0.69 | 0.1 | 83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 41 stars over 7.96 days (5.03/day, peak window 1.8x), 11 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -254,7 +254,7 @@ Install: `uv add tinytag`
 | fit | 0.75 | 0.35 | lexical 0.61 (matched audio, tag, music, read, file, flac); search rank #2 -&gt; 0.97 |
 | health | 1.00 | 0.2 | last push 3d ago; 28 contributors; issues closed in ~2d (median of 5); latest release 3d ago |
 | popularity | 0.61 | 0.15 | 843 stars, above the 500 floor for this size |
-| adoption | 1.00 | 0.1 | 1,537 dependents of pypi:tinytag@2.3.3; published as pypi:tinytag |
+| adoption | 1.00 | 0.1 | 1,537 dependents of the PyPI package deps.dev links to it |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.126 forks per star looks normal (weak check) (only 2 stars in the recent events feed) |
 
@@ -296,7 +296,7 @@ Install: `uv add librosa`
 | fit | 0.69 | 0.35 | lexical 0.54 (matched music, analysis, audio); search rank #2 -&gt; 0.90 |
 | health | 0.89 | 0.2 | last push 0d ago; 155 contributors; issues closed in ~148d (median of 5); latest release 2d ago |
 | popularity | 0.65 | 0.15 | 10,127 stars, above the 5,000 floor for this size |
-| adoption | 0.76 | 0.1 | 427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa |
+| adoption | 0.76 | 0.1 | 427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | ISC (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 145 stars over 3.05 days (47.29/day, peak window 3.3x), 33 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -383,7 +383,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.77 | 0.35 | lexical 0.61 (matched fuzzy, match, string); search rank #1 -&gt; 1.00 |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -428,7 +428,7 @@ Install: `uv add beets`
 | fit | 0.79 | 0.35 | lexical 0.65 (matched music, tag, manag, musicbrainz, brainz); search rank #1 -&gt; 1.00 |
 | health | 0.88 | 0.2 | last push 2d ago; 821 contributors; issues closed in ~177d (median of 11); latest release 10d ago |
 | popularity | 0.75 | 0.15 | 16,087 stars, above the 5,000 floor for this size |
-| adoption | 0.69 | 0.1 | 83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets |
+| adoption | 0.69 | 0.1 | 83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 41 stars over 7.96 days (5.03/day, peak window 1.8x), 11 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -726,8 +726,8 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 | read | 0 | 0 | 15 | 256 | 0 | 0 / 0 | 17.2 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 45 | 0 | 0 / 0 | 0.0 |
-| **total** | **0** | **0** | **15** | **522** | **0** | **0 / 0** | **18.1** |
+| verify | 0 | 0 | 0 | 45 | 0 | 0 / 0 | 0.1 |
+| **total** | **0** | **0** | **15** | **522** | **0** | **0 / 0** | **18.3** |
 
 GitHub responses: 2.8 MB raw, trimmed to 173 KB before anything reached a model.
 

@@ -2728,29 +2728,18 @@
           ],
           "file_path": "LICENSE.md",
           "notes": ""
-        },
-        {
-          "spdx": "MIT-0",
-          "license_class": "permissive",
-          "source": "license-file-match",
-          "confidence": 0.85,
-          "copyright_lines": [
-            "Copyright © 2026 [Remotion](https://www.remotion.dev)"
-          ],
-          "file_path": "LICENSE.md",
-          "notes": ""
         }
       ],
       "license": {
-        "spdx": "MIT-0",
-        "license_class": "permissive",
-        "source": "license-file-match",
-        "confidence": 0.85,
+        "spdx": "NOASSERTION",
+        "license_class": "unknown",
+        "source": "github-api",
+        "confidence": 0.5,
         "copyright_lines": [
           "Copyright © 2026 [Remotion](https://www.remotion.dev)"
         ],
         "file_path": "LICENSE.md",
-        "notes": "single source: license-file-match; GitHub said NOASSERTION, the license text matched"
+        "notes": "a license file exists but no tool identified it; check by hand"
       },
       "manifests": [
         {

@@ -54,7 +54,7 @@ mutagen is the best fit (fit 0.89): it reads and writes ID3/MP3, MP4/M4A and FLA
 | fit | 0.89 | 0.35 | lexical 0.48 (matched audio, tag, music, mutagen, flac); search rank #1 -&gt; 1.00; LLM 3/3: Strong base: reads and writes MP3, MP4/M4A, FLAC tags including embedded pictures. |
 | health | 0.88 | 0.2 | last push 43d ago; 54 contributors; issues closed in ~175d (median of 11); latest release 174d ago |
 | popularity | 0.80 | 0.15 | 2,001 stars, above the 500 floor for this size |
-| adoption | 0.93 | 0.1 | 1,254 dependents of pypi:mutagen@1.48.1; OpenSSF scorecard 7.6/10; published as pypi:mutagen |
+| adoption | 0.93 | 0.1 | 1,254 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 7.6/10 |
 | license | 0.25 | 0.1 | GPL-2.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. |
 | authenticity | 1.00 | 0.1 | last 19 stars over 28.87 days (0.62/day, peak window 0.8x), 26 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -156,7 +156,7 @@ Install: `uv add librosa`
 | fit | 0.71 | 0.35 | lexical 0.46 (matched music, analysis, audio); search rank #5 -&gt; 0.77; LLM 2.33/3: Standard audio library with tempo and beat tracking functions to estimate BPM. |
 | health | 0.89 | 0.2 | last push 0d ago; 155 contributors; issues closed in ~148d (median of 5); latest release 2d ago |
 | popularity | 0.65 | 0.15 | 10,127 stars, above the 5,000 floor for this size |
-| adoption | 0.76 | 0.1 | 427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa |
+| adoption | 0.76 | 0.1 | 427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | ISC (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 145 stars over 3.05 days (47.29/day, peak window 3.3x), 33 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -251,7 +251,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.70 | 0.35 | lexical 0.59 (matched fuzzy, match, string, distanc); search rank #1 -&gt; 1.00; LLM 2/3: Fast fuzzy string metrics; strong base, but accent and suffix handling must be added. |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -297,7 +297,7 @@ The piece is explicitly "a reference design" for import flow, match confidence a
 | fit | 0.90 | 0.35 | lexical 0.53 (matched music, manag, tag, musicbrainz, brainz); search rank #1 -&gt; 1.00; LLM 3/3: Mature Python library manager and MusicBrainz tagger with plugin system. |
 | health | 0.88 | 0.2 | last push 2d ago; 821 contributors; issues closed in ~177d (median of 11); latest release 10d ago |
 | popularity | 0.75 | 0.15 | 16,087 stars, above the 5,000 floor for this size |
-| adoption | 0.69 | 0.1 | 83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets |
+| adoption | 0.69 | 0.1 | 83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 41 stars over 7.96 days (5.03/day, peak window 1.8x), 11 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -342,7 +342,7 @@ Install: `uv add tenacity`
 | fit | 0.72 | 0.35 | lexical 0.26 (matched retry); search rank #11 -&gt; 0.10; LLM 3/3: Mature general-purpose retry decorator with exponential backoff and wait strategies. |
 | health | 0.90 | 0.2 | last push 14d ago; 118 contributors; latest release 70d ago; n/a (neutral): issues |
 | popularity | 1.00 | 0.15 | 8,849 stars, above the 500 floor for this size |
-| adoption | 0.90 | 0.1 | 21,514 dependents of pypi:tenacity@9.2.1; OpenSSF scorecard 6.7/10; published as pypi:tenacity |
+| adoption | 0.90 | 0.1 | 21,514 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 6.7/10 |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.049 forks per star looks normal (weak check) (only 14 stars in the recent events feed) |
 
@@ -390,7 +390,7 @@ Install: `uv add tqdm`
 | fit | 0.90 | 0.35 | lexical 0.51 (matched progress, cli); search rank #1 -&gt; 1.00; LLM 3/3: Fast extensible CLI progress meter that wraps iterables, directly fitting file scanning. |
 | health | 0.90 | 0.2 | last push 0d ago; 146 contributors; latest release 0d ago; n/a (neutral): issues |
 | popularity | 1.00 | 0.15 | 31,407 stars, above the 500 floor for this size |
-| adoption | 0.66 | 0.1 | 30 dependents of pypi:tqdm@4.68.3; OpenSSF scorecard 7.1/10; published as pypi:tqdm |
+| adoption | 0.66 | 0.1 | 30 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 7.1/10 |
 | license | 0.50 | 0.1 | NOASSERTION (unknown): License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. |
 | authenticity | 1.00 | 0.1 | last 31 stars over 17 days (1.76/day, peak window 2x), 71 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -439,7 +439,7 @@ Install: `npm i @antv/g6`
 | fit | 0.86 | 0.35 | lexical 0.32 (matched graph, visualizat); search rank #1 -&gt; 1.00; LLM 3/3: Graph framework with drag, zoom, typed edges, and browser rendering support. |
 | health | 0.91 | 0.2 | last push 2d ago; 231 contributors; issues closed in ~72d (median of 8); latest release 243d ago |
 | popularity | 0.70 | 0.15 | 12,430 stars, above the 5,000 floor for this size |
-| adoption | 0.70 | 0.1 | 151 dependents of npm:@antv/g6@5.1.1; OpenSSF scorecard 4.5/10; published as npm:@antv/g6 |
+| adoption | 0.70 | 0.1 | 151 dependents of the npm package deps.dev links to it; OpenSSF scorecard 4.5/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 32 stars over 18.1 days (1.71/day, peak window 1.2x), 8 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -691,7 +691,7 @@ The piece is big and unusual: an animated, captioned architecture walk-through g
 | fit | 0.74 | 0.35 | lexical 0.53 (matched diagram, architectur, codebas, visualizat); search rank #2 -&gt; 0.89; LLM 2.33/3: Codebase diagrams plus Story video and PR walkthroughs; close, animation fit unconfirmed. |
 | health | 1.00 | 0.2 | last push 0d ago; 114 contributors; issues closed in ~4d (median of 8); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 111,034 stars, above the 5,000 floor for this size |
-| adoption | 0.29 | 0.1 | 0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh |
+| adoption | 0.29 | 0.1 | 0 dependents of the npm package deps.dev links to it |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 140 stars over 0.22 days (618.73/day, peak window 0.3x), 12 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -849,7 +849,7 @@ Install: `npm i hyperframes`
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 145 stars over 0.08 days (1824.55/day, peak window 0.1x), 10 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
-**Runner-up:** `remotion-dev/remotion` (★ 80k, MIT-0), score 0.449
+**Runner-up:** `remotion-dev/remotion` (★ 80k, NOASSERTION), score 0.449
 
 **Also considered:**
 - `nexu-io/html-video`: ★ 5.0k, Apache-2.0, score 0.400. Programmatic video for coding agents — HTML to video on your laptop. Turn HTML, CSS & dat…
@@ -991,7 +991,7 @@ Install: `npm i hyperframes`
 | decide | 0 | 0 | 0 | 0 | 17 | 152,248 / 9,814 | 29.1 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | verify | 0 | 0 | 0 | 214 | 0 | 0 / 0 | 0.1 |
-| **total** | **12** | **144** | **49** | **685** | **81** | **418,404 / 120,921** | **358.8** |
+| **total** | **12** | **144** | **49** | **685** | **81** | **418,404 / 120,921** | **358.9** |
 
 GitHub responses: 9.9 MB raw, trimmed to 236 KB before anything reached a model.
 

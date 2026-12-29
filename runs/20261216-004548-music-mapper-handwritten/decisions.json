@@ -175,7 +175,7 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "remotion-dev/remotion is permissive -> allowed: depend, copy, adapt, reference"
+          "effect": "remotion-dev/remotion is unknown -> allowed: depend, reference"
         },
         {
           "rule": "3 size class",
@@ -716,6 +716,7 @@
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 0,
     "other_calls": 0,
     "cached_calls": 0,
