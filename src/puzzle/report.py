@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from typing import Any
 
-from .identity import printable
+from .identity import printable, scrub, usable
 from .models import (
     CallStats,
     CandidateScore,
@@ -69,7 +69,7 @@ def load_repos(db: Any, *results: Any) -> dict[int, Repo]:
 
 
 def repo_facts(repo_id: int | None, repos: dict[int, Repo] | None,
-               score: CandidateScore | None = None) -> dict[str, Any]:
+               score: CandidateScore | None = None, reads: dict[int, ReadReport] | None = None) -> dict[str, Any]:
     """stars / description / license / pushed_at / language for a repo, best source first."""
     facts: dict[str, Any] = {"stars": None, "description": None, "license": None,
                              "pushed_at": None, "language": None, "archived": False}
@@ -88,6 +88,9 @@ def repo_facts(repo_id: int | None, repos: dict[int, Repo] | None,
                 facts["license"] = ev["spdx"]
             if facts["pushed_at"] is None and isinstance(ev.get("pushed_at"), str):
                 facts["pushed_at"] = ev["pushed_at"]
+    if facts["description"]:  # the repo owner's own words: they may say "pip install <anything>"
+        proven = {(i.ecosystem, i.name) for i in usable((reads or {}).get(repo_id or 0))}
+        facts["description"] = scrub(facts["description"], proven)
     return facts
 
 
@@ -199,7 +202,7 @@ class _Index:
         return next((s for s in self.scores.get(piece_id, []) if s.repo_id == repo_id), None)
 
     def facts(self, piece_id: str, repo_id: int | None) -> dict[str, Any]:
-        return repo_facts(repo_id, self.repos, self.score(piece_id, repo_id))
+        return repo_facts(repo_id, self.repos, self.score(piece_id, repo_id), self.reads)
 
     def license(self, piece_id: str, repo_id: int | None) -> str | None:
         return resolved_license(repo_id, self.reads, self.facts(piece_id, repo_id))

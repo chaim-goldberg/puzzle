@@ -78,7 +78,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
                 shown.append(s)
         shown.sort(key=lambda s: scored.index(s))
         for s in shown:
-            f = repo_facts(s.repo_id, repos, s)
+            f = repo_facts(s.repo_id, repos, s, reads_by)
             rr = reads_by.get(s.repo_id)
             c = hits_by.get(s.repo_id)
             role = None
@@ -104,7 +104,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         dropped = [[c.full_name, _clip(c.dropped, DETAIL_CHARS)] for c in (ps.candidates if ps else []) if c.dropped]
         pick = next((c for c in cands if c["role"] == "pick"), None)
         if d and d.pick and pick is None:  # pick not in scores (e.g. chosen by hand): still show facts
-            f = repo_facts(d.pick_repo_id, repos)
+            f = repo_facts(d.pick_repo_id, repos, None, reads_by)
             pick = {"name": d.pick, "stars": f["stars"], "license": resolved_license(d.pick_repo_id, reads_by, f),
                     "lc": None}
         out_pieces.append({
