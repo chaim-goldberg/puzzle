@@ -276,29 +276,50 @@ def flagged(piece: Piece, s: CandidateScore, read: ReadReport | None) -> str:
     return "; ".join(f"{k} {v}" for k, v in read.registry.items() if target is None or k == f"{target.ecosystem}:{target.name}")
 
 
+def rules_for(ctx: Context, piece: Piece, s: CandidateScore, read: ReadReport | None,
+              policy: dict) -> tuple[list[Mode], str, str]:
+    """What this piece may use this candidate for: (modes, why the license allows them, what the registry holds
+    against its package). Every rule on a candidate alone is applied here, for a pick and for a merge (merge.py)."""
+    modes, why = allowed_modes_for(
+        s, read, policy, piece=piece, floor_ratio=float(ctx.cfg.get_path("score.floor_mode_ratio", 0.25) or 0.25),
+        min_license_confidence=float(_cfg(ctx, "min_license_confidence", MIN_LICENSE_CONFIDENCE)))
+    # the registry says the package is deprecated, or OSV that its current version is malware
+    problem = flagged(piece, s, read)
+    return [m for m in modes if m != Mode.DEPEND or not problem], why, problem
+
+
+def falls_short(ctx: Context, s: CandidateScore) -> list[str]:
+    """Why a candidate fits too badly to reuse. Empty when it clears the bar."""
+    min_fit, min_total = _cfg(ctx, "min_fit_to_reuse", 0.35), _cfg(ctx, "min_total_to_reuse", 0.40)
+    return ([f"best fit {fit_of(s):.2f} < {min_fit}"] if fit_of(s) < min_fit else []) \
+        + ([f"best total {s.total:.2f} < {min_total}"] if s.total < min_total else [])
+
+
+def modes_if_dependable(ctx: Context, piece: Piece, s: CandidateScore, read: ReadReport | None, policy: dict) -> list[Mode]:
+    """For a dependency this piece didn't pick itself: its modes, or nothing if the rules wouldn't let the piece
+    depend on it. A pick may still be unread, because verify checks it later. Here that is too late."""
+    if read is None or not s.eligible or falls_short(ctx, s):
+        return []
+    modes, _, _ = rules_for(ctx, piece, s, read, policy)
+    return modes if Mode.DEPEND in modes else []
+
+
 def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
                 reads: dict[int, ReadReport], policy: dict) -> _Plan:
     plan = _Plan()
-    min_fit = _cfg(ctx, "min_fit_to_reuse", 0.35)
-    min_total = _cfg(ctx, "min_total_to_reuse", 0.40)
     cands = sorted([s for s in scores if s.eligible], key=lambda s: s.total, reverse=True)
     plan.cands = cands
-    floor_ratio = float(ctx.cfg.get_path("score.floor_mode_ratio", 0.25) or 0.25)
-    min_conf = float(_cfg(ctx, "min_license_confidence", MIN_LICENSE_CONFIDENCE))
+    deprecated: dict[int, str] = {}
     for s in cands:
-        plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
-            s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
+        plan.allowed[s.repo_id], plan.license_why[s.repo_id], problem = rules_for(ctx, piece, s, reads.get(s.repo_id), policy)
+        if problem:
+            deprecated[s.repo_id] = problem
 
-    # Rule 0: the registry says the package is deprecated, or OSV that its current version is malware
-    # -> no new dependency on it, and a healthy candidate that clears the reuse bar goes first
-    deprecated = {s.repo_id: why for s in cands if (why := flagged(piece, s, reads.get(s.repo_id)))}
-    for rid in deprecated:
-        if Mode.DEPEND in plan.allowed[rid]:
-            plan.allowed[rid].remove(Mode.DEPEND)
+    # Rule 0: a package with a registry problem is no new dependency (rules_for), and a healthy candidate that
+    # clears the reuse bar goes first
     if cands and cands[0].repo_id in deprecated:
         top = cands[0]
-        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and fit_of(s) >= min_fit
-                    and s.total >= min_total), None)
+        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and not falls_short(ctx, s)), None)
         effect = f"{top.full_name}: {deprecated[top.repo_id]} -> no depend"
         if alt is not None:
             cands.remove(alt)
@@ -318,15 +339,9 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.notes.append("No eligible candidate was found" + (f" ({n_all} failed hard gates)" if n_all else "") + ".")
         return plan
     best = cands[0]
-    bfit = fit_of(best)
-    if bfit < min_fit or best.total < min_total:
+    if why := falls_short(ctx, best):
         plan.below_threshold = True
         plan.runner_up = best
-        why = []
-        if bfit < min_fit:
-            why.append(f"best fit {bfit:.2f} < {min_fit}")
-        if best.total < min_total:
-            why.append(f"best total {best.total:.2f} < {min_total}")
         plan.trace.append(RuleStep(rule="1 reuse threshold",
                                    effect=f"{best.full_name}: {' and '.join(why)} -> build"))
         plan.notes.append(f"The closest candidate, {best.full_name}, falls short ({', '.join(why)}), "
@@ -335,7 +350,8 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.allowed = {s.repo_id: [Mode.REFERENCE] for s in cands}
         return plan
     plan.trace.append(RuleStep(rule="1 reuse threshold",
-                               effect=f"{best.full_name}: fit {bfit:.2f} >= {min_fit}, total {best.total:.2f} >= {min_total} -> reuse possible"))
+                               effect=f"{best.full_name}: fit {fit_of(best):.2f} >= {_cfg(ctx, 'min_fit_to_reuse', 0.35)}, "
+                                      f"total {best.total:.2f} >= {_cfg(ctx, 'min_total_to_reuse', 0.40)} -> reuse possible"))
 
     # Rule 2: license x policy
     top_allowed = plan.allowed[best.repo_id]

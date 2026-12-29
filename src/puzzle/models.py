@@ -369,6 +369,7 @@ TRUST_NOTE = ("Puzzle only checks the Install line. Other text comes from repo o
 class DecisionResult(BaseModel):
     note: str = TRUST_NOTE
     decisions: list[Decision]
+    merge: str = ""  # MergeResult.id of the merge these decisions went through; empty = none
     policy: dict[str, Any] = Field(default_factory=dict)
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)
@@ -509,6 +510,7 @@ class MergeChange(BaseModel):
 
 
 class MergeResult(BaseModel):
+    id: str = ""  # a hash of the decisions it started from. It counts only while decisions.json names it (RunStore.merge)
     dependencies_before: int = 0
     dependencies_after: int = 0
     ratings: list[CoverRating] = Field(default_factory=list)

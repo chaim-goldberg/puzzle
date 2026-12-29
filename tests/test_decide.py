@@ -434,6 +434,21 @@ def test_registry_deprecated_top_pick_yields_to_healthy_runner_up(ctx):
     assert "registry" in rules(d)
 
 
+def test_a_runner_up_that_fits_badly_does_not_go_first(ctx):
+    dep = read("request/request", kb=300, pkgs={"npm": "request"})
+    dep.registry = {"npm:request": "deprecated: see issue 3142"}
+    for bad in (cand("sindresorhus/ky", 0.6, fit=0.34), cand("sindresorhus/ky", 0.24, fit=0.6)):
+        d = run(ctx, piece(size=SizeClass.COMMODITY, language="javascript"), [cand("request/request", 0.8), bad],
+                [dep, read("sindresorhus/ky", kb=60, pkgs={"npm": "ky"})])
+        assert d.pick == "request/request" and d.mode != Mode.DEPEND
+
+
+def test_the_language_of_the_piece_decides_what_counts_as_a_package(ctx):
+    """A Go module installs from the repo's own path. The same repo is no dependency for a Python piece."""
+    for language, mode in (("go", Mode.DEPEND), ("python", Mode.ADAPT)):
+        assert run(ctx, piece(language=language), [cand("a/mod", 0.8)], [read("a/mod")]).mode == mode
+
+
 def test_malware_in_the_current_release_is_never_a_dependency(ctx):
     hit, ok = read("acme/graphs", pkgs={"npm": "graphs"}), read("acme/clean", pkgs={"npm": "clean"})
     hit.registry = {"npm:graphs": "malware: version 5.3.1, the one an install fetches now, is listed as malicious (MAL-2026-1)"}
