@@ -716,6 +716,21 @@ def test_what_a_package_leaves_running_on_the_mac_is_stopped(failed):
         bystander.kill()
 
 
+def test_if_every_process_looks_like_a_leftover_none_is_stopped(tmp_path, monkeypatch):
+    """Run on someone's own Mac, a broken check must not end everything they have open."""
+    class Fooled:
+        def __call__(self, pid, operation, how, name):
+            return 1 if name.value.endswith(b".other") else 0
+
+    killed = []
+    monkeypatch.setattr(run_one.os, "kill", lambda pid, how: killed.append(pid))
+    monkeypatch.setattr(run_one.sys, "platform", "darwin")
+    monkeypatch.setattr(run_one.ctypes, "CDLL", lambda path: type("Lib", (), {"sandbox_check": Fooled()})())
+    with pytest.raises(run_one.Stop):
+        run_one.Mac(run_one.Trail(), tmp_path).stop_leftovers()
+    assert killed == []
+
+
 @pytest.mark.parametrize("rule,want", [
     ([" resolve", {"code": 1, "out": "error: Failed to clone repository https://github.com/a/b.git:\n    fatal: early EOF"}],
      ("fail", "install-failed", "install")),

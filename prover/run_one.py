@@ -520,6 +520,8 @@ class Mac:
             left = [p for p in pids if may_look_up(p, self.mark) and not may_look_up(p, f"{self.mark}.other")]
             if not left:
                 return
+            if os.getpid() in left:  # this process isn't in the sandbox, so the check is broken: end nothing
+                break
             for pid in left:
                 with contextlib.suppress(ProcessLookupError):
                     os.kill(pid, signal.SIGKILL)

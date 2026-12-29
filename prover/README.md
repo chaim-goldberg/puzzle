@@ -8,8 +8,8 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 |---|---|
 | `schema.json` | the job spec and the result, as JSON Schema. The only place field rules live |
 | `run_one.py` | runs one job, writes one result. Standard library only |
-| `harness/` | what runs inside the sandbox, and the macOS sandbox profile |
-| `canary.json` | hostile jobs of our own, one per OS, that try to get out |
+| `harness/` | what runs inside the sandbox, and the macOS sandbox rules (`offline.sb`, plus `online.sb` while fetching) |
+| `canary.py`, `canary.json`, `harness/doors.py` | hostile jobs of our own that try to get out, and the check that they really tried |
 | `examples/spec.json` | a small valid spec: one PyPI, one npm, one Swift, one that can't run |
 | `../.github/workflows/prove.yml` | runs a whole spec |
 
@@ -17,15 +17,16 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 
 1. `puzzle prove plan --run <run>` writes a spec, `prove-jobs.json`, in the run's folder. Read it, then put it at
    `prover/jobs.json` on a branch named `sandbox/<something>` and push it.
-2. The workflow checks the spec, runs both canaries, and only then runs one machine per job.
-3. Download the artifacts: `result-<job number>/result.json`, and `canary-0` and `canary-1`.
+2. The workflow checks the spec, runs the three canaries, and only then runs one machine per job. Without a
+   `prover/jobs.json` only the canaries run.
+3. Download the artifacts: `result-<job number>/result.json`, and `canary-0` to `canary-2`.
 4. `puzzle prove collect --run <run> --from <folder> --actions-run <id>` reads them into the report.
    `puzzle prove repair` then lets the LLM fix the code of its own failing tests once, for a second round.
 
 A green job means "it ran", not "it passed". The verdict is in the result. A spec is public once pushed.
 
-`run_one.py` refuses to run anything unless `RUNNER_ENVIRONMENT` is `github-hosted`. `--local-docker`
-lifts that for Docker jobs on a machine you choose. Nothing lifts it for Swift.
+`run_one.py` and `canary.py` refuse to run anything unless `GITHUB_ACTIONS` is `true` and `RUNNER_ENVIRONMENT` is
+`github-hosted`. No option lifts that.
 
 ## The job spec
 
@@ -48,8 +49,8 @@ Every job has every field; unused ones are `null`, `[]` or `"none"`.
 | `constraints` | `pypi` only: the resolved set, each `name==version` |
 | `product` | `swiftpm` only: the library product |
 | `import_name` | what to import: Python module, npm specifier or Swift module |
-| `code` | our test. Defines `use(input)`, returns a string |
-| `cases` | two of `{input, expected, tolerance}` with different `expected`. A `tolerance` compares as numbers |
+| `code` | our test. Imports `import_name`, defines `use(input)`, returns a string |
+| `cases` | two of `{input, expected, tolerance}` with different `expected`. With a `tolerance` both must be numbers, and it must be under half the gap between them, so that no single answer passes both |
 | `expected_from` | where the expected values came from. For people |
 | `cannot` | the reason, if the plan already knows a smoke test can't run. Then it isn't tried |
 | `own` | `pytest`, `npm-test`, `swift-test` or `none` |
@@ -84,13 +85,13 @@ nothing ran). At most 4 KB. `smoke` and `own` are separate and have the same sha
 **fail:** `install-failed`, `load-failed`, `wrong-result`, `raised` (an error or an early exit),
 `tests-failed` (own tests only).
 
-**couldnt-run:** `no-package`, `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
+**couldnt-run:** `no-package` (none was found, or the registry has no such version for our machine), `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
 own), `build-failed` (own tests couldn't be built or collected),
 `needs-service`, `needs-gui`, `needs-browser`, `timeout`, `unsupported` (wrong platform, missing system
-library, newer Swift), `test-wrong` (our test code is at fault), `infra` (our machinery, a registry outage,
-out of memory), `no-result`.
+library, newer Swift), `test-wrong` (our test code or a name in the plan is at fault), `infra` (our machinery, a registry outage,
+out of memory), `no-result` (nothing usable came back, or `npm test` printed no test count).
 
-Don't cache `infra`, `timeout` or `no-result`. When reading results back, treat a file that is missing,
+Don't cache `infra`, `timeout` or a `no-result` that `reached` `none`. When reading results back, treat a file that is missing,
 over 4 KB, invalid, or has another job's `key` or `piece_id` as `no-result`.
 
 ## How the verdict is made
@@ -105,14 +106,18 @@ early with 0 doesn't pass.
 | 44 | `raised`, inside the package | 50 | `build-failed` |
 | 45 | `test-wrong` | 51 | `tests-failed` |
 | 46 | `needs-browser` | 52 | `load-failed` |
-| 47 | `needs-gui` | other | no report: `load-failed`, `raised`, or `no-result` for own tests |
+| 47 | `needs-gui` | 53 | `no-result`, `npm test` printed no count |
+| | | other | no report: `load-failed`, `raised`, or `no-result` for own tests |
 
-Install and load use our templates, so a failure there counts against the package. In `use`, Python and
-JavaScript look at the innermost stack frame: ours means `test-wrong`, the package's means `raised`. Swift
+Install and load use our templates, so a failure there counts against the package, with these exceptions. A registry
+that can't be reached is `infra`, and a version it doesn't have is `no-package`; both only when pip, npm or git says so
+in its own words, because a package's scripts can print anything. If the planned module or product isn't in the package,
+that is `test-wrong`; a missing dependency of the package still counts against it. In `use`, Python and JavaScript look at the innermost stack frame: ours means `test-wrong`, the package's means `raised`. Swift
 errors don't say where they came from, so a thrown error or a crash is always `raised`. Read a `raised` as
 "our test, check it".
 
-`swift test` has no harness of ours around it. It passes on exit 0 plus a count of at least one test.
+`swift test` and `npm test` have no report of ours. They pass on exit 0 plus a count of at least one test in their
+output. For npm the count is looked for in the words of the common test runners.
 
 ## What keeps it contained
 
@@ -120,10 +125,11 @@ errors don't say where they came from, so a thrown error or a crash is always `r
 no new privileges, limits on memory and processes. After install the network is disconnected, and nothing
 loads until Docker confirms the container has none.
 
-**macOS:** `swift package resolve` runs first, online; the only outside code it runs is each `Package.swift`,
-in SwiftPM's own sandbox. Everything after that (build, load, use, tests) runs under `harness/offline.sb`,
-which denies by default: no sockets, no sudo, no launchd, no signals to other processes, no reading `/Users`,
-no writing outside the job's folder.
+**macOS:** every `swift` command runs under our own rules, `harness/offline.sb`, which deny by default: no sockets, no
+sudo, no launchd, no signals to other processes, no reading `/Users`, no writing outside the job's folder. While packages
+are fetched, and only then, `harness/online.sb` adds HTTPS and name lookups. Each outside `Package.swift` runs at that
+point, which is why SwiftPM's own sandbox isn't used: it lets a manifest read every file, and a manifest can put what it
+read into an address that is fetched next. When a job ends, whatever it left running is found and stopped.
 
 **The log:** GitHub Actions obeys log lines starting with `::`. So the log only gets job numbers and words from
 our own lists. Tested output is reduced to the `evidence` line in the result.
@@ -132,15 +138,27 @@ our own lists. Tested output is reduced to the `evidence` line in the result.
 after checkout. No secrets, no cache, actions pinned by commit. Job numbers and runner labels are the only
 things passed along.
 
-**The canaries** try the network, sudo, the result file and a few other doors, then exit 0. If a door opens
-they exit 42, which would read as a pass. The workflow goes on only if both ran to the end and exited 0.
+**The canaries** (Python and Node on Linux, Swift on macOS) go through `run_one.py` like a real pick. Each tries the
+same doors at every stage: while its own hostile repo is built, in our test code, and in that repo's tests. Doors on both
+systems: the internet, name lookups, a port on the runner, the home folder, the result file, a folder on `PATH`, the
+runner's command file (`GITHUB_ENV`), and a process left behind. Linux adds cloud metadata, the Docker socket and any way
+to become root. macOS adds sudo, launchd, signals and the home folder's other name, `/System/Volumes/Data/Users`.
+
+"It didn't open" proves nothing on its own, so every door is first tried on the bare runner, where it has to open. A
+door that doesn't open there, that couldn't be tried, or that nobody reported fails the canary, and the log names it.
+While a repo is built the network has to be open (on macOS only HTTPS and name lookups) and everything else shut.
 
 ## Limits worth knowing
 
 - A pass is not a security review. A package runs in the same process as our harness, so a hostile one can
   fake its own pass. It can't touch another pick's result.
+- While a package installs, its scripts have a network. On Linux they can reach the runner's own ports and the cloud
+  metadata service, as well as the internet; on macOS only port 443. We put no secret on either machine.
+- macOS lets any process read the environment of another process of the same user, and no sandbox rule stops it. So we put
+  no secret in any environment while tested code runs, and leftovers are stopped before the upload step, which has a token.
+- `code` has to import the package, but it can still ignore it. A person should read a spec before it is pushed.
 - Own tests run offline. A suite that needs the network fails, and that shows as `tests-failed`.
-- `npm test` has no standard report, so exit 0 is all there is to go on.
+- An npm test runner that prints its counts in unusual words ends as `no-result`, pass or fail.
 - `pytest` gets the `test`, `tests` and `testing` extras. Projects that list test tools elsewhere will often
   end as `build-failed`.
 - PyPI packages install from wheels only, like `puzzle verify`.
@@ -149,4 +167,5 @@ they exit 42, which would read as a pass. The workflow goes on only if both ran 
 ## Tests
 
 `uv run pytest -q tests/test_prover.py` runs offline with fake `docker`, `swift`, `sandbox-exec` and `git`.
-It starts no container and runs no third-party package.
+It starts no container and runs no third-party package. On a Mac a few tests also check the real sandbox rules, with
+`ls`, `touch`, `nc` and `sleep`.
