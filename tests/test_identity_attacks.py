@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import time
 
 import pytest
@@ -33,6 +34,7 @@ from test_identity import net as net  # noqa: PLC0414 - the fixture
 
 from conftest import put_fixture
 from puzzle.board import board_data
+from puzzle.config import PROJECT_ROOT
 from puzzle.decide import decide
 from puzzle.identity import attach, identify, install_command, install_target, primary, scrub
 from puzzle.manifests import parse_manifest
@@ -185,6 +187,8 @@ def test_a_signed_build_from_another_repo_beats_the_publishers_link(net):
     assert identify(net, "npm", NAME, report({"name": NAME})).status == WRONG
 
 
+# Stays open: this looks exactly like an honest package without a signed build record, and 54 of the 80
+# confirmed packages in the saved runs have no record naming their repo. A warning on all of those says nothing.
 @bug("known gap (DESIGN 64): a squatter who links back to the repo that declares the name is confirmed")
 def test_squatting_a_declared_but_never_published_name_is_not_confirmed(net):
     """acme/famous is an app whose package.json lacks "private": true and was never published. Anyone can
@@ -226,25 +230,40 @@ def test_adoption_line_never_names_an_unproven_package(net):
     assert NAME not in md and NAME not in board
 
 
-@bug("the committed board and report print packages nobody proved (signals.py:502)")
-def test_saved_music_mapper_run_names_no_unproven_package():
-    """#11's exit test says the saved run is regenerated: no board card may name a package its reads don't back."""
-    from puzzle.config import PROJECT_ROOT
+SAVED_RUNS = sorted(p.parent for p in (PROJECT_ROOT / "runs").glob("2*/reads.json"))
 
-    folder = PROJECT_ROOT / "runs" / "20261216-004548-music-mapper"
-    reads = {r["repo_id"]: r for r in json.loads((folder / "reads.json").read_text())["reports"]}
-    board = (folder / "board.html").read_text()
+
+def unproven_names(folder) -> list[str]:
+    """Every `registry:name` in the files a person or agent reads, minus the ones the run's own reads back."""
+    reads = json.loads((folder / "reads.json").read_text())["reports"]
+    proven = {f"{i['ecosystem']}:{i['name']}".lower() for r in reads for i in r["identities"] or []
+              if i["status"] in ("confirmed", "unconfirmed")}
+    queries = {h["query"] for p in json.loads((folder / "search.json").read_text())["pieces"] for c in p["candidates"] for h in c["hits"]}
     bad = []
-    for piece in json.loads((folder / "scores.json").read_text())["pieces"]:
-        for s in piece["scores"]:
-            named = next(((p.get("evidence") or {}).get("primary_package") for p in s["parts"] if p["name"] == "adoption"), None)
-            if named and s["repo_id"] in reads and f"published as {named}" in board:
-                eco, name = named.split(":", 1)
-                ok = {(i["ecosystem"], i["name"].lower()) for i in reads[s["repo_id"]]["identities"] or []
-                      if i["status"] in ("confirmed", "unconfirmed")}
-                if (eco, name.lower()) not in ok:
-                    bad.append(f"{s['full_name']}: {named}")
-    assert not bad
+    for f in ("REPORT.md", "ASSEMBLY.md", "VERIFY.md", "THIRD_PARTY_NOTICES.md", "board.html", "decisions.json", "scores.json",
+              "puzzle-ledger.json"):
+        text = (folder / f).read_text()
+        for q in queries:  # the board lists Puzzle's own searches, such as "npm:date library"
+            text = text.replace(json.dumps(q), "")
+        for name in re.findall(r"(?<![\w.])((?:npm|pypi|cargo):@?[A-Za-z0-9][\w./-]*[\w])", text):
+            if name.lower() not in proven:
+                bad.append(f"{f}: {name}")
+    return sorted(set(bad))
+
+
+@pytest.mark.parametrize("folder", SAVED_RUNS, ids=lambda p: p.name)
+def test_saved_runs_name_no_unproven_package(folder):
+    """#11's exit test says the saved runs are corrected: nothing a reader sees names a package the reads don't back."""
+    assert unproven_names(folder) == []
+
+
+@pytest.mark.parametrize("folder", SAVED_RUNS, ids=lambda p: p.name)
+def test_saved_runs_do_not_call_remotion_open_source(folder):
+    """Its LICENSE.md borrows MIT's first words but sells company licenses."""
+    for r in json.loads((folder / "reads.json").read_text())["reports"]:
+        if r["full_name"] == "remotion-dev/remotion":
+            assert r["license"]["license_class"] == "unknown" and "MIT-0" not in json.dumps([r["license"], r["licenses"]])
+    assert "MIT-0)" not in (folder / "REPORT.md").read_text() and '"license":"MIT-0"' not in (folder / "board.html").read_text()
 
 
 def test_a_made_up_llm_pick_does_not_carry_a_command_into_the_board(net):
