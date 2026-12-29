@@ -24523,7 +24523,7 @@
               "name": "fit",
               "value": 0.8901,
               "weight": 0.35,
-              "detail": "lexical 0.48 (matched updat, maco, softwar); search rank #1 -> 1.00; LLM 3/3: Standard macOS framework for checking, verifying, and installing signed app updates.",
+              "detail": "lexical 0.48 (matched updat, maco, softwar); search rank #1 -> 1.00; LLM 3/3: Standard macOS framework for checking, verifying (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.291,
                 "matched": {
@@ -24556,7 +24556,7 @@
                 "llm": "rated by claude-cli (3 passes: [3, 3, 3])",
                 "lexical": 0.477,
                 "llm_rating": 3.0,
-                "llm_why": "Standard macOS framework for checking, verifying, and installing signed app updates.",
+                "llm_why": "Standard macOS framework for checking, verifying (part removed by Puzzle).",
                 "deep_checked": true
               }
             },
@@ -24702,7 +24702,7 @@
               "name": "fit",
               "value": 0.701,
               "weight": 0.35,
-              "detail": "lexical 0.68 (matched updat, maco, softwar, install, stor, download); search rank #11 -> 0.39; LLM 2.33/3: Swift Mac updater with Sparkle support, verification, and one-click install; updates other apps.",
+              "detail": "lexical 0.68 (matched updat, maco, softwar (part removed by Puzzle). search rank #11 -> 0.39; LLM 2.33/3: Swift Mac updater with Sparkle support, verification (part removed by Puzzle). updates other apps.",
               "evidence": {
                 "coverage": 0.522,
                 "matched": {
@@ -24736,7 +24736,7 @@
                 "llm": "rated by claude-cli (3 passes: [2, 3, 2])",
                 "lexical": 0.677,
                 "llm_rating": 2.33,
-                "llm_why": "Swift Mac updater with Sparkle support, verification, and one-click install; updates other apps.",
+                "llm_why": "Swift Mac updater with Sparkle support, verification (part removed by Puzzle). updates other apps.",
                 "deep_checked": true
               }
             },
@@ -24867,7 +24867,7 @@
               "name": "fit",
               "value": 0.4567,
               "weight": 0.35,
-              "detail": "lexical 0.28 (matched updat, maco); search rank #2 -> 0.78; LLM 1.33/3: Mac utility notifying users of app updates; does not install them.",
+              "detail": "lexical 0.28 (matched updat, maco); search rank #2 -> 0.78; LLM 1.33/3: Mac utility notifying users of app updates; (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.123,
                 "matched": {
@@ -24899,7 +24899,7 @@
                 "llm": "rated by claude-cli (3 passes: [1, 2, 1])",
                 "lexical": 0.285,
                 "llm_rating": 1.33,
-                "llm_why": "Mac utility notifying users of app updates; does not install them.",
+                "llm_why": "Mac utility notifying users of app updates; (part removed by Puzzle).",
                 "deep_checked": true
               }
             },
@@ -25529,7 +25529,7 @@
               "name": "fit",
               "value": 0.284,
               "weight": 0.35,
-              "detail": "lexical 0.41 (matched updat, auto); search rank #12 -> 0.38; LLM 0.67/3: Automates Windows app updates via winget; related but not Mac.",
+              "detail": "lexical 0.41 (matched updat, auto); search rank #12 -> 0.38; LLM 0.67/3 (part removed by Puzzle). related but not Mac.",
               "evidence": {
                 "coverage": 0.227,
                 "matched": {
@@ -25562,7 +25562,7 @@
                 "llm": "rated by claude-cli (3 passes: [1, 1, 0])",
                 "lexical": 0.411,
                 "llm_rating": 0.67,
-                "llm_why": "Automates Windows app updates via winget; related but not Mac."
+                "llm_why": "(part removed by Puzzle). related but not Mac."
               }
             },
             {
@@ -26161,7 +26161,7 @@
               "name": "fit",
               "value": 0.161,
               "weight": 0.35,
-              "detail": "lexical 0.28 (matched updat, maco); search rank #3 -> 0.72; LLM 0/3: Manages CocoaPods dependency releases; not app self-updating.",
+              "detail": "lexical 0.28 (matched updat, maco); search rank #3 -> 0.72; LLM 0/3 (part removed by Puzzle). not app self-updating.",
               "evidence": {
                 "coverage": 0.123,
                 "matched": {
@@ -26192,7 +26192,7 @@
                 "llm": "rated by claude-cli (3 passes: [0, 0, 0])",
                 "lexical": 0.285,
                 "llm_rating": 0.0,
-                "llm_why": "Manages CocoaPods dependency releases; not app self-updating."
+                "llm_why": "(part removed by Puzzle). not app self-updating."
               }
             },
             {
@@ -27111,7 +27111,7 @@
               "name": "fit",
               "value": 0.0797,
               "weight": 0.35,
-              "detail": "lexical 0.21 (matched maco); search rank #22 -> 0.25; LLM 0/3: UI framework; no update checking or installing for Mac apps.",
+              "detail": "lexical 0.21 (matched maco); search rank #22 -> 0.25; LLM 0/3: UI framework; (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.076,
                 "matched": {
@@ -27141,7 +27141,7 @@
                 "llm": "rated by claude-cli (3 passes: [0, 0, 0])",
                 "lexical": 0.213,
                 "llm_rating": 0.0,
-                "llm_why": "UI framework; no update checking or installing for Mac apps."
+                "llm_why": "UI framework; (part removed by Puzzle)."
               }
             },
             {
@@ -27584,7 +27584,7 @@
               "name": "fit",
               "value": 0.042,
               "weight": 0.35,
-              "detail": "lexical 0.00 (matched nothing); search rank #23 -> 0.30; LLM 0/3: Reverse engineering toolkit; unrelated to update checking or installing.",
+              "detail": "lexical 0.00 (matched nothing); search rank #23 -> 0.30; LLM 0/3: Reverse engineering toolkit; (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.0,
                 "matched": {},
@@ -27613,7 +27613,7 @@
                 "llm": "rated by claude-cli (3 passes: [0, 0, 0])",
                 "lexical": 0.0,
                 "llm_rating": 0.0,
-                "llm_why": "Reverse engineering toolkit; unrelated to update checking or installing."
+                "llm_why": "Reverse engineering toolkit; (part removed by Puzzle)."
               }
             },
             {
@@ -38050,6 +38050,7 @@
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 57,
     "other_calls": 30,
     "cached_calls": 2,

@@ -156,12 +156,13 @@ After: `3a` (step 11).
 ### 13. `3c`: Auto-update a Mac app shipped outside the App Store (depend)
 
 - **Install:** `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<latest release tag>")`
-- **Source:** `sparkle-project/Sparkle` (BSD-2-Clause), package `swiftpm:https://github.com/sparkle-project/Sparkle`
+- **Source:** `sparkle-project/Sparkle` (NOASSERTION), package `swiftpm:https://github.com/sparkle-project/Sparkle`
 - **Wire:** add a thin adapter module (e.g. `adapters/3c.py`) exposing only what "Auto-update a Mac app shipped outside the App Store" needs; the rest of the code imports from the adapter.
 - **Start from:** `BinaryDelta/main.swift`, `generate_appcast/main.swift`, `generate_keys/main.swift`, `sign_update/main.swift` in its source/docs.
 - **Obligations:**
   - Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
-- **Watch out:** License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.
+  - Confirm the license by hand (or with scancode) before distributing.
+- **Watch out:** License not identified by tools (NOASSERTION): confirm it by hand before distributing. License findings disagree (NOASSERTION, Zlib): check per-file headers.
 
 ### 14. `3d`: User-set global keyboard shortcuts in a Mac app (depend)
 

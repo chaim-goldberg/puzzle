@@ -503,10 +503,11 @@
       "pick_repo_id": 274782,
       "runner_up": "electron-userland/electron-builder",
       "runner_up_repo_id": 35998691,
-      "reason": "Depend on sparkle-project/Sparkle (score 0.44, fit 0.71) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\"). Runner-up: electron-userland/electron-builder (0.28).",
-      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "reason": "Depend on sparkle-project/Sparkle (score 0.44, fit 0.71) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. Install: .package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\"). Runner-up: electron-userland/electron-builder (0.28).",
+      "license_consequence": "NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.",
       "risks": [
-        "License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers."
+        "License not identified by tools (NOASSERTION): confirm it by hand before distributing.",
+        "License findings disagree (NOASSERTION, Zlib): check per-file headers."
       ],
       "install_hint": ".package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\")",
       "install_note": null,
@@ -518,7 +519,7 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "sparkle-project/Sparkle is permissive -> allowed: depend, copy, adapt, reference"
+          "effect": "sparkle-project/Sparkle is unknown -> allowed: depend, reference"
         },
         {
           "rule": "3 size class",
@@ -531,8 +532,6 @@
       ],
       "allowed_modes": [
         "depend",
-        "copy",
-        "adapt",
         "reference",
         "build"
       ],

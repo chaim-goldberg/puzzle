@@ -1,6 +1,6 @@
 {
   "project": "music mapper no llm",
-  "generated_at": "2026-12-29T00:36:38+00:00",
+  "generated_at": "2026-12-29T17:48:12+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -29,7 +29,7 @@
       "obligations": [
         "Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -58,7 +58,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -82,7 +82,7 @@
       "obligations": [
         "Clean-room: study NickeManarin/ScreenToGif for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -112,7 +112,7 @@
         "Mark the files as modified (header comment with date and what changed).",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "adapted from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -144,7 +144,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -171,7 +171,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -198,7 +198,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -226,7 +226,7 @@
       "obligations": [
         "Clean-room: study worldveil/dejavu for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -260,7 +260,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -290,7 +290,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -321,7 +321,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -347,7 +347,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -360,9 +360,9 @@
       "commit_sha": "47be06c373efdab53f7a6325c1a936d0c5b0976e",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "BSD-2-Clause",
+      "spdx_root": "NOASSERTION",
       "spdx_files": {
-        "LICENSE": "BSD-2-Clause",
+        "LICENSE": "NOASSERTION",
         "Vendor/ed25519-sparkle/license.txt": "Zlib"
       },
       "license_source": "license-file-match",
@@ -382,11 +382,14 @@
       "modified": false,
       "package": "swiftpm:https://github.com/sparkle-project/Sparkle",
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Confirm the license by hand (or with scancode) before distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
-      "notes": []
+      "notes": [
+        "License reported as NOASSERTION: confirm by hand or with scancode."
+      ]
     },
     {
       "component": "User-set global keyboard shortcuts in a Mac app",
@@ -410,7 +413,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -437,7 +440,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:38+00:00",
+      "date": "2026-12-29T17:48:12+00:00",
       "source_role": "depends on",
       "notes": []
     }

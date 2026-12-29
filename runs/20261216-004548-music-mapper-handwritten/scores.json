@@ -26380,7 +26380,7 @@
               "name": "fit",
               "value": 0.4629,
               "weight": 0.35,
-              "detail": "lexical 0.67 (matched maco, updat, softwar, stor); search rank #9 -> 0.24; LLM 1.33/3: Mac updater covering many sources with verified one-click installs, but it updates other apps, not yours.",
+              "detail": "lexical 0.67 (matched maco, updat, softwar, stor); search rank #9 -> 0.24; LLM 1.33/3 (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.512,
                 "matched": {
@@ -26411,7 +26411,7 @@
                 "llm": "rated by claude-cli (3 passes: [2, 1, 1])",
                 "lexical": 0.67,
                 "llm_rating": 1.33,
-                "llm_why": "Mac updater covering many sources with verified one-click installs, but it updates other apps, not yours.",
+                "llm_why": "Removed by Puzzle: this text talked about installing something.",
                 "deep_checked": true
               }
             },
@@ -26724,7 +26724,7 @@
               "name": "fit",
               "value": 0.3164,
               "weight": 0.35,
-              "detail": "lexical 0.29 (matched maco, updat); search rank #7 -> 0.27; LLM 1/3: Notifies users about app updates in Swift, but does not install them.",
+              "detail": "lexical 0.29 (matched maco, updat); search rank #7 -> 0.27; LLM 1/3: Notifies users about app updates in Swift (part removed by Puzzle).",
               "evidence": {
                 "coverage": 0.13,
                 "matched": {
@@ -26751,7 +26751,7 @@
                 "llm": "rated by claude-cli (3 passes: [1, 1, 1])",
                 "lexical": 0.294,
                 "llm_rating": 1.0,
-                "llm_why": "Notifies users about app updates in Swift, but does not install them."
+                "llm_why": "Notifies users about app updates in Swift (part removed by Puzzle)."
               }
             },
             {
@@ -27499,7 +27499,7 @@
               "name": "fit",
               "value": 0.1349,
               "weight": 0.35,
-              "detail": "lexical 0.29 (matched maco, updat); search rank #2 -> 0.52; LLM 0/3: Manages CocoaPods dependency versions; does not update the app itself.",
+              "detail": "lexical 0.29 (matched maco, updat); search rank #2 -> 0.52; LLM 0/3 (part removed by Puzzle). does not update the app itself.",
               "evidence": {
                 "coverage": 0.13,
                 "matched": {
@@ -27527,7 +27527,7 @@
                 "llm": "rated by claude-cli (3 passes: [0, 0, 0])",
                 "lexical": 0.294,
                 "llm_rating": 0.0,
-                "llm_why": "Manages CocoaPods dependency versions; does not update the app itself."
+                "llm_why": "(part removed by Puzzle). does not update the app itself."
               }
             },
             {
@@ -32338,6 +32338,7 @@
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 12,
     "other_calls": 0,
     "cached_calls": 5,

@@ -7,18 +7,18 @@ Run `20261216-004548-music-mapper` · 2026-12-16 · plan `examples/plans/music-m
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `audio-tags` | Read and write MP3, M4A and FLAC tags including artwork and MusicBrainz ID | small, focused | **reference** | `quodlibet/mutagen` ★ 2.0k | GPL-2.0-or-later | `metabrainz/picard` |
-| `musicbrainz-client` | MusicBrainz API client with rate limiting and user agent | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | BSD-2-Clause | `beetbox/beets` |
+| `musicbrainz-client` | MusicBrainz API client with rate limiting and user agent | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | NOASSERTION | `beetbox/beets` |
 | `tempo-detection` | Estimate BPM of each track from audio | big, standard | **depend** | `librosa/librosa` ★ 10k | ISC | `libraz/bpm-detector` |
 | `sample-detection` | Detect whether one track contains a piece of another, with timestamps _(central)_ | big, unusual | **reference** | `worldveil/dejavu` ★ 6.8k | MIT | `librosa/librosa` |
 | `fuzzy-matching` | Fast fuzzy matching of artist and track names | small, focused | **depend** | `rapidfuzz/RapidFuzz` ★ 4.2k | MIT | `seatgeek/thefuzz` |
 | `library-manager` | Mature music library manager that tags from MusicBrainz, as a reference design | big, standard | **reference** | `beetbox/beets` ★ 16k | MIT | `metabrainz/picard` |
 | `retry-backoff` | Retry failed network calls with backoff | commodity | **depend** | `jd/tenacity` ★ 8.8k | Apache-2.0 | `Llucs/backon` |
-| `progress-bar` | Progress output while scanning files | commodity | **depend** | `tqdm/tqdm` ★ 31k | MIT | `rsalmei/alive-progress` |
+| `progress-bar` | Progress output while scanning files | commodity | **depend** | `tqdm/tqdm` ★ 31k | MPL-2.0 AND MIT | `rsalmei/alive-progress` |
 | `graph-view` | Interactive draggable, zoomable graph of thousands of nodes | big, standard | **depend** | `antvis/G6` ★ 12k | MIT | `cytoscape/cytoscape.js` |
 | `artwork-colors` | Extract dominant accent colors from album artwork | small, focused | **depend** | `DenDmitriev/DominantColors` ★ 144 | MIT | `indragiek/DominantColor` |
 | `now-playing` | Detect currently playing song in Apple Music | small, focused | **reference** | `kmikiy/SpotMenu` ★ 3.1k | MIT | `ddddxxx/LyricsX` |
 | `global-shortcuts` | User-configurable global keyboard shortcut with recorder in preferences | small, focused | **depend** | `sindresorhus/KeyboardShortcuts` ★ 2.7k | MIT | `soffes/HotKey` |
-| `app-updater` | Check for and install updates for a signed non-App-Store Mac app | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `chengffei/uptick` |
+| `app-updater` | Check for and install updates for a signed non-App-Store Mac app | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | NOASSERTION | `chengffei/uptick` |
 | `architecture-animation` | Animated architecture walk-through generated from code with captions | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `mac-ui-automation` | Let a coding agent click through a Mac app | small, focused | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `alchaincyf/huashu-mac-use` |
 | `screen-recorder` | Screen recording with smooth auto-zoom and MP4 export | big, standard | **adapt** | `getopenscreen/openscreen` ★ 9.6k | MIT | `wulkano/Kap` |
@@ -81,24 +81,26 @@ _small, focused · python_
 
 Why it matters: Without it the engine must hand-write rate limiting and lookups for recordings, artists and relationships.
 
-**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, BSD-2-Clause) · confidence 0.85 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, NOASSERTION) · confidence 0.85 · decided by rules+llm:claude-cli
 
-python-musicbrainzngs is the dedicated MusicBrainz /ws/2 client. Its README shows set_useragent, which covers the required user agent, and it has built-in rate limiting. It also supports lookups with includes for recordings, releases, artist credits and relations. Its source is about 85 KB, too large to copy, and it is on PyPI as musicbrainzngs. The detected license is BSD-2-Clause (permissive, confidence 0.99), so the NOASSERTION flag looks like a tooling artifact. The stale push (928 days) is acceptable for a finished library. Picard is GPL, so it is reference only. Beets is MIT but is a whole library manager, not a client.
+python-musicbrainzngs is the dedicated MusicBrainz /ws/2 client. Its README shows set_useragent, which covers the required user agent, and it has built-in rate limiting. It also supports lookups with includes for recordings, releases, artist credits and relations. Its source is about 85 KB, too large to copy (part removed by Puzzle). \[Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.\] The stale push (928 days) is acceptable for a finished library. Picard is GPL, so it is reference only. Beets is MIT but is a whole library manager, not a client.
 
 Install: `uv add musicbrainzngs` (unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing)
 
-**License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
 **Risks:**
 - Below the star floor for its size class: niche, verify quality by reading it.
 - No recent pushes: may be unmaintained; check open issues before relying on it.
+- License not identified by tools (NOASSERTION): confirm it by hand before distributing.
 - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers.
+- Package `musicbrainzngs` is unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing (look-alike packages).
 - Last push 928 days ago; the library is in maintenance mode and may lag behind MusicBrainz API changes
 - GitHub license field reads NOASSERTION; the BSD-2-Clause finding comes from the license file and should be confirmed
 - Rate limiting is basic (about 1 request per second), so heavy relationship traversal may need extra caching
-- Only 296 stars and no registry package linked to the repo, but the PyPI package musicbrainzngs exists
+- Only 296 stars and no registry package linked to the repo (part removed by Puzzle).
 
 **Why the pick scored 0.351:**
 
@@ -277,7 +279,7 @@ Why it matters: Lets the design of import, match confidence and plugins learn fr
 
 **Decision: REFERENCE** · `beetbox/beets` (★ 16k, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
 
-The piece is explicitly "a reference design" for import flow, match confidence and plugins, so the job is to learn from a project, not to install a whole music manager. beetbox/beets fits best (fit 0.90). It is MIT-licensed, healthy (pushed 2d ago, 821 contributors, release 10d ago) and has clean authenticity. Its repo map shows the relevant design: the import pipeline, the plugin base class, metadata-source plugins and similarity-scored candidates. Reference mode is allowed and avoids taking on a dependency the plan doesn't need. Picard is GPL, so it only allows reference and fits less well.
+The piece is explicitly "a reference design" for import flow, match confidence and plugins, so the job is to learn from a project (part removed by Puzzle). beetbox/beets fits best (fit 0.90). It is MIT-licensed, healthy (pushed 2d ago, 821 contributors, release 10d ago) and has clean authenticity. Its repo map shows the relevant design: the import pipeline, the plugin base class, metadata-source plugins and similarity-scored candidates. Reference mode is allowed and avoids taking on a dependency the plan doesn't need. Picard is GPL, so it only allows reference and fits less well.
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -286,7 +288,7 @@ The piece is explicitly "a reference design" for import flow, match confidence a
 **Risks:**
 - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
 - The rules' answer was depend, and I overrode it because the piece is stated as a reference. If the plan actually needs a working tagger, depend on pypi:beets instead.
-- Two open XSS advisories (CVE-2026-42052) on pypi:beets matter only if it is later installed as a dependency.
+- Two open XSS advisories (part removed by Puzzle).
 - Beets is a large codebase (164 source files), so the relevant design must be extracted selectively.
 - Issue-closing time is slow (about 177 days median).
 
@@ -365,19 +367,19 @@ _commodity · python_
 
 Why it matters: Scanning large libraries needs feedback.
 
-**Decision: DEPEND** · `tqdm/tqdm` (★ 31k, MIT) · confidence 0.88 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `tqdm/tqdm` (★ 31k, MPL-2.0 AND MIT) · confidence 0.88 · decided by rules+llm:claude-cli
 
-tqdm is the standard Python progress meter: fit is 0.90 (wrap the file iterable in tqdm(...)), it has 31k stars, 146 contributors, and was pushed and released today. The license-unclear flag comes from a NOASSERTION reading, but the repo's license-file match says MIT (confidence 0.55), so depending on it is safe for an MIT public project. The listed CVEs are old or concern the CLI argument injection (fixed in later releases), and we would use the library API, not the CLI. alive-progress (MIT, no vulns) is a fine fallback, but it is less adopted and was last pushed 205 days ago.
+tqdm is the standard Python progress meter: fit is 0.90 (wrap the file iterable in tqdm(...)), it has 31k stars, 146 contributors, and was pushed and released today. \[Corrected 2026-12-29: the license is MPL-2.0 AND MIT, not MIT alone; depending on it is allowed, copying its code is not.\] The listed CVEs are old or concern the CLI argument injection (fixed in later releases), and we would use the library API, not the CLI. alive-progress (MIT, no vulns) is a fine fallback, but it is less adopted and was last pushed 205 days ago.
 
 Install: `uv add tqdm`
 
-**License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** MPL-2.0 AND MIT (weak_copyleft; project license MIT, public). Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
 **Risks:**
-- License verdict is uncertain (confidence 0.55; conflict: license-file-match say MIT; manifest says MPL-2.0 AND MIT; GitHub said NOASSERTION, the license text matched): confirm it by hand before copying or adapting.
-- License findings disagree (MIT, MPL-2.0 AND MIT, NOASSERTION): check per-file headers.
+- License verdict is uncertain (confidence 0.53; single source: manifest): confirm it by hand before copying or adapting.
+- License findings disagree (MPL-2.0 AND MIT, NOASSERTION): check per-file headers.
 - Known vulnerabilities (OSV): pypi:tqdm PYSEC-2026-1976 / CVE-2024-34062: tqdm CLI arguments injection attack, pypi:tqdm GHSA-g7vv-2v7x-gj9p / CVE-2024-34062: tqdm CLI arguments injection attack, pypi:tqdm GHSA-r7q7-xcjw-qx8q / CVE-2016-10075: TDQM Arbitrary Code Execution, pypi:tqdm PYSEC-2017-74 / CVE-2016-10075: The tqdm._version module in tqdm versions 4.4.1
 - License detected as NOASSERTION by tools; the license-file match says MIT with only 0.55 confidence, so verify the LICENCE file by hand
 - Past CVEs (CVE-2024-34062 CLI injection, CVE-2016-10075); pin to a current release and avoid the tqdm CLI
@@ -401,7 +403,7 @@ Caveats on the pick: flag `license-unclear`.
 **Also considered:**
 - `verigak/progress`: ★ 1.4k, ISC, score 0.444. Easy to use progress bars for Python
 - `Textualize/rich`: ★ 58k, MIT, score 0.393. Rich is a Python library for rich text and beautiful formatting in the terminal.
-- `wolph/python-progressbar`: ★ 879, BSD-3-Clause, score 0.390. Progressbar 2 - A progress bar for Python 3 (3.10+) with ETA, speed and custom widgets -…
+- `wolph/python-progressbar`: ★ 879, BSD-3-Clause, score 0.390. Progressbar 2 - A progress bar for Python 3 (3.10+) with ETA, speed and custom widgets (p…
 - `NiltonVolpato/python-progressbar`: ★ 422, NOASSERTION, score 0.283, `license-unclear`, `below-floor`. Text progress bar library for Python
 - `swansonk14/p_tqdm`: ★ 491, MIT, score 0.158, `below-floor`, `stale`. Parallel processing with progress bars
 - `aws/aws-cli`: ★ 17k, NOASSERTION, score 0.121, `license-unclear`. Universal Command Line Interface for Amazon Web Services
@@ -465,7 +467,7 @@ Why it matters: Without it nodes and panels lack artwork-derived color.
 
 **Decision: DEPEND** · `DenDmitriev/DominantColors` (★ 144, MIT) · confidence 0.82 · decided by rules+llm:claude-cli
 
-DenDmitriev/DominantColors is a direct fit (fit 0.81): it extracts a palette of dominant colors from CGImage, UIImage or NSImage in Swift, which matches the artwork accent job. It is MIT, so depending on it is allowed under the project policy. Its health is strong (0.93: last push 51 days ago, 7 contributors, issues closed in about 5 days, recent release), whereas the runner-up indragiek/DominantColor has had no push in 1324 days and is flagged dead. The 144 stars are below the floor, but the package is maintained and installs through SwiftPM, so depending is cheaper than copying or writing our own.
+DenDmitriev/DominantColors is a direct fit (fit 0.81): it extracts a palette of dominant colors from CGImage, UIImage or NSImage in Swift, which matches the artwork accent job. It is MIT, so depending on it is allowed under the project policy. Its health is strong (0.93: last push 51 days ago, 7 contributors, issues closed in about 5 days, recent release), whereas the runner-up indragiek/DominantColor has had no push in 1324 days and is flagged dead. The 144 stars are below the floor (part removed by Puzzle).
 
 Install: `.package(url: "https://github.com/DenDmitriev/DominantColors", from: "<latest release tag>")`
 
@@ -606,18 +608,19 @@ _big, standard · swift_
 
 Why it matters: Direct distribution needs a trustworthy update flow.
 
-**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, BSD-2-Clause) · confidence 0.93 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, NOASSERTION) · confidence 0.93 · decided by rules+llm:claude-cli
 
-Sparkle is the standard macOS framework for checking, verifying and installing signed app updates (fit 0.89, LLM 3/3). It is very healthy: pushed today, 236 contributors, a release 2 days ago, 10k stars, and it ships a SwiftPM package. The license shows as NOASSERTION in one place, but the read identifies BSD-2-Clause, which is permissive. That makes depending on it safe, and at about 1.5 MB of tied-together ObjC/Swift code, depending on it whole beats copying parts out. Uptick is GPL-3.0 and so reference-only, and it is a user-facing app, not a library.
+Sparkle is the standard macOS framework for checking (part removed by Puzzle). It is very healthy: pushed today, 236 contributors, a release 2 days ago, 10k stars, and it ships a SwiftPM package. \[Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.\] At about 1.5 MB of tied-together ObjC/Swift code, depending on it whole beats copying parts out. Uptick is GPL-3.0 and so reference-only, and it is a user-facing app, not a library.
 
 Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<latest release tag>")`
 
-**License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
 **Risks:**
-- License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.
+- License not identified by tools (NOASSERTION): confirm it by hand before distributing.
+- License findings disagree (NOASSERTION, Zlib): check per-file headers.
 - License metadata is NOASSERTION from the API; the BSD-2-Clause detection has only 0.6 confidence, so verify the LICENSE file by hand (Sparkle also bundles third-party components with their own notices).
 - OpenSSF scorecard is low (3.8/10).
 - Sparkle is mostly Objective-C, so the Swift project links a binary framework and must set up EdDSA keys and an appcast.
@@ -626,7 +629,7 @@ Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<la
 
 | Part | Value | Weight | Detail |
 |---|---|---|---|
-| fit | 0.89 | 0.35 | lexical 0.48 (matched updat, maco, softwar); search rank #1 -&gt; 1.00; LLM 3/3: Standard macOS framework for checking, verifying, and installing signed app updates. |
+| fit | 0.89 | 0.35 | lexical 0.48 (matched updat, maco, softwar); search rank #1 -&gt; 1.00; LLM 3/3: Standard macOS framework for checking, verifying (part removed by Puzzle). |
 | health | 1.00 | 0.2 | last push 0d ago; 236 contributors; issues closed in ~0d (median of 5); latest release 2d ago |
 | popularity | 0.65 | 0.15 | 10,065 stars, above the 5,000 floor for this size |
 | adoption | 0.35 | 0.1 | OpenSSF scorecard 3.8/10; no registry package built from this repo |
@@ -773,7 +776,7 @@ getopenscreen/openscreen is a product-demo screen recorder in the Screen Studio 
 **Obligations:** Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed).
 
 **Risks:**
-- No registry package was found (packages is empty). 'Depend' here means embedding or running the app, not a plain npm install.
+- No registry package was found (packages is empty). 'Depend' here means embedding or running the app (part removed by Puzzle).
 - The repo is a large Electron + Rust + Swift app (about 10 MB of source), so it may be hard to use as a library. Adapting parts of it may be needed.
 - It is a continuation fork of an archived original project. Long-term maintenance rests on new maintainers.
 - Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption.
@@ -881,14 +884,17 @@ Install: `npm i hyperframes`
   - Reading mutagen's GPL source closely while writing our own code could produce a derivative work, so keep the implementation independent
   - A permissive alternative may exist that this candidate list did not surface, so check before committing to build
 - **`musicbrainz-client`** (depend)
+  - pick `alastair/python-musicbrainzngs`: license not identified (NOASSERTION), confirm by hand
   - pick `alastair/python-musicbrainzngs` flagged `stale`
   - Below the star floor for its size class: niche, verify quality by reading it
   - No recent pushes: may be unmaintained; check open issues before relying on it
+  - License not identified by tools (NOASSERTION): confirm it by hand before distributing
   - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers
+  - Package `musicbrainzngs` is unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing (look-alike packages)
   - Last push 928 days ago; the library is in maintenance mode and may lag behind MusicBrainz API changes
   - GitHub license field reads NOASSERTION; the BSD-2-Clause finding comes from the license file and should be confirmed
   - Rate limiting is basic (about 1 request per second), so heavy relationship traversal may need extra caching
-  - Only 296 stars and no registry package linked to the repo, but the PyPI package musicbrainzngs exists
+  - Only 296 stars and no registry package linked to the repo (part removed by Puzzle)
 - **`tempo-detection`** (depend)
   - librosa's default tempo estimate can be off by a factor of 2 (octave errors), so accuracy within a couple of BPM needs validating on sample tracks
   - librosa pulls in heavy dependencies (numba, scipy, soundfile) and needs audio decoding backends for some formats
@@ -909,7 +915,7 @@ Install: `npm i hyperframes`
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
   - The rules' answer was depend, and I overrode it because the piece is stated as a reference. If the plan actually needs a working tagger, depend on pypi:beets instead
-  - Two open XSS advisories (CVE-2026-42052) on pypi:beets matter only if it is later installed as a dependency
+  - Two open XSS advisories (part removed by Puzzle)
   - Beets is a large codebase (164 source files), so the relevant design must be extracted selectively
   - Issue-closing time is slow (about 177 days median)
 - **`retry-backoff`** (depend)
@@ -917,8 +923,8 @@ Install: `npm i hyperframes`
   - tenacity API is broad; keep usage limited to a simple retry/wait_exponential/stop_after_attempt config
   - Retries must be limited to transient errors and respect MusicBrainz rate limits
 - **`progress-bar`** (depend)
-  - License verdict is uncertain (confidence 0.55; conflict: license-file-match say MIT; manifest says MPL-2.0 AND MIT; GitHub said NOASSERTION, the license text matched): confirm it by hand before copying or adapting
-  - License findings disagree (MIT, MPL-2.0 AND MIT, NOASSERTION): check per-file headers
+  - License verdict is uncertain (confidence 0.53; single source: manifest): confirm it by hand before copying or adapting
+  - License findings disagree (MPL-2.0 AND MIT, NOASSERTION): check per-file headers
   - Known vulnerabilities (OSV): pypi:tqdm PYSEC-2026-1976 / CVE-2024-34062: tqdm CLI arguments injection attack, pypi:tqdm GHSA-g7vv-2v7x-gj9p / CVE-2024-34062: tqdm CLI arguments injection attack, pypi:tqdm GHSA-r7q7-xcjw-qx8q / CVE-2016-10075: TDQM Arbitrary Code Execution, pypi:tqdm PYSEC-2017-74 / CVE-2016-10075: The tqdm._version module in tqdm versions 4.4.1
   - License detected as NOASSERTION by tools; the license-file match says MIT with only 0.55 confidence, so verify the LICENCE file by hand
   - Past CVEs (CVE-2024-34062 CLI injection, CVE-2016-10075); pin to a current release and avoid the tqdm CLI
@@ -947,8 +953,10 @@ Install: `npm i hyperframes`
   - Requires macOS 10.15+
   - Mostly maintained by one author, so there is some bus-factor risk
 - **`app-updater`** (depend)
+  - pick `sparkle-project/Sparkle`: license not identified (NOASSERTION), confirm by hand
   - runner-up `chengffei/uptick` is GPL-3.0: reference only, do not copy
-  - License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers
+  - License not identified by tools (NOASSERTION): confirm it by hand before distributing
+  - License findings disagree (NOASSERTION, Zlib): check per-file headers
   - License metadata is NOASSERTION from the API; the BSD-2-Clause detection has only 0.6 confidence, so verify the LICENSE file by hand (Sparkle also bundles third-party components with their own notices)
   - OpenSSF scorecard is low (3.8/10)
   - Sparkle is mostly Objective-C, so the Swift project links a binary framework and must set up EdDSA keys and an appcast
@@ -968,7 +976,7 @@ Install: `npm i hyperframes`
   - The app's own UI must expose a usable accessibility tree, or agent-desktop can't see its elements
 - **`screen-recorder`** (adapt)
   - runner-up `wulkano/Kap` flagged `stale`
-  - No registry package was found (packages is empty). 'Depend' here means embedding or running the app, not a plain npm install
+  - No registry package was found (packages is empty). 'Depend' here means embedding or running the app (part removed by Puzzle)
   - The repo is a large Electron + Rust + Swift app (about 10 MB of source), so it may be hard to use as a library. Adapting parts of it may be needed
   - It is a continuation fork of an archived original project. Long-term maintenance rests on new maintainers
   - Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption
@@ -991,7 +999,7 @@ Install: `npm i hyperframes`
 | decide | 0 | 0 | 0 | 0 | 17 | 152,248 / 9,814 | 29.1 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | verify | 0 | 0 | 0 | 214 | 0 | 0 / 0 | 0.1 |
-| **total** | **12** | **144** | **49** | **685** | **81** | **418,404 / 120,921** | **358.9** |
+| **total** | **12** | **144** | **49** | **685** | **81** | **418,404 / 120,921** | **358.8** |
 
 GitHub responses: 9.9 MB raw, trimmed to 236 KB before anything reached a model.
 

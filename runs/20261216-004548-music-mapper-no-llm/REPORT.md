@@ -18,7 +18,7 @@ Run `20261216-004548-music-mapper-no-llm` · 2026-12-16 · plan `examples/pieces
 | `2f` | Reference design: a music library manager that tags from MusicBrainz | big, standard | **depend** | `beetbox/beets` ★ 16k | MIT | `metabrainz/picard` |
 | `3a` | Pull accent colors from album artwork | small, focused | **depend** | `Achno/gowall` ★ 2.3k | MIT | `pixelogik/ColorCube` |
 | `3b` | Interactive graph view of artist and sample relationships | big, standard | **depend** | `cosmosgl/graph` ★ 1.3k | MIT | `vasturiano/3d-force-graph` |
-| `3c` | Auto-update a Mac app shipped outside the App Store | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `electron-userland/electron-builder` |
+| `3c` | Auto-update a Mac app shipped outside the App Store | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | NOASSERTION | `electron-userland/electron-builder` |
 | `3d` | User-set global keyboard shortcuts in a Mac app | small, focused | **depend** | `sindresorhus/KeyboardShortcuts` ★ 2.7k | MIT | `soffes/HotKey` |
 | `3e` | Read what's playing in Apple Music on macOS | small, focused | **depend** | `elysia395/dsh-wallpaper-engine` ★ 9.9k | MIT | `HarshilShah/DeckTransition` |
 
@@ -549,18 +549,19 @@ _big, standard · swift_
 
 Why it matters: Signed downloads outside the App Store need a standard update path.
 
-**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, BSD-2-Clause) · confidence 0.72 · decided by rules
+**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, NOASSERTION) · confidence 0.72 · decided by rules
 
-Depend on sparkle-project/Sparkle (score 0.44, fit 0.71) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: "https://github.com/sparkle-project/Sparkle", from: "&lt;latest release tag&gt;"). Runner-up: electron-userland/electron-builder (0.28).
+Depend on sparkle-project/Sparkle (score 0.44, fit 0.71) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. Install: .package(url: "https://github.com/sparkle-project/Sparkle", from: "&lt;latest release tag&gt;"). Runner-up: electron-userland/electron-builder (0.28).
 
 Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<latest release tag>")`
 
-**License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
 **Risks:**
-- License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.
+- License not identified by tools (NOASSERTION): confirm it by hand before distributing.
+- License findings disagree (NOASSERTION, Zlib): check per-file headers.
 
 **Why the pick scored 0.444:**
 
@@ -710,7 +711,9 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 - **`3b`** (depend)
   - Below the star floor for its size class: niche, verify quality by reading it
 - **`3c`** (depend)
-  - License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers
+  - pick `sparkle-project/Sparkle`: license not identified (NOASSERTION), confirm by hand
+  - License not identified by tools (NOASSERTION): confirm it by hand before distributing
+  - License findings disagree (NOASSERTION, Zlib): check per-file headers
 - **`3d`** (depend)
   - runner-up `soffes/HotKey` flagged `stale`
 - **`3e`** (depend)
