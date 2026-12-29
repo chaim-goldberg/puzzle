@@ -46,7 +46,7 @@ from .models import (
     ReadResult,
     Repo,
 )
-from .prose import Prose, repo_names
+from .prose import Prose, plan_text, repo_names
 from .repomap import excluded_dir
 
 GITHUB_API = "https://api.github.com"
@@ -631,7 +631,7 @@ def shown_install(decision: Decision, language: str | None, read: ReadReport | N
 
 
 def prose_for(reads: Iterable[ReadReport], decisions: Iterable[Decision] = (), languages: dict[str, str | None] | None = None,
-              repos: Iterable[str] = ()) -> Prose:
+              repos: Iterable[str] = (), plan: Iterable[str] = ()) -> Prose:
     """The filter for text by others, knowing which packages this run has proven."""
     by_id = {r.repo_id: r for r in reads}
     found = [i for r in by_id.values() for i in usable(r)]
@@ -643,27 +643,28 @@ def prose_for(reads: Iterable[ReadReport], decisions: Iterable[Decision] = (), l
         if d.mode == Mode.DEPEND and target is not None:
             found.append(target)
     return Prose(((i.ecosystem, i.name) for i in found if i.status == CONFIRMED),
-                 ((i.ecosystem, i.name) for i in found if i.status == UNCONFIRMED), names)
+                 ((i.ecosystem, i.name) for i in found if i.status == UNCONFIRMED), names, plan)
 
 
-def printable(decision: Decision, language: str | None, reads: dict[int, ReadReport], prose: Prose | None = None) -> Decision:
+def printable(decision: Decision, language: str | None, reads: dict[int, ReadReport], prose: Prose | None = None,
+              plan: Iterable[str] = ()) -> Decision:
     """The decision as report, assembly plan and board may show it. The command is worked out again
     and prose is filtered (the rule trace quotes models and registries too), so an old or hand-edited
     decisions.json can't bring a name back."""
     read = reads.get(decision.pick_repo_id) if decision.pick_repo_id is not None else None
     command, note = shown_install(decision, language, read)
     shown = decision.model_copy(update={"install_hint": command, "install_note": note})
-    return (prose or prose_for(reads.values(), [decision], {decision.piece_id: language})).clean(shown)
+    return (prose or prose_for(reads.values(), [decision], {decision.piece_id: language}, plan=plan)).clean(shown)
 
 
 def presentable(pieces: PieceSet, reads: ReadResult, decisions: DecisionResult, *rest: Any,
                 repos: dict[int, Repo] | None = None) -> tuple[Any, ...]:
-    """(pieces, reads, decisions, *rest, repos) with every string safe to show. Report, assembly plan and
-    board start here, so none of their fields can carry a command Puzzle didn't write."""
+    """(pieces, reads, decisions, *rest, repos) with every string by others safe to show. Report, assembly
+    plan and board start here, so none of those can carry a command Puzzle didn't write. The plan stays as it is."""
     languages = {p.id: p.language for p in pieces.pieces}
     prose = prose_for(reads.reports, decisions.decisions, languages,
-                      [n for x in rest if x is not None for n in repo_names(x)] + [r.full_name for r in (repos or {}).values()])
+                      [n for x in rest if x is not None for n in repo_names(x)] + [r.full_name for r in (repos or {}).values()], plan_text(pieces))
     by_id = {r.repo_id: r for r in reads.reports}
     shown = decisions.model_copy(update={"decisions": [printable(d, languages.get(d.piece_id), by_id, prose) for d in decisions.decisions]})
-    return (prose.clean(pieces), prose.clean(reads), prose.clean(shown), *(x if x is None else prose.clean(x) for x in rest),
+    return (pieces, prose.clean(reads), prose.clean(shown), *(x if x is None else prose.clean(x) for x in rest),
             {i: prose.clean(r) for i, r in (repos or {}).items()})

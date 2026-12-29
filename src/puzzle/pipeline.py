@@ -55,10 +55,12 @@ def _reads(ctx: Context, store: RunStore) -> ReadResult:
 def _correct_commands(store: RunStore, decisions: DecisionResult, reads: ReadResult, pieces: PieceSet | None) -> None:
     """Install commands stored before packages were checked (or edited by hand) are worked out again."""
     from .identity import printable
+    from .prose import plan_text
 
     lang = {p.id: p.language for p in pieces.pieces} if pieces else {}
+    plan = plan_text(pieces) if pieces else []
     by_id = {r.repo_id: r for r in reads.reports}
-    fixed = [printable(d, lang.get(d.piece_id), by_id) for d in decisions.decisions]
+    fixed = [printable(d, lang.get(d.piece_id), by_id, plan=plan) for d in decisions.decisions]
     if fixed != decisions.decisions:
         decisions.decisions = fixed
         store.save("decide", decisions)

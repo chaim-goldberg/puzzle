@@ -35,7 +35,7 @@ from .models import (
     SearchResult,
     VerifyResult,
 )
-from .prose import Prose, repo_names
+from .prose import Prose, plan_text, repo_names
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -94,13 +94,15 @@ class RunStore:
 
     def readable(self, obj: M) -> M:
         """`obj` without install commands in text by a model, a registry or a repo's owner. Everything a run
-        folder takes in or gives out goes through here, so an old or hand-edited file is no way round."""
+        folder takes in or gives out goes through here, so an old or hand-edited file is no way round. The
+        user's plan passes as it is, and what was cleaned once stays the same."""
         from .identity import prose_for
 
         reads = obj if isinstance(obj, ReadResult) else self._raw("read") if self.has("read") else ReadResult(reports=[])
         decisions = obj if isinstance(obj, DecisionResult) else self._raw("decide") if self.has("decide") else DecisionResult(decisions=[])
-        languages = {p.id: p.language for p in self._raw("pieces").pieces} if self.has("pieces") else {}  # type: ignore[attr-defined]
-        return prose_for(reads.reports, decisions.decisions, languages, repo_names(obj)).clean(obj)  # type: ignore[attr-defined]
+        pieces = obj if isinstance(obj, PieceSet) else self._raw("pieces") if self.has("pieces") else PieceSet(plan_title="", pieces=[])
+        languages = {p.id: p.language for p in pieces.pieces}  # type: ignore[attr-defined]
+        return prose_for(reads.reports, decisions.decisions, languages, repo_names(obj), plan_text(pieces)).clean(obj)  # type: ignore[attr-defined]
 
     def save(self, stage: str, obj: BaseModel, stats: CallStats | None = None) -> Path:
         fname, _ = STAGE_FILES[stage]

@@ -49,6 +49,7 @@ from .models import (
     ScoreResult,
     SizeClass,
 )
+from .prose import plan_text
 
 log = logging.getLogger(__name__)
 
@@ -767,9 +768,9 @@ def decide(ctx: Context, pieces: PieceSet, scores: ScoreResult, reads: ReadResul
             futs = {p.id: ex.submit(_ask_llm, ctx, p, pl, read_by_id, policy) for p, pl in todo}
             for pid, f in futs.items():
                 answers[pid] = f.result()
-    decisions = []
+    decisions, plan = [], plan_text(pieces)
     for p, pl in plans:
         ans, shown, err = answers.get(p.id, (None, list(pl.cands[:3]), ""))
         # printable: reasons, risks and the rule trace quote models and registries
-        decisions.append(printable(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err), p.language, read_by_id))
+        decisions.append(printable(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err), p.language, read_by_id, plan=plan))
     return DecisionResult(decisions=decisions, policy=policy)

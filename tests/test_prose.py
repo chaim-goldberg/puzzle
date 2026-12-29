@@ -194,10 +194,11 @@ IDENTIFIERS = {
 }
 
 
-# The user's own plan, code symbols and copyright lines: "an installer for the app" and `def install()` stay there,
-# so only what looks like a command is planted
-LOOSE = {"Piece.title", "Piece.description", "Piece.why", "Piece.notes", "PieceSet.plan_title", "PieceSet.skipped", "RunMeta.plan_title",
-         "Ledger.project", "LedgerEntry.component", "LedgerEntry.copyright", "LicenseFinding.copyright_lines", "RepoMapEntry.symbols",
+# The user's own plan is never touched (test_plan_text.py), so nothing is planted there
+PLAN = {"Piece.title", "Piece.description", "Piece.why", "Piece.notes", "PieceSet.plan_title", "PieceSet.skipped", "RunMeta.plan_title",
+        "Ledger.project", "LedgerEntry.component"}
+# Code symbols and copyright lines: `def install()` stays there, so only what looks like a command is planted
+LOOSE = {"LedgerEntry.copyright", "LicenseFinding.copyright_lines", "RepoMapEntry.symbols",
          "Manifest.dependencies", "ReadReport.tree_summary"}
 TALK = (*MANIFESTS, "Install zz-squat-pkg from npm", "Get zz-squat-pkg with yarn", "Get zz-squat-pkg from PyPI", "一行安装 zz-squat-pkg")
 
@@ -208,7 +209,7 @@ def plant(obj, every, seen: set[str]):
         key, old = f"{type(obj).__name__}.{name}", getattr(obj, name)
         kinds = str(type(obj).model_fields[name].annotation)
         words = (w for w in every if key not in LOOSE or w not in TALK)
-        if key in IDENTIFIERS or name.endswith(("_at", "date")) or type(obj).__name__ == "QuerySet" or isinstance(old, (Enum, bool, int, float)):
+        if key in IDENTIFIERS | PLAN or name.endswith(("_at", "date")) or type(obj).__name__ == "QuerySet" or isinstance(old, (Enum, bool, int, float)):
             continue
         if isinstance(old, BaseModel):
             plant(old, every, seen)
@@ -298,7 +299,7 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
         assert EVIL not in plain(text), (name, [text[max(0, m.start() - 160):m.end() + 40] for m in re.finditer(EVIL, text)][:3])
     # nothing was skipped: every text field a stage can save was planted or is a listed identifier
     stages = [m for _, m in STAGE_FILES.values()] + [models.RunMeta]
-    missing = {f for m in stages for f in text_fields(m)} - seen - IDENTIFIERS
+    missing = {f for m in stages for f in text_fields(m)} - seen - IDENTIFIERS - PLAN
     assert {f for f in missing if not f.endswith(("_at", "date")) and not f.startswith("QuerySet.")} == set()
 
 

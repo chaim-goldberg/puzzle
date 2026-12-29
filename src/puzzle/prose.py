@@ -7,6 +7,9 @@ its own fixed sentences) is set aside first, and a sentence that still talks abo
 fetching a package goes, whatever verb it uses. That costs a harmless sentence now and then.
 It will never catch everything, so every output also says what is checked (models.TRUST_NOTE).
 
+The user's plan is not text by others. Its fields are never touched, and its phrases are set aside where
+Puzzle or a model repeats them: "Yarn colour picker" is no mention of yarn.
+
 `Prose.text` cleans one string, `Prose.clean` every string in a stage's output. Fields nobody listed
 get the strict rule, so a field added later is covered without anyone remembering to.
 """
@@ -23,6 +26,7 @@ from pydantic import BaseModel
 
 from .manifests import install_hint
 from .models import TRUST_NOTE
+from .signals import tokens
 
 CUT = "(part removed by Puzzle)"
 GONE = "Removed by Puzzle: this text talked about installing something."
@@ -111,6 +115,8 @@ _SENTENCE = re.compile(rf"(?:`[^`\n]*`|.)+?(?:[.!?;](?=\s)|(?={_NEW_BLOCK})|\Z)\
 _CLAUSE = re.compile(r"[,:;](?=\s)(?!\s*[\"'`]?[\^~]\d)|\s[-\u2013\u2014|](?=\s)|\s(?=\()|\n")
 _REPO = re.compile(r"(?<![\w./@-])(?:https?://github\.com/([\w.-]{1,100}/[\w.-]{1,100})(?:/[\w./#-]{0,200})?|([\w.-]{1,100}/[\w.-]{1,100})(?![\w/@-]))")
 _TOOLS = {"go", "uv", "install", "docker", "podman", "curl", "wget", *re.findall(r"[a-z]{3,}", f"{_ONLY}|{_SHARED}")}
+_GETTING = set("add get run use pull fetch create exec update upgrade download the and from with via using package packages install installs installer".split())
+_MATCHED = re.compile(r"(?<=\()matched ([^\s,()]{1,60}(?:, [^\s,()]{1,60}){0,80})(?=\))")  # score.py: the plan's words a repo has too
 _ODD_WORD = re.compile(r"[^\W\d_]*[^\W\d_a-zA-Z][^\W\d_]*")  # a word with a letter that isn't a to z
 _SPEC = re.compile(r"(?:npm|jsr|pypi|crates|cargo|gem|pkg):[@\w]", re.I)
 _FETCH_WORD = re.compile(rf"{_L}(?:{_CDN}|Pkg\.add\()", re.I)  # one word, and still a way to fetch
@@ -149,29 +155,56 @@ def repo_names(obj: Any) -> list[str]:
 # Fields
 # ---------------------------------------------------------------------------
 
-# Left alone: Puzzle's searches, and commands it built itself (Decision.install_hint has its own check)
-_EXACT = {("QuerySet", None), ("StrategyHit", "query"), ("Capability", "queries"),
+# Left alone: the user's plan and what is made from it, down to the searches, and commands Puzzle built
+# itself (Decision.install_hint has its own check)
+_PLAN = {"PieceSet", "Piece", "QuerySet", "CapabilitySet", "Capability"}
+_EXACT = {*((kind, None) for kind in _PLAN), ("RunMeta", "plan_title"), ("RunMeta", "plan_path"), ("Ledger", "project"),
+          ("LedgerEntry", "component"), ("SkillsResult", "role"), ("StrategyHit", "query"),
           ("SkillDecision", "install"), ("SkillDecision", "reason")}  # built from repo names and numbers, no outside sentence
-# Only something that looks like a command goes. The plan is the user's own text ("an installer for the app"),
-# code symbols and folder names are full of these words, and a copyright line has to be kept as written.
-_LENIENT = {("Piece", "title"), ("Piece", "description"), ("Piece", "why"), ("Piece", "notes"), ("PieceSet", "plan_title"),
-            ("PieceSet", "skipped"), ("RunMeta", "plan_title"), ("RunMeta", "plan_path"), ("PieceSet", "plan_path"),
-            ("Ledger", "project"), ("LedgerEntry", "component"), ("LedgerEntry", "copyright"), ("LicenseFinding", "copyright_lines"),
-            ("RepoMapEntry", "symbols"), ("Manifest", "dependencies"), ("ReadReport", "tree_summary"),
-            ("Capability", None), ("CapabilitySet", "role"), ("SkillsResult", "role"), ("SkillDecision", "draft")}
+# Only something that looks like a command goes. Code symbols and folder names are full of these words, a
+# copyright line has to be kept as written, and a model drafts a skill from the user's own role.
+_LENIENT = {("LedgerEntry", "copyright"), ("LicenseFinding", "copyright_lines"), ("RepoMapEntry", "symbols"),
+            ("Manifest", "dependencies"), ("ReadReport", "tree_summary"), ("SkillDecision", "draft")}
+
+
+def plan_text(obj: Any) -> list[str]:
+    """Every string of a plan: a PieceSet, a CapabilitySet, or a part of one."""
+    if isinstance(obj, str):
+        return [obj]
+    if isinstance(obj, (list, tuple)):
+        return [s for x in obj for s in plan_text(x)]
+    return [s for f in type(obj).model_fields for s in plan_text(getattr(obj, f))] if type(obj).__name__ in _PLAN else []
 
 
 class Prose:
     """The filter for one run. `confirmed` and `unconfirmed` are (ecosystem, name) pairs from
-    identity.py; `repos` are the full names in the run, which may hold a tool's name (npm/cli)."""
+    identity.py; `repos` are the full names in the run, which may hold a tool's name (npm/cli); `plan`
+    is what the user's plan says (`plan_text`)."""
 
     def __init__(self, confirmed: Iterable[tuple[str, str]] = (), unconfirmed: Iterable[tuple[str, str]] = (),
-                 repos: Iterable[str] = ()):
+                 repos: Iterable[str] = (), plan: Iterable[str] = ()):
         sure, unsure = set(confirmed), set(unconfirmed)
         self.unsure = unsure - sure
         self.sure = sure
         self.repos = {r.lower() for r in repos if r}
         self._ours = self._patterns()
+        self._plan: re.Pattern | None = None
+        plan = [s for s in plan if s]
+        self._plan_terms = {t for s in plan for t in tokens(s)}
+        self._plan = self._plan_pattern(plan)
+
+    def _plan_pattern(self, plan: list[str]) -> re.Pattern | None:
+        """The plan's phrases that would be cut, where no other word follows that could be a package's name.
+        A phrase of nothing but tool words ("npm install") says too little to be known as the plan's, so
+        it counts only in Puzzle's own sentence about the piece."""
+        said = {s.strip(" \t\n.!?;:,") for p in plan for s in (p, *(m.group(0) for m in _SENTENCE.finditer(p)))}
+        cut = sorted((s for s in said if s and self.bad(s)), key=lambda s: (-len(s), s))
+        if not cut:
+            return None
+        form = {s: r"\s+".join(re.escape(w) for w in s.split()) for s in cut}
+        telling = [form[s] for s in cut if set(re.findall(r"[a-z]{3,}", s.lower())) - _TOOLS - _GETTING]
+        end = rf"(?=\s*(?:[^\w\s@./~$+-]|\.(?:\s|\Z)|\Z)|\s+{_PLAIN_NEXT})"
+        return re.compile(rf"(?<![a-z0-9])(?:{'|'.join(telling) or '(?!)'}){end}|(?<=\bBuild this ourselves: )(?:{'|'.join(form.values())}){end}", re.I)
 
     def _patterns(self) -> list[tuple[re.Pattern, str]]:
         """Our commands: a whole code span, or followed by the end of the sentence and not by another word
@@ -202,8 +235,12 @@ class Prose:
 
     def bad(self, text: str, own: bool = False) -> bool:
         """Does `text` still talk about getting a package once Puzzle's words are set aside? With `own`
-        (the user's plan, code, copyright lines) only what looks like a command counts."""
+        (code, copyright lines) only what looks like a command counts."""
         text = text.replace(_CMD, "").replace(_SAID, "")
+        if self._plan_terms:
+            text = _MATCHED.sub(lambda m: _SAID if self._plan_terms.issuperset(m.group(1).split(", ")) else m.group(0), text)
+        if self._plan is not None:
+            text = self._plan.sub(_SAID, text)
         for rx, mark in self._ours:
             text = rx.sub(mark, text)
         text = _OWN.sub(_SAID, text)

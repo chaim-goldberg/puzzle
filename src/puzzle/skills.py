@@ -42,7 +42,7 @@ from .licenses import classify_spdx, license_modes, obligations, read_license_te
 from .llm import LLMLog, llm_warnings, rules_only_banner
 from .llm import available as llm_available
 from .models import LicenseClass, Mode, Piece, QuerySet, Repo, SizeClass, now_iso
-from .prose import Prose
+from .prose import Prose, plan_text
 from .runstore import RunStore
 
 # ---------------------------------------------------------------------------
@@ -771,7 +771,7 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
     if capabilities_file and role:
         caps.role = role
     store = RunStore.create(runs_root or ctx.cfg.path("runs"), f"skills-{caps.role.splitlines()[0][:40]}")
-    prose = Prose()  # no package is proven here, so descriptions and LLM comments may name no install command
+    prose = Prose(plan=plan_text(caps))  # no package is proven here, so descriptions and LLM comments may name no install command
     _save = lambda name, obj: store.file(name).write_text(  # noqa: E731
         prose.clean(obj).model_dump_json(indent=2) if isinstance(obj, BaseModel) else
         "[\n" + ",\n".join(prose.clean(o).model_dump_json(indent=2) for o in obj) + "\n]")
