@@ -13,10 +13,9 @@ from test_watch import (
     D2,
     D3,
     make_run,
+    no_releases,
     put_repo,
-    repo_json,
     section,
-    stored,
     track,
     two_snapshots,
     unplug,
@@ -30,24 +29,15 @@ from puzzle.config import Config, load_config
 from puzzle.context import make_context
 from puzzle.db import Database
 from puzzle.models import (
-    Candidate,
     Mode,
-    Piece,
-    PieceSearch,
-    PieceSet,
-    QuerySet,
-    SearchResult,
-    SizeClass,
 )
 from puzzle.net import Response
 from puzzle.pipeline import run_all
 from puzzle.runstore import RunStore
-from puzzle.score import score as score_stage
 from puzzle.series import Series
 from puzzle.watch import (
     add_repos,
     add_run,
-    backfill,
     parse_version,
     remove,
     report,
@@ -199,11 +189,11 @@ def test_a_few_stars_from_zero_get_a_row_and_no_alarm(synth_ctx):
 # -- missing data ------------------------------------------------------------------
 
 
-def test_an_unknown_star_change_is_not_shown_as_zero(synth_ctx, tmp_path):
+def test_an_unknown_star_change_is_not_shown_as_zero(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    put_repo(synth_ctx, 1, "a/one", drop=["stargazers_count"])
+    snapshot(synth_ctx, at=D1)
     put_repo(synth_ctx, 1, "a/one", release="v1.3.0", released="2026-12-05T00:00:00Z")
-    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=None))
-    backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")]))
-    add_repos(synth_ctx, ["a/one"])
     snapshot(synth_ctx, at=D2)
     row = table_row(report(synth_ctx), "a/one")
     assert "| 1,000 | ? |" in row
@@ -231,16 +221,6 @@ def test_a_repo_counted_for_part_of_the_period_did_not_barely_change(synth_ctx):
     assert "**No change worth a row** (1): `a/one`." in md
     assert "**Counted for only part of that time**, with no change worth a row since: `b/two` (from 2026-12-08)." in md
     assert "2 barely changed." in report(synth_ctx) and "only part" not in report(synth_ctx)
-
-
-def test_an_answer_from_after_the_last_snapshot_does_not_leak_into_its_report(synth_ctx, tmp_path):
-    track(synth_ctx, (1, "a/one"))
-    snapshot(synth_ctx, at="2026-11-10T09:00:00Z")
-    snapshot(synth_ctx, at="2026-11-20T09:00:00Z")
-    before = report(synth_ctx)
-    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=3000, archived=True))
-    assert backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])).new
-    assert "2026-11-10 to 2026-11-20" in before and report(synth_ctx) == before
 
 
 # -- gone, replaced, renamed ---------------------------------------------------------
@@ -272,21 +252,6 @@ def test_an_archived_repo_does_not_also_go_quiet(synth_ctx):
     old = {"pushed_at": "2025-12-05T00:00:00Z", "archived": True}
     md = two_snapshots(synth_ctx, dict(old), before=old)
     assert not section(md, "Went quiet") and re.search(r"archived: `a/one`", md)
-
-
-def test_a_pick_gone_since_the_run_is_reported_with_since(synth_ctx, tmp_path):
-    put_repo(synth_ctx, 1, "a/one")
-    run = make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)],
-                   scored=[(1, "a/one")])
-    stored(synth_ctx.db, D1, repo_json(1, "a/one"))
-    add_run(synth_ctx, run)
-    backfill(synth_ctx, run)
-    missing(synth_ctx, 1)
-    snapshot(synth_ctx, at=D2)
-    assert "`a/one`" in section(report(synth_ctx), "Gone")
-    snapshot(synth_ctx, at=D3)
-    md = report(synth_ctx, since="2026-12-01")  # it was there on this date
-    assert "nothing needs a look" not in md and "`a/one`" in section(md, "Gone")
 
 
 def test_somebody_takes_the_name_of_a_repo_that_was_already_gone(synth_ctx):
@@ -411,11 +376,10 @@ def test_a_release_that_changed_without_a_new_date_is_not_no_change(synth_ctx, b
     assert bool(section(md, "New major release")) is (after[0] == "v2.0.0")
 
 
-def test_a_fix_for_an_old_line_is_not_taken_for_the_latest_release(synth_ctx, tmp_path):
-    run = make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])
-    stored(synth_ctx.db, "2026-11-27T00:00:00+00:00", repo_json(1, "a/one"))
+def test_a_fix_for_an_old_line_is_not_taken_for_the_latest_release(synth_ctx):
     track(synth_ctx, (1, "a/one"))
-    backfill(synth_ctx, run)
+    no_releases(synth_ctx, 1)
+    snapshot(synth_ctx, at="2026-11-27T00:00:00+00:00")
     # v1.9.9 came out later, but GitHub calls v2.0.0 the latest, and nothing says it was different before
     put_repo(synth_ctx, 1, "a/one", release="v2.0.0", earlier=[("v1.9.9", "2026-11-25T00:00:00Z")])
     snapshot(synth_ctx, at=D1)
@@ -699,30 +663,6 @@ def test_the_pipeline_never_touches_the_watch_tables(tmp_path):
 # -- where snapshots meet the rest of Puzzle -----------------------------------------------------------------
 
 
-def test_backfill_does_not_date_old_facts_to_the_day_they_were_scored_again(synth_ctx, tmp_path):
-    put_repo(synth_ctx, 1, "a/one")
-    synth_ctx.gh.get_repo("a/one")
-    october = datetime.fromisoformat("2026-10-01T00:00:00+00:00").timestamp()
-    synth_ctx.db.execute("UPDATE http_cache SET fetched_at=?", (october,))
-    pieces = PieceSet(plan_title="Demo", pieces=[
-        Piece(id="t", title="one", size=SizeClass.SMALL_FOCUSED, queries=QuerySet(short="one"))])
-    found = SearchResult(strategy_set="none", pieces=[PieceSearch(piece_id="t", strategies=[], candidates=[
-        Candidate(repo_id=1, full_name="a/one", rank=1, fused_score=1.0)])])
-    run = RunStore(tmp_path / "20261001-000000-old")
-    run.dir.mkdir()
-    run.save("score", score_stage(synth_ctx, pieces, found))
-    assert run.load("score").created_at[:10] > "2026-10-01"
-    backfill(synth_ctx, run)
-    stars = Series(synth_ctx.db).latest(subject(1), "stars")
-    assert (stars.at[:10], stars.value) == ("2026-10-01", 1000)
-
-
-def test_a_run_whose_answers_are_gone_gets_no_history_instead_of_a_guess(synth_ctx, tmp_path):
-    run = make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])
-    res = backfill(synth_ctx, run)
-    assert (res.repos, res.new, res.skipped) == (0, 0, ["a/one"]) and values(synth_ctx, 1) == {}
-
-
 def test_a_lookup_after_a_snapshot_does_not_bring_the_old_facts_back(synth_ctx):
     track(synth_ctx, (1, "a/one"))  # caches GitHub's answer, as a run or a lookup does
     put_repo(synth_ctx, 1, "a/one", archived=True)
@@ -771,21 +711,18 @@ def test_an_exam_run_is_refused_before_anything_is_stored(synth_ctx, tmp_path, w
         synth_ctx.cfg["exam"] = {"dir": str(tmp_path / "exam")}
     else:
         (folder / "state.json").write_text("{}")
-    run = make_run(synth_ctx, folder, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)], scored=[(1, "a/one")])
-    stored(synth_ctx.db, D1, repo_json(1, "a/one"))
-    for command in (add_run, backfill):
-        with pytest.raises(ValueError, match="held-out exam"):
-            command(synth_ctx, run)
-    assert tracked(synth_ctx.db) == [] and Series(synth_ctx.db).subjects() == []
+    run = make_run(synth_ctx, folder, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)])
+    with pytest.raises(ValueError, match="held-out exam"):
+        add_run(synth_ctx, run)
+    assert tracked(synth_ctx.db) == [] and Series(synth_ctx.db).times() == []
 
 
 def test_the_command_refuses_an_exam_run_too(tmp_path, monkeypatch, synth_ctx):
     monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "data"))
     (tmp_path / "state.json").write_text("{}")
-    run = make_run(synth_ctx, tmp_path, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)], scored=[(1, "a/one")])
-    for command in ("add", "backfill"):
-        r = CliRunner().invoke(app, ["--offline", "--llm", "none", "watch", command, "--run", str(run.dir)])
-        assert r.exit_code == 1 and "held-out exam" in r.output and "secret" not in r.output
+    run = make_run(synth_ctx, tmp_path, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)])
+    r = CliRunner().invoke(app, ["--offline", "--llm", "none", "watch", "add", "--run", str(run.dir)])
+    assert r.exit_code == 1 and "held-out exam" in r.output and "secret" not in r.output
 
 
 def test_a_dependency_shared_by_merge_names_every_piece_it_does(synth_ctx, tmp_path):

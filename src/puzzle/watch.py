@@ -14,7 +14,6 @@ picked it, so a change can name what it affects.
 
 from __future__ import annotations
 
-import json
 import math
 import re
 import statistics
@@ -22,7 +21,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +43,6 @@ from .series import Obs, Series, utc
 
 NAMESPACE = "github:repo:"
 HISTORY = "github:releases"
-_ANSWER = re.compile(re.escape(API) + r"/(?:(?P<search>search/repositories\?.*)|repos/[^/?]+/[^/?]+|repositories/\d+)")
 GONE = {404: "GitHub answers 404: deleted, or made private",
         410: "GitHub answers 410: removed",
         451: "GitHub blocks it for legal reasons (451)"}
@@ -232,20 +230,8 @@ def _is_date(x: Any) -> bool:
 
 
 # GitHub's field -> (metric, accepted type). A field that is missing or of another type is not recorded.
-_FIELDS = {"full_name": ("name", str), "stargazers_count": ("stars", int), "forks_count": ("forks", int),
-           "open_issues_count": ("open_issues", int), "archived": ("archived", bool), "disabled": ("disabled", bool),
-           "default_branch": ("default_branch", str)}
-
-
-def _facts(data: dict) -> dict[str, Any]:
-    """What one GitHub answer says about a repo."""
-    facts = {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
-    if _is_date(data.get("pushed_at")):
-        facts["pushed_at"] = data["pushed_at"]
-    lic = data.get("license", "")
-    if lic is None or isinstance(lic, dict):  # null: GitHub found no license file. NOASSERTION: one it can't identify.
-        facts["license"] = None if lic is None else str(lic.get("spdx_id") or "NOASSERTION")
-    return facts
+_FIELDS = {"full_name": ("name", str), "stargazers_count": ("stars", int), "archived": ("archived", bool),
+           "disabled": ("disabled", bool), "default_branch": ("default_branch", str)}
 
 
 def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
@@ -254,7 +240,12 @@ def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
         return {"status": status}
     if not isinstance(data, dict) or data.get("id") != repo.repo_id:
         raise _NoAnswer("an answer about another repo")
-    facts = _facts(data)
+    facts = {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
+    if _is_date(data.get("pushed_at")):
+        facts["pushed_at"] = data["pushed_at"]
+    lic = data.get("license", "")
+    if lic is None or isinstance(lic, dict):  # null: GitHub found no license file. NOASSERTION: one it can't identify.
+        facts["license"] = None if lic is None else str(lic.get("spdx_id") or "NOASSERTION")
     if facts.keys() >= {"name", "stars", "license", "archived"}:
         try:
             ctx.db.upsert_repo(trim_repo(data, "github:repo"))
@@ -347,39 +338,6 @@ def snapshot(ctx: Context, at: str | None = None) -> Snapshot:
         _forget(ctx, f"/repositories/{repo.repo_id}", *(f"/repos/{n}" for n in _known_names(ctx.db, repo.repo_id)))
         res.read += 1
     return res
-
-
-@dataclass
-class Backfill:
-    repos: int = 0
-    new: int = 0
-    skipped: list[str] = field(default_factory=list)
-
-
-def backfill(ctx: Context, run: RunStore) -> Backfill:
-    """Record what GitHub said earlier about every repo a run scored, from the answers the evidence store still holds.
-
-    Each fact is dated when its answer was fetched. The run's own files can't be used for that: they hold facts
-    reused from earlier runs without saying how old they are. A repo with no stored answer gets no history.
-    """
-    _refuse_exam(ctx, run)
-    names = {s.repo_id: s.full_name for p in run.load("score").pieces for s in p.scores}  # type: ignore[attr-defined]
-    answers: dict[tuple[int, str], tuple[str, dict]] = {}
-    for r in ctx.db.query("SELECT key, url, fetched_at FROM http_cache WHERE status=200 ORDER BY fetched_at, key"):
-        if not (m := _ANSWER.fullmatch(r["url"])):
-            continue
-        at = utc(datetime.fromtimestamp(r["fetched_at"], UTC))
-        try:
-            data = json.loads(ctx.db.query("SELECT body FROM http_cache WHERE key=?", (r["key"],))[0]["body"])
-        except ValueError:
-            continue
-        for item in data.get("items", [data]) if isinstance(data, dict) else []:
-            if isinstance(item, dict) and item.get("id") in names:
-                answers.setdefault((item["id"], at), ("github:search" if m["search"] else "github:repo", item))
-    new = Series(ctx.db).record(Obs(subject(i), m, at, v, source) for (i, at), (source, item) in answers.items()
-                                for m, v in _facts(item).items())
-    found = {i for i, _ in answers}
-    return Backfill(len(found), new, [n for i, n in names.items() if i not in found])
 
 
 # ---------------------------------------------------------------------------
@@ -859,8 +817,6 @@ def add_cmd(names: list[str] | None = typer.Argument(None, help="owner/name ..."
     finally:
         ctx.close()
     console.print(escape(f"Tracking {_count(len(added), 'repo')}: {', '.join(added)}"))
-    if run:
-        console.print(escape(f"Its history can start before today: puzzle watch backfill --run {run}"), soft_wrap=True)
     if failed:
         raise _fail("\n".join(f"{n}: {w}" for n, w in failed))
 
@@ -910,23 +866,6 @@ def snapshot_cmd():
         console.print(f"[yellow]not read[/yellow] {escape(_clean(name))}: {escape(why)}")
     if not res.read:
         raise typer.Exit(1)
-
-
-@app.command("backfill")
-def backfill_cmd(run: Path = typer.Option(..., help="A saved run folder")):
-    """Record what GitHub said earlier about a run's repos, so history starts before today."""
-    ctx = _context()
-    try:
-        res = backfill(ctx, _run(run))
-    except FileNotFoundError as e:
-        raise _fail(f"no scores to read in that run: {e.filename}") from None
-    except ValueError as e:
-        raise _fail(str(e)) from None
-    finally:
-        ctx.close()
-    console.print(f"Recorded {_count(res.new, 'new observation')} about {_count(res.repos, 'repo')}")
-    if res.skipped:
-        console.print(escape(f"No dated answer left in the store for: {', '.join(res.skipped)}"))
 
 
 @app.command("report")

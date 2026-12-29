@@ -2,24 +2,19 @@
 
 import json
 import re
-from datetime import datetime
 
 import pytest
 from typer.testing import CliRunner
 
 from conftest import put_fixture
 from puzzle.cli import app
-from puzzle.db import Database
 from puzzle.models import (
-    CandidateScore,
     Decision,
     DecisionResult,
     Mode,
     Piece,
-    PieceScores,
     PieceSet,
     QuerySet,
-    ScoreResult,
     SizeClass,
 )
 from puzzle.net import Response
@@ -28,7 +23,6 @@ from puzzle.series import Series
 from puzzle.watch import (
     add_repos,
     add_run,
-    backfill,
     parse_version,
     remove,
     report,
@@ -43,8 +37,7 @@ RUN = "20261201-080000-demo"
 
 
 def repo_json(rid, name, **over):
-    return {"id": rid, "full_name": name, "stargazers_count": 1000, "forks_count": 50, "open_issues_count": 7,
-            "license": {"spdx_id": "MIT"}, "archived": False, "disabled": False, "default_branch": "main",
+    return {"id": rid, "full_name": name, "stargazers_count": 1000, "license": {"spdx_id": "MIT"}, "archived": False, "disabled": False, "default_branch": "main",
             "pushed_at": "2026-11-28T10:00:00Z", "created_at": "2020-01-01T00:00:00Z"} | over
 
 
@@ -64,17 +57,17 @@ def put_repo(ctx, rid, name, *, release="v1.2.0", released="2026-11-20T00:00:00Z
         {"tag_name": t, "published_at": d, "draft": False, "prerelease": "rc" in t} for t, d in listed])
 
 
-def stored(db, at, *repos, url=f"{API}/search/repositories?q=x", body=None):
-    """A GitHub answer the evidence store kept from an earlier day. repos: repo_json(...)."""
-    key = f"GET {url} {at}"
-    db.cache_put(key, url, 200, {}, json.dumps({"items": list(repos)}) if body is None else body, 168)
-    db.execute("UPDATE http_cache SET fetched_at=? WHERE key=?", (datetime.fromisoformat(at).timestamp(), key))
-
-
 def unplug(ctx, rid):
     """No answer about this repo any more."""
     for f in list(ctx.fx.iterdir()):
         if json.loads(f.read_text())["key"].startswith(f"GET {API}/repositories/{rid}"):
+            f.unlink()
+
+
+def no_releases(ctx, rid):
+    """GitHub answers about the repo, but not about its releases."""
+    for f in list(ctx.fx.iterdir()):
+        if json.loads(f.read_text())["key"].startswith(f"GET {API}/repositories/{rid}/releases"):
             f.unlink()
 
 
@@ -95,8 +88,8 @@ def section(md, title):
     return m.group(1) if m else ""
 
 
-def make_run(ctx, tmp_path, picks, scored=()):
-    """A saved run. picks: (piece id, title, mode, pick (id, name) or None, runner-up or None). scored: (id, name)."""
+def make_run(ctx, tmp_path, picks):
+    """A saved run. picks: (piece id, title, mode, pick (id, name) or None, runner-up or None)."""
     st = RunStore(tmp_path / RUN)
     st.dir.mkdir(exist_ok=True)
     st.save("pieces", PieceSet(plan_title="Demo", pieces=[
@@ -104,8 +97,6 @@ def make_run(ctx, tmp_path, picks, scored=()):
     st.save("decide", DecisionResult(decisions=[Decision(
         piece_id=p, mode=mode, pick=pick and pick[1], pick_repo_id=pick and pick[0], runner_up=ru and ru[1],
         runner_up_repo_id=ru and ru[0], reason="r", license_consequence="c") for p, _, mode, pick, ru in picks]))
-    st.save("score", ScoreResult(weights={}, created_at=D1, pieces=[PieceScores(piece_id="p", scores=[
-        CandidateScore(piece_id="p", repo_id=i, full_name=n) for i, n in scored])]))
     return st
 
 
@@ -148,8 +139,7 @@ def test_snapshot_records_every_fact_under_one_time(synth_ctx):
     res = snapshot(synth_ctx, at=D1)
     assert (res.at, res.read, res.failures) == (D1, 1, [])
     assert values(synth_ctx, 1) == {
-        "status": 200, "name": "a/one", "stars": 1000, "forks": 50, "open_issues": 7, "license": "MIT",
-        "archived": 0, "disabled": 0, "default_branch": "main", "pushed_at": "2026-11-28T10:00:00Z",
+        "status": 200, "name": "a/one", "stars": 1000, "license": "MIT", "archived": 0, "disabled": 0, "default_branch": "main", "pushed_at": "2026-11-28T10:00:00Z",
         "release_tag": "v1.2.0", "release_at": "2026-11-20T00:00:00Z"}
     assert Series(synth_ctx.db).times(metric="stars") == [D1]
 
@@ -450,42 +440,7 @@ def test_since_must_be_before_the_last_snapshot(synth_ctx):
         report(synth_ctx, since="2026-12-20")
 
 
-# -- backfill ----------------------------------------------------------------
-
-
-def test_backfill_records_stored_answers_under_the_time_they_were_fetched(synth_ctx, tmp_path):
-    run = make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one"), (2, "b/two"), (1, "a/one"), (3, "c/unknown")])
-    stored(synth_ctx.db, "2026-11-10T08:00:00+00:00", repo_json(1, "a/old", stargazers_count=800), repo_json(9, "not/scored"))
-    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=900),
-           repo_json(2, "b/two", license=None, archived=True, stargazers_count=None))
-    stored(synth_ctx.db, D2, url=f"{API}/repos/b/two", body=json.dumps(repo_json(2, "b/two", archived=True)))
-    # other calls, and answers nobody can read, are passed over
-    stored(synth_ctx.db, D2, url=f"{API}/repos/b/two/releases", body=json.dumps([repo_json(3, "c/unknown")]))
-    stored(synth_ctx.db, D3, url=f"{API}/repos/c/unknown", body="<html>")
-    res = backfill(synth_ctx, run)
-    assert res.repos == 2 and res.skipped == ["c/unknown"]
-    s = Series(synth_ctx.db)
-    assert [(o.at, o.value, o.source) for o in s.window(subject(1), "stars")] == [
-        ("2026-11-10T08:00:00+00:00", 800, "github:search"), (D1, 900, "github:search")]
-    assert values(synth_ctx, 1) == {"name": "a/one", "stars": 900, "forks": 50, "open_issues": 7, "license": "MIT", "archived": 0,
-                                    "disabled": 0, "default_branch": "main", "pushed_at": "2026-11-28T10:00:00Z"}
-    assert [(o.at, o.value, o.source) for o in s.window(subject(2), "stars")] == [(D2, 1000, "github:repo")]
-    assert s.state(subject(2), D1)["license"].value is None and values(synth_ctx, 2)["archived"] == 1
-    assert values(synth_ctx, 3) == {} and s.subjects("github:repo:9") == []
-    assert backfill(synth_ctx, run).new == 0  # harmless twice
-
-
-def test_report_from_a_stored_answer_to_the_first_snapshot(synth_ctx, tmp_path):
-    put_repo(synth_ctx, 1, "a/one", stargazers_count=1000)
-    run = make_run(synth_ctx, tmp_path, [("tempo", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)], scored=[(1, "a/one")])
-    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=900))
-    add_run(synth_ctx, run)
-    backfill(synth_ctx, run)
-    assert "puzzle watch snapshot" in report(synth_ctx)  # history alone is not a snapshot
-    snapshot(synth_ctx, at=D2)
-    md = report(synth_ctx)
-    assert "2026-12-01 to 2026-12-08" in md and "+100" in md
-    assert "2026-12-01 to 2026-12-08" in report(synth_ctx, since="2026-12-05")  # the date the numbers are from
+# -- releases ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(("release", "earlier", "was"), [
@@ -496,11 +451,11 @@ def test_report_from_a_stored_answer_to_the_first_snapshot(synth_ctx, tmp_path):
     ("core@2.0.0", [("docs@5.0.0", "2026-11-29"), ("core@1.3.0", "2026-11-28")], "core@1.3.0"),
     ("v4.0.0", [("v3.9.0", "2026-12-04")], None),  # the list doesn't reach back to the start: we can't tell
 ])
-def test_first_snapshot_learns_the_release_before_the_period(synth_ctx, tmp_path, release, earlier, was):
+def test_the_release_before_the_period_comes_from_the_history(synth_ctx, release, earlier, was):
+    track(synth_ctx, (1, "a/one"))
+    no_releases(synth_ctx, 1)
+    snapshot(synth_ctx, at=D1)
     put_repo(synth_ctx, 1, "a/one", release=release, released="2026-12-05T00:00:00Z", earlier=earlier)
-    add_repos(synth_ctx, ["a/one"])
-    stored(synth_ctx.db, D1, repo_json(1, "a/one"))
-    backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")]))
     snapshot(synth_ctx, at=D2)
     md = report(synth_ctx)
     s = section(md, "New major release")
@@ -533,11 +488,7 @@ def test_a_failed_history_call_keeps_the_rest_and_is_tried_again(synth_ctx):
 
 def test_cli(tmp_path, monkeypatch, synth_ctx):
     monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "data"))
-    run = make_run(synth_ctx, tmp_path, [("tempo", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)],
-                   scored=[(1, "a/one")])
-    db = Database(tmp_path / "data" / "puzzle.sqlite")
-    stored(db, D1, repo_json(1, "a/one"))
-    db.close()
+    run = make_run(synth_ctx, tmp_path, [("tempo", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)])
 
     def puzzle(*args, code=0):
         r = CliRunner().invoke(app, ["--offline", "--llm", "none", "watch", *map(str, args)])
@@ -546,14 +497,13 @@ def test_cli(tmp_path, monkeypatch, synth_ctx):
 
     assert "a/one" in puzzle("add", "--run", run.dir)
     assert "a/one" in puzzle("list") and "Estimate BPM" in puzzle("list")
-    puzzle("backfill", "--run", run.dir)
     out = puzzle("snapshot", code=1)  # offline: nothing could be read
     assert "a/one" in out and "0 of 1" in out
     puzzle("report", "--out", tmp_path / "r.md")
     assert (tmp_path / "r.md").read_text().startswith("# ")
     puzzle("report", "--since", "tomorrow-ish", code=1)
     puzzle("add", code=1)
-    puzzle("backfill", "--run", tmp_path / "nowhere", code=1)
+    puzzle("add", "--run", tmp_path / "nowhere", code=1)
     assert "a/one" in puzzle("remove", "a/one")
     assert json.loads(CliRunner().invoke(app, ["--llm", "none", "db", "sql",
-                      "select count(*) n from observations"]).output)[0]["n"] == 9
+                      "select count(*) n from observations"]).output)[0]["n"] == 0

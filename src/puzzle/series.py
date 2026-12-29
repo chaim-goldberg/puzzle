@@ -61,13 +61,6 @@ class Obs:
     source: str
 
 
-@dataclass(frozen=True)
-class Change:
-    metric: str
-    before: Obs
-    after: Obs
-
-
 def utc(when: str | date, end_of_day: bool = False) -> str:
     """Any ISO date or time as UTC to the second. No timezone means UTC. A bare date is its
     first second, or its last with end_of_day (so "up to Dec 16" includes Dec 16)."""
@@ -149,9 +142,6 @@ class Series:
             (subject, utc(when, end_of_day=True) if when else _END, subject))
         return {r["metric"]: _obs(r) for r in rows}
 
-    def at_or_before(self, subject: str, metric: str, when: str | date) -> Obs | None:
-        return self.state(subject, when).get(metric)
-
     def latest(self, subject: str, metric: str) -> Obs | None:
         return self.state(subject).get(metric)
 
@@ -171,18 +161,6 @@ class Series:
                  ON o.metric=m.metric AND o.at=m.at
                WHERE o.subject=?""", (subject, subject))
         return {r["metric"]: _obs(r) for r in first} | self.state(subject, since)
-
-    def changes(self, subject: str, since: str | date, until: str | date | None = None) -> list[Change]:
-        """Metrics whose value at `until` (default: the newest) differs from the baseline at `since`."""
-        before = self.baseline(subject, since)
-        return [Change(m, before[m], after) for m, after in self.state(subject, until).items()
-                if before[m].at < after.at and before[m].value != after.value]
-
-    def subjects(self, prefix: str = "") -> list[str]:
-        """End the prefix with a colon to list a namespace."""
-        return [r["subject"] for r in self.db.query(
-            "SELECT DISTINCT subject FROM observations WHERE substr(subject, 1, ?)=? ORDER BY subject",
-            (len(prefix), prefix))]
 
     def times(self, prefix: str = "", metric: str | None = None) -> list[str]:
         """Every moment something under this prefix was observed, oldest first."""

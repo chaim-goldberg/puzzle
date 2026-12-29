@@ -94,7 +94,6 @@ Stars, licenses and releases move after a run. Track what a run recommended and 
 
 ```bash
 uv run puzzle watch add --run runs/<id>        # every pick and runner-up; or: add owner/name ...
-uv run puzzle watch backfill --run runs/<id>   # history starts at the run, not today
 uv run puzzle watch snapshot                   # two GitHub calls per repo (three the first time)
 uv run puzzle watch report --out report.md     # since the snapshot before, or --since 2026-12-16
 ```
