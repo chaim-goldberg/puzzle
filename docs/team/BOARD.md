@@ -7,22 +7,22 @@ Updated: Dec 28, 2026 · Wave 1
 
 ## Now
 
+In merge order. Each branch sits on the one above it.
+
 | What | Where | State |
 |---|---|---|
-| Runs say so when the LLM didn't answer | [#12](https://github.com/chaim-goldberg/puzzle/issues/12) | built, second review round |
-| Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | being built |
-| Held-out exam: 79 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | written and harness built; answers need an independent check, then it's sealed and run |
-| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | built, waiting for test and review |
+| Runs say so when the LLM didn't answer | [#12](https://github.com/chaim-goldberg/puzzle/issues/12) | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13), reviewed three times, ready to merge after #10 |
+| Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | built, waiting for test and review |
 | Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | built, waiting for test and review; the headless Claude check needs a login |
-| Prove the pick works: isolated test runner | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | runner being built; the pipeline stage comes after #11 |
+| Held-out exam: 79 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | runner built, waiting for test and review; the answers need an independent check before the exam is sealed |
+| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; the exit test needs the LLM |
+| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | built, waiting for test and review |
+| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | runner built and in review, not yet run for real; the pipeline stage is being built |
 
 ## Next
 
-In the order I expect to take them.
-
 | What | Where | Needs |
 |---|---|---|
-| Choose across pieces: decide the whole plan at once | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | #11; the answer key was committed before any merge run |
 | Find the part inside the repo | [#5](https://github.com/chaim-goldberg/puzzle/issues/5) | scout first |
 | One plan to working code, against a from-scratch build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) | #3, #4 |
 | Dataset of real dependency choices, then models | [#9](https://github.com/chaim-goldberg/puzzle/issues/9) | data and model lab, its own session |
@@ -30,7 +30,8 @@ In the order I expect to take them.
 ## Blocked
 
 - Every step that uses the LLM judge: the headless `claude` login on the maintainer's machine has expired.
-  That holds back the exam baseline (#2), the last check of #7 and a rerun of Puzzle on its own backlog.
+  That holds back the exam baseline (#2), the exit test of #3, the last check of #7 and a rerun of Puzzle on its
+  own backlog.
 
 ## Needs maintainer
 
@@ -39,6 +40,7 @@ In the order I expect to take them.
 | Sign in again: `claude auth login` | terminal |
 | Merge round 2 first: everything below is stacked on it | [PR #1](https://github.com/chaim-goldberg/puzzle/pull/1) |
 | Then the team setup | [PR #10](https://github.com/chaim-goldberg/puzzle/pull/10) |
+| Then the LLM warnings | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13) |
 
 ## Done
 
@@ -56,6 +58,9 @@ In the order I expect to take them.
 - deps.dev adoption for `request/request` counts a republished copy of the package.
 - A full run can keep a partial star sample for 72 hours when account lookups fail.
 - Say why the scorer took a mode away: `allowed_modes_for` drops the reason.
+- Lookups without an LLM miss some well-known libraries: a Rust progress-bar search leaves its best answer out of the top 5.
+- `exam.py` is about 1,000 lines and could be split.
+- CI doesn't lint `prover/`.
 
 ## Who works where
 
