@@ -485,10 +485,16 @@ def license_part(spdx: str | None, policy: dict) -> tuple[float, str, dict, Lice
     return v, detail, {"spdx": spdx, "class": lc.value, "modes": [m.value for m in modes]}, lc, modes
 
 
+_REGISTRY_NAME = {"npm": "npm", "pypi": "PyPI", "cargo": "crates.io", "maven": "Maven", "nuget": "NuGet",
+                  "rubygems": "RubyGems"}
+
+
 def adoption_part(dd: dict | None, neutral: float = 0.5) -> tuple[float, str, dict]:
     """deps.dev: dependents (log, 1000 -> 1.0), OpenSSF scorecard (0-10), published to a registry.
 
     Any missing piece is left out of the mean; with nothing at all the value is neutral.
+    The package is counted but never named: deps.dev lists whoever claims the repo as source, and
+    nothing has proved the claim at this stage. Proven names come from identity.py.
     """
     if not dd:
         return neutral, "deps.dev not checked (neutral)", {}
@@ -497,23 +503,24 @@ def adoption_part(dd: dict | None, neutral: float = 0.5) -> tuple[float, str, di
     comps: list[tuple[float, float]] = []
     bits = []
     dep = dd.get("dependents")
+    prim = dd.get("primary_package")
+    system = str(prim or "").split(":", 1)[0]
+    linked = f"the {_REGISTRY_NAME.get(system, 'registry')} package deps.dev links to it"
     if dep is not None:
         comps.append((0.5, min(1.0, math.log10(dep + 1) / 3.0)))
-        bits.append(f"{dep:,} dependents of {dd.get('primary_package')}@{dd.get('dependents_version')}")
+        bits.append(f"{dep:,} dependents of {linked}")
     sc = dd.get("scorecard")
     if sc is not None:
         comps.append((0.3, max(0.0, min(1.0, sc / 10.0))))
         bits.append(f"OpenSSF scorecard {sc:.1f}/10")
-    pk = dd.get("packages") or []
-    prim = dd.get("primary_package")
     if prim:
         comps.append((0.2, 1.0))
-        bits.append(f"published as {prim}")
     else:
         comps.append((0.2, 0.3))
         bits.append(dd.get("note") or "no registry package built from this repo")
     if dep is None and prim:
-        bits.append("dependents unknown (best effort)")
+        bits.append(f"dependents of {linked} unknown (best effort)")
     wsum = sum(w for w, _ in comps)
     v = sum(w * x for w, x in comps) / wsum if wsum else neutral
-    return v, "; ".join(bits), {k: dd.get(k) for k in ("dependents", "dependents_version", "scorecard", "maintained", "primary_package")} | {"packages": pk[:5]}
+    return v, "; ".join(bits), {k: dd.get(k) for k in ("dependents", "scorecard", "maintained")} | {
+        "registry": system or None, "packages": len(dd.get("packages") or [])}

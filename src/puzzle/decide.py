@@ -27,7 +27,7 @@ from .identity import (
     install_command,
     install_target,
     primary,
-    scrub,
+    printable,
     status_note,
     usable,
     why_no_package,
@@ -709,10 +709,8 @@ def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport
             else:
                 trace.append(RuleStep(rule="llm", effect="LLM agreed with the rules"))
             pick, runner = new_pick, new_runner
-            # it reads READMEs, so its prose can repeat an install command nobody proved
-            proven = {(i.ecosystem, i.name) for c in shown for i in usable(reads.get(c.repo_id))}
-            reason = scrub(str(llm_ans.get("reason") or "").strip(), proven) or None
-            extra_risks = [scrub(str(r), proven) for r in (llm_ans.get("risks") or []) if str(r).strip()]
+            reason = str(llm_ans.get("reason") or "").strip() or None
+            extra_risks = [str(r) for r in (llm_ans.get("risks") or []) if str(r).strip()]
             try:
                 confidence = round(min(max(float(llm_ans.get("confidence", confidence)), 0.0), 1.0), 2)
             except (TypeError, ValueError):
@@ -763,5 +761,6 @@ def decide(ctx: Context, pieces: PieceSet, scores: ScoreResult, reads: ReadResul
     decisions = []
     for p, pl in plans:
         ans, shown, err = answers.get(p.id, (None, list(pl.cands[:3]), ""))
-        decisions.append(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err))
+        # printable: reasons, risks and the rule trace quote models and registries
+        decisions.append(printable(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err), p.language, read_by_id))
     return DecisionResult(decisions=decisions, policy=policy)

@@ -6,7 +6,8 @@ unrelated project and the real package is `@antv/g6`). Printing it sends people 
 else's code, so every name goes through `identify`:
 
   confirmed    the registry page links back to this repo AND a public manifest in the repo
-               declares the name; or a verified build attestation says this repo built it.
+               declares the name, unless a verified build attestation names someone else's repo;
+               or such an attestation says this repo built it.
                Either half of the first alone is only a claim: anyone can point `repository`
                at a famous repo, and anyone can write any name in a manifest.
   unconfirmed  a public manifest declares the name and the registry names no repo at all.
@@ -24,8 +25,10 @@ The result is stored on the ReadReport (`identities`). Everything downstream tak
 
 from __future__ import annotations
 
+import html
 import json
 import re
+import unicodedata
 import urllib.parse
 from collections.abc import Iterable
 
@@ -280,10 +283,15 @@ def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> Packa
     declares = (f"{public.path} declares it" if public else
                 "only a private manifest declares it" if any(m.private for m in manifests) else
                 "no public manifest in the repo declares it")
-    if link == "this" and public:
-        return result(CONFIRMED, "registry+manifest", says, declares)
-
     (signed, builder), claimed = _provenance(ctx, ecosystem, name, version, read)
+    if link == "this" and public:
+        # Anyone can link to this repo, and the name may be one it declares but never published. A
+        # signature can't be faked: a stranger's build wins over the page. The same owner's is fine
+        # (numpy signs its wheels from numpy/numpy-release).
+        if signed == "other" and builder.split("/")[1].lower() != read.full_name.split("/")[0].lower():
+            return result(WRONG, "attestation", f"a verified build attestation names {builder}", says, declares)
+        return result(CONFIRMED, "registry+manifest", says, declares,
+                      *(["its signed build record could not be checked"] if signed == "error" else []))
     if signed == "this":
         return result(CONFIRMED, "attestation", "a verified build attestation names this repo", says, declares)
     if signed == "other":
@@ -605,49 +613,80 @@ def shown_install(decision: Decision, language: str | None, read: ReadReport | N
 
 
 # ---------------------------------------------------------------------------
-# Text written by a model
+# Text written by a model, a registry or a repo's owner
 # ---------------------------------------------------------------------------
 
-_INSTALL_VERBS = [
-    ("npm", r"npm\s+(?:i|install|add)|pnpm\s+(?:i|install|add|dlx)|yarn\s+(?:global\s+)?(?:add|dlx)|bun\s+(?:i|install|add)"
-            r"|npx|bunx"),
-    ("pypi", r"uv\s+(?:add|pip\s+install|tool\s+install)|uvx|pip3?\s+install|pipx\s+(?:install|run)|poetry\s+add|pdm\s+add"),
-    ("cargo", r"cargo\s+(?:add|install)"),
-    ("go", r"go\s+(?:get|install)"),
-]
-_HEAD = [(eco, re.compile(rf"\b(?:{verbs})(?:\s+--?[\w=-]+)*\s+(?P<name>[@\w][^\s`]*)", re.I)) for eco, verbs in _INSTALL_VERBS]
-_RUNNER = re.compile(r"npx|bunx|dlx|uvx|\srun\s", re.I)  # these take one package, then its arguments
-_WITHHELD = "[install command removed: package not proven to be this repo's]"
+# Listing the ways to spell a bad command never ends (quotes, flags, aliases, a second package), so
+# this looks for the good ones: the exact commands Puzzle writes for proven names. A sentence with
+# any other sign of an install is dropped whole. That can cost a harmless sentence; the real
+# command is always shown on its own line anyway.
+_FLAGS = r"(?:\s+-\S{1,80}(?:\s+(?!-)\S{1,80})?){0,12}?"  # options before the verb; bounded, or hostile text hangs it
+_INSTALL = re.compile(
+    r"(?<![a-z0-9])(?:"
+    # runners fetch whatever word comes next
+    r"(?:npx|pnpx|bunx|uvx)"
+    rf"|(?:npm|pnpm|yarn|bun|deno|pip[\d.]*|pipx|uv|poetry|pdm|rye|pixi|hatch|conda|mamba|micromamba|cargo|gem|bundle"
+    rf"|brew|apt|apt-get|dnf|pacman|apk|choco|scoop|winget|composer|nuget|dotnet|luarocks|cpan){_FLAGS}"
+    rf"(?:\s+(?:global|pip|tool|dep|self){_FLAGS})?\s+(?:i|in|ins|inst|install|add|exec|x|dlx|create|init|binstall|tap|get|inject)"
+    r"|(?:uv|pipx|deno|pixi|hatch)\s+run"
+    rf"|(?:docker|podman){_FLAGS}(?:\s+image)?\s+(?:run|pull)"
+    r"|go\s+(?:-\S{1,80}\s+){0,6}(?:get|install|run)"
+    r")(?![a-z0-9-])(?!\s*[.!?)]+(?:\s|\Z)|\W*\Z)"  # "not a plain npm install." names nothing
+    r"|(?<![a-z0-9])(?:curl|wget)\s[^|]{1,300}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh(?![a-z0-9])"
+    r"|(?<![a-z0-9])(?:npm|jsr|pypi|crates|cargo|gem):[@a-z0-9]"  # registry spec: npm:evil
+    r"|\.package\s*\(", re.I)
+_SENTENCE = re.compile(r"(?:`[^`\n]*`|.)+?(?:[.!?;](?=\s)|\Z)\s*", re.S)
+_WITHHELD = "[sentence removed: it held an install command Puzzle did not write]"
+
+
+def _plain(text: str) -> str:
+    """`text` as a reader's eye or shell takes it: no invisible characters, markup or quotes."""
+    text = unicodedata.normalize("NFKC", html.unescape(text))
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return re.sub(r"</?\w[^<>]{0,100}>|[`*\"'\\\u2018-\u201f]", "", text)
+
+
+def _ours(allowed: Iterable[tuple[str, str]]) -> re.Pattern | None:
+    """What Puzzle itself writes about these packages: `npm:name` anywhere, and its exact install
+    command when nothing follows but the end of the code span or sentence (`npm i ours theirs` is not ours)."""
+    names, commands = [], []
+    for eco, name in sorted(allowed, key=lambda p: -len(p[1])):
+        names.append(re.escape(f"{eco}:{name}"))
+        command = install_hint(eco, name)
+        if command:
+            commands.append(re.escape(command.partition(", from:")[0]) + (r', from: "[\w.+<> -]*"\)' if eco == "swiftpm" else ""))
+    if not names:
+        return None
+    return re.compile(rf"(?<![A-Za-z0-9])(?:(?:{'|'.join(names)})(?![\w@/-]|\.\w)"
+                      rf"|(?:{'|'.join(commands) or '(?!)'})(?=[`),;:]|\s\(|[.!?](?:\s|\Z)|\s*\Z))")
 
 
 def scrub(text: str, allowed: set[tuple[str, str]]) -> str:
-    """Remove install commands for packages not in `allowed` ((ecosystem, name) pairs). Models read
-    READMEs, so their reasons can repeat a name nobody proved."""
-    ok = {(e, normalize(e, n)) for e, n in allowed}
+    """Drop every sentence holding an install command, except the ones Puzzle writes itself for the
+    proven `allowed` packages ((ecosystem, name) pairs). For text by an LLM (it reads READMEs and
+    can repeat them), a registry or a repo's owner. A package merely mentioned in prose stays."""
+    ours = _ours(allowed)
 
-    def proven(eco: str, token: str) -> bool:
-        token = token.strip("'\",;:.!?)")
-        token = re.split(r"[=<>~!\[]", token)[0] if eco == "pypi" else re.sub(r"(?<=.)@.*$", "", token)
-        return (eco, normalize(eco, token)) in ok
+    def bad(part: str) -> bool:
+        return bool(_INSTALL.search(_plain(ours.sub(" ", part) if ours else part)))
 
-    def span(m: re.Match) -> str:  # a code span is a whole command: every package in it must be proven
-        code = m.group(0)[1:-1]
-        for eco, head in _HEAD:
-            for h in head.finditer(code):
-                rest = [] if _RUNNER.search(h.group(0)) else re.split(r"&&|[;|]", code[h.end():])[0].split()
-                if not all(proven(eco, n) for n in [h.group("name"), *(t for t in rest if re.match(r"[@\w]", t))]):
-                    return _WITHHELD
-        return m.group(0)
-
-    text = re.sub(r"`[^`\n]+`", span, text)
-    for eco, head in _HEAD:
-        text = head.sub(lambda m, eco=eco: m.group(0) if proven(eco, m.group("name")) else _WITHHELD, text)
-    return text
+    if not bad(text):
+        return text
+    out: list[str] = []
+    for m in _SENTENCE.finditer(text):
+        sentence = m.group(0)
+        if not bad(sentence):
+            out.append(sentence)
+        elif not out or not out[-1].startswith(_WITHHELD):
+            out.append(_WITHHELD + sentence[len(sentence.rstrip()):])
+    kept = "".join(out)
+    return _WITHHELD if bad(kept) else kept  # a command cut in two by the sentence split
 
 
 def printable(decision: Decision, language: str | None, reads: dict[int, ReadReport]) -> Decision:
     """The decision as report, assembly plan and board may show it. The command is worked out again
-    and prose is scrubbed, so an old or hand-edited decisions.json can't bring a name back."""
+    and prose is scrubbed (the rule trace quotes models and registries too), so an old or hand-edited
+    decisions.json can't bring a name back."""
     read = reads.get(decision.pick_repo_id) if decision.pick_repo_id is not None else None
     command, note = shown_install(decision, language, read)
     proven = {(i.ecosystem, i.name) for r in reads.values() for i in usable(r)}
@@ -656,4 +695,6 @@ def printable(decision: Decision, language: str | None, reads: dict[int, ReadRep
         proven.add((target.ecosystem, target.name))
     return decision.model_copy(update={"install_hint": command, "install_note": note,
                                        "reason": scrub(decision.reason, proven),
-                                       "risks": [scrub(r, proven) for r in decision.risks]})
+                                       "risks": [scrub(r, proven) for r in decision.risks],
+                                       "rule_trace": [t.model_copy(update={"effect": scrub(t.effect, proven)})
+                                                      for t in decision.rule_trace]})

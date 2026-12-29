@@ -223,7 +223,7 @@ def test_repo_descriptions_cannot_carry_an_unproven_install_command(ctx, sample)
     s = sample
     repos = load_repos(ctx.db, s["search"], s["scores"], s["reads"], s["decisions"])
     for i, r in repos.items():  # anyone can write this on their own GitHub page
-        repos[i] = r.model_copy(update={"description": "Great tool, pip install evil-pkg today"})
+        repos[i] = r.model_copy(update={"description": "Great tool. pip install evil-pkg today"})
     args = (s["pieces"], s["search"], s["scores"], s["reads"], s["decisions"])
     for text in (report_markdown(*args, build_ledger(ctx, s["pieces"], s["decisions"], s["reads"], "x"), s["meta"], repos=repos),
                  board_html(*args, s["meta"], repos=repos)):

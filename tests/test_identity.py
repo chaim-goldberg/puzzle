@@ -450,7 +450,8 @@ def test_old_run_loads_and_names_nothing_until_checked(net):
     ("Run `npm i zz-squat-pkg` to start.", True), ("npm install --save zz-squat-pkg@1.2 works.", True),
     ("pnpm add zz-squat-pkg", True), ("npx zz-squat-pkg init", True), ("uv add zz-squat-pkg", True),
     ("pip install -U zz-squat-pkg==1.0", True), ("`npm i @antv/g6 zz-squat-pkg`", True), ("NPM I zz-squat-pkg", True),
-    ("Use `npm i @antv/g6`.", False), ("npm install @antv/g6@5 is enough", False), ("G6 is a graph library.", False),
+    ("Use `npm i @antv/g6`.", False), ("npm install @antv/g6@5 is enough", True), ("G6 is a graph library.", False),
+    ("Use npm i @antv/g6 (unconfirmed).", False), ("npm:@antv/g6 has 1 advisory", False), ("It is not a plain npm install. Fine.", False),
 ])
 def test_scrub_removes_unproven_install_commands(text, bad):
     out = scrub(text, {("npm", "@antv/g6")})
