@@ -126,6 +126,70 @@ def test_the_two_cases_must_expect_different_values():
         run_one.validate_spec(spec_with(PYPI, cases=same))
 
 
+def cases(first, second, *tolerances):
+    return [{"input": i, "expected": e, "tolerance": t} for i, e, t in zip("ab", (first, second), tolerances, strict=True)]
+
+
+@pytest.mark.parametrize("bad", [
+    cases("1", "2", 0.5, None), cases("1", "2", None, 0.5), cases("1", "2", 3, 3), cases("120", "121", 10**400, None),
+    cases("1", "2", float("inf"), None), cases("1", "2", float("nan"), None), cases("1", "1.0", 0.1, 0.1), cases("1", "1 ", None, None),
+    cases("fast", "2", 0.1, None), cases("1", "nan", 0.1, None), cases("1", "inf", 0.1, None), cases("1", "1e999", 0.1, None),
+    cases("1", "0x10", 0.1, None), cases("1", "1_0", 0.1, None), cases("1", "٣", 0.1, None), cases("1", "", 0.1, None),
+])
+def test_a_tolerance_must_leave_the_two_answers_apart(bad):
+    with pytest.raises(run_one.Refused):
+        run_one.validate_spec(spec_with(PYPI, cases=bad))
+
+
+@pytest.mark.parametrize("good", [cases("1", "2", 0.4, 0.4), cases("-1.5e3", "+20", 100, None), cases("120", "90", 5, 5),
+                                  cases("fast", "slow", None, None)])
+def test_a_tolerance_under_half_the_gap_is_fine(good):
+    run_one.validate_spec(spec_with(PYPI, cases=good))
+
+
+def test_a_number_too_big_for_the_runner_is_refused_in_the_file_too(tmp_path):
+    text = json.dumps(spec_with(PYPI, cases=cases("1", "2", 12345, None))).replace("12345", "1e999")
+    (tmp_path / "s.json").write_text(text)
+    with pytest.raises(run_one.Refused):
+        run_one.load_spec(tmp_path / "s.json")
+
+
+USE = {PYPI: "\ndef use(input):\n    return input\n", NPM: "\nexport const use = (x) => x;\n",
+       SWIFT: "\nfunc use(_ input: String) throws -> String { input }\n"}
+
+
+@pytest.mark.parametrize("index,name,code", [
+    (PYPI, "tenacity", ""), (PYPI, "tenacity", "# import tenacity"), (PYPI, "tenacity", "x = 'import tenacity'"),
+    (PYPI, "tenacity", "import tenacity_like"), (PYPI, "tenacity", "from . import tenacity"), (PYPI, "a.b", "import a"),
+    (PYPI, "tenacity", "import tenacity("), (PYPI, "tenacity", "import tenacity\x00"),
+    (NPM, "ms", ""), (NPM, "ms", "// import ms from 'ms';"), (NPM, "ms", "/* import ms from 'ms';\n*/"),
+    (NPM, "ms", "import ms from 'msx';"), (NPM, "ms", "import ms from './ms';"), (NPM, "ms", "const a = 'ms';"),
+    (SWIFT, "ArgumentParser", ""), (SWIFT, "ArgumentParser", "// import ArgumentParser"),
+    (SWIFT, "ArgumentParser", "import ArgumentParserKit"), (SWIFT, "ArgumentParser", "import Foundation"),
+])
+def test_code_that_never_imports_the_package_is_refused(index, name, code):
+    with pytest.raises(run_one.Refused):
+        run_one.validate_spec(spec_with(index, import_name=name, code=code + USE[index]))
+
+
+@pytest.mark.parametrize("index,name,code", [
+    (PYPI, "tenacity", "from tenacity import retry"), (PYPI, "tenacity", "import os, tenacity.nap as n"),
+    (PYPI, "a.b", "from a import b"), (PYPI, "a.b", "from a.b.c import d"), (PYPI, "tenacity", "def f():\n    import tenacity"),
+    (NPM, "ms", 'import ms from "ms"'), (NPM, "@a/b", "import {\n  x,\n  y as z,\n} from '@a/b';"), (NPM, "ms", "import 'ms';"),
+    (NPM, "ms", "import * as m from 'ms/dist/x.js';"), (NPM, "ms", "const m = await import('ms');"),
+    (NPM, "ms", "const m = createRequire(import.meta.url)('x'); require(\"ms\");"),
+    (SWIFT, "ArgumentParser", "import Foundation\n@testable import ArgumentParser"),
+    (SWIFT, "ArgumentParser", "import struct ArgumentParser.Flag"),
+])
+def test_every_normal_way_to_import_the_package_is_fine(index, name, code):
+    run_one.validate_spec(spec_with(index, import_name=name, code=code + USE[index]))
+
+
+def test_checking_the_code_prints_none_of_it(capfd):
+    run_one.validate_spec(spec_with(PYPI, code="import tenacity\nx = '\\d ::add-mask::'\n" + USE[PYPI]))
+    assert capfd.readouterr() == ("", "")
+
+
 @pytest.mark.parametrize("limits", [{"install": 0}, {"smoke": 10**9}, {"own": True}, {"memory_gb": 1.5}, {"x": 1}])
 def test_limits_are_bounded(limits):
     spec = copy.deepcopy(EXAMPLE)
@@ -435,7 +499,7 @@ def test_cannot_is_recorded_and_nothing_runs(fakes):
     ("load", 47, ("couldnt-run", "needs-gui")), ("load", 48, ("couldnt-run", "unsupported")),
     ("load", 52, ("fail", "load-failed")), ("load", 45, ("couldnt-run", "test-wrong")), ("load", 43, ("fail", "load-failed")), ("load", 44, ("fail", "load-failed")),
     ("own", 42, ("pass", None)), ("own", 49, ("couldnt-run", "no-tests")), ("own", 50, ("couldnt-run", "build-failed")),
-    ("own", 51, ("fail", "tests-failed")), ("own", 0, ("couldnt-run", "no-result")), ("use", 49, ("fail", "raised")),
+    ("own", 51, ("fail", "tests-failed")), ("own", 0, ("couldnt-run", "no-result")), ("own", 53, ("couldnt-run", "no-result")), ("use", 49, ("fail", "raised")),
     ("use", -11, ("fail", "raised")), ("use", 125, ("couldnt-run", "infra")), ("use", -9, ("couldnt-run", "infra")),
 ])
 def test_exit_codes_become_verdicts(phase, code, want):
@@ -774,14 +838,48 @@ def test_pytest_verdicts(tmp_path, files, code, says):
     assert got == code and says in evidence
 
 
+def npm_test(command):
+    return json.dumps({"scripts": {"test": command}})
+
+
 @pytest.mark.skipif(not NODE, reason="node is not installed")
 @pytest.mark.parametrize("package,code", [
-    ('{"scripts": {"test": "exit 0"}}', 42), ('{"scripts": {"test": "exit 1"}}', 51),
-    ('{"scripts": {"test": "no-such-command-here"}}', 50), ('{"scripts": {}}', 49), ("{}", 49),
-    ('{"scripts": {"test": "echo \\"Error: no test specified\\" && exit 1"}}', 49), ("not json", 50),
+    (npm_test("exit 0"), 53), (npm_test("exit 1"), 53), (npm_test("eslint() { echo 3 problems; exit 1; }; eslint"), 53),
+    (npm_test("echo 0 passing"), 49), (npm_test("no-such-command-here"), 50), ('{"scripts": {}}', 49), ("{}", 49),
+    (npm_test('echo "Error: no test specified" && exit 1'), 49), ("not json", 50),
+    (npm_test("echo '3 passing (5ms)'"), 42), (npm_test("echo '3 passing'; echo '1 failing'; exit 1"), 51),
+    (npm_test("echo '2 failing'; exit 1"), 51),
 ])
 def test_npm_test_verdicts(tmp_path, package, code):
     assert own(tmp_path, "smoke.mjs", NODE, package__json=package)[0] == code
+
+
+@pytest.mark.skipif(not NODE, reason="node is not installed")
+def test_a_long_npm_test_run_keeps_its_end(tmp_path):
+    code, evidence = own(tmp_path, "smoke.mjs", NODE, package__json=npm_test("yes noise | head -c 3000000; echo; echo '7 passing'"))
+    assert (code, evidence) == (42, "npm test exited 0: 7 passed")
+
+
+COUNTS = {
+    "jest": ("Test Suites: 1 failed, 2 passed, 3 total\nTests:       1 failed, 12 passed, 13 total\nSnapshots:   0 total", 12),
+    "vitest": (" Test Files  2 passed (2)\n      Tests  9 passed | 1 skipped (10)", 9),
+    "mocha": ("\n  5 passing (12ms)\n  2 pending", 5),
+    "node:test": ("ℹ tests 4\nℹ suites 0\nℹ pass 4\nℹ fail 0", 4), "node:test tap": ("1..4\n# tests 4\n# pass 4\n# fail 0", 4),
+    "tape": ("1..8\n# tests 8\n# pass  8\n\n# ok", 8), "ava": ("  ✔ a\n  ─\n\n  6 tests passed", 6), "uvu": ("  Total:     3\n  Passed:    3", 3),
+    "jasmine": ("11 specs, 0 failures", 11), "karma": ("Chrome: Executed 21 of 21 SUCCESS (0.1 secs)", 21),
+    "bun": (" 4 pass\n 0 fail", 4), "colours": ("\x1b[32m  3 passing\x1b[0m", 3), "tap 18": ("# { total: 7, pass: 7 }", 7),
+    "none": ("built in 3s\n12 files checked\n2 passwords found\ncompass 3", None), "zero": ("Tests: 0 total\n  0 passing", 0),
+}
+
+
+@pytest.mark.skipif(not NODE, reason="node is not installed")
+@pytest.mark.parametrize("name", COUNTS)
+def test_counts_are_found_in_the_output_of_common_test_runners(tmp_path, name):
+    text, passed = COUNTS[name]
+    (tmp_path / "out.txt").write_text(text + "\n")
+    code, evidence = own(tmp_path, "smoke.mjs", NODE, package__json=npm_test(f"cat '{tmp_path / 'out.txt'}'"))
+    assert code == {None: 53, 0: 49}.get(passed, 42)
+    assert (f": {passed} passed" in evidence) == bool(passed)
 
 
 # --- the workflow's helper modes --------------------------------------------------------------------

@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import math
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -258,22 +259,19 @@ def _prompt(piece: Piece, t: Target, modules: list[str], read: ReadReport, pcfg:
         f"The package: {t.name} {t.version} ({t.template}), from github.com/{t.pick}.", "",
         "Write a function that does the smallest real version of this job with this package, and two cases for it.",
         f"- code: {CODE_RULES[t.template]} {PLACE}",
-        f"- module: what the code imports, one of: {', '.join(modules[:20])}.",
+        f"- module: what the code imports, with a plain import statement. One of: {', '.join(modules[:20])}.",
         "- The package must do the work. Don't compute, look up or hint at the expected value in the code.",
         "- cases: exactly two, with different expected values, so that one fixed answer can't pass both.",
         "- expected: known without the package. Either source `piece`: the job above says so, and `because` is copied "
         "word for word from it. Or source `construction`: you made the input so that the answer is certain (a click "
         "track at 120 beats per minute), and `because` says how. Never from the README and never what you think the "
         "package prints.",
-        "- tolerance: a number if the answers are approximate numbers, else null. Compare exactly if you can.",
+        "- tolerance: null, or a number if the answers are approximate numbers. It must be under half the gap between the "
+        "two expected values. Compare exactly if you can.",
         "- cannot_run: `no`, unless the package can't do this job on such a machine at all. Then say why and leave the "
         "rest empty.",
         "", "=== function and class names in the repo ===", names,
         "", "=== README ===", read.readme_excerpt[:int(pcfg["readme_chars"])]])
-
-
-def _uses(code: object, module: str) -> bool:
-    return isinstance(code, str) and re.search(rf"(?<!\w){re.escape(module)}(?!\w)", code) is not None
 
 
 def _cases(raw: object, piece: Piece) -> tuple[list[ProveCase], str]:
@@ -281,19 +279,10 @@ def _cases(raw: object, piece: Piece) -> tuple[list[ProveCase], str]:
     try:
         said = [(ProveCase.model_validate({k: c[k] for k in ("input", "expected", "tolerance")}, strict=True),
                  str(c["source"]), " ".join(str(c["because"]).split())) for c in raw]  # type: ignore[attr-defined]
-        numbers = [float(x) for c, _, _ in said for x in [c.tolerance or 0]]
     except (KeyError, TypeError, ValueError):
-        said, numbers = [], []
-    if len(said) != 2 or any(n != n for n in numbers):
+        said = []
+    if len(said) != 2 or not all(math.isfinite(c.tolerance or 0) for c, _, _ in said):
         raise NoTest("the test didn't come with two cases")
-    a, b = (c for c, _, _ in said)
-    same = a.expected.strip() == b.expected.strip()
-    try:
-        same = same or abs(float(a.expected) - float(b.expected)) <= sum(numbers)
-    except ValueError:
-        pass
-    if same:
-        raise NoTest("both cases expect the same answer, so a fixed answer would pass")
     job_text = " ".join(f"{piece.title}. {piece.description}".lower().split())
     where = []
     for _, source, because in said:
@@ -309,7 +298,7 @@ def _refusal(job: ProveJob) -> str | None:
     """Why the runner would refuse this job, or it must not be published."""
     run_one = runner()
     try:
-        run_one.check(job.model_dump(mode="json"), run_one.SCHEMA["$defs"]["job"], "the test")
+        run_one.validate_job(job.model_dump(mode="json"), "the test")
     except run_one.Refused as e:
         return str(e)
     held = private_text(_free_text(job))
@@ -345,8 +334,8 @@ def write_smoke(ctx: Context, piece: Piece, t: Target, read: ReadReport) -> Prov
     module = said.get("module")
     if module not in modules:
         raise NoTest("the test imports something that is not a module of this package")
-    if not _uses(said.get("code"), str(module)):
-        raise NoTest("the test never uses the package")
+    if not runner().imports(t.template, said.get("code"), str(module)):
+        raise NoTest("the test never imports the package, or isn't valid code")
     cases, expected_from = _cases(said.get("cases"), piece)
     job = _job(ctx.cfg, piece.id, t, product=products.get(str(module)), import_name=module, code=said["code"], cases=cases,
                expected_from=expected_from)
@@ -534,7 +523,7 @@ def _repaired(ctx: Context, piece: Piece, r: ProveRow, read: ReadReport) -> Prov
         code = ctx.ask(prompt, REPAIR_SCHEMA, about=piece.id, system=SYSTEM, tag="prove-repair").get("code")
     except LLMUnavailable:
         return None
-    if code == job.code or not _uses(code, str(job.import_name)):
+    if code == job.code or not isinstance(code, str):
         return None
     new = job.model_copy(update={"code": code})
     new.key = _key(new, pcfg["images"])

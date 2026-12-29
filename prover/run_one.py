@@ -16,8 +16,10 @@ Standard library only. See README.md for the threat model and the result format.
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import json
+import math
 import os
 import re
 import secrets
@@ -28,6 +30,7 @@ import sys
 import tempfile
 import threading
 import time
+import warnings
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
@@ -53,8 +56,9 @@ _NOTES = {"$schema", "$id", "$defs", "title", "description"}
 
 
 def _is_type(value: object, name: str) -> bool:
-    if name in ("integer", "number"):  # bool is an int in Python, not in JSON
-        return isinstance(value, int if name == "integer" else (int, float)) and not isinstance(value, bool)
+    if name in ("integer", "number"):  # bool is an int in Python, not in JSON. JSON has no infinity, but 1e999 reads as one
+        return (isinstance(value, int if name == "integer" else (int, float)) and not isinstance(value, bool)
+                and not (isinstance(value, float) and not math.isfinite(value)))
     return isinstance(value, _TYPES[name])
 
 
@@ -116,17 +120,57 @@ def check(value: object, schema: dict, where: str) -> None:
             raise Refused(f"{where}: breaks the {word} rule")
 
 
+_COMMENT = re.compile(r"/\*.*?\*/|^\s*//[^\n]*", re.S | re.M)
+_NUMBER = re.compile(r"[+-]?[0-9]{1,40}(?:\.[0-9]{1,40})?(?:[eE][+-]?[0-9]{1,3})?")
+
+
+def imports(template: str, code: object, name: str) -> bool:
+    """True if the test code imports the package. It can still ignore what it imported: a person has to read it."""
+    if not isinstance(code, str):
+        return False
+    if template == "pypi":
+        try:
+            with warnings.catch_warnings(action="ignore"):  # a warning would print a piece of the code
+                nodes = list(ast.walk(ast.parse(code)))
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            return False
+        found = [a.name for n in nodes if isinstance(n, ast.Import) for a in n.names]
+        found += [f"{n.module}.{a.name}" for n in nodes if isinstance(n, ast.ImportFrom) and not n.level for a in n.names]
+        return any(f"{f}.".startswith(f"{name}.") for f in found)
+    code, name = _COMMENT.sub("", code), re.escape(name)
+    if template == "npm":
+        quoted = rf"""\s*["']{name}(?:/[^"']*)?["']"""
+        return re.search(rf"""^\s*import\b(?:[^;"'`]*?\bfrom)?{quoted}|\b(?:import|require)\({quoted}""", code, re.M) is not None
+    kind = r"(?:(?:typealias|struct|class|enum|protocol|let|var|func)\s+)?"
+    return re.search(rf"^\s*(?:@\w+\s+)?(?:\w+\s+)?import\s+{kind}{name}(?!\w)", code, re.M) is not None
+
+
+def validate_job(job: object, where: str) -> None:
+    """The schema, plus the rules that compare two fields."""
+    check(job, SCHEMA["$defs"]["job"], where)
+    if job["template"] == "swiftpm" and job["name"] != job["pick"]:
+        raise Refused(f"{where}: name must equal pick for swiftpm")
+    if job["code"] is not None and not imports(job["template"], job["code"], job["import_name"]):
+        raise Refused(f"{where}: the code must import import_name")
+    if len(job["cases"]) == 2:
+        first, second = (c["expected"].strip() for c in job["cases"])
+        if first == second:
+            raise Refused(f"{where}: the two cases expect the same value")
+        allowed = [c["tolerance"] for c in job["cases"] if c["tolerance"] is not None]
+        if allowed and not (_NUMBER.fullmatch(first) and _NUMBER.fullmatch(second)):
+            raise Refused(f"{where}: a tolerance needs two expected values that are numbers")
+        gap = abs(float(first) - float(second)) if allowed else 0
+        if allowed and not (math.isfinite(gap) and max(allowed) < gap / 2):  # else one answer could pass both cases
+            raise Refused(f"{where}: a tolerance must be under half the gap between the two expected values")
+
+
 def validate_spec(spec: object) -> None:
     if isinstance(spec, dict) and isinstance(spec.get("jobs"), list):  # name the job in the message
         for i, job in enumerate(spec["jobs"]):
-            check(job, SCHEMA["$defs"]["job"], f"job {i}")
+            validate_job(job, f"job {i}")
     check(spec, SCHEMA["$defs"]["spec"], "spec")
     seen = set()
     for i, job in enumerate(spec["jobs"]):
-        if job["template"] == "swiftpm" and job["name"] != job["pick"]:
-            raise Refused(f"job {i}: name must equal pick for swiftpm")
-        if len(job["cases"]) == 2 and job["cases"][0]["expected"] == job["cases"][1]["expected"]:
-            raise Refused(f"job {i}: the two cases expect the same value")
         if job["piece_id"] in seen:
             raise Refused(f"job {i}: piece_id is used twice")
         seen.add(job["piece_id"])
@@ -224,8 +268,8 @@ OK = 42
 SAID = {43: ("fail", "wrong-result"), 44: ("fail", "raised"), 45: ("couldnt-run", "test-wrong"),
         46: ("couldnt-run", "needs-browser"), 47: ("couldnt-run", "needs-gui"), 48: ("couldnt-run", "unsupported"),
         49: ("couldnt-run", "no-tests"), 50: ("couldnt-run", "build-failed"), 51: ("fail", "tests-failed"),
-        52: ("fail", "load-failed")}
-MAY_SAY = {"load": {45, 46, 47, 48, 52}, "use": {43, 44, 45, 46, 47, 48}, "own": {48, 49, 50, 51}}
+        52: ("fail", "load-failed"), 53: ("couldnt-run", "no-result")}
+MAY_SAY = {"load": {45, 46, 47, 48, 52}, "use": {43, 44, 45, 46, 47, 48}, "own": {48, 49, 50, 51, 53}}
 SILENT = {"load": ("fail", "load-failed"), "use": ("fail", "raised"), "own": ("couldnt-run", "no-result")}
 # docker: 125 daemon error, 126/127 command missing, 137 killed (memory limit). sandbox-exec: 65/71 profile trouble.
 INFRA = {125, 126, 127, 137, -9, 65, 71}

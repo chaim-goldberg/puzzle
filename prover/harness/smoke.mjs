@@ -4,7 +4,7 @@
 // smoke.mjs use  job.json   run use() on the two cases and compare
 // smoke.mjs own  repo/      run the repo's own `npm test`
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -44,7 +44,16 @@ function matches(got, { expected, tolerance }) {
   return got !== "" && Math.abs(Number(got) - Number(expected)) <= tolerance; // false for NaN
 }
 
-function own() {
+// How many tests ran, in the words of the common test runners. npm itself has no report.
+const PASSED = [/\b(\d+) (?:tests? )?pass(?:ed|ing)?\b/g, /^\s*(?:#|ℹ)\s*(?:\{.*\b)?pass:?\s+(\d+)/gm, /^\s*Passed:\s+(\d+)/gm,
+  /\b(\d+) specs?, \d+ failures?\b/g, /\bExecuted (\d+) of \d+\b/g];
+const FAILED = [/\b(\d+) (?:tests? )?fail(?:ed|ing|ures?)?\b/g, /^\s*(?:#|ℹ)\s*(?:\{.*\b)?fail:?\s+(\d+)/gm];
+
+function counts(text, patterns) {
+  return patterns.flatMap((p) => [...text.matchAll(p)].map((m) => Number(m[1])));
+}
+
+async function own() {
   let script;
   try {
     script = JSON.parse(readFileSync(join(path, "package.json"), "utf8")).scripts?.test;
@@ -52,12 +61,27 @@ function own() {
     finish(50, told(error));
   }
   if (!script || /no test specified/.test(script)) finish(49, "package.json has no test script");
-  const { status } = spawnSync("npm", ["test"], { cwd: path, stdio: "inherit" });
-  if (status === 0) finish(42, "npm test exited 0");
-  finish(status === 126 || status === 127 ? 50 : 51, `npm test exited ${status}`);
+  const child = spawn("npm", ["test"], { cwd: path, stdio: ["ignore", "pipe", "pipe"] });
+  let tail = "";
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding("utf8").on("data", (text) => {
+      process.stdout.write(text);
+      tail = (tail + text).slice(-64_000);
+    });
+  }
+  const closed = new Promise((done) => child.on("close", done));
+  const status = await new Promise((done) => child.on("exit", done).on("error", () => done(127)));
+  await Promise.race([closed, new Promise((done) => setTimeout(done, 2000))]); // a leftover child may hold the pipe
+  if (status === 126 || status === 127) finish(50, `npm test exited ${status}`);
+  const text = tail.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
+  const passed = counts(text, PASSED);
+  if (!passed.length && !counts(text, FAILED).length) finish(53, `npm test exited ${status} and printed no test count`);
+  const most = Math.max(0, ...passed); // suites and files are counted too, and there are fewer of them
+  if (status !== 0) finish(51, `npm test exited ${status}: ${most} passed`);
+  finish(most ? 42 : 49, `npm test exited 0${most ? `: ${most} passed` : " but ran no tests"}`);
 }
 
-if (phase === "own") own();
+if (phase === "own") await own();
 const job = JSON.parse(readFileSync(path, "utf8"));
 
 if (phase === "load") {

@@ -272,14 +272,17 @@ def test_a_plan_with_nothing_to_run_has_no_spec(world):
 
 @pytest.mark.parametrize("bad,why", [
     ({"cases": [case()]}, "two cases"), ({"cases": [case(), case("0", "3")]}, "same"),
-    ({"cases": [case("a", "120", 5), case("b", "124", 1)]}, "same"),
+    ({"cases": [case("a", "120", 5), case("b", "124", 1)]}, "half the gap"),
+    ({"cases": [case("a", "120", 2), case("b", "124", 2)]}, "half the gap"), ({"cases": [case("a", "fast", 1), case("b", "2", 1)]}, "numbers"),
     ({"cases": [case(), case("0", "1", source="piece", because="up to nine times")]}, "quote"),
     ({"cases": [case(), case("0", "1", because=" ")]}, "come from"),
     ({"cases": [case(), {"input": 1}]}, "two cases"), ({"cases": "x"}, "two cases"),
     ({"cases": [case(), case("0", "x" * 2001)]}, "maxLength"), ({"cases": [case(), case("0", "1", -1)]}, "minimum"),
     ({"cases": [case(), case("0", "1", float("nan"))]}, "two cases"),
-    ({"code": ""}, "never uses"), ({"code": "def use(input): return input"}, "never uses"),
-    ({"code": "import tenacity\n" + "#" * 8000}, "maxLength"), ({"code": None}, "never uses"),
+    ({"cases": [case(), case("0", "1", float("inf"))]}, "two cases"),
+    ({"code": ""}, "never imports"), ({"code": "def use(input): return input"}, "never imports"),
+    ({"code": "# tenacity\ndef use(input): return input"}, "never imports"), ({"code": CODE + ")"}, "never imports"),
+    ({"code": "import tenacity\n" + "#" * 8000}, "maxLength"), ({"code": None}, "never imports"),
     ({"module": "os"}, "not a module"), ({"module": None}, "not a module"),
     ({"code": CODE + "# /Users/someone/x"}, "home folder"), ({"cases": [case("/home/someone/x"), case("0", "1")]}, "home folder"),
     ({"code": CODE + "# ghp_0123456789abcdef"}, "token"),
@@ -598,6 +601,7 @@ def test_only_a_test_that_broke_in_use_is_repaired(one, tmp_path, smoke):
 
 
 @pytest.mark.parametrize("said", [RuntimeError("down"), {"code": CODE}, {"code": "def use(i): return i"}, {"code": 7}, {},
+                                  {"code": "# tenacity\ndef use(i): return i"}, {"code": FIXED + ")"},
                                   {"code": CODE + "# /Users/someone"}])
 def test_a_repair_that_does_not_help_keeps_the_first_result(one, tmp_path, said):
     broken(one, tmp_path, step("fail", "raised"))
