@@ -432,6 +432,16 @@ def test_registry_deprecated_top_pick_yields_to_healthy_runner_up(ctx):
     assert "registry" in rules(d)
 
 
+def test_malware_in_the_current_release_is_never_a_dependency(ctx):
+    hit, ok = read("acme/graphs", pkgs={"npm": "graphs"}), read("acme/clean", pkgs={"npm": "clean"})
+    hit.registry = {"npm:graphs": "malware: version 5.3.1, the one an install fetches now, is listed as malicious (MAL-2026-1)"}
+    p = piece(language="typescript")
+    d = run(ctx, p, [cand("acme/graphs", 0.9), cand("acme/clean", 0.8)], [hit, ok])
+    assert d.pick == "acme/clean" and "listed as malware" in d.reason and "MAL-2026-1" in d.reason
+    d = run(ctx, p, [cand("acme/graphs", 0.9)], [hit])
+    assert d.mode != Mode.DEPEND and d.install_hint is None
+
+
 def test_registry_deprecated_alone_is_never_a_dependency(ctx):
     dep = read("old/thing", kb=300, pkgs={"npm": "thing"})
     dep.registry = {"npm:thing": "deprecated: use other-thing"}

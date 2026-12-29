@@ -211,6 +211,7 @@ COPYRIGHT_LINE = re.compile(r"^\s*(?:[#*/;!\-]+\s*|<!--\s*|\"\s*)?(Copyright\b.{
 # Fingerprints: (spdx, required regexes over lowercased, whitespace-collapsed text,
 # forbidden regexes, confidence). Order matters: most specific first. Title lines
 # ("gnu general public license version 3, 29 june 2007") are the strongest signal.
+_MIT_GRANT = r"permission is hereby granted, free of charge, to any person obtaining a copy"
 _FP: list[tuple[str, list[str], list[str], float]] = [
     ("AGPL-3.0", [r"gnu affero general public license\s*version 3"], [], 0.95),
     ("LGPL-3.0", [r"gnu lesser general public license\s*version 3"], [], 0.95),
@@ -242,8 +243,11 @@ _FP: list[tuple[str, list[str], list[str], float]] = [
      [r"provided that the above copyright notice"], 0.9),
     ("ISC", [r"permission to use, copy, modify, and/?or distribute this software for any purpose",
              r"provided that the above copyright notice"], [], 0.9),
-    ("MIT", [r"permission is hereby granted, free of charge", r"the above copyright notice"], [], 0.9),
-    ("MIT-0", [r"permission is hereby granted, free of charge"], [r"the above copyright notice"], 0.85),
+    # the whole grant, not just its first words: paid licenses borrow those ("permission is hereby granted,
+    # free of charge, to any person eligible for the Free License")
+    ("MIT", [_MIT_GRANT, r"the above copyright notice"], [], 0.9),
+    ("MIT-0", [_MIT_GRANT, r"to deal in the software without restriction"],
+     [r"the above copyright notice", r"subject to the following"], 0.85),
     ("Zlib", [r"this software is provided ['‘’]as-is['‘’]", r"altered source versions must be plainly marked"], [], 0.9),
     ("CC-BY-SA-4.0", [r"attribution-sharealike 4\.0 international"], [], 0.9),
     ("CC-BY-4.0", [r"attribution 4\.0 international"], [], 0.85),

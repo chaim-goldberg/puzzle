@@ -97,8 +97,20 @@ def _recall_llm_use(store: RunStore) -> None:
         store.save_meta(meta)
 
 
+def search_warnings(store: RunStore) -> list[str]:
+    """Pieces whose search is missing answers: "nothing found, build it" may only mean the search failed."""
+    if not store.has("search"):
+        return []
+    short = {p.piece_id: p.stats.failed_searches for p in store.load("search").pieces if p.stats.failed_searches}  # type: ignore[attr-defined]
+    if not short:
+        return []
+    return [f"{sum(short.values())} GitHub search(es) failed or were cut short, for {', '.join(sorted(short))}: repos may be "
+            f"missing there, so don't read a \"build\" as proof that nothing exists. Run "
+            f"`puzzle run --resume {store.shown_path()} --start-at search`."]
+
+
 def run_warnings(store: RunStore) -> list[str]:
-    return llm_warnings(store.meta(), store.shown_path())
+    return search_warnings(store) + llm_warnings(store.meta(), store.shown_path())
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -256,6 +268,9 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     banner = rules_only_banner(meta, store.shown_path(), fix)
     if banner:
         report_md = f"{title}\n\n{banner}{body.lstrip()}"
+    if search_warnings(store):
+        title, _, body = report_md.partition("\n")
+        report_md = f"{title}\n\n> **Search incomplete.** {' '.join(search_warnings(store))}\n\n{body.lstrip()}"
     store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
     store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos,  # type: ignore[arg-type]

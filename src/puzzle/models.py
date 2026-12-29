@@ -160,6 +160,7 @@ class Candidate(BaseModel):
 class CallStats(BaseModel):
     search_calls: int = 0
     code_search_calls: int = 0
+    failed_searches: int = 0  # searches GitHub refused, never answered or cut short
     core_calls: int = 0
     other_calls: int = 0  # deps.dev, osv, npm...
     cached_calls: int = 0

@@ -243,6 +243,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         if status:
             rep.registry = status
             ctx.db.put_fact(repo.id, "registry_status", status, "registry")
+    rep.registry = rep.registry | malware_status(rep)
 
     rep.tokens_estimate = len(rep.model_dump_json(exclude={"tokens_estimate", "fetched_at"})) // 4
     return rep
@@ -515,12 +516,46 @@ def registry_status(ctx: Context, rep: ReadReport) -> dict[str, str]:
     return out
 
 
-def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
-    """Known advisories for the repo's packages (all versions), newest first.
+def _semver(v: str) -> tuple | None:
+    """Sort key of a semantic version (1.2.0-beta.3 < 1.2.0), or None."""
+    m = re.match(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$", v.strip())
+    if not m:
+        return None
+    pre = tuple((0, int(x), "") if x.isdigit() else (1, 0, x) for x in m[4].split(".")) if m[4] else ()
+    return int(m[1]), int(m[2] or 0), int(m[3] or 0), not pre, pre
 
-    Marks advisories that list the manifest's current version as affected."""
+
+def _affects(version: str, affected: dict) -> bool:
+    """Does an OSV `affected` entry cover this version? npm, Go and crates.io entries mostly give
+    ranges and no version list; PyPI entries list every version."""
+    if version in (affected.get("versions") or []):
+        return True
+    v = _semver(version)
+    for r in affected.get("ranges") or []:
+        if v is None or r.get("type") != "SEMVER":
+            continue
+        start = None
+        for e in r.get("events") or []:
+            if "introduced" in e:
+                start = _semver(str(e["introduced"]))
+                continue
+            end = _semver(str(e.get("fixed") or e.get("last_affected") or ""))
+            if start is not None and end is not None and start <= v and (v < end or "fixed" not in e and v == end):
+                return True
+            start = None
+        if start is not None and v >= start:
+            return True
+    return False
+
+
+def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
+    """Known advisories for the repo's packages (all versions): those that hit the current version
+    first, marked, then newest first. Current means what an install fetches: the registry's latest.
+    The repo's own manifest says nothing about a version pushed from a stolen account. It is used
+    only when the registry's version isn't known."""
     out: list[str] = []
     versions = {(m.ecosystem, m.package_name): m.version for m in rep.manifests if m.version}
+    versions |= {(i.ecosystem, i.name): i.version for i in rep.identities or [] if i.version}
     for eco, name in rep.package_names.items():
         osv_eco = OSV_ECOSYSTEM.get(eco)
         if not osv_eco or eco == "swiftpm":
@@ -530,14 +565,27 @@ def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
         if not resp.ok:
             raise RuntimeError(f"OSV HTTP {resp.status}")
         vulns = (resp.json() or {}).get("vulns") or []
-        vulns.sort(key=lambda v: v.get("published") or v.get("modified") or "", reverse=True)
         cur = versions.get((eco, name))
+
+        def now(v: dict, cur=cur) -> bool:
+            return bool(cur) and any(_affects(cur, a) for a in v.get("affected", []))
+        vulns.sort(key=lambda v: (now(v), now(v) and str(v.get("id")).startswith("MAL-"),
+                                  v.get("published") or v.get("modified") or ""), reverse=True)
         for v in vulns[:limit]:
             ids = [v.get("id", "?")] + [a for a in v.get("aliases", []) if a.startswith("CVE-")][:1]
-            affected_now = bool(cur) and any(cur in (a.get("versions") or []) for a in v.get("affected", []))
             summary = (v.get("summary") or v.get("details") or "").split("\n")[0][:90]
-            tag = f" [affects {cur}]" if affected_now else ""
-            out.append(f"{eco}:{name} {' / '.join(ids)}: {summary}{tag}")
+            out.append(f"{eco}:{name} {' / '.join(ids)}: {summary}" + (f" [affects {cur}]" if now(v) else ""))
         if len(vulns) > limit:
             out.append(f"{eco}:{name}: +{len(vulns) - limit} older advisories")
+    return out
+
+
+def malware_status(rep: ReadReport) -> dict[str, str]:
+    """Packages whose current version OSV lists as malicious (MAL- ids), in the form of `registry_status`:
+    either rules out depending on the package."""
+    out: dict[str, str] = {}
+    for line in rep.vulns:
+        m = re.match(r"^(\S+) (MAL-[\w-]+).* \[affects ([^\]\s]+)\]$", line)
+        if m:
+            out[m[1]] = f"malware: version {m[3]}, the one an install fetches now, is listed as malicious ({m[2]})"
     return out

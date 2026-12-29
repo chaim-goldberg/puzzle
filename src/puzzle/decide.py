@@ -279,8 +279,8 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
             s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
 
-    # Rule 0: the package registry says the package is deprecated -> no new dependency on it,
-    # and a healthy candidate that clears the reuse bar goes first
+    # Rule 0: the registry says the package is deprecated, or OSV that its current version is malware
+    # -> no new dependency on it, and a healthy candidate that clears the reuse bar goes first
     deprecated = {s.repo_id: "; ".join(f"{k} {v}" for k, v in reads[s.repo_id].registry.items())
                   for s in cands if reads.get(s.repo_id) is not None and reads[s.repo_id].registry}
     for rid in deprecated:
@@ -294,9 +294,10 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         if alt is not None:
             cands.remove(alt)
             cands.insert(0, alt)
-            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, not deprecated) goes first"
-            plan.notes.append(f"{top.full_name} scored highest, but its package registry marks it "
-                              f"deprecated ({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
+            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, no such problem) goes first"
+            what = "is listed as malware" if " malware: " in deprecated[top.repo_id] else "is marked deprecated in its registry"
+            plan.notes.append(f"{top.full_name} scored highest, but its package {what} "
+                              f"({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
         plan.trace.append(RuleStep(rule="0 registry status", effect=effect))
 
     # Rule 1: reuse threshold

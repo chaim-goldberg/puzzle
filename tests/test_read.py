@@ -31,6 +31,7 @@ from puzzle.models import (
     CandidateScore,
     LicenseClass,
     LicenseFinding,
+    PackageIdentity,
     Piece,
     PieceScores,
     PieceSet,
@@ -576,6 +577,47 @@ def test_osv_formatting(ctx, monkeypatch):
                      manifests=[parse_manifest("pyproject.toml", '[project]\nname="x"\nversion="2.1"\n')])
     out = read_mod.osv_vulns(ctx, rep)
     assert out == ["pypi:x PYSEC-new: new bug [affects 2.1]", "pypi:x GHSA-old / CVE-2019-1: old bug"]
+
+
+@pytest.mark.parametrize("events, hit, miss", [
+    ([{"introduced": "0"}, {"fixed": "1.2.0"}], ["0.0.1", "1.1.9", "1.2.0-beta.1", "v1.1"], ["1.2.0", "1.10.0", "2.0.0"]),
+    ([{"introduced": "0"}, {"last_affected": "2.88.2"}], ["2.88.2", "2.9.0"], ["2.88.3"]),
+    ([{"introduced": "1.0.0"}, {"fixed": "1.5.0"}, {"introduced": "2.0.0"}, {"fixed": "2.1.0"}], ["1.4.9", "2.0.0"], ["0.9.0", "1.7.0", "2.1.0"]),
+    ([{"introduced": "3.0.0-rc.2"}], ["3.0.0-rc.10", "3.0.0", "99.0.0"], ["3.0.0-rc.1", "3.0.0-alpha", "2.9.9", "not a version", ""]),
+])
+def test_advisory_ranges(events, hit, miss):
+    affected = {"ranges": [{"type": "SEMVER", "events": events}]}
+    assert [v for v in hit + miss if read_mod._affects(v, affected)] == hit
+    assert not read_mod._affects("1.0.0", {"ranges": [{"type": "GIT", "events": [{"introduced": "0"}]}]})
+
+
+def _osv(ctx, monkeypatch, vulns, latest, manifest="5.1.1"):
+    monkeypatch.setattr(ctx.fetcher, "request", lambda *a, **k: Response(200, {}, json.dumps({"vulns": vulns}), "u"))
+    rep = ReadReport(repo_id=1, full_name="o/graphs", package_names={"npm": "graphs"},
+                     manifests=[parse_manifest("package.json", json.dumps({"name": "graphs", "version": manifest}))],
+                     identities=[PackageIdentity(ecosystem="npm", name="graphs", status="confirmed", version=latest)])
+    rep.vulns = read_mod.osv_vulns(ctx, rep)
+    return rep
+
+
+MALWARE = {"id": "MAL-2026-1", "summary": "Malicious code in graphs (npm)", "published": "2026-05-01", "affected": [{"versions": ["5.3.1"]}]}
+
+
+def test_a_hijacked_release_counts_even_though_the_repo_has_the_clean_version(ctx, monkeypatch):
+    others = [{"id": f"GHSA-{n}", "published": "2026-06-01", "affected": [{"versions": ["5.3.1"]}]} for n in range(12)]
+    rep = _osv(ctx, monkeypatch, [*others, MALWARE], latest="5.3.1")
+    assert rep.vulns[0].startswith("npm:graphs MAL-2026-1") and rep.vulns[0].endswith("[affects 5.3.1]")  # the limit can't hide it
+    status = read_mod.malware_status(rep)
+    assert list(status) == ["npm:graphs"] and "MAL-2026-1" in status["npm:graphs"]
+
+
+def test_malware_that_was_pulled_is_listed_but_does_not_block(ctx, monkeypatch):
+    rep = _osv(ctx, monkeypatch, [MALWARE], latest="5.3.2")
+    assert rep.vulns == ["npm:graphs MAL-2026-1: Malicious code in graphs (npm)"] and read_mod.malware_status(rep) == {}
+
+
+def test_the_manifest_version_is_used_when_the_registry_gave_none(ctx, monkeypatch):
+    assert read_mod.malware_status(_osv(ctx, monkeypatch, [MALWARE], latest=None, manifest="5.3.1"))
 
 
 # ---------------------------------------------------------------------------
