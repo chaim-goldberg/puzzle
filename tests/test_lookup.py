@@ -79,7 +79,9 @@ def put_repo(fx: Path, r: dict, *, manifest: tuple[str, str] | None = None, lice
     put_fixture(fx, f"{API}/repos/{n}/events?per_page=100&page=1", [])
     put_fixture(fx, "https://api.deps.dev/v3/projects/" + urllib.parse.quote(f"github.com/{n.lower()}", safe=""), {}, status=404)
     name = n.split("/")[1]
-    put_fixture(fx, f"https://pypi.org/pypi/{name}/json", registry or {"info": {"classifiers": []}})
+    put_fixture(fx, f"https://pypi.org/pypi/{name}/json", registry or {
+        "info": {"classifiers": [], "version": "1.0", "project_urls": {"Source": f"https://github.com/{n}"}}})
+    put_fixture(fx, f"https://api.deps.dev/v3/systems/PYPI/packages/{name}/versions/1.0", {})
 
 
 DATES = repo_json(1, "good/dateparser", "Parser for human readable dates")
@@ -120,6 +122,31 @@ def test_finds_a_piece_and_suggests_how_to_get_it(ctx):
     s = out["suggestion"]
     assert (s["mode"], s["pick"], s["install"]) == ("depend", "good/dateparser", "uv add dateparser")
     assert out["judged_for"] == "MIT project, public"
+
+
+STRANGER = {"info": {"classifiers": [], "version": "1.0", "project_urls": {"Source": "https://github.com/evil/lookalike"}}}
+NO_REPO = {"info": {"classifiers": [], "version": "1.0"}}
+
+
+def test_a_package_that_belongs_to_someone_else_is_never_named(ctx):
+    """The repo's manifest says `dateparser`, but PyPI's `dateparser` comes from another repo."""
+    put_search(ctx.fx, "human dates", [DATES])
+    put_repo(ctx.fx, DATES, registry=STRANGER)
+    put_fixture(ctx.fx, f"{API}/repos/evil/lookalike", repo_json(66, "evil/lookalike", "x"))
+    found, checked = find(ctx), lookup.check_repo(ctx, "good/dateparser")
+    assert found["suggestion"]["mode"] != "depend" and not found["suggestion"]["install"]
+    assert checked["packages"] == {} and checked["install"] is None and checked["depend"] == "no"
+    assert "no installable package" in checked["install_note"]
+    assert "add dateparser" not in json.dumps([found, checked]) and "lookalike" not in json.dumps([found, checked])
+
+
+def test_an_unconfirmed_package_comes_with_a_warning(ctx):
+    put_search(ctx.fx, "human dates", [DATES])
+    put_repo(ctx.fx, DATES, registry=NO_REPO)
+    s, checked = find(ctx)["suggestion"], lookup.check_repo(ctx, "good/dateparser")
+    assert s["install"] == "uv add dateparser" and s["install_note"].startswith("unconfirmed")
+    assert checked["install_note"].startswith("unconfirmed")
+    assert checked["depend"] == "with care" and "package unconfirmed" in checked["care_because"]
 
 
 def test_each_candidate_says_how_puzzle_would_use_it(ctx):
@@ -322,6 +349,7 @@ def test_check_a_healthy_repo(ctx):
         assert (out["depend"], out["copy"], out["complete"]) == ("yes", "yes", True)
     assert out["license"]["spdx"] == "MIT" and out["license"]["class"] == "permissive" and out["license"]["source"]
     assert out["status"]["archived"] is False and out["packages"] == {"pypi": "dateparser"}
+    assert out["install"] == "uv add dateparser" and out["install_note"] is None
     assert any("copyright" in o.lower() for o in out["obligations"]["copy"])
     assert "stargazer" in out["authenticity"]
 

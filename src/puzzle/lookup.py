@@ -34,6 +34,7 @@ from .config import Config, deep_merge
 from .context import Context
 from .decide import allowed_modes_for, decide, fit_of, risks_for, score_restrictions, size_preferences
 from .github import API, GitHub
+from .identity import install_command, install_target, primary, printable, status_note, why_no_package
 from .licenses import classify_spdx, obligations
 from .manifests import valid_full_name
 from .models import (
@@ -410,7 +411,7 @@ def find_piece(ctx: Context, need: str, query: str, alternates: list[str] | None
             call.notes.append("Before building it yourself, try other words: GitHub only finds repos whose name, "
                               "description or topics hold every word of a query.")
     if pick:
-        suggestion |= {"install": decision.install_hint, "runner_up": decision.runner_up,
+        suggestion |= {"install": decision.install_hint, "install_note": decision.install_note, "runner_up": decision.runner_up,
                        "risks": risks_for(pick, reads.get(pick.repo_id), decision.mode, policy)}
     if decision.decided_by != "rules":
         suggestion["judge_says"] = clean(decision.reason, 400)  # an LLM's words, written after reading the repos
@@ -531,7 +532,10 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
     modes, why = call.modes(piece, s, rep if _usable(rep) else None)
     flags = s.flags + (["deprecated"] if rep.registry else [])
     affected = any("affects the current version" in v for v in rep.vulns)
+    package = install_target(facts.language, facts.full_name, rep)  # proven to be this repo's own, or None
+    note = status_note(package) if package else why_no_package(facts.language, rep)
     care = [f for f in flags if f in _CARE_FLAGS] + (["open advisory"] if affected else []) \
+        + (["package unconfirmed"] if status_note(package) else []) \
         + ([] if call.complete else ["evidence incomplete"])
     if Mode.DEPEND not in modes:
         depend = "no"
@@ -552,7 +556,8 @@ def check_repo(ctx: Context, repo: str, project_license: str | None = None, dist
                    "last_push": f"{(facts.pushed_at or '')[:10]}, {pushed:.0f}d ago" if pushed is not None else None,
                    "registry": rep.registry},
         "stars": facts.stars, "health": _detail(s, "health"), "adoption": _detail(s, "adoption"),
-        "authenticity": _detail(s, "authenticity"), "flags": flags, "advisories": rep.vulns, "packages": rep.package_names,
+        "authenticity": _detail(s, "authenticity"), "flags": flags, "advisories": rep.vulns,
+        "packages": {eco: i.name for eco, i in primary(rep).items()}, "install": install_command(package, rep), "install_note": note,
         "obligations": {m.value: obligations(lic.spdx if lic else facts.license_spdx, m)
                         for m in modes if m != Mode.REFERENCE},
         "repo_says": _says(call, description=facts.description, readme_notice=superseded(rep.readme_excerpt[:600]), **said),
@@ -582,6 +587,7 @@ def explain_piece(cfg: Config, run: str, piece: str) -> dict:
         pieces = store.load("pieces").pieces  # type: ignore[attr-defined]
         scored = store.load("score").pieces if store.has("score") else []  # type: ignore[attr-defined]
         decided = store.load("decide").decisions if store.has("decide") else []  # type: ignore[attr-defined]
+        reads = {r.repo_id: r for r in store.load("read").reports} if store.has("read") else {}  # type: ignore[attr-defined]
     except (OSError, ValueError):
         raise BadRequest("that run's files are missing or can't be read") from None
     p = next((x for x in pieces if x.id == piece), None)
@@ -596,6 +602,7 @@ def explain_piece(cfg: Config, run: str, piece: str) -> dict:
             "gates_failed": [g.name for g in s.gates if not g.passed], "flags": s.flags} for s in ps.scores[:10]]
     d = next((x for x in decided if x.piece_id == piece), None)
     if d:
+        d = printable(d, p.language, reads)  # runs saved before package checks can hold a stranger's package name
         out["decision"] = {
             "mode": d.mode.value, "pick": d.pick, "runner_up": d.runner_up, "decided_by": d.decided_by,
             "reason": clean(d.reason, 1200), "license": clean(d.license_consequence, 800),
