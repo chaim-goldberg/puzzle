@@ -310,8 +310,14 @@ def _at_root(i: PackageIdentity) -> bool:
     return bool(i.manifest_path) and "/" not in (i.manifest_path or "")
 
 
+# sigma.js publishes "sigma", node-foo publishes "foo": the language in a repo name is not part of its name
+_LANG_AFFIX = re.compile(r"^(?:node|python|py|rust|go)-(?=.)|(?<=.)[.-](?:js|ts|jsx|tsx|node|py|python|rs|rust)$", re.I)
+
+
 def _same_name(read: ReadReport, package: str) -> bool:
-    return bool(_norm(package)) and _norm(package) == _norm(read.full_name)
+    """Only picks which proven name is the main one, so a loose match can't let a wrong name in."""
+    repo = read.full_name.rsplit("/", 1)[-1]
+    return bool(_norm(package)) and _norm(package) in {_norm(repo), _norm(_LANG_AFFIX.sub("", repo))}
 
 
 def _settle_private(ctx: Context, read: ReadReport) -> None:
@@ -377,6 +383,9 @@ def published_names(ctx: Context, read: ReadReport) -> list[PackageIdentity]:
         if not name or not valid_package_name(eco, name):
             return None
         key = (eco, normalize(eco, name))
+        if key in guesses and any((eco, normalize(eco, m.package_name)) == key for m in public(eco)):
+            guesses.discard(key)  # judged before the manifest that declares it was read
+            out[key] = identify(ctx, eco, name, read)  # its registry page is cached
         if key not in out:
             if eco in REGISTRY:
                 if lookups <= 0:

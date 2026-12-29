@@ -337,11 +337,12 @@ def test_repo_link(url, expected):
 # ---------------------------------------------------------------------------
 
 
-def tree(ctx, files: dict[str, dict]) -> None:
+
+def tree(ctx, files: dict[str, dict], repo="acme/famous") -> None:
     ctx.db.put_document(7, "tree", "", json.dumps({"files": [[p, 1] for p in files]}), "test")
     for p, body in files.items():
         import base64
-        put_fixture(ctx.fx, f"{API}/repos/acme/famous/contents/{p}?ref={REPO['head_sha']}",
+        put_fixture(ctx.fx, f"{API}/repos/{repo}/contents/{p}?ref={REPO['head_sha']}",
                     {"content": base64.b64encode(json.dumps(body).encode()).decode()})
 
 
@@ -360,6 +361,31 @@ def test_monorepo_with_several_packages_and_no_obvious_one_prints_no_command(net
     assert d.mode == Mode.DEPEND and d.install_hint is None  # installable, but which one is a human's call
     assert "@acme/alpha" in d.install_note and "@acme/beta" in d.install_note
     assert "npm i" not in out["ASSEMBLY.md"]
+
+
+@pytest.mark.parametrize("repo", ["acme/famous.js", "acme/famous-js", "acme/node-famous"])
+def test_language_suffix_on_the_repo_name_does_not_hide_the_main_package(net, repo):
+    net.db.upsert_repo(Repo(id=7, full_name=repo))
+    names = ["famous", *(f"@famous/plugin-{i:02}" for i in range(12))]  # more than the lookup budget
+    tree(net, {f"packages/{n.rsplit('/', 1)[-1]}/package.json": {"name": n} for n in names}, repo)
+    for n in names:
+        npm_entry(net, n, repository=f"https://github.com/{repo}")
+    rep = report({"name": "root", "private": True}, full_name=repo)
+    npm_entry(net, "root", status=404)
+    attach(net, rep)
+    assert rep.package_names == {"npm": "famous"}
+
+
+def test_guessed_name_is_judged_again_once_a_manifest_declares_it(net):
+    # like remotion: the main package sits in packages/core, read only after the repo's name was tried
+    tree(net, {"packages/core/package.json": {"name": "famous"}, "packages/cli/package.json": {"name": "@famous/cli"}})
+    for n in ("famous", "@famous/cli"):
+        npm_entry(net, n, repository="https://github.com/acme/famous")
+    provenance(net, name="famous")
+    npm_entry(net, "root", status=404)
+    rep = report({"name": "root", "private": True})
+    attach(net, rep)
+    assert rep.package_names == {"npm": "famous"}
 
 
 def test_generic_unconfirmed_subpackage_name_is_not_an_install_name(net):
