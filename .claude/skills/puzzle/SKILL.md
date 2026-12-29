@@ -13,6 +13,10 @@ checkout (the folder that contains this `.claude/` directory), e.g.:
 P=~/puzzle   # adjust if Puzzle lives elsewhere
 ```
 
+**Only one piece, mid-task?** Skip the pipeline. If the `find_piece` and `check_repo` tools are
+connected (Puzzle's MCP server, see "Ask from any agent session" in `$P/README.md`), call `find_piece`
+with 1 to 3 plain words, judge which candidate fits, then `check_repo` on it before adding it.
+
 ## 1. Get a plan
 
 You need a markdown plan: the project goal and its parts in plain language. If

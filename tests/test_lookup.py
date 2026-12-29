@@ -438,3 +438,31 @@ def test_short_on_time_it_reads_before_it_counts_contributors(ctx):
     out = find(ctx)
     assert out["complete"] is False
     assert out["candidates"][0]["checked"] == "read" and out["suggestion"]["install"] == "uv add dateparser"
+
+
+class Judge:
+    """An LLM backend that counts its calls and rates everything 3/3."""
+
+    name = "judge"
+
+    def __init__(self):
+        from puzzle.models import CallStats
+
+        self.stats, self.calls = CallStats(), 0
+
+    def complete_json(self, prompt, schema, **kw):
+        self.calls += 1
+        if "ratings" in schema["properties"]:
+            return {"ratings": [{"repo": "good/dateparser", "score": 3, "why": "does it"}]}
+        return {"mode": "depend", "pick": "good/dateparser", "runner_up": None, "reason": "The judge\x1b wrote this.",
+                "risks": [], "confidence": 0.9}
+
+
+def test_no_llm_is_asked_unless_config_says_so(ctx):
+    dates_world(ctx.fx)
+    ctx.llm = Judge()
+    assert "judge_says" not in find(ctx)["suggestion"] and ctx.llm.calls == 0
+    ctx.cfg["mcp"]["llm"] = True
+    out = find(ctx)
+    assert ctx.llm.calls > 0 and out["suggestion"]["judge_says"] == "The judge wrote this."
+    assert "wrote this" not in out["suggestion"]["why"]
