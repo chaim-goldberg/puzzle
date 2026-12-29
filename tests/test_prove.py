@@ -554,11 +554,24 @@ def test_made_up_results_are_never_shared(two):
 def test_accidents_are_not_remembered(one, tmp_path, reason, which):
     one.plan(Writer(answer()))
     one.jobs, one.folder = one.spec(), tmp_path
-    put(tmp_path, 0, result_of(one.jobs.jobs[0], **{which: step("couldnt-run", reason)}))
+    reached = "none" if reason == "no-result" else "use"
+    put(tmp_path, 0, result_of(one.jobs.jobs[0], **{which: step("couldnt-run", reason, reached)}))
     collect(one, actions_run="123")
     prove.remember(one.ctx.db, one.result)
     one.plan()
     assert len(one.spec().jobs) == 1
+
+
+def test_own_tests_that_ran_but_told_nothing_are_not_run_again(two):
+    """`npm test` without a test count is `no-result`, and it will be the next time too."""
+    silent = step("couldnt-run", "no-result", evidence="npm test exited 0 and printed no test count")
+    put(two.folder, 0, result_of(two.jobs.jobs[0], own=silent))
+    collect(two, actions_run="123")
+    assert [j.own for j in two.spec().jobs] == ["none"], "the second test of the repo doesn't need them"
+    prove.remember(two.ctx.db, two.result)
+    two.plan(Writer(by_piece={"retry-2": answer(cases=[case(), case("1", "2")]), "retry": answer()}))
+    assert [(j.piece_id, j.own) for j in two.spec().jobs] == [("retry-2", "none")]
+    assert two.result.rows[1].own.evidence == silent["evidence"]
 
 
 # --- repair: the code may change, the cases may not -------------------------------------------------

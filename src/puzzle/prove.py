@@ -368,6 +368,11 @@ WAITING = StepResult(outcome="couldnt-run", reason="no-result")
 NO_OWN = StepResult(outcome="couldnt-run", reason="no-tests")
 
 
+def _waiting(own: StepResult) -> bool:
+    """No result yet. Own tests that did run can end as no-result too: they never said how many tests there were."""
+    return own.reason == "no-result" and own.reached == "none"
+
+
 def _repo_tests(job: ProveJob) -> tuple[str, str, str]:
     return job.pick, job.sha, job.own
 
@@ -396,7 +401,7 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
 
     with ThreadPoolExecutor(max_workers=max(1, int(ctx.cfg.get_path("llm.max_parallel", 4)))) as ex:
         rows = list(ex.map(row, decisions.decisions))
-    known = {_repo_tests(r.job): r.own for r in rows if r.job and r.own.reason != "no-result"}
+    known = {_repo_tests(r.job): r.own for r in rows if r.job and not _waiting(r.own)}
     for r in rows:  # a repo's own tests that ran for another piece needn't run again
         r.own = known.get(_repo_tests(r.job), r.own) if r.job else r.own
     return ProveResult(rows=rows)
@@ -404,7 +409,7 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
 
 def make_spec(cfg: Config, run_id: str, rows: list[ProveRow]) -> ProveSpec | None:
     """The jobs still waiting for a result: one per distinct test, and each repo's own tests once."""
-    seen, asked, jobs = set(), {_repo_tests(r.job) for r in rows if r.job and r.own.reason != "no-result"}, []
+    seen, asked, jobs = set(), {_repo_tests(r.job) for r in rows if r.job and not _waiting(r.own)}, []
     for r in rows:
         if r.job is None or r.smoke.reason != "no-result" or r.job.key in seen:
             continue
@@ -430,7 +435,7 @@ def make_spec(cfg: Config, run_id: str, rows: list[ProveRow]) -> ProveSpec | Non
 # Collect: every result file is hostile until proven otherwise
 # ---------------------------------------------------------------------------
 
-ACCIDENTS = ("infra", "timeout", "no-result")  # say nothing about the pick, so they are never remembered
+ACCIDENTS = ("infra", "timeout")  # like no result at all, they say nothing about the pick, so they are never remembered
 
 
 def _claimed_key(path: Path) -> object:
@@ -488,7 +493,8 @@ def remember(db: Any, result: ProveResult) -> None:
     """Keep real results for other plans with the same job. Only those said to come from an Actions run: the store
     is shared, and nothing else tells a real result from a made-up one."""
     for r in result.rows:
-        if r.job and r.actions_run and not {r.smoke.reason, r.own.reason} & set(ACCIDENTS):
+        lost = r.smoke.reason == "no-result" or _waiting(r.own)
+        if r.job and r.actions_run and not lost and not {r.smoke.reason, r.own.reason} & set(ACCIDENTS):
             kept = r.model_dump_json(include={"smoke", "own", "isolation", "actions_run"})
             db.cache_put(f"prove:{r.job.key}", f"prove:{r.pick}", 200, {}, kept, 0)
 
