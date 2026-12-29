@@ -205,7 +205,9 @@ def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
     (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
     wt.mkdir()
     (wt / ".git").write_text(f"gitdir: {main}/.git/worktrees/wt\n")
-    assert main_checkout(wt) == main
+    assert main_checkout(wt) == main.resolve()
+    (wt / ".git").write_text("gitdir: ../main/.git/worktrees/wt\n")
+    assert main_checkout(wt) == main.resolve(), "relative gitdir is relative to the worktree"
     assert main_checkout(main) == main, "the main checkout is its own"
     assert main_checkout(tmp_path / "nowhere") == tmp_path / "nowhere", "not a git checkout: stay put"
     (wt / ".git").write_text("gitdir: /gone/.git/worktrees/wt\n")
