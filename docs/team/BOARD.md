@@ -13,10 +13,10 @@ In merge order. Each branch sits on the one above it.
 |---|---|---|
 | Runs say so when the LLM didn't answer | [#12](https://github.com/chaim-goldberg/puzzle/issues/12) | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13), reviewed three times, ready to merge after #10 |
 | Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | [PR #14](https://github.com/chaim-goldberg/puzzle/pull/14), reviewed three times, ready to merge after #13 |
-| Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | tested: a refused search could end in "build it"; fixes not started, they build on #14 |
-| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | answers checked by a second session, ready to seal; the runner could publish a score while GitHub was down, fixes half done |
-| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; needs review and its exit test |
-| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | tested: old facts could get today's date; fixed, second review running |
+| Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | [PR #15](https://github.com/chaim-goldberg/puzzle/pull/15), four wrong answers found in review and fixed, ready to merge after #14 |
+| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | answers checked by a second session; the runner is fixed and reviewed; waiting for the maintainer to start the sealing and baseline session |
+| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; review and exit test running |
+| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | reviewed twice and fixed; its PR comes after #3's |
 | Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | built; the escape tests are ready for their first run on GitHub, the pipeline stage needs fixes |
 
 ## Next
@@ -39,6 +39,8 @@ Nothing. The headless `claude` login works again.
 | Then the team setup | [PR #10](https://github.com/chaim-goldberg/puzzle/pull/10) |
 | Then the LLM warnings | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13) |
 | Then package names and licenses | [PR #14](https://github.com/chaim-goldberg/puzzle/pull/14) |
+| Then the lookup server | [PR #15](https://github.com/chaim-goldberg/puzzle/pull/15) |
+| Start the session that seals the exam and runs the baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) |
 
 ## Done
 
@@ -64,6 +66,12 @@ Nothing. The headless `claude` login works again.
 - A Python piece that picks a Rust repo can get a `cargo add` command.
 - File lists that GitHub cuts short aren't treated as failed reads.
 - Skill drafts written by the model (`kit/SKILL.md`) are saved unfiltered.
+- TypeScript searches miss libraries GitHub lists as JavaScript, such as Fuse.js. Measure on the exam's baseline first.
+- A cached search answer can overwrite newer facts about a repo.
+- Two runs that create a new evidence store at the same moment can hit "database is locked".
+- Normal runs save a failed GitHub call as a fact for 72 hours.
+- `puzzle db export observations` fails.
+- Go packages are always "with care": their latest version and deprecation aren't checked.
 
 ## Who works where
 

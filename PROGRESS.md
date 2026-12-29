@@ -8,15 +8,14 @@ Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `
 
 ## Wave 1, running again since Dec 29, 2026
 
-Merge order so far: PR #1, PR #10, PR #13, PR #14. The rest is on local branches in the maintainer's
+Merge order so far: PR #1, PR #10, PR #13, PR #14, PR #15. The rest is on local branches in the maintainer's
 checkout, each on top of the one before:
 
 | Piece | Local branch | State |
 |---|---|---|
-| Lookup server (#7) | `feat/mcp` | needs fixes, on top of `fix/package-identity` (PR #14) |
-| Held-out exam runner (#2) | `test/exam` | fixes half done (last commit is marked WIP, 18 tests fail); the answers are checked and ready to seal |
-| Shared dependencies (#3) | `feat/merge` | built, off by default; needs review and its exit test |
-| Snapshots (#8) | `test/watch` | fixes done, 816 tests pass; second review running |
+| Held-out exam runner (#2) | `feat/exam` at `341dc23` | fixed and reviewed, 1,484 tests pass; the answers are checked and ready to seal. Don't change its code until the baseline is in: `--resume` refuses other code |
+| Shared dependencies (#3) | `feat/merge` | built, off by default; holds everything above it, 1,915 tests pass; review and exit test running |
+| Snapshots (#8) | `feat/watch` | reviewed twice and fixed, 868 tests pass; still to be put on top of `feat/merge` |
 | Test sandbox and `puzzle prove` (#4) | `feat/prove` | escape tests ready to run; `prove.py` needs fixes |
 
 Known wrong until PR #14 lands: saved reports read Remotion's paid company license as MIT-0.
