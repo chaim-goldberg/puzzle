@@ -1,0 +1,619 @@
+"""Attempts to break the held-out exam runner: leaks, wrong scores, lost services, seals, reruns.
+
+Uses the made-up exam and the fake GitHub of test_exam.py. The real exam is never opened. A test marked
+xfail(strict) documents a bug that is still in the source: when it is fixed, the test turns red until the
+mark goes away.
+"""
+
+import http.client
+import json
+import logging
+import re
+import threading
+
+import pytest
+import yaml
+from test_exam import EXPECTED, Lab, _result
+
+from puzzle.config import load_config
+from puzzle.llm import LLMUnavailable
+from puzzle.net import Response
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch):
+    return Lab(tmp_path / "repo", monkeypatch)
+
+
+def flat(text):
+    return " ".join(text.split())
+
+
+def intercept(lab, answer):
+    """Let `answer(url)` replace the fake GitHub's response (None: leave it alone)."""
+    real = lab.github.request
+
+    def request(method, url, headers, body):
+        got = answer(url)
+        return real(method, url, headers, body) if got is None else got
+
+    lab.github.request = request
+
+
+def repo(lab, name):
+    return next(r for r in lab.world["repos"] if r["name"] == name)
+
+
+def build_piece(pid, plan="zplan-loom", **extra):
+    return {"id": pid, "plan": plan, "title": f"Count tassels of kind {pid}", "size": "commodity", "build": True,
+            "label": "objective", "evidence": f"madeup-evidence-{pid}", **extra}
+
+
+def queries_for(lab, *ids):
+    for pid in ids:
+        lab.world["queries"][pid] = {"short": f"tassel {pid}", "long": f"count tassels {pid}", "alternates": [], "topics": []}
+
+
+# ---------------------------------------------------------------------------
+# Leaks
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "seal watches GitHub without private_logs, so a failed lookup prints the answer's URL on "
+    "stderr")
+def test_seal_does_not_print_answers_when_github_hiccups(lab, monkeypatch):
+    """Outside pytest, a warning without a handler goes to stderr."""
+    monkeypatch.setattr(logging.getLogger(), "handlers", [])
+    lab.github.outage = lambda url: "chartweaver" in url
+    out = lab.seal(code=1)
+    assert not [s for s in lab.secrets() if s in out.lower()]
+
+
+def test_crashes_print_no_exam_text(lab, monkeypatch):
+    """Whatever breaks outside the stages: the type of the error, never its message."""
+    monkeypatch.setattr(logging.getLogger(), "handlers", [])
+
+    def crash(*a, **k):
+        raise ValueError(f"cannot handle {sorted(lab.secrets())}")
+
+    with monkeypatch.context() as m:
+        m.setattr("puzzle.exam.repo_problems", crash)
+        out = lab.seal(code=1)
+    lab.seal()
+    with monkeypatch.context() as m:
+        m.setattr("puzzle.exam._answer_ids", crash)
+        out += lab.run("crash-ids", code=1)
+    lab.run("a", "--no-llm")
+    with monkeypatch.context() as m:
+        m.setattr("puzzle.exam.compare_results", crash)
+        out += lab.cli("exam", "compare", "a", "a", code=1)
+    assert out.count("Unexpected ValueError") == 3
+    assert not [s for s in lab.secrets() if s in out.lower()]
+    assert "glimmerknit" in (lab.dir / "error.txt").read_text()
+
+
+@pytest.mark.xfail(strict=True, reason="the Traps table shows a trap count that the Lost table hides as <5")
+def test_masked_counts_cannot_be_read_off_another_table():
+    from puzzle.exam import summarize
+    from puzzle.models import CallStats
+
+    def rows(n, outcome, trap=False):
+        return [{"piece": f"{outcome}{trap}{i}", "kind": "known answer", "size": "commodity", "label": "objective", "trap": trap,
+                 "outcome": outcome, "correct": outcome == "pick", "mode": "depend", "first_rank": 1} for i in range(n)]
+
+    state = {"mode": "full", "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}, "unanswered": {}}
+    s = summarize(rows(20, "pick") + rows(6, "pick", True) + rows(2, "trap", True) + rows(9, "not-found"), state, 5)
+    assert s["lost"]["trap"] == "<5"
+    assert s["traps"] is None or s["traps"]["n"] - s["traps"]["k"] >= 5, "8 traps, 6 avoided: so 2 were picked"
+
+
+# ---------------------------------------------------------------------------
+# Losing the LLM or GitHub without noticing
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "only exceptions count as LLM failures; run.json's rules_only list is ignored, so rules are "
+    "graded as the LLM")
+@pytest.mark.parametrize("answer", [{"ratings": []}, [], {"ratings": None}], ids=["no-ratings", "a-list", "null"])
+def test_an_unusable_fit_answer_is_not_graded_as_the_llms(lab, answer):
+    lab.seal()
+    for rating_pass in ("", "-s2", "-s3"):
+        lab.llm.broken[f"fit-zq-chart{rating_pass}"] = answer
+    lab.run("unusable")
+    folder = next((lab.dir / "runs").glob("*-unusable")) / "zplan-loom"
+    assert json.loads((folder / "run.json").read_text())["llm"]["score"]["rules_only"] == ["zq-chart"], "Puzzle knows"
+    assert lab.outcomes("unusable")["zq-chart"] == "error"
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "Context.ask rejects a non-object after the guard has counted it as a success; the rules' "
+    "decision is graded")
+def test_an_unusable_decision_is_not_graded_as_the_llms(lab):
+    lab.seal()
+    lab.llm.broken["decide-zq-chart"] = ["depend"]
+    lab.run("unusable")
+    row = next(r for r in lab.private("unusable")["rows"] if r["piece"] == "zq-chart")
+    assert row["outcome"] == "error" or row["decided_by"].startswith("rules+llm")
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "HTTP 401 is not in _is_down: every search comes back empty and a score is "
+    "published")
+@pytest.mark.parametrize("after", [0, 25])
+def test_an_expired_github_login_stops_the_run(lab, after):
+    lab.seal()
+    seen = []
+
+    def expired(url):
+        if "api.github.com" in url:
+            seen.append(url)
+            if len(seen) > after:
+                return Response(401, {}, '{"message": "Bad credentials"}', url)
+
+    intercept(lab, expired)
+    lab.run("expired", code=75)
+    assert not list(lab.published.glob("*-expired.*"))
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "the guard sees status codes only; exceptions and unreadable bodies become empty searches and a "
+    "score")
+@pytest.mark.parametrize("how", ["cut-off-mid-body", "half-a-json"])
+def test_broken_github_answers_stop_the_run(lab, how):
+    """http.client.IncompleteRead is no OSError, so the transport lets it through; the engine swallows it."""
+    lab.seal()
+
+    def broken(url):
+        if "/search/" in url:
+            if how == "half-a-json":
+                return Response(200, {}, '{"total_count": 3, "items": [{"id"', url)
+            raise http.client.IncompleteRead(b"{")
+
+    intercept(lab, broken)
+    lab.run("broken", code=75)
+    assert not list(lab.published.glob("*-broken.*"))
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "an unanswered GitHub request is counted in the summary, but its piece is graded as a "
+    "miss")
+@pytest.mark.parametrize("flags", [("--search-only",), ()], ids=["search-only", "full"])
+def test_a_search_github_never_answers_is_an_error_not_a_miss(lab, flags):
+    """The module promises: if one piece's call keeps failing, that piece is an error."""
+    repo(lab, "glimmerknit/chartweaver")["stars"] = 450  # under the star floor, so only the plain query finds it
+    lab.world["queries"]["zq-chart"] = {"short": "knitting charts", "long": "knitting charts", "alternates": [], "topics": []}
+    lab.seal()
+    lab.run("healthy", *flags)
+    lab.github.outage = lambda url: "/search/repositories?q=knitting+charts&" in url or "charts+in%3Areadme" in url
+    lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "one-query-down", *flags)
+    assert lab.public("one-query-down")["summary"]["github_requests_unanswered"] > 0
+    rows = [next(r for r in lab.private(x)["rows"] if r["piece"] == "zq-chart") for x in ("healthy", "one-query-down")]
+    assert rows[0]["correct"] and rows[0]["first_rank"] == 1
+    assert rows[1]["outcome"] == "error"
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "the guard watches api.github.com only, so npm, PyPI and deps.dev can be down without a word in "
+    "the summary")
+def test_a_registry_outage_leaves_a_trace(lab):
+    """npm is one of the default search strategies for TypeScript pieces."""
+    asked = []
+    lab.github.outage = lambda url: "npmjs.org" in url and not asked.append(url)
+    lab.seal()
+    lab.run("npm-down")
+    assert asked
+    published = json.dumps(lab.public("npm-down")["summary"]).lower()
+    assert lab.public("npm-down")["summary"]["github_requests_failed"] or "npm" in published or "registry" in published
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "the outage check asks the fast model only, so a limit on the main model becomes piece errors "
+    "and is published")
+def test_the_main_model_running_out_is_an_outage(lab):
+    """The check asks only the fast model. The decisions come from the main one, and have their own limit."""
+    lab.edit(lambda d: d.update(pieces=[p for p in d["pieces"] if p["plan"] == "zplan-loom" or p["id"] == "zq-moon"]))
+    lab.seal()
+    real = lab.llm.complete_json
+
+    def main_model_out(prompt, schema, *, system=None, model=None, tag=None):
+        if tag == "decide-zq-moon":
+            assert model is None
+            raise LLMUnavailable("claude-cli failed: weekly limit reached for this model")
+        return real(prompt, schema, system=system, model=model, tag=tag)
+
+    lab.llm.complete_json = main_model_out
+    lab.run("main-out", code=75)
+    assert not list(lab.published.glob("*-main-out.*"))
+
+
+@pytest.mark.parametrize("stage", ["pieces", "search", "score", "read", "decide", "verify"])
+def test_interrupted_in_any_stage_then_resumed(lab, monkeypatch, stage):
+    from puzzle import exam
+
+    real, hits = exam.ExamRun._stage, []
+
+    def interrupted(self, store, name, pieces):
+        real(self, store, name, pieces)  # the work is done and saved, the stage isn't ticked off yet
+        if name == stage and store.dir.name == "zplan-tide" and not hits:
+            hits.append(1)
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(exam.ExamRun, "_stage", interrupted)
+    lab.seal()
+    assert "--resume" in lab.run("cut", code=75)
+    assert not list(lab.published.glob("*-cut.*"))
+    lab.run("cut", "--resume")
+    assert lab.outcomes("cut") == EXPECTED
+    assert lab.public("cut")["summary"]["errors"] == 0
+    assert len(list((lab.dir / "runs").iterdir())) == 1
+
+
+@pytest.mark.parametrize("path", ["/readme", "/license", "/git/trees", "/contents/"])
+def test_github_outage_in_the_later_stages_stops_and_resumes(lab, path):
+    lab.seal()
+    lab.github.outage = lambda url: "api.github.com" in url and path in url
+    r = lab.cli("exam", "run", "--exam", lab.exam, "--label", "late", code=75)
+    assert "GitHub" in r and not list(lab.published.glob("*-late.*"))
+    lab.github.outage = None
+    lab.run("late", "--resume")
+    assert lab.outcomes("late") == EXPECTED
+
+
+# ---------------------------------------------------------------------------
+# Unusual exams
+# ---------------------------------------------------------------------------
+
+
+def test_an_exam_of_one_piece(lab):
+    lab.edit(lambda d: d.update(pieces=d["pieces"][:1], plans={"zplan-loom": d["plans"]["zplan-loom"]}))
+    lab.seal()
+    lab.run("one")
+    assert lab.outcomes("one") == {"zq-chart": "pick"}
+    s = lab.public("one")["summary"]
+    assert s["pieces"] == 1 and s["by_kind"] == s["by_size"] == s["by_label"] == {}
+    assert s["search"] is s["found"] is s["lost"] is s["build"] is s["traps"] is None
+    lab.run("one-search", "--search-only")
+    assert lab.public("one-search")["summary"]["search"] is None
+
+
+def test_an_exam_of_build_pieces_only(lab):
+    lab.edit(lambda d: d.update(pieces=[p for p in d["pieces"] if p.get("build")]))
+    lab.seal()
+    lab.run("builds")
+    assert lab.outcomes("builds") == {k: v for k, v in EXPECTED.items() if v in ("right-build", "forced-pick")}
+    s = lab.public("builds")["summary"]
+    assert (s["correct"]["k"], s["correct"]["n"]) == (4, 5) and s["search"] is None and s["lost"] is None
+    lab.run("builds-search", "--search-only")
+    assert lab.public("builds-search")["summary"]["correct"] is None
+    out = flat(lab.cli("exam", "compare", "builds-search", "builds-search"))
+    assert "won 0, lost 0, unchanged 0" in out and "noise" in out
+
+
+def test_a_plan_of_one_piece_beside_a_larger_plan(lab):
+    lab.edit(lambda d: d.update(pieces=[p for p in d["pieces"] if p["plan"] == "zplan-loom" or p["id"] == "zq-moon"]))
+    lab.seal()
+    lab.run("lonely")
+    assert lab.outcomes("lonely")["zq-moon"] == "pick" and len(lab.outcomes("lonely")) == 7
+
+
+@pytest.mark.parametrize("title", ["潮汐カレンダーを描く", "🧶" * 40, "x" * 5000, "../../etc/passwd; rm -rf ~ && $(id) <b>[red]"])
+def test_strange_titles_run_without_an_llm(lab, title):
+    lab.edit(lambda d: d["pieces"][-1].update(title=title))
+    lab.seal()
+    out = lab.run("strange", "--no-llm")
+    assert title not in out
+    assert "error" not in lab.outcomes("strange").values()
+    published = "".join(p.read_text() for p in lab.published.iterdir())
+    assert title not in published and json.dumps(title) not in published
+
+
+@pytest.mark.parametrize("pid", ["../escape", "a/b", ".hidden", "", "x" * 65, "a b", "zq-chart\n"])
+def test_ids_that_could_leave_the_folder_are_refused(lab, pid):
+    lab.edit(lambda d: d["pieces"][0].update(id=pid))
+    out = lab.seal(code=1)
+    assert "piece id" in flat(out) and not lab.published.exists()
+
+
+@pytest.mark.parametrize("raw", [b"", b"[]", b"\xff\xfe\x00", b"version: 1", b"!!python/object/apply:os.system [id]", b"a: 2026-13-45",
+                                 b"version: 1\nplans: {zq-secret: 1}\npieces: [zq-secret, {zq-secret: 1}]\n"])
+def test_files_that_are_no_exam_are_refused_quietly(lab, raw):
+    lab.exam.write_bytes(raw)
+    out = lab.seal(code=1)
+    assert "zq-secret" not in out and not lab.published.exists()
+
+
+def test_ids_that_differ_only_in_case_are_refused(lab):
+    lab.edit(lambda d: d["pieces"].append({**d["pieces"][0], "id": "ZQ-Chart"}))
+    assert "repeated piece id" in flat(lab.seal(code=1))
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "yaml.safe_load keeps the last of two equal keys, so the seal freezes an exam that lost "
+    "answers")
+def test_a_key_written_twice_is_refused(lab):
+    """YAML keeps the last one, so the first `answers` would be dropped and a correct pick marked wrong."""
+    text = lab.exam.read_text()
+    once = "    answers: [glimmerknit/chartweaver]\n"
+    assert text.count(once) == 1
+    lab.exam.write_text(text.replace(once, once + "    answers: [oakgauge/rulerette]\n"))
+    lab.seal(code=1)
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "unit names are joined with --, which ids may contain, so another plan's folder is "
+    "reused")
+def test_a_split_plan_does_not_collide_with_another_plans_folder(lab, monkeypatch):
+    """Plan `zplan` splits into zplan--loom; a plan with that very id then counts as already done."""
+    from puzzle.search import engine
+
+    real = engine.search_piece_full
+
+    def boom(ctx, piece, *a, **k):
+        if piece.id == "zz-bad":
+            raise RuntimeError("no")
+        return real(ctx, piece, *a, **k)
+
+    monkeypatch.setattr(engine, "search_piece_full", boom)
+
+    def rename(d):
+        d["plans"] = {"zplan": {"title": "Quillfern loom companion"}, "zplan--loom": {"title": "Brackwater tide almanac"}}
+        d["pieces"] = [build_piece("loom", "zplan"), build_piece("zz-bad", "zplan"), build_piece("zz-other", "zplan--loom")]
+
+    lab.edit(rename)
+    queries_for(lab, "loom", "zz-bad", "zz-other")
+    lab.seal()
+    lab.run("collide")
+    assert lab.outcomes("collide") == {"loom": "right-build", "zz-bad": "error", "zz-other": "right-build"}
+
+
+def test_a_trap_on_a_build_piece_is_caught_under_its_old_name(lab):
+    repo(lab, "oakgauge/rulerette")["old_names"] = ["oakgauge/ruler-old"]
+    lab.edit(lambda d: next(p for p in d["pieces"] if p["id"] == "zq-ruler").update(avoid=["oakgauge/ruler-old"]))
+    lab.seal()
+    lab.run("trap")
+    assert lab.outcomes("trap") == {**EXPECTED, "zq-ruler": "trap"}
+
+
+# ---------------------------------------------------------------------------
+# Repos that change after the seal
+# ---------------------------------------------------------------------------
+
+
+def test_an_answer_renamed_after_the_seal_still_counts(lab):
+    lab.seal()
+    r = repo(lab, "glimmerknit/chartweaver")
+    r["name"], r["old_names"] = "glimmerknit/patternweaver", ["glimmerknit/chartweaver"]
+    lab.run("renamed")
+    row = next(x for x in lab.private("renamed")["rows"] if x["piece"] == "zq-chart")
+    assert (row["pick"], row["outcome"]) == ("glimmerknit/patternweaver", "pick")
+
+
+def test_an_answer_deleted_after_the_seal_is_a_miss_and_a_squatter_is_no_hit(lab):
+    lab.seal()
+    r = repo(lab, "glimmerknit/chartweaver")
+    r["id"] = 770019999  # deleted, and someone else took the name
+    lab.run("squatted")
+    row = next(x for x in lab.private("squatted")["rows"] if x["piece"] == "zq-chart")
+    assert row["pick"] == "glimmerknit/chartweaver" and row["outcome"] == "not-found" and not row["correct"]
+
+
+def test_an_answer_that_is_gone_and_unknown_stops_the_run_without_naming_it(lab):
+    lab.seal()
+    for f in (lab.dir / "store").glob("answers.sqlite*"):
+        f.unlink()
+    lab.world["repos"].remove(repo(lab, "glimmerknit/chartweaver"))
+    out = lab.run("gone", code=1)
+    assert "1 of the exam's repos" in flat(out) and not [s for s in lab.secrets() if s in out.lower()]
+    assert not list(lab.published.glob("*-gone.*"))
+
+
+# ---------------------------------------------------------------------------
+# Seal
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "a dev-set repo GitHub failed to look up is dropped from the overlap check, and the seal is "
+    "permanent")
+def test_seal_does_not_skip_a_dev_set_check_github_did_not_answer(lab):
+    """A seal is for good, so an overlap check that failed must not count as passed."""
+    repo(lab, "glimmerknit/chartweaver")["old_names"] = ["tqdm/tqdm"]  # a dev-set repo, renamed since
+    assert "also in the dev set" in flat(lab.seal(code=1))
+    for f in (lab.dir / "store").glob("answers.sqlite*"):
+        f.unlink()
+    lab.github.outage = lambda url: url.endswith("/repos/tqdm/tqdm")
+    lab.seal(code=1)
+    assert not (lab.published / "SEAL.json").exists()
+
+
+def test_a_changed_exam_cannot_continue_an_old_run(lab):
+    lab.seal()
+    lab.llm.quota = 14
+    lab.run("cut", code=75)
+    lab.llm.quota = None
+    lab.exam.write_text(lab.exam.read_text() + "\n# touched\n")
+    assert "differs from the sealed exam" in flat(lab.run("cut", "--resume", code=1))
+    (lab.published / "SEAL.json").unlink()
+    lab.seal()  # a new exam, sealed in the open
+    assert "the exam" in flat(lab.run("cut", "--resume", code=1))
+
+
+@pytest.mark.parametrize("change, what", [
+    ({"score": {"llm_fit_top": 3}}, "config"), ({"llm": {"model": "opus"}}, "the LLM"),
+    ({"search": {"default_strategy_set": "lean"}}, "config")])
+def test_resume_with_another_setup_names_what_changed(lab, change, what):
+    lab.seal()
+    lab.llm.quota = 14
+    lab.run("cut", code=75)
+    lab.llm.quota = None
+    lab.set_config(**change)
+    out = flat(lab.run("cut", "--resume", code=1))
+    assert "can't resume" in out and what in out
+    lab.set_config()
+    lab.run("cut", "--resume")
+    assert lab.outcomes("cut") == EXPECTED
+
+
+# ---------------------------------------------------------------------------
+# Reruns and two at once
+# ---------------------------------------------------------------------------
+
+
+def test_the_same_run_twice_gives_the_same_grades(lab):
+    lab.seal()
+    lab.run("first")
+    asked = len(lab.llm.tags)
+    lab.run("second")
+    assert lab.private("first")["rows"] == lab.private("second")["rows"]
+    assert lab.llm.tags[asked:] == ["exam-ping"], "everything else came from the cache"
+    a, b = (lab.public(x)["summary"] for x in ("first", "second"))
+    assert {k: v for k, v in a.items() if k != "cost"} == {k: v for k, v in b.items() if k != "cost"}
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "resume of a finished run reads the published file without checking that it is "
+    "there")
+def test_a_finished_run_is_republished_where_its_report_is_missing(lab):
+    """Run in one worktree, resumed in another: the private side is shared, the published files aren't."""
+    lab.seal()
+    lab.run("base")
+    for f in lab.published.glob("*-base.*"):
+        f.unlink()
+    lab.run("base", "--resume")
+    assert list(lab.published.glob("*-base.md"))
+
+
+def _threaded(lab, *calls):
+    """run_exam in threads of this process, each with its own connection to the same store."""
+    from puzzle.exam import run_exam
+
+    logger = logging.getLogger("puzzle")
+    propagate, errors = logger.propagate, []
+
+    def go(label, kw):
+        try:
+            run_exam(load_config(lab.config), lab.exam, label, say=lambda s: None, transport="recorded", **kw)
+        except BaseException as e:  # noqa: BLE001 - shown by the assert below
+            errors.append(f"{label}: {type(e).__name__}: {e}")
+
+    threads = [threading.Thread(target=go, args=c) for c in calls]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(20)
+    logger.propagate = propagate
+    assert not any(t.is_alive() for t in threads)
+    return errors
+
+
+def test_two_runs_at_once_do_not_mix(lab):
+    lab.seal()
+    lab.run("alone", "--no-llm")  # creates the store: two runs creating it at once can hit "database is locked"
+    assert _threaded(lab, ("left", {}), ("right", {"no_llm": True})) == []
+    assert lab.outcomes("left") == EXPECTED
+    assert lab.outcomes("right") == lab.outcomes("alone")
+
+
+@pytest.mark.xfail(strict=True, reason=
+    "no lock on the run folder: a second --resume works in it at the same time and both "
+    "publish")
+def test_a_run_that_is_still_going_cannot_be_resumed(lab, monkeypatch):
+    from puzzle import exam
+
+    real, second = exam.ExamRun._stage, []
+
+    def stage(self, store, name, pieces):
+        if name == "decide" and not second:
+            second.append("started")
+            second.extend(_threaded(lab, ("base", {"resume": True})))
+        return real(self, store, name, pieces)
+
+    monkeypatch.setattr(exam.ExamRun, "_stage", stage)
+    lab.seal()
+    lab.run("base")
+    assert len(second) == 2, "the second one ran the same folder to the end and published it"
+
+
+# ---------------------------------------------------------------------------
+# compare
+# ---------------------------------------------------------------------------
+
+
+def _rows(path, label, outcomes):
+    f = _result(path, label, [o == "pick" for o in outcomes])
+    data = json.loads(f.read_text())
+    for r, o in zip(data["rows"], outcomes, strict=True):
+        r["outcome"] = o
+    f.write_text(json.dumps(data))
+
+
+@pytest.mark.xfail(strict=True, reason="a piece that errored on one side counts as a win or loss in the sign test")
+def test_errors_alone_do_not_make_a_run_better(lab):
+    """A's LLM failed on 8 pieces, B's didn't. Where both have an answer they agree on every piece."""
+    d = lab.dir / "results"
+    _rows(d, "a", ["error"] * 8 + ["pick"] * 30 + ["outranked"] * 22)
+    _rows(d, "b", ["pick"] * 38 + ["outranked"] * 22)
+    out = flat(lab.cli("exam", "compare", "a", "b"))
+    assert "8 pieces ended in an error" in out
+    assert "better" not in out
+
+
+def test_compare_never_calls_five_flips_real(lab):
+    d = lab.dir / "results"
+    _rows(d, "a", ["outranked"] * 60)
+    for n, verdict in [(0, "noise"), (1, "noise"), (5, "noise"), (6, "better")]:
+        _rows(d, f"b{n}", ["pick"] * n + ["outranked"] * (60 - n))
+        assert verdict in lab.cli("exam", "compare", "a", f"b{n}")
+
+
+def test_compare_refuses_the_published_file_and_junk(lab):
+    lab.seal()
+    lab.run("base", "--no-llm")
+    published = next(lab.published.glob("*-base.json"))
+    assert "private results" in flat(lab.cli("exam", "compare", published, "base", code=1))
+    junk = lab.dir / "results" / "20270101-000000-junk.json"
+    junk.write_text("[1, 2")
+    assert "not a result file" in flat(lab.cli("exam", "compare", "junk", "base", code=1))
+
+
+def test_compare_pairs_by_piece_not_by_position(lab):
+    d = lab.dir / "results"
+    _rows(d, "a", ["pick"] * 7 + ["outranked"] * 7)
+    f = _result(d, "b", [True] * 7 + [False] * 7)
+    data = json.loads(f.read_text())
+    data["rows"].reverse()
+    f.write_text(json.dumps(data))
+    assert "won 0, lost 0, unchanged 14" in flat(lab.cli("exam", "compare", "a", "b"))
+
+
+def test_search_is_scored_before_escalation(lab):
+    """Escalation finds this answer. Both kinds of run must still say that the search missed it."""
+    lab.world["queries"]["zq-chart"] = {"short": "tapestry", "long": "tapestry", "topics": [],
+                                        "alternates": ["needle", "stitches", "yarn grid", "knitting charts"]}
+    lab.seal()
+    lab.run("full")
+    lab.run("search", "--search-only")
+    row = next(r for r in lab.private("full")["rows"] if r["piece"] == "zq-chart")
+    assert row["outcome"] == "pick" and row["search_rank"] == 1 and row["first_rank"] is None
+    assert lab.public("full")["summary"]["search"] == lab.public("search")["summary"]["search"]
+
+
+def test_published_numbers_add_up_with_errors(lab):
+    """Errors stay in every denominator, in every table."""
+    lab.llm.broken["fit-zq-chart"] = lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
+    lab.seal()
+    lab.run("bad")
+    s, rows = lab.public("bad")["summary"], lab.private("bad")["rows"]
+    assert s["errors"] == 2 == sum(r["outcome"] == "error" for r in rows)
+    assert s["correct"]["n"] == 11 and s["correct"]["k"] == sum(bool(r["correct"]) for r in rows)
+    for table in ("by_kind", "by_size", "by_label"):
+        assert not s[table] or sum(r["n"] for r in s[table].values()) == 11
+        assert not s[table] or sum(r["k"] for r in s[table].values()) == s["correct"]["k"]
+    md = next(lab.published.glob("*-bad.md")).read_text()
+    assert re.search(r"2 of 11 pieces ended in an error", md)
+
+
+def test_the_exam_fixture_is_the_made_up_one(lab):
+    assert "MADE-UP" in lab.exam.read_text() and yaml.safe_load(lab.exam.read_text())["version"] == 1

@@ -543,7 +543,8 @@ def test_usage_limit_stops_the_run_and_resume_finishes_it(lab, monkeypatch):
     assert len(stages) == 9 and not done & set(stages), "the other 9 of 10 stages, once each"
     assert len(list((lab.dir / "runs").iterdir())) == 1, "resume continues the same run folder"
     s = lab.public("cut")["summary"]
-    assert s["llm_calls_failed"] >= 3 and s["llm_calls_unanswered"] == 0
+    # 3 in a row, or 1 per try before the outage check stops it: that depends on how the parallel calls interleave
+    assert s["llm_calls_failed"] >= 1 and s["llm_calls_unanswered"] == 0
     assert "already finished" in lab.run("cut", "--resume")
 
 
