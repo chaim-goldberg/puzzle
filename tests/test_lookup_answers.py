@@ -71,6 +71,10 @@ def _raise(resp):
     raise NetError("connection reset")
 
 
+def _bug(resp):
+    raise RuntimeError("not a network error")
+
+
 def _reply(status, body):
     return lambda resp: Response(status, {}, body, resp.url)
 
@@ -91,7 +95,7 @@ class NothingToBreak(BaseException):
     """A plain reply: this failure would leave it as it is."""
 
 
-FAILURES = {"exception": _raise, "refused": _reply(403, "Forbidden"), "down": _reply(503, "down"),
+FAILURES = {"exception": _raise, "another exception": _bug, "refused": _reply(403, "Forbidden"), "down": _reply(503, "down"),
             "wrong shape": _reply(200, '{"message": "try again later"}'), "words for lists": _strings_for_containers,
             "too old": _raise}
 

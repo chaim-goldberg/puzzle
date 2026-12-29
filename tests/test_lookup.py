@@ -55,12 +55,12 @@ def put_status(fx: Path, url: str, status: int, body: str, headers: dict | None 
     (fx / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": headers or {}, "body": body}))
 
 
-def put_osv(fx: Path, name: str, ecosystem: str = "PyPI", vulns: list | None = None, status: int = 200) -> None:
+def put_osv(fx: Path, name: str, ecosystem: str = "PyPI", vulns: list | None = None, status: int = 200, body: dict | None = None) -> None:
     """OSV answers {} when it knows nothing bad."""
-    body = json.dumps({"package": {"name": name, "ecosystem": ecosystem}}).encode()
-    key = fixture_key("POST", "https://api.osv.dev/v1/query", {"Content-Type": "application/json"}, body)
+    asked = json.dumps({"package": {"name": name, "ecosystem": ecosystem}}).encode()
+    key = fixture_key("POST", "https://api.osv.dev/v1/query", {"Content-Type": "application/json"}, asked)
     (fx / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": {},
-                                                    "body": json.dumps({"vulns": vulns} if vulns else {})}))
+                                                    "body": json.dumps(body or ({"vulns": vulns} if vulns else {}))}))
 
 
 def put_npm(fx: Path, name: str, repo: str, version: str = "1.0.0", vulns: list | None = None, **kw) -> None:
