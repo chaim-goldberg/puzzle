@@ -430,6 +430,17 @@ What changes one level down:
     sources. Malware flags count only for the package that would be installed.
 73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
     printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
+75. **An answer Puzzle didn't get is never an answer** (`lookup.py`). A search counts as answered only when it
+    finished, whatever stopped it. If any request fails while a repo is read, `depend` is unknown, and an
+    unknown answer is never `complete`. Registries Puzzle can't check (Maven, RubyGems, Packagist, NuGet) give
+    unknown too, never yes or no. Facts that decide yes or no are at most 24 hours old, and each answer shows
+    the date of the oldest one. That costs time: a repeated search takes about 23 seconds after a day.
+76. **Private repos are dropped in every run, and never stored or exported.** The GitHub login can see the
+    maintainer's own private repos, so a link from npm could have put one in a public report. A repo whose
+    visibility isn't known counts as private.
+77. **GPL versions have to fit each other.** A GPL-2.0-only project can't take in GPL-3.0, LGPL-3.0 or Apache-2.0
+    code. The table follows gnu.org's list. Nothing changes for MIT, Apache-2.0 or proprietary projects.
+    (74 belongs to the exam branch.)
 
 ## Where I departed from the brief, and why
 
