@@ -6,21 +6,20 @@ branches and PRs are now allowed: see `AGENTS.md`).
 
 Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `AGENTS.md`.
 
-## Paused on Dec 28, 2026, in the middle of wave 1
+## Wave 1, running again since Dec 29, 2026
 
-Nothing is running. Merge order so far: PR #1, PR #10, PR #13. The rest is on local branches in the maintainer's
+Merge order so far: PR #1, PR #10, PR #13, PR #14. The rest is on local branches in the maintainer's
 checkout, each on top of the one before:
 
 | Piece | Local branch | State |
 |---|---|---|
-| Real package names (#11) | `fix/names-2` | fixes in; the saved runs are half corrected (last commit is marked WIP, one test fails) |
-| Lookup server (#7) | `feat/mcp` | needs fixes, on top of `fix/names-2` |
+| Lookup server (#7) | `feat/mcp` | needs fixes, on top of `fix/package-identity` (PR #14) |
 | Held-out exam runner (#2) | `test/exam` | fixes half done (last commit is marked WIP, 18 tests fail); the answers are checked and ready to seal |
-| Shared dependencies (#3) | `feat/merge` | built, off by default; needs review and a working LLM for its exit test |
-| Snapshots (#8) | `test/watch` | fixes done, 816 tests pass; needs a second review |
+| Shared dependencies (#3) | `feat/merge` | built, off by default; needs review and its exit test |
+| Snapshots (#8) | `test/watch` | fixes done, 816 tests pass; second review running |
 | Test sandbox and `puzzle prove` (#4) | `feat/prove` | escape tests ready to run; `prove.py` needs fixes |
 
-Known wrong until #11 lands: saved reports read Remotion's paid company license as MIT-0.
+Known wrong until PR #14 lands: saved reports read Remotion's paid company license as MIT-0.
 
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 
