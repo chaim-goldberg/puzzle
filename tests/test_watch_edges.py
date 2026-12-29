@@ -247,7 +247,7 @@ def test_an_answer_about_another_repo_is_not_recorded(synth_ctx):
 
 
 def test_disabled_is_reported(synth_ctx):
-    assert "disabled" in section(two_snapshots(synth_ctx, {"disabled": True}), "Gone")
+    assert "may not be reachable" in section(two_snapshots(synth_ctx, {"disabled": True}), "Disabled")
 
 
 def test_an_archived_repo_does_not_also_go_quiet(synth_ctx):
@@ -747,7 +747,7 @@ def test_hostile_tags_and_branches_stay_inside_their_code_span(synth_ctx, evil):
     assert not re.search(r"<(script|img|!--)|evil|gnore|@everyone|rm -rf", outside)
     assert re.findall(r"<h1>(.*?)</h1>", html) == ["What changed in the repos we track, 2026-12-01 to 2026-12-08"]
     rows = re.findall(r"<tr>(.*?)</tr>", html, re.S)
-    assert len(rows) == 2 and all(len(re.findall(r"<t[hd]", r)) == 5 for r in rows)
+    assert len(rows) == 3 and all(len(re.findall(r"<t[hd]", r)) == 5 for r in rows)
 
 
 def test_hostile_piece_titles_and_reasons(synth_ctx, tmp_path):
