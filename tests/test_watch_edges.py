@@ -136,10 +136,19 @@ def test_a_steady_grower_is_left_out_by_its_average_since_creation(synth_ctx):
 
 def test_times_its_own_pace_uses_recorded_history_and_says_so(synth_ctx):
     track(synth_ctx, (1, "a/one"))
-    for at, stars in ((D1, 1000), (D3, 1014), ("2026-12-22T09:00:00+00:00", 1154)):  # 1 a day, then 20 a day
+    for at, stars in ((D1, 1000), (D3, 1028), ("2026-12-22T09:00:00+00:00", 1168)):  # 2 a day, then 20 a day
         put_repo(synth_ctx, 1, "a/one", stargazers_count=stars)
         snapshot(synth_ctx, at=at)
-    assert "+140 stars (14%) in 7 days, 20× its pace before that" in section(report(synth_ctx), "Unusual star change")
+    assert "+140 stars (14%) in 7 days, 10× its pace before that" in section(report(synth_ctx), "Unusual star change")
+
+
+def test_two_days_are_too_short_to_call_a_star_change_unusual(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    for at, stars in ((D1, 1000), ("2026-12-03T09:00:00+00:00", 1900)):
+        put_repo(synth_ctx, 1, "a/one", stargazers_count=stars)
+        snapshot(synth_ctx, at=at)
+    md = report(synth_ctx)
+    assert not section(md, "Unusual star change") and "+900" in table_row(md, "a/one")
 
 
 def test_group_figure_is_the_median_of_the_others(synth_ctx):
@@ -386,6 +395,19 @@ def test_a_release_that_changed_without_a_new_date_is_not_no_change(synth_ctx, b
     assert values(synth_ctx, 1)["release_tag"] == after[0] != before[0]
     assert "**No change worth a row** (1): `a/one`" not in md
     assert f"`{before[0]}`" in md and (f"`{after[0]}`" if after[0] else "→ none") in md
+    assert bool(section(md, "New major release")) is (after[0] == "v2.0.0")
+
+
+def test_a_fix_for_an_old_line_is_not_taken_for_the_latest_release(synth_ctx, tmp_path):
+    run = make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])
+    stored(synth_ctx.db, "2026-11-27T00:00:00+00:00", repo_json(1, "a/one"))
+    track(synth_ctx, (1, "a/one"))
+    backfill(synth_ctx, run)
+    # v1.9.9 came out later, but GitHub calls v2.0.0 the latest, and nothing says it was different before
+    put_repo(synth_ctx, 1, "a/one", release="v2.0.0", earlier=[("v1.9.9", "2026-11-25T00:00:00Z")])
+    snapshot(synth_ctx, at=D1)
+    md = report(synth_ctx)
+    assert "2026-11-27 to 2026-12-01" in md and "**No change worth a row** (1): `a/one`" in md
 
 
 def test_major_26_in_2026_is_a_major(synth_ctx):
@@ -487,6 +509,15 @@ def test_no_error_status_is_ever_a_change(synth_ctx, monkeypatch, status):
     assert Series(synth_ctx.db).state(subject(1)) == kept
     assert Refuse.calls <= 2 * (1 + synth_ctx.fetcher.retries)
     assert "one snapshot so far (2026-12-01)" in report(synth_ctx)
+
+
+def test_a_used_up_rate_limit_stops_the_snapshot(synth_ctx, monkeypatch):
+    monkeypatch.setattr("puzzle.net.time.sleep", lambda s: None)
+    track(synth_ctx, *[(i, f"o/r{i}") for i in range(1, 11)])
+    for i in range(1, 11):
+        put_fixture(synth_ctx.fx, f"{API}/repositories/{i}", {"message": "API rate limit exceeded"}, 403)
+    res = snapshot(synth_ctx, at=D1)
+    assert res.read == 0 and [why for _, why in res.failures].count("not asked: GitHub had stopped answering") == 7
 
 
 def test_repos_that_are_blocked_do_not_starve_the_rest(synth_ctx):
