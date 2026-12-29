@@ -95,7 +95,7 @@ def test_crashes_print_no_exam_text(lab, monkeypatch):
 
 @pytest.mark.xfail(strict=True, reason="the Traps table shows a trap count that the Lost table hides as <5")
 def test_masked_counts_cannot_be_read_off_another_table():
-    from puzzle.exam import summarize
+    from puzzle.exam_report import summarize
     from puzzle.models import CallStats
 
     def rows(n, outcome, trap=False):

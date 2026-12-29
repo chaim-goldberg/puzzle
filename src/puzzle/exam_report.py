@@ -1,0 +1,209 @@
+"""The exam's arithmetic, the published summary, and the comparison of two runs. Rows in, totals out."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from .exam_guard import GITHUB, LLM, ExamError
+from .models import CallStats
+
+WRONG_ANSWER = ["not-found", "gated", "outranked", "decided-away", "built", "trap"]
+WRONG_BUILD = ["reference-only", "forced-pick", "trap"]
+
+# ---------------------------------------------------------------------------
+# Arithmetic
+# ---------------------------------------------------------------------------
+
+
+def wilson(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
+    """Wilson score interval for k of n (95% by default)."""
+    if not n:
+        return 0.0, 1.0
+    p, zz = k / n, z * z
+    mid = (p + zz / (2 * n)) / (1 + zz / n)
+    half = z * math.sqrt(p * (1 - p) / n + zz / (4 * n * n)) / (1 + zz / n)
+    return max(0.0, mid - half), min(1.0, mid + half)
+
+
+def sign_test(won: int, lost: int) -> float:
+    """Exact two-sided sign test: how likely is a split at least this lopsided if both sides are equal?"""
+    n = won + lost
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(won, lost) + 1)) / 2 ** n)
+
+
+def rate(rows: list[dict], hit: Callable[[dict], bool]) -> dict:
+    k, n = sum(map(hit, rows)), len(rows)
+    low, high = wilson(k, n)
+    return {"k": k, "n": n, "rate": round(k / n, 4) if n else None, "low": round(low, 4), "high": round(high, 4)}
+
+
+def pool(rows: list[dict], key: str, floor: int) -> dict[str, list[dict]]:
+    """Rows by row[key], groups under `floor` merged into one.
+
+    If the merged group is still too small, the next smallest joins it: a lone hidden group could be worked
+    out from the total. {} when that leaves no breakdown.
+    """
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        groups[r[key]].append(r)
+    merged: list[str] = []
+    for k in sorted(groups, key=lambda k: (len(groups[k]), k)):
+        if len(groups[k]) < floor or (merged and sum(len(groups[m]) for m in merged) < floor):
+            merged.append(k)
+    out = {k: v for k, v in groups.items() if k not in merged}
+    if merged:
+        out[" + ".join(sorted(merged))] = [r for k in merged for r in groups[k]]
+    return out if len(out) > 1 else {}
+
+
+def mask(counts: dict[str, int], floor: int) -> dict[str, int | str]:
+    """Counts under `floor` as "<floor". If only one is hidden, the next smallest is blurred to "floor+" so
+    the total can't give it away."""
+    out: dict[str, int | str] = {k: v if v >= floor else f"<{floor}" for k, v in counts.items()}
+    shown = sorted((v, k) for k, v in counts.items() if v >= floor)
+    if len(counts) - len(shown) == 1 and shown:
+        out[shown[0][1]] = f"{floor}+"
+    return out
+
+
+def summarize(rows: list[dict], state: dict, floor: int) -> dict:
+    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked."""
+    full = state["mode"] == "full"
+    known = [r for r in rows if r["kind"] == "known answer"]
+    build = [r for r in rows if r["kind"] == "build"]
+    traps = [r for r in rows if r["trap"]]
+
+    def ok(r: dict) -> bool:
+        return bool(r["correct"])
+
+    def counts(part: list[dict], outcomes: list[str]) -> dict:
+        return mask({o: sum(r["outcome"] == o for r in part) for o in outcomes}, floor)
+
+    def top(k: int) -> Callable[[dict], bool]:
+        return lambda r: bool(r.get("first_rank") and r["first_rank"] <= k)
+
+    graded = rows if full else known
+    big_enough = len(graded) >= floor
+    by_kind = pool(rows, "kind", floor) if full else {}
+    detail = full and (len(by_kind) == 2 or not (known and build))  # else one kind is too small to talk about
+    cost = CallStats(**state["cost"])
+    live = cost.search_calls + cost.code_search_calls + cost.core_calls + cost.other_calls
+    out: dict[str, Any] = {
+        "pieces": len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
+        "correct": rate(rows, ok) if full else None,
+        "by_kind": {k: rate(v, ok) for k, v in by_kind.items()},
+        "by_size": {k: rate(v, ok) for k, v in pool(graded, "size", floor).items()} if big_enough else {},
+        "by_label": {k: rate(v, ok) for k, v in pool(graded, "label", floor).items()} if big_enough else {},
+        "found": None, "lost": None, "build": None, "traps": None,
+        "search": {f"top{k}": rate(known, top(k)) for k in (1, 5, 10)} if len(known) >= floor else None,
+        "cost": {"requests": live + cost.cached_calls, "live_requests": live, "cached_requests": cost.cached_calls,
+                 "search_requests": cost.search_calls + cost.code_search_calls,
+                 "llm_calls": cost.llm_calls, "llm_calls_cached": state["llm_cached"],
+                 "llm_input_tokens": cost.llm_input_tokens, "llm_output_tokens": cost.llm_output_tokens,
+                 "seconds": round(cost.seconds, 1)},
+        # failed: every call that failed, also those a second try or a resume put right. unanswered: the rest.
+        "llm_calls_failed": state["failed"].get(LLM, 0), "llm_calls_unanswered": state["unanswered"].get(LLM, 0),
+        "github_requests_failed": state["failed"].get(GITHUB, 0),
+        "github_requests_unanswered": state["unanswered"].get(GITHUB, 0),
+    }
+    if detail and len(known) >= floor:
+        right = [r for r in known if ok(r)]
+        out["found"] = {**counts(right, ["pick", "acceptable"]), "of these, decided as reference":
+                        mask({"n": sum(r["mode"] == "reference" for r in right)}, floor)["n"]}
+        out["lost"] = counts(known, WRONG_ANSWER)
+    if detail and len(build) >= floor:
+        out["build"] = counts(build, WRONG_BUILD)
+    if full and len(traps) >= floor:
+        out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Reports
+# ---------------------------------------------------------------------------
+
+
+def _cells(r: dict) -> str:
+    return f"{r['k']} of {r['n']} | {r['rate']:.0%} | {r['low']:.0%} to {r['high']:.0%}"
+
+
+def summary_markdown(res: dict, floor: int) -> str:
+    s, c = res["summary"], res["summary"]["cost"]
+    full = res["mode"] == "full"
+    judge = f"LLM ({res['llm']['model']}, {res['llm']['fast_model']})" if res["llm"] else "rules only, no LLM"
+    L = [f"# Held-out exam: {res['label']}", "",
+         f"{res['finished_at'][:10]} · {'full pipeline' if full else 'search only'} · {judge} · commit "
+         f"`{res['commit'][:7]}`{' with uncommitted changes' if res['dirty'] else ''} · config "
+         f"`{res['config_sha256'][:12]}` · exam `{res['exam_sha256'][:12]}`", ""]
+    if full:
+        r = s["correct"]
+        L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
+              "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
+    if s["errors"]:
+        L += [f"**{s['errors']} of {s['pieces']} pieces ended in an error** and count as not correct.", ""]
+    L += [f"LLM calls that failed: {s['llm_calls_failed']}, never answered: {s['llm_calls_unanswered']}. GitHub requests "
+          f"that failed: {s['github_requests_failed']}, never answered: {s['github_requests_unanswered']}.", ""]
+    head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
+    measure = "correct" if full else "known answer in the top 5"
+    for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):
+        if s[key]:
+            L += [f"## By {title} ({measure})", "", *head, *(f"| {k} | {_cells(r)} |" for k, r in s[key].items()), ""]
+    if s["search"]:
+        L += ["## Search: where the known answer ranked, before escalation", "", *head,
+              *(f"| Top {k} | {_cells(s['search'][f'top{k}'])} |" for k in (1, 5, 10)), ""]
+    if s["traps"]:
+        L += ["## Traps", "", *head, f"| Avoided | {_cells(s['traps'])} |", ""]
+    for title, key in (("Known answer: found as", "found"), ("Known answer: lost at", "lost"),
+                       ("Build pieces: missed as", "build")):
+        if s[key]:
+            L += [f"## {title}", "", "| | Pieces |", "|---|---|", *(f"| {k} | {v} |" for k, v in s[key].items()), ""]
+    L += ["## Cost", "",
+          f"{c['requests']} requests ({c['search_requests']} new searches, {c['cached_requests']} from the cache), "
+          f"{c['llm_calls']} new LLM calls ({c['llm_calls_cached']} from the cache), {c['llm_input_tokens']:,} tokens in, "
+          f"{c['llm_output_tokens']:,} out, {c['seconds']:.0f} seconds.", "",
+          f"Groups under {floor} pieces are merged and counts under {floor} are hidden, so no single piece can be "
+          "worked out. The exam is private; `SEAL.json` holds its SHA-256.", ""]
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------------------
+# compare
+# ---------------------------------------------------------------------------
+
+
+def find_result(folder: Path, ref: str) -> dict:
+    """A private result by file or by label (the latest one)."""
+    path = Path(ref)
+    if not path.is_file():
+        hits = sorted(f for f in (folder / "results").glob("*.json") if f.stem[16:] == ref)
+        if not hits:
+            raise ExamError(f"no result labelled {ref}")
+        path = hits[-1]
+    try:
+        res = json.loads(path.read_text())
+    except (OSError, ValueError):
+        raise ExamError(f"{path.name} is not a result file") from None
+    if not isinstance(res, dict) or "rows" not in res:
+        raise ExamError("that file has no per-piece rows: compare needs the private results, not the published ones")
+    return res
+
+
+def compare_results(a: dict, b: dict, alpha: float = 0.05) -> dict:
+    """B against A, paired by piece. Counts only."""
+    if a["exam_sha256"] != b["exam_sha256"]:
+        raise ExamError("these results are from different exams")
+    if a["mode"] != b["mode"]:
+        raise ExamError("one result is search-only, the other is not: they measure different things")
+    ra, rb = ({r["piece"]: r for r in x["rows"] if r["correct"] is not None} for x in (a, b))
+    both = [(ra[k], rb[k]) for k in ra if k in rb]
+    won = sum(y["correct"] and not x["correct"] for x, y in both)
+    lost = sum(x["correct"] and not y["correct"] for x, y in both)
+    p = sign_test(won, lost)
+    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "p": p,
+            "errors": sum("error" in (x["outcome"], y["outcome"]) for x, y in both),
+            "verdict": "noise" if p >= alpha else "better" if won > lost else "worse"}

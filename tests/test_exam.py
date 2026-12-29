@@ -107,7 +107,7 @@ def test_limiter_dir_is_separate_from_the_store(tmp_path):
 
 
 def test_sign_test_known_values():
-    from puzzle.exam import sign_test
+    from puzzle.exam_report import sign_test
 
     assert sign_test(5, 0) == pytest.approx(0.0625)
     assert sign_test(9, 1) == pytest.approx(0.021484375)
@@ -118,7 +118,7 @@ def test_sign_test_known_values():
 
 
 def test_wilson_interval_known_values():
-    from puzzle.exam import wilson
+    from puzzle.exam_report import wilson
 
     # Newcombe 1998, table I, method 3 (score, no continuity correction)
     for k, n, low, high in [(81, 263, 0.2553, 0.3662), (15, 148, 0.0624, 0.1605), (0, 20, 0.0, 0.1611),
@@ -129,7 +129,7 @@ def test_wilson_interval_known_values():
 
 
 def test_small_groups_are_pooled_until_nobody_can_subtract_them_out():
-    from puzzle.exam import pool
+    from puzzle.exam_report import pool
 
     def groups(**sizes):
         return {k: len(v) for k, v in pool([{"g": k} for k, n in sizes.items() for _ in range(n)], "g", 5).items()}
@@ -141,7 +141,7 @@ def test_small_groups_are_pooled_until_nobody_can_subtract_them_out():
 
 
 def test_small_counts_are_masked():
-    from puzzle.exam import mask
+    from puzzle.exam_report import mask
 
     assert mask({"a": 9, "b": 7}, 5) == {"a": 9, "b": 7}
     assert mask({"a": 9, "b": 2, "c": 0}, 5) == {"a": 9, "b": "<5", "c": "<5"}

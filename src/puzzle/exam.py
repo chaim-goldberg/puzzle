@@ -34,13 +34,11 @@ import contextlib
 import hashlib
 import json
 import logging
-import math
 import re
 import subprocess
-import threading
 import time
 import traceback
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -56,9 +54,10 @@ from .config import PROJECT_ROOT, Config, deep_merge, main_checkout, rel_path
 from .context import Context, make_context
 from .decompose import clean_topic, normalize_language
 from .evaluate import blind_queries, fused_rank, load_fixture
-from .llm import CachedLLM, LLMUnavailable, available
+from .exam_guard import LLM, ExamError, ExamStopped, Guard
+from .exam_report import compare_results, find_result, summarize, summary_markdown
+from .llm import LLMUnavailable
 from .models import CallStats, Mode, Piece, PieceSet, QuerySet, SearchResult, SizeClass, now_iso
-from .net import Response, classify
 from .runeval import grade_piece
 from .runstore import RunStore
 from .search.queries import STOPWORDS
@@ -67,22 +66,6 @@ DEV_SET = PROJECT_ROOT / "tests" / "fixtures" / "testset.yaml"
 STAGES = ("pieces", "search", "score", "read", "decide", "verify")
 TEMPFAIL = 75  # exit code of a run that stopped and can be resumed (sysexits EX_TEMPFAIL)
 CORRECT = {"pick", "acceptable", "right-build"}
-WRONG_ANSWER = ["not-found", "gated", "outranked", "decided-away", "built", "trap"]
-WRONG_BUILD = ["reference-only", "forced-pick", "trap"]
-LLM, GITHUB = "LLM", "GitHub"
-
-
-class ExamError(RuntimeError):
-    """A refusal. Its message is printed, so it never names a piece, a repo or a plan."""
-
-
-class ExamStopped(BaseException):
-    """The LLM or GitHub stopped answering. Not an Exception on purpose: the stages catch those and
-    fall back, which is right for a user's run and wrong for a measurement."""
-
-    def __init__(self, who: str, message: str):
-        super().__init__(message)
-        self.who = who
 
 
 # ---------------------------------------------------------------------------
@@ -253,92 +236,6 @@ def private_logs(path: Path):
         log.removeHandler(handler)
         log.propagate = propagate
         handler.close()
-
-
-# ---------------------------------------------------------------------------
-# Outages
-# ---------------------------------------------------------------------------
-
-PING_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
-
-
-class Guard:
-    """Watches a context's LLM and GitHub calls: remembers what failed for good, and raises ExamStopped
-    after `limit` failures in a row.
-
-    Cached answers don't count as signs of life: a resumed run mixes them with fresh calls.
-    """
-
-    def __init__(self, ctx: Context, limit: int):
-        self.limit = max(1, limit)
-        self.failures: list[tuple[str, str]] = []  # (LLM | GITHUB, tag or URL)
-        self._streak: Counter[str] = Counter()
-        self._lock = threading.Lock()
-        self._log = logging.getLogger("puzzle.exam")
-        self._fast_model = ctx.cfg.get_path("llm.fast_model")
-        self._request = ctx.fetcher.request
-        ctx.fetcher.request = self.request  # type: ignore[method-assign]
-        self._llm: Any = None  # the backend itself, under any cache
-        if available(ctx.llm):
-            if isinstance(ctx.llm, CachedLLM):
-                self._llm = ctx.llm.inner
-                ctx.llm.inner = _WatchedLLM(self._llm, self)
-            else:
-                self._llm = ctx.llm
-                ctx.llm = _WatchedLLM(self._llm, self)
-
-    def note(self, who: str, what: str, ok: bool, why: str = "") -> None:
-        with self._lock:
-            if ok:
-                self._streak[who] = 0
-                return
-            self._log.warning("%s call failed: %s %s", who, what, why)
-            self.failures.append((who, what))
-            self._streak[who] += 1
-            if self._streak[who] >= self.limit:
-                raise ExamStopped(who, f"{self._streak[who]} {who} calls failed in a row")
-
-    def request(self, url: str, **kw: Any) -> Response:
-        resp = self._request(url, **kw)
-        if not resp.cached and classify(url) in ("search", "code_search", "core"):
-            self.note(GITHUB, url, not _is_down(resp), f"HTTP {resp.status}")
-        return resp
-
-    def outage(self, who: str) -> str | None:
-        """Ask for something tiny. None: it answers. Else why not; safe to print, no exam text was sent."""
-        if who == LLM and self._llm is not None:
-            try:
-                self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=self._fast_model, tag="exam-ping")
-            except Exception as e:  # noqa: BLE001 - an expired login, a usage limit, no `claude` binary
-                return f"the LLM does not answer: {type(e).__name__}: {e}"[:400]
-        if who == GITHUB:
-            resp = self._request("https://api.github.com/rate_limit", use_cache=False)
-            if _is_down(resp):
-                return f"GitHub does not answer: HTTP {resp.status}"
-        return None
-
-
-def _is_down(resp: Response) -> bool:
-    return resp.status >= 500 or resp.status == 429 or (
-        resp.status == 403 and any(x in resp.body.lower() for x in ("rate limit", "abuse")))
-
-
-class _WatchedLLM:
-    def __init__(self, inner: Any, guard: Guard):
-        self.inner, self.guard, self.name = inner, guard, inner.name
-
-    @property
-    def stats(self) -> CallStats:
-        return self.inner.stats
-
-    def complete_json(self, *a: Any, tag: str | None = None, **kw: Any) -> dict:
-        try:
-            out = self.inner.complete_json(*a, tag=tag, **kw)
-        except Exception as e:
-            self.guard.note(LLM, tag or "", False, f"{type(e).__name__}: {e}")
-            raise
-        self.guard.note(LLM, tag or "", True)
-        return out
 
 
 # ---------------------------------------------------------------------------
@@ -726,200 +623,6 @@ def _secrets(exam: Exam) -> set[str]:
     words = {*(p.title for p in exam.plans.values()), *exam.repo_names(),
              *(x for p in exam.pieces for x in (p.title, p.evidence, p.id))}
     return {w for w in words if len(w) > 5 and not w.isalpha()}
-
-
-# ---------------------------------------------------------------------------
-# Arithmetic
-# ---------------------------------------------------------------------------
-
-
-def wilson(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
-    """Wilson score interval for k of n (95% by default)."""
-    if not n:
-        return 0.0, 1.0
-    p, zz = k / n, z * z
-    mid = (p + zz / (2 * n)) / (1 + zz / n)
-    half = z * math.sqrt(p * (1 - p) / n + zz / (4 * n * n)) / (1 + zz / n)
-    return max(0.0, mid - half), min(1.0, mid + half)
-
-
-def sign_test(won: int, lost: int) -> float:
-    """Exact two-sided sign test: how likely is a split at least this lopsided if both sides are equal?"""
-    n = won + lost
-    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(won, lost) + 1)) / 2 ** n)
-
-
-def rate(rows: list[dict], hit: Callable[[dict], bool]) -> dict:
-    k, n = sum(map(hit, rows)), len(rows)
-    low, high = wilson(k, n)
-    return {"k": k, "n": n, "rate": round(k / n, 4) if n else None, "low": round(low, 4), "high": round(high, 4)}
-
-
-def pool(rows: list[dict], key: str, floor: int) -> dict[str, list[dict]]:
-    """Rows by row[key], groups under `floor` merged into one.
-
-    If the merged group is still too small, the next smallest joins it: a lone hidden group could be worked
-    out from the total. {} when that leaves no breakdown.
-    """
-    groups: dict[str, list[dict]] = defaultdict(list)
-    for r in rows:
-        groups[r[key]].append(r)
-    merged: list[str] = []
-    for k in sorted(groups, key=lambda k: (len(groups[k]), k)):
-        if len(groups[k]) < floor or (merged and sum(len(groups[m]) for m in merged) < floor):
-            merged.append(k)
-    out = {k: v for k, v in groups.items() if k not in merged}
-    if merged:
-        out[" + ".join(sorted(merged))] = [r for k in merged for r in groups[k]]
-    return out if len(out) > 1 else {}
-
-
-def mask(counts: dict[str, int], floor: int) -> dict[str, int | str]:
-    """Counts under `floor` as "<floor". If only one is hidden, the next smallest is blurred to "floor+" so
-    the total can't give it away."""
-    out: dict[str, int | str] = {k: v if v >= floor else f"<{floor}" for k, v in counts.items()}
-    shown = sorted((v, k) for k, v in counts.items() if v >= floor)
-    if len(counts) - len(shown) == 1 and shown:
-        out[shown[0][1]] = f"{floor}+"
-    return out
-
-
-def summarize(rows: list[dict], state: dict, floor: int) -> dict:
-    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked."""
-    full = state["mode"] == "full"
-    known = [r for r in rows if r["kind"] == "known answer"]
-    build = [r for r in rows if r["kind"] == "build"]
-    traps = [r for r in rows if r["trap"]]
-
-    def ok(r: dict) -> bool:
-        return bool(r["correct"])
-
-    def counts(part: list[dict], outcomes: list[str]) -> dict:
-        return mask({o: sum(r["outcome"] == o for r in part) for o in outcomes}, floor)
-
-    def top(k: int) -> Callable[[dict], bool]:
-        return lambda r: bool(r.get("first_rank") and r["first_rank"] <= k)
-
-    graded = rows if full else known
-    big_enough = len(graded) >= floor
-    by_kind = pool(rows, "kind", floor) if full else {}
-    detail = full and (len(by_kind) == 2 or not (known and build))  # else one kind is too small to talk about
-    cost = CallStats(**state["cost"])
-    live = cost.search_calls + cost.code_search_calls + cost.core_calls + cost.other_calls
-    out: dict[str, Any] = {
-        "pieces": len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
-        "correct": rate(rows, ok) if full else None,
-        "by_kind": {k: rate(v, ok) for k, v in by_kind.items()},
-        "by_size": {k: rate(v, ok) for k, v in pool(graded, "size", floor).items()} if big_enough else {},
-        "by_label": {k: rate(v, ok) for k, v in pool(graded, "label", floor).items()} if big_enough else {},
-        "found": None, "lost": None, "build": None, "traps": None,
-        "search": {f"top{k}": rate(known, top(k)) for k in (1, 5, 10)} if len(known) >= floor else None,
-        "cost": {"requests": live + cost.cached_calls, "live_requests": live, "cached_requests": cost.cached_calls,
-                 "search_requests": cost.search_calls + cost.code_search_calls,
-                 "llm_calls": cost.llm_calls, "llm_calls_cached": state["llm_cached"],
-                 "llm_input_tokens": cost.llm_input_tokens, "llm_output_tokens": cost.llm_output_tokens,
-                 "seconds": round(cost.seconds, 1)},
-        # failed: every call that failed, also those a second try or a resume put right. unanswered: the rest.
-        "llm_calls_failed": state["failed"].get(LLM, 0), "llm_calls_unanswered": state["unanswered"].get(LLM, 0),
-        "github_requests_failed": state["failed"].get(GITHUB, 0),
-        "github_requests_unanswered": state["unanswered"].get(GITHUB, 0),
-    }
-    if detail and len(known) >= floor:
-        right = [r for r in known if ok(r)]
-        out["found"] = {**counts(right, ["pick", "acceptable"]), "of these, decided as reference":
-                        mask({"n": sum(r["mode"] == "reference" for r in right)}, floor)["n"]}
-        out["lost"] = counts(known, WRONG_ANSWER)
-    if detail and len(build) >= floor:
-        out["build"] = counts(build, WRONG_BUILD)
-    if full and len(traps) >= floor:
-        out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
-    return out
-
-
-# ---------------------------------------------------------------------------
-# Reports
-# ---------------------------------------------------------------------------
-
-
-def _cells(r: dict) -> str:
-    return f"{r['k']} of {r['n']} | {r['rate']:.0%} | {r['low']:.0%} to {r['high']:.0%}"
-
-
-def summary_markdown(res: dict, floor: int) -> str:
-    s, c = res["summary"], res["summary"]["cost"]
-    full = res["mode"] == "full"
-    judge = f"LLM ({res['llm']['model']}, {res['llm']['fast_model']})" if res["llm"] else "rules only, no LLM"
-    L = [f"# Held-out exam: {res['label']}", "",
-         f"{res['finished_at'][:10]} · {'full pipeline' if full else 'search only'} · {judge} · commit "
-         f"`{res['commit'][:7]}`{' with uncommitted changes' if res['dirty'] else ''} · config "
-         f"`{res['config_sha256'][:12]}` · exam `{res['exam_sha256'][:12]}`", ""]
-    if full:
-        r = s["correct"]
-        L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
-              "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
-    if s["errors"]:
-        L += [f"**{s['errors']} of {s['pieces']} pieces ended in an error** and count as not correct.", ""]
-    L += [f"LLM calls that failed: {s['llm_calls_failed']}, never answered: {s['llm_calls_unanswered']}. GitHub requests "
-          f"that failed: {s['github_requests_failed']}, never answered: {s['github_requests_unanswered']}.", ""]
-    head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
-    measure = "correct" if full else "known answer in the top 5"
-    for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):
-        if s[key]:
-            L += [f"## By {title} ({measure})", "", *head, *(f"| {k} | {_cells(r)} |" for k, r in s[key].items()), ""]
-    if s["search"]:
-        L += ["## Search: where the known answer ranked, before escalation", "", *head,
-              *(f"| Top {k} | {_cells(s['search'][f'top{k}'])} |" for k in (1, 5, 10)), ""]
-    if s["traps"]:
-        L += ["## Traps", "", *head, f"| Avoided | {_cells(s['traps'])} |", ""]
-    for title, key in (("Known answer: found as", "found"), ("Known answer: lost at", "lost"),
-                       ("Build pieces: missed as", "build")):
-        if s[key]:
-            L += [f"## {title}", "", "| | Pieces |", "|---|---|", *(f"| {k} | {v} |" for k, v in s[key].items()), ""]
-    L += ["## Cost", "",
-          f"{c['requests']} requests ({c['search_requests']} new searches, {c['cached_requests']} from the cache), "
-          f"{c['llm_calls']} new LLM calls ({c['llm_calls_cached']} from the cache), {c['llm_input_tokens']:,} tokens in, "
-          f"{c['llm_output_tokens']:,} out, {c['seconds']:.0f} seconds.", "",
-          f"Groups under {floor} pieces are merged and counts under {floor} are hidden, so no single piece can be "
-          "worked out. The exam is private; `SEAL.json` holds its SHA-256.", ""]
-    return "\n".join(L)
-
-
-# ---------------------------------------------------------------------------
-# compare
-# ---------------------------------------------------------------------------
-
-
-def find_result(folder: Path, ref: str) -> dict:
-    """A private result by file or by label (the latest one)."""
-    path = Path(ref)
-    if not path.is_file():
-        hits = sorted(f for f in (folder / "results").glob("*.json") if f.stem[16:] == ref)
-        if not hits:
-            raise ExamError(f"no result labelled {ref}")
-        path = hits[-1]
-    try:
-        res = json.loads(path.read_text())
-    except (OSError, ValueError):
-        raise ExamError(f"{path.name} is not a result file") from None
-    if not isinstance(res, dict) or "rows" not in res:
-        raise ExamError("that file has no per-piece rows: compare needs the private results, not the published ones")
-    return res
-
-
-def compare_results(a: dict, b: dict, alpha: float = 0.05) -> dict:
-    """B against A, paired by piece. Counts only."""
-    if a["exam_sha256"] != b["exam_sha256"]:
-        raise ExamError("these results are from different exams")
-    if a["mode"] != b["mode"]:
-        raise ExamError("one result is search-only, the other is not: they measure different things")
-    ra, rb = ({r["piece"]: r for r in x["rows"] if r["correct"] is not None} for x in (a, b))
-    both = [(ra[k], rb[k]) for k in ra if k in rb]
-    won = sum(y["correct"] and not x["correct"] for x, y in both)
-    lost = sum(x["correct"] and not y["correct"] for x, y in both)
-    p = sign_test(won, lost)
-    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "p": p,
-            "errors": sum("error" in (x["outcome"], y["outcome"]) for x, y in both),
-            "verdict": "noise" if p >= alpha else "better" if won > lost else "worse"}
 
 
 # ---------------------------------------------------------------------------
