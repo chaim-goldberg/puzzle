@@ -2,14 +2,14 @@
 
 Run `20261216-004548-music-mapper-no-llm` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 12 depend · 3 reference**
+**15 pieces: 11 depend · 1 adapt · 3 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `1b` | Let a coding agent click through and control a desktop app | big, standard | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `trycua/cua` |
 | `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `NickeManarin/ScreenToGif` ★ 28k | MS-PL | `alyssaxuu/screenity` |
-| `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `nexu-io/html-video` ★ 5.0k | Apache-2.0 | `dmtrKovalenko/fframes` |
+| `1d` | Join video clips and a title card into one video from code | big, standard | **adapt** | `nexu-io/html-video` ★ 5.0k | Apache-2.0 | `dmtrKovalenko/fframes` |
 | `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `beetbox/beets` ★ 16k | MIT | `metabrainz/picard` |
 | `2b` | Read and write audio file tags (ID3, MP4, FLAC) | small, focused | **depend** | `tinytag/tinytag` ★ 843 | MIT | `quodlibet/mutagen` |
 | `2c` | Detect a song's tempo (BPM) from audio | big, standard | **depend** | `librosa/librosa` ★ 10k | ISC | `ultralytics/ultralytics` |
@@ -32,7 +32,7 @@ Why it matters: The launch video needs an architecture explainer without hand-dr
 
 **Decision: REFERENCE** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.69 · decided by rules
 
-Reference tt-a1i/archify (score 0.61, fit 0.78) for a big, unusual piece (few direct matches). Rule: big unusual -&gt; reference: study the top 2+ repos, then build our own. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 &lt; 0.6), so copy/adapt wait until it is confirmed by hand. Study tt-a1i/archify and ahmedkhaleel2004/gitdiagram side by side before designing ours. Runner-up: ahmedkhaleel2004/gitdiagram (0.55).
+Reference tt-a1i/archify (score 0.61, fit 0.78) for a big, unusual piece (few direct matches). Rule: big unusual -&gt; reference: study the top 2+ repos, then build our own. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 &lt; 0.6), so copy/adapt wait until it is confirmed by hand. Depend is off: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm. Study tt-a1i/archify and ahmedkhaleel2004/gitdiagram side by side before designing ours. Runner-up: ahmedkhaleel2004/gitdiagram (0.55).
 
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -152,15 +152,13 @@ _big, standard · needs `1a`, `1c`_
 
 Why it matters: Lets the demo be regenerated when the app changes.
 
-**Decision: DEPEND** · `nexu-io/html-video` (★ 5.0k, Apache-2.0) · confidence 0.51 · decided by rules
+**Decision: ADAPT** · `nexu-io/html-video` (★ 5.0k, Apache-2.0) · confidence 0.51 · decided by rules
 
-Depend on nexu-io/html-video (score 0.35, fit 0.60) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i html-video-monorepo. Runner-up: dmtrKovalenko/fframes (0.34).
+Adapt nexu-io/html-video (score 0.35, fit 0.60) for a big, standard piece (an obvious leader usually exists). Rule: big standard -&gt; depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Depend is off: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm. About 577 KB of source at ae9a8cd. Runner-up: dmtrKovalenko/fframes (0.34).
 
-Install: `npm i html-video-monorepo`
+**License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we adapt: Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed). Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
-**License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
-
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**Obligations:** Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed). Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
 **Why the pick scored 0.349:**
 
@@ -648,9 +646,6 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 
 **Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
-**Risks:**
-- Install name 'dsh-plugin-wallpaper-engine' (npm) differs from the repo name 'elysia395/dsh-wallpaper-engine': check the registry page links back to this repo (look-alike packages).
-
 **Why the pick scored 0.487:**
 
 | Part | Value | Weight | Detail |
@@ -720,7 +715,6 @@ Install: `npm i dsh-plugin-wallpaper-engine`
   - runner-up `soffes/HotKey` flagged `stale`
 - **`3e`** (depend)
   - runner-up `HarshilShah/DeckTransition` flagged `dead`
-  - Install name 'dsh-plugin-wallpaper-engine' (npm) differs from the repo name 'elysia395/dsh-wallpaper-engine': check the registry page links back to this repo (look-alike packages)
 
 ## Cost
 
@@ -732,8 +726,8 @@ Install: `npm i dsh-plugin-wallpaper-engine`
 | read | 0 | 0 | 15 | 256 | 0 | 0 / 0 | 17.2 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 66 | 0 | 0 / 0 | 0.0 |
-| **total** | **0** | **0** | **15** | **543** | **0** | **0 / 0** | **18.1** |
+| verify | 0 | 0 | 0 | 45 | 0 | 0 / 0 | 0.0 |
+| **total** | **0** | **0** | **15** | **522** | **0** | **0 / 0** | **18.1** |
 
 GitHub responses: 2.8 MB raw, trimmed to 173 KB before anything reached a model.
 

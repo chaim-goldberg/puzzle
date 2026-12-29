@@ -16,7 +16,7 @@
         "cloudpickle==3.1.3",
         "decorator==5.3.2",
         "idna==3.22",
-        "imageio==2.38.2",
+        "imageio==2.39.0",
         "imageio-ffmpeg==0.8.2",
         "joblib==1.6.0",
         "lazy-loader==0.6",
@@ -30,12 +30,12 @@
         "numpy==2.5.5",
         "packaging==26.4",
         "pillow==11.3.0",
-        "platformdirs==4.15.1",
+        "platformdirs==4.16.0",
         "pooch==1.9.0",
         "proglog==0.1.12",
         "pycparser==3.12",
-        "python-dotenv==1.2.4",
-        "rapidfuzz==3.14.7",
+        "python-dotenv==1.2.5",
+        "rapidfuzz==4.0.1",
         "requests==2.34.2",
         "scikit-learn==1.10.0",
         "scipy==1.18.1",
@@ -60,6 +60,7 @@
       "unknown": [],
       "error": null,
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "1d"
       ]
@@ -74,6 +75,7 @@
       "unknown": [],
       "error": null,
       "published": true,
+      "identity": "unconfirmed",
       "piece_ids": [
         "2a"
       ]
@@ -88,6 +90,7 @@
       "unknown": [],
       "error": "dependency graph unavailable",
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "2c"
       ]
@@ -96,17 +99,34 @@
       "piece_id": "2e",
       "ecosystem": "pypi",
       "package": "RapidFuzz",
-      "version": "3.14.7",
+      "version": "4.0.1",
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null,
+      "error": "dependency graph unavailable",
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "2e"
       ]
+    },
+    {
+      "piece_id": "3b",
+      "ecosystem": "npm",
+      "package": "@antv/g6",
+      "version": "5.1.1",
+      "transitive": 93,
+      "flagged": [],
+      "unknown": [],
+      "error": "only the first 80 of 93 dependencies were checked",
+      "published": true,
+      "identity": "confirmed",
+      "piece_ids": [
+        "3b"
+      ]
     }
   ],
+  "unproven": {},
   "notes": [],
   "changes": [
     {
@@ -114,9 +134,15 @@
       "before": "depend",
       "after": "adapt",
       "why": "pypi package `cua-workspace` is not published, so it can't be installed"
+    },
+    {
+      "piece_id": "1a",
+      "before": "depend",
+      "after": "reference",
+      "why": "no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm"
     }
   ],
-  "created_at": "2026-12-16T12:07:58+00:00",
+  "created_at": "2026-12-29T00:36:37+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

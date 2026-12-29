@@ -1,12 +1,12 @@
 {
   "project": "traps",
-  "generated_at": "2026-12-16T12:07:28+00:00",
+  "generated_at": "2026-12-29T00:36:38+00:00",
   "generator": "puzzle",
   "entries": [
     {
       "component": "Make HTTP requests from a Node.js service",
       "piece_id": "t1",
-      "mode": "depend",
+      "mode": "adapt",
       "source_repo_url": "https://github.com/mikeal/r2",
       "source_repo_id": 101939229,
       "commit_sha": null,
@@ -16,15 +16,17 @@
       "spdx_files": {},
       "license_source": "github-api (github:search)",
       "copyright": [],
-      "modified": false,
+      "modified": true,
       "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Keep the original copyright line and license text with the copied files.",
+        "Mark the files as modified (header comment with date and what changed).",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
-      "source_role": "depends on",
+      "date": "2026-12-29T00:36:38+00:00",
+      "source_role": "adapted from",
       "notes": [
+        "File paths and line ranges are empty until assembly: fill them in when code is actually copied.",
         "Commit SHA unknown (repo not read): pin one at assembly time."
       ]
     },
@@ -52,7 +54,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -84,7 +86,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -106,7 +108,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -135,7 +137,7 @@
       "obligations": [
         "Clean-room: study nolenroyalty/every-uuid for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -159,7 +161,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -183,7 +185,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T12:07:28+00:00",
+      "date": "2026-12-29T00:36:38+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."

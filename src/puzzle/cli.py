@@ -9,6 +9,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from .config import PROJECT_ROOT, load_config
@@ -41,6 +42,11 @@ def ctx_from_state(tag: str | None = None, llm: str | None = None) -> Context:
     cfg = load_config(_STATE.get("config"))
     return make_context(cfg, transport=_STATE.get("transport"), llm_backend=llm or _STATE.get("llm"),
                         use_cache=not _STATE.get("no_cache"), tag=tag)
+
+
+def _say(message: str) -> None:
+    """Print as is: messages carry repo names and error text, which must not be read as Rich markup."""
+    console.print(message, markup=False)
 
 
 def resolve_run(run: Path | None) -> RunStore:
@@ -91,7 +97,7 @@ def run(
     ctx = ctx_from_state(tag=store.run_id, llm="none" if no_llm else None)
     try:
         run_all(ctx, store, plan_path=plan, pieces_path=pieces, strategy_set=strategy,
-                use_llm=False if no_llm else None, start_at=start_at, log=console.print)
+                use_llm=False if no_llm else None, start_at=start_at, log=_say)
     finally:
         ctx.close()
     console.print(f"[green]Done:[/green] {store.dir}")
@@ -124,9 +130,9 @@ def skills(
     ctx = ctx_from_state(tag="skills", llm="none" if no_llm else None)
     try:
         store = run_skills(ctx, role, capabilities, use_llm=not no_llm, runs_root=runs_dir,
-                           log=lambda m: console.print(m))
+                           log=_say)
     except (RuntimeError, ValueError) as e:
-        console.print(f"[red]{e}[/red]")
+        console.print(f"[red]{escape(str(e))}[/red]")
         raise typer.Exit(1) from None
     finally:
         ctx.close()
@@ -149,7 +155,7 @@ def decompose(
     try:
         ps = stage_decompose(ctx, store, plan, pieces)
     except (RuntimeError, ValueError) as e:  # LLMUnavailable, DecomposeError, PiecesFileError
-        console.print(f"[red]{e}[/red]")
+        console.print(f"[red]{escape(str(e))}[/red]")
         raise typer.Exit(1) from None
     finally:
         ctx.close()
@@ -184,6 +190,8 @@ def _stage_cmd(name: str):
                 pipeline.stage_report(ctx, store)
         finally:
             ctx.close()
+        for w in pipeline.run_warnings(store):
+            _say(f"[puzzle] WARNING {w}")
         console.print(f"[green]{name} done[/green] -> {store.dir}")
     cmd.__doc__ = f"Rerun the {name} stage on a run folder from saved output."
     return cmd
@@ -409,10 +417,17 @@ def check():
                          ".resources | {search: .search.remaining, code_search: .code_search.remaining, core: .core.remaining}"],
                         capture_output=True, text=True)
     console.print(f"      rate limits remaining: {rl.stdout.strip() or rl.stderr.strip()}")
-    has_claude = shutil.which("claude") is not None
-    console.print(("[green]ok[/green]" if has_claude else "[yellow]none[/yellow]") +
-                  "  headless Claude (`claude -p`) for decompose / fit / decide" +
-                  ("" if has_claude else ": use --pieces YAML and --no-llm"))
+    from .llm import ClaudeCLI, probe
+
+    if shutil.which("claude") is None:
+        console.print("[yellow]none[/yellow]  headless Claude: use --pieces YAML and --no-llm")
+    else:
+        lcfg = load_config(_STATE.get("config")).get("llm", {})
+        for model in dict.fromkeys((lcfg.get("fast_model", "haiku"), lcfg.get("model", "sonnet"))):
+            why = probe(ClaudeCLI(model=model, timeout=60))
+            console.print(f"[green]ok[/green]  headless Claude (`claude -p`, {model}) answers" if why is None
+                          else f"[red]fails[/red]  headless Claude (`claude -p`, {model}): {escape(why)}\n"
+                               "      until it works, runs fall back to rules only (or use --no-llm)")
     try:
         import tree_sitter  # noqa: F401
         console.print("[green]ok[/green]  tree-sitter repo maps")
@@ -423,6 +438,22 @@ def check():
     console.print(f"      policy: {cfg.get('policy')}")
     if not ok:
         raise typer.Exit(1)
+
+
+@app.command()
+def mcp():
+    """Serve find_piece, check_repo and explain_piece to other agents (MCP over stdio; needs the `mcp` extra)."""
+    try:
+        from .mcp_server import serve
+    except ModuleNotFoundError as e:
+        if (e.name or "").split(".")[0] not in ("mcp", "mcp_types"):
+            raise
+        # stderr: stdout belongs to the protocol
+        typer.echo("The MCP server needs the optional `mcp` extra. Start it with "
+                   "`uv run --project <puzzle folder> --extra mcp puzzle mcp`.", err=True)
+        raise typer.Exit(1) from None
+    use_llm = bool(load_config(_STATE.get("config")).get_path("mcp.llm", False))
+    serve(lambda: ctx_from_state(tag="mcp", llm=None if use_llm else "none"))
 
 
 def main() -> None:

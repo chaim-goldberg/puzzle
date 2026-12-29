@@ -20,10 +20,10 @@ def main_checkout(root: Path) -> Path:
     In a worktree `.git` is a file: `gitdir: <main>/.git/worktrees/<name>`.
     """
     try:
-        gitdir = Path((root / ".git").read_text().removeprefix("gitdir:").strip())
+        gitdir = (root / (root / ".git").read_text().removeprefix("gitdir:").strip()).resolve()
     except OSError:  # a directory (main checkout) or missing (not a checkout)
         return root
-    if gitdir.parent.name == "worktrees" and gitdir.parents[1].is_dir():
+    if gitdir.parent.name == "worktrees" and gitdir.parents[1].name == ".git" and gitdir.parents[1].is_dir():
         return gitdir.parents[2]
     return root
 

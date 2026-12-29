@@ -1,0 +1,8 @@
+{
+ "key": "GET https://registry.npmjs.org/openscreen/latest",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"bin\":{\"openscreen\":\"bin/openscreen.js\"},\"dist\":{\"shasum\":\"b1d6df6844e5e2e3c488dd34e6d06bcbedbf8176\",\"tarball\":\"https://registry.npmjs.org/openscreen/-/openscreen-0.0.1.tgz\",\"fileCount\":4,\"integrity\":\"sha512-unpt0JGkgPEo8auqtR9DhgQXNMfStY06YrmLDFBgS4GoLj9lndWjCgE1x8vQPKwKz2hzpmxqKAhI7IopyQUEeA==\",\"signatures\":[{\"sig\":\"MEYCIQDZO1yb1AtuhBw4T7oUnIbItEkSpJPeRVwwyFDytp1+bQIhAMIHaXJExnr31d2UozFbj8r+9kEmKJCjl+C+QMFpOd3k\",\"keyid\":\"SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U\"}],\"unpackedSize\":803},\"main\":\"index.js\",\"name\":\"openscreen\",\"license\":\"MIT\",\"_npmUser\":{\"name\":\"brysoncamp\",\"email\":\"hidden@example.com\"},\"homepage\":\"https://openscreen.sh\",\"keywords\":[\"screen\",\"memory\",\"mcp\",\"ai\",\"agents\",\"recall\",\"open-source\"],\"_npmVersion\":\"11.6.2\",\"description\":\"OpenScreen \u2014 open-source screen memory for AI agents. Coming soon at openscreen.sh\",\"directories\":{},\"maintainers\":[{\"name\":\"brysoncamp\",\"email\":\"hidden@example.com\"}],\"_nodeVersion\":\"24.11.1\",\"_hasShrinkwrap\":false,\"_npmOperationalInternal\":{\"tmp\":\"tmp/openscreen_0.0.1_1784363204868_0.008995023176286088\",\"host\":\"s3://npm-registry-packages-npm-production\"},\"_id\":\"openscreen@0.0.1\",\"version\":\"0.0.1\"}"
+}

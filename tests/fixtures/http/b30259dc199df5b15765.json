@@ -1,0 +1,8 @@
+{
+ "key": "GET https://pypi.org/pypi/RapidFuzz/json",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "{\"info\": {\"name\": \"RapidFuzz\", \"version\": \"4.0.1\", \"project_urls\": {\"Changelog\": \"https://github.com/rapidfuzz/RapidFuzz/blob/main/CHANGELOG.rst\", \"Documentation\": \"https://rapidfuzz.github.io/RapidFuzz/\", \"Homepage\": \"https://github.com/rapidfuzz/RapidFuzz\", \"Issues\": \"https://github.com/rapidfuzz/RapidFuzz/issues\", \"Repository\": \"https://github.com/rapidfuzz/RapidFuzz.git\"}, \"home_page\": null, \"classifiers\": [\"Programming Language :: Python :: 3\", \"Programming Language :: Python :: 3.11\", \"Programming Language :: Python :: 3.12\", \"Programming Language :: Python :: 3.13\", \"Programming Language :: Python :: 3.14\", \"Programming Language :: Python :: 3.15\"]}}"
+}

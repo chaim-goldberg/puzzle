@@ -2,7 +2,7 @@
 
 Run `20261216-004548-music-mapper` · 2026-12-16 · plan `examples/plans/music-mapper.md` · search strategy set `puzzle` · policy: MIT, public
 
-**17 pieces: 12 depend · 5 reference**
+**17 pieces: 11 depend · 1 adapt · 5 reference**
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Run `20261216-004548-music-mapper` · 2026-12-16 · plan `examples/plans/music-m
 | `app-updater` | Check for and install updates for a signed non-App-Store Mac app | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `chengffei/uptick` |
 | `architecture-animation` | Animated architecture walk-through generated from code with captions | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `mac-ui-automation` | Let a coding agent click through a Mac app | small, focused | **depend** | `vercel-labs/agent-desktop` ★ 29k | Apache-2.0 | `alchaincyf/huashu-mac-use` |
-| `screen-recorder` | Screen recording with smooth auto-zoom and MP4 export | big, standard | **depend** | `getopenscreen/openscreen` ★ 9.6k | MIT | `wulkano/Kap` |
+| `screen-recorder` | Screen recording with smooth auto-zoom and MP4 export | big, standard | **adapt** | `getopenscreen/openscreen` ★ 9.6k | MIT | `wulkano/Kap` |
 | `programmatic-video` | Assemble clips and title card into one video from a script | big, standard | **depend** | `heygen-com/hyperframes` ★ 107k | Apache-2.0 | `remotion-dev/remotion` |
 
 ## Pieces
@@ -85,7 +85,7 @@ Why it matters: Without it the engine must hand-write rate limiting and lookups 
 
 python-musicbrainzngs is the dedicated MusicBrainz /ws/2 client. Its README shows set_useragent, which covers the required user agent, and it has built-in rate limiting. It also supports lookups with includes for recordings, releases, artist credits and relations. Its source is about 85 KB, too large to copy, and it is on PyPI as musicbrainzngs. The detected license is BSD-2-Clause (permissive, confidence 0.99), so the NOASSERTION flag looks like a tooling artifact. The stale push (928 days) is acceptable for a finished library. Picard is GPL, so it is reference only. Beets is MIT but is a whole library manager, not a client.
 
-Install: `uv add musicbrainzngs`
+Install: `uv add musicbrainzngs` (unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing)
 
 **License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -420,7 +420,7 @@ Why it matters: The main screen is the graph; building a performant one from scr
 
 antvis/G6 is the best fit (0.86): a graph visualization framework with drag, zoom, typed edges and browser rendering, which covers the whole piece. It is MIT, so depend is allowed. It is actively maintained (last push 2d ago, 231 contributors) and has no flags or vulnerabilities. At about 1.1 MB of tied-together source, depending on it whole is cheaper than copying parts. Cytoscape.js is a close runner-up with stronger adoption (6,219 dependents), but G6 scores higher on fit.
 
-Install: `npm i g6`
+Install: `npm i @antv/g6`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -764,21 +764,20 @@ _big, standard_
 
 Why it matters: Polished recording of clicks without manual editing.
 
-**Decision: DEPEND** · `getopenscreen/openscreen` (★ 9.6k, MIT) · confidence 0.72 · decided by rules+llm:claude-cli
+**Decision: ADAPT** · `getopenscreen/openscreen` (★ 9.6k, MIT) · confidence 0.50 · decided by rules+llm:claude-cli
 
 getopenscreen/openscreen is a product-demo screen recorder in the Screen Studio category. It has the best fit (0.75, LLM 2.67/3), covering click-driven polish and export. It is MIT, so every mode is allowed. It is very healthy: pushed today, 186 contributors, issues closed in about 1 day, and a release 4 days ago. Its stars look organic (0/8 sampled stargazers are new empty accounts). OBS is GPL-2.0 (reference only) and has no click auto-zoom. Kap is MIT but stale (764 days since the last push) and doesn't state zoom support. Because this is a big standard piece, the rules say to take the leader whole instead of copying parts out of its tied-together code.
 
-Install: `npm i openscreen`
-
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Keep the original copyright line and license text with the copied files. Mark the files as modified (header comment with date and what changed).
 
 **Risks:**
 - No registry package was found (packages is empty). 'Depend' here means embedding or running the app, not a plain npm install.
 - The repo is a large Electron + Rust + Swift app (about 10 MB of source), so it may be hard to use as a library. Adapting parts of it may be needed.
 - It is a continuation fork of an archived original project. Long-term maintenance rests on new maintainers.
 - Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption.
+- no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on crates.io, npm
 
 **Why the pick scored 0.549:**
 
@@ -826,7 +825,7 @@ Why it matters: Regenerating the video when the app changes.
 
 HyperFrames has the best fit (0.78): it renders deterministic MP4 from scripted HTML and handles bring-your-own footage, which covers joining an architecture clip, an app recording and a title card. It is Apache-2.0, so MIT-compatible. It was pushed to today, has 185 contributors and a release 1 day ago, and has no flags. Remotion is healthy, but its license is unclear (NOASSERTION), which makes it the weaker runner-up. This is a big standard piece, so depending on the leader whole beats copying parts out.
 
-Install: `npm i hyperframes-monorepo`
+Install: `npm i hyperframes`
 
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
@@ -967,12 +966,13 @@ Install: `npm i hyperframes-monorepo`
   - Snapshots may contain private desktop content and must stay out of public logs
   - Star growth is very fast (about 73 per day), though authenticity checks look fine
   - The app's own UI must expose a usable accessibility tree, or agent-desktop can't see its elements
-- **`screen-recorder`** (depend)
+- **`screen-recorder`** (adapt)
   - runner-up `wulkano/Kap` flagged `stale`
   - No registry package was found (packages is empty). 'Depend' here means embedding or running the app, not a plain npm install
   - The repo is a large Electron + Rust + Swift app (about 10 MB of source), so it may be hard to use as a library. Adapting parts of it may be needed
   - It is a continuation fork of an archived original project. Long-term maintenance rests on new maintainers
   - Stars grew about 65 per day recently, which suggests a launch spike. Popularity may not reflect lasting adoption
+  - no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on crates.io, npm
 - **`programmatic-video`** (depend)
   - Reading the repo was incomplete (1 error(s)); evidence is partial
   - Star growth is very fast (about 1,800 per day), though sampled stargazers looked genuine
@@ -990,8 +990,8 @@ Install: `npm i hyperframes-monorepo`
 | read | 0 | 59 | 16 | 204 | 0 | 0 / 0 | 63.2 |
 | decide | 0 | 0 | 0 | 0 | 17 | 152,248 / 9,814 | 29.1 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 1 | 20 | 0 | 0 / 0 | 0.5 |
-| **total** | **12** | **144** | **50** | **491** | **81** | **418,404 / 120,921** | **359.2** |
+| verify | 0 | 0 | 0 | 214 | 0 | 0 / 0 | 0.1 |
+| **total** | **12** | **144** | **49** | **685** | **81** | **418,404 / 120,921** | **358.8** |
 
 GitHub responses: 9.9 MB raw, trimmed to 236 KB before anything reached a model.
 
@@ -1006,6 +1006,7 @@ Repo reading pulled about 93,605 tokens of README/LICENSE/manifest/code into con
 
 ## Assembly check
 
+- `screen-recorder`: depend → adapt: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on crates.io, npm.
 - All 5 pypi depend picks resolve together (30 packages, wheels only).
 
 Details: VERIFY.md

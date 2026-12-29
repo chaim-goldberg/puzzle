@@ -81,7 +81,22 @@
           "package_name": "mutagen",
           "version": "1.48.1",
           "dependencies": [],
-          "license_field": "GPL-2.0-or-later"
+          "license_field": "GPL-2.0-or-later",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "mutagen",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "1.48.1"
         }
       ],
       "package_names": {
@@ -398,7 +413,22 @@
             "tomli",
             "tomlkit"
           ],
-          "license_field": "GPL-2.0-or-later"
+          "license_field": "GPL-2.0-or-later",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "picard",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "3.0.6"
         }
       ],
       "package_names": {
@@ -533,9 +563,11 @@
             "vuex",
             "webpack-jquery-ui"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": true
         }
       ],
+      "identities": [],
       "package_names": {},
       "file_count": 452,
       "source_file_count": 164,
@@ -662,7 +694,22 @@
           "package_name": "musicbrainzngs",
           "version": null,
           "dependencies": [],
-          "license_field": "BSD 2-clause"
+          "license_field": "BSD 2-clause",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "musicbrainzngs",
+          "status": "unconfirmed",
+          "evidence": [
+            "the PyPI page names no repo",
+            "setup.py declares it"
+          ],
+          "source": "manifest",
+          "manifest_path": "setup.py",
+          "version": "0.7.1"
         }
       ],
       "package_names": {
@@ -852,7 +899,22 @@
             "typing_extensions",
             "unidecode"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "beets",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "2.15.0"
         }
       ],
       "package_names": {
@@ -1109,12 +1171,24 @@
             "psutil",
             "resampy"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
         }
       ],
-      "package_names": {
-        "pypi": "bpm-detector"
-      },
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "bpm-detector",
+          "status": "wrong",
+          "evidence": [
+            "not published on PyPI"
+          ],
+          "source": "registry",
+          "manifest_path": "pyproject.toml",
+          "version": null
+        }
+      ],
+      "package_names": {},
       "file_count": 95,
       "source_file_count": 30,
       "approx_source_kb": 459,
@@ -1331,7 +1405,22 @@
             "lazy_loader",
             "msgpack"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "librosa",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "1.1.0"
         }
       ],
       "package_names": {
@@ -1428,6 +1517,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 16,
       "source_file_count": 4,
@@ -1530,9 +1620,11 @@
           "package_name": null,
           "version": null,
           "dependencies": [],
-          "license_field": "MIT License"
+          "license_field": "MIT License",
+          "private": false
         }
       ],
+      "identities": [],
       "package_names": {},
       "file_count": 55,
       "source_file_count": 20,
@@ -1785,7 +1877,22 @@
           "package_name": "RapidFuzz",
           "version": null,
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "RapidFuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "4.0.1"
         }
       ],
       "package_names": {
@@ -2008,7 +2115,22 @@
           "dependencies": [
             "rapidfuzz"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "thefuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.22.1"
         }
       ],
       "package_names": {
@@ -2107,7 +2229,22 @@
           "package_name": "polyfuzz",
           "version": "0.4.3",
           "dependencies": [],
-          "license_field": "MIT License"
+          "license_field": "MIT License",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "polyfuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.4.3"
         }
       ],
       "package_names": {
@@ -2213,12 +2350,24 @@
             "pyobjc-framework-mediaplayer",
             "certifi"
           ],
-          "license_field": "GPL-2.0-or-later"
+          "license_field": "GPL-2.0-or-later",
+          "private": true
         }
       ],
-      "package_names": {
-        "pypi": "quodlibet"
-      },
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "quodlibet",
+          "status": "wrong",
+          "evidence": [
+            "not published on PyPI"
+          ],
+          "source": "registry",
+          "manifest_path": null,
+          "version": null
+        }
+      ],
+      "package_names": {},
       "file_count": 950,
       "source_file_count": 426,
       "approx_source_kb": 3035,
@@ -2343,7 +2492,22 @@
           "package_name": "tenacity",
           "version": null,
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "tenacity",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "9.2.1"
         }
       ],
       "package_names": {
@@ -2569,7 +2733,22 @@
           "package_name": "backon",
           "version": "4.4.5",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "backon",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "4.4.5"
         }
       ],
       "package_names": {
@@ -2671,7 +2850,22 @@
           "package_name": "riprova",
           "version": null,
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "riprova",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.3.1"
         }
       ],
       "package_names": {
@@ -2766,7 +2960,22 @@
           "dependencies": [
             "colorama"
           ],
-          "license_field": "MPL-2.0 AND MIT"
+          "license_field": "MPL-2.0 AND MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "tqdm",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "4.70.2"
         }
       ],
       "package_names": {
@@ -3056,7 +3265,22 @@
             "about_time",
             "graphemeu"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "alive-progress",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "3.3.0"
         }
       ],
       "package_names": {
@@ -3157,7 +3381,22 @@
           "package_name": "progress",
           "version": null,
           "dependencies": [],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "progress",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "1.6.1"
         }
       ],
       "package_names": {
@@ -3245,10 +3484,48 @@
           "package_name": "g6",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "packages/g6/package.json",
+          "ecosystem": "npm",
+          "package_name": "@antv/g6",
+          "version": "5.1.1",
+          "dependencies": [
+            "@antv/algorithm",
+            "@antv/component",
+            "@antv/event-emitter",
+            "@antv/g",
+            "@antv/g-canvas",
+            "@antv/g-plugin-dragndrop",
+            "@antv/graphlib",
+            "@antv/hierarchy",
+            "@antv/layout",
+            "@antv/util",
+            "bubblesets-js"
+          ],
+          "license_field": "MIT",
+          "private": false
         }
       ],
-      "package_names": {},
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@antv/g6",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/g6/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/g6/package.json",
+          "version": "5.1.1"
+        }
+      ],
+      "package_names": {
+        "npm": "@antv/g6"
+      },
       "file_count": 2311,
       "source_file_count": 313,
       "approx_source_kb": 1120,
@@ -3465,7 +3742,22 @@
           "package_name": "cytoscape",
           "version": "3.36.0-unstable",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "cytoscape",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "3.35.1"
         }
       ],
       "package_names": {
@@ -3573,11 +3865,49 @@
           "package_name": "@sigma/root",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "packages/sigma/package.json",
+          "ecosystem": "npm",
+          "package_name": "sigma",
+          "version": "4.1.1",
+          "dependencies": [
+            "events",
+            "graphology-utils"
+          ],
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@sigma/root",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "sigma",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/sigma/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/sigma/package.json",
+          "version": "4.1.4"
         }
       ],
       "package_names": {
-        "npm": "@sigma/root"
+        "npm": "sigma"
       },
       "file_count": 593,
       "source_file_count": 191,
@@ -3683,7 +4013,21 @@
           "package_name": "DCLib",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/DenDmitriev/DominantColors",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -3939,7 +4283,21 @@
           "package_name": "DominantColor",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/indragiek/DominantColor",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -4035,7 +4393,21 @@
           "package_name": "PaletteKit",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/2dubu/PaletteKit",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -4132,6 +4504,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 89,
       "source_file_count": 27,
@@ -4396,6 +4769,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 213,
       "source_file_count": 39,
@@ -4483,6 +4857,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 126,
       "source_file_count": 71,
@@ -4571,7 +4946,21 @@
           "package_name": "KeyboardShortcuts",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/sindresorhus/KeyboardShortcuts",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -4803,7 +5192,21 @@
           "package_name": "HotKey",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/soffes/HotKey",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -4883,6 +5286,7 @@
         "notes": "single source: license-file-match; GitHub said NOASSERTION, the license text matched"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 520,
       "source_file_count": 238,
@@ -4995,7 +5399,21 @@
           "package_name": "Sparkle",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/sparkle-project/Sparkle",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -5262,7 +5680,21 @@
           "package_name": "Uptick",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": null
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "swiftpm",
+          "name": "https://github.com/chengffei/uptick",
+          "status": "confirmed",
+          "evidence": [
+            "installs by this repo's own URL"
+          ],
+          "source": "repo url",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {
@@ -5355,6 +5787,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 299,
       "source_file_count": 86,
@@ -5470,7 +5903,8 @@
           "package_name": "archify-repository",
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": true
         },
         {
           "path": "archify/package.json",
@@ -5478,7 +5912,30 @@
           "package_name": "archify",
           "version": "3.3.5",
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": true
+        },
+        {
+          "path": "archify/modules/code-analysis/package.json",
+          "ecosystem": "npm",
+          "package_name": "@archify/code-analysis",
+          "version": "0.1.0-dev.1",
+          "dependencies": [],
+          "license_field": "MIT",
+          "private": true
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "archify-repository",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {},
@@ -5616,7 +6073,59 @@
             "tailwind-merge",
             "zod"
           ],
-          "license_field": null
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "workers/admin/package.json",
+          "ecosystem": "npm",
+          "package_name": "gitdiagram-admin",
+          "version": null,
+          "dependencies": [],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "workers/presence/package.json",
+          "ecosystem": "npm",
+          "package_name": "gitdiagram-presence",
+          "version": null,
+          "dependencies": [],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "workers/render/package.json",
+          "ecosystem": "npm",
+          "package_name": "gitdiagram-render",
+          "version": null,
+          "dependencies": [
+            "@cloudflare/containers"
+          ],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "workers/state/package.json",
+          "ecosystem": "npm",
+          "package_name": "gitdiagram-state",
+          "version": null,
+          "dependencies": [],
+          "license_field": null,
+          "private": true
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "gitdiagram",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": null,
+          "version": null
         }
       ],
       "package_names": {},
@@ -5785,7 +6294,22 @@
             "tree-sitter-typescript",
             "uvicorn"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "codeboarding",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "0.16.1"
         }
       ],
       "package_names": {
@@ -5919,7 +6443,8 @@
             "smallvec",
             "agent-desktop-core"
           ],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
         },
         {
           "path": "npm/package.json",
@@ -5927,7 +6452,8 @@
           "package_name": "agent-desktop",
           "version": "1.4.1",
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
         },
         {
           "path": "src/Cargo.toml",
@@ -5944,7 +6470,123 @@
             "tracing",
             "tracing-subscriber"
           ],
-          "license_field": null
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "crates/core/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "agent-desktop-core",
+          "version": null,
+          "dependencies": [
+            "serde",
+            "serde_json",
+            "thiserror",
+            "tracing",
+            "rustc-hash",
+            "base64",
+            "libc",
+            "smallvec"
+          ],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "crates/ffi/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "agent-desktop-ffi",
+          "version": null,
+          "dependencies": [
+            "smallvec",
+            "serde_json",
+            "tracing",
+            "tracing-subscriber",
+            "agent-desktop-core"
+          ],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "crates/linux/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "agent-desktop-linux",
+          "version": null,
+          "dependencies": [
+            "agent-desktop-core",
+            "serde_json",
+            "libc",
+            "async-io",
+            "futures-lite",
+            "zbus",
+            "futures-util",
+            "png",
+            "reis",
+            "rustix",
+            "wayland-client",
+            "wayland-protocols",
+            "wayland-protocols-wlr",
+            "wayland-protocols-misc",
+            "x11rb"
+          ],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "crates/macos/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "agent-desktop-macos",
+          "version": null,
+          "dependencies": [
+            "smallvec",
+            "agent-desktop-core",
+            "serde",
+            "serde_json",
+            "tracing",
+            "rustc-hash",
+            "libc"
+          ],
+          "license_field": null,
+          "private": true
+        },
+        {
+          "path": "crates/windows/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "agent-desktop-windows",
+          "version": null,
+          "dependencies": [
+            "agent-desktop-core",
+            "png",
+            "serde_json",
+            "tracing"
+          ],
+          "license_field": null,
+          "private": true
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "agent-desktop",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "npm/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "npm/package.json",
+          "version": "1.4.1"
+        },
+        {
+          "ecosystem": "cargo",
+          "name": "agent-desktop",
+          "status": "unconfirmed",
+          "evidence": [
+            "the crates.io page names no repo",
+            "src/Cargo.toml declares it"
+          ],
+          "source": "manifest",
+          "manifest_path": "src/Cargo.toml",
+          "version": "0.1.3"
         }
       ],
       "package_names": {
@@ -6146,6 +6788,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 25,
       "source_file_count": 0,
@@ -6240,10 +6883,60 @@
           "package_name": "appium-monorepo",
           "version": "0.0.0",
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": true
+        },
+        {
+          "path": "packages/appium/package.json",
+          "ecosystem": "npm",
+          "package_name": "appium",
+          "version": "4.1.0",
+          "dependencies": [
+            "@appium/base-driver",
+            "@appium/base-plugin",
+            "@appium/docutils",
+            "@appium/http-server",
+            "@appium/logger",
+            "@appium/schema",
+            "@appium/support",
+            "@appium/types",
+            "@sidvind/better-ajv-errors",
+            "ajv",
+            "ajv-formats",
+            "argparse",
+            "asyncbox",
+            "axios",
+            "lilconfig",
+            "lru-cache",
+            "normalize-package-data",
+            "semver",
+            "teen_process",
+            "winston",
+            "ws",
+            "yaml",
+            "yocto-spinner"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
         }
       ],
-      "package_names": {},
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "appium",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/appium/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/appium/package.json",
+          "version": "4.1.0"
+        }
+      ],
+      "package_names": {
+        "npm": "appium"
+      },
       "file_count": 1133,
       "source_file_count": 357,
       "approx_source_kb": 1611,
@@ -6414,7 +7107,8 @@
             "react-rnd",
             "remark-gfm"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": true
         },
         {
           "path": "crates/Cargo.toml",
@@ -6435,7 +7129,122 @@
             "ndarray",
             "windows"
           ],
-          "license_field": null
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "crates/compositor-view-napi/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "compositor-view-napi",
+          "version": null,
+          "dependencies": [
+            "napi",
+            "napi-derive",
+            "openscreen-compositor",
+            "anyhow"
+          ],
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "crates/compositor/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "openscreen-compositor",
+          "version": null,
+          "dependencies": [
+            "anyhow",
+            "wgpu",
+            "pollster",
+            "cosmic-text",
+            "unicode-bidi",
+            "ort",
+            "ndarray",
+            "serde",
+            "serde_json",
+            "image",
+            "naga"
+          ],
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "crates/poc-d3d/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "poc-d3d",
+          "version": null,
+          "dependencies": [
+            "openscreen-compositor",
+            "anyhow"
+          ],
+          "license_field": null,
+          "private": false
+        },
+        {
+          "path": "electron/native/pipewire-capture/Cargo.toml",
+          "ecosystem": "cargo",
+          "package_name": "openscreen-pipewire-helper",
+          "version": "0.0.0",
+          "dependencies": [
+            "ashpd",
+            "pollster",
+            "serde",
+            "serde_json",
+            "png",
+            "base64",
+            "sha2",
+            "evdev",
+            "x11rb",
+            "libc"
+          ],
+          "license_field": "MIT",
+          "private": true
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "openscreen",
+          "status": "wrong",
+          "evidence": [
+            "the npm page names no repo",
+            "only a private manifest declares it"
+          ],
+          "source": "registry",
+          "manifest_path": null,
+          "version": "0.0.1"
+        },
+        {
+          "ecosystem": "cargo",
+          "name": "compositor-view-napi",
+          "status": "wrong",
+          "evidence": [
+            "not published on crates.io"
+          ],
+          "source": "registry",
+          "manifest_path": "crates/compositor-view-napi/Cargo.toml",
+          "version": null
+        },
+        {
+          "ecosystem": "cargo",
+          "name": "openscreen-compositor",
+          "status": "wrong",
+          "evidence": [
+            "not published on crates.io"
+          ],
+          "source": "registry",
+          "manifest_path": "crates/compositor/Cargo.toml",
+          "version": null
+        },
+        {
+          "ecosystem": "cargo",
+          "name": "poc-d3d",
+          "status": "wrong",
+          "evidence": [
+            "not published on crates.io"
+          ],
+          "source": "registry",
+          "manifest_path": "crates/poc-d3d/Cargo.toml",
+          "version": null
         }
       ],
       "package_names": {},
@@ -6658,6 +7467,7 @@
         "notes": "agreed by github-api, github-repo-field, license-file-match, readme"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 5272,
       "source_file_count": 1381,
@@ -6805,7 +7615,22 @@
             "p-event",
             "package-json"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": true
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "kap",
+          "status": "wrong",
+          "evidence": [
+            "the npm page points at github.com/sindresorhus/kap-cli",
+            "only a private manifest declares it"
+          ],
+          "source": "registry",
+          "manifest_path": null,
+          "version": "0.0.1"
         }
       ],
       "package_names": {},
@@ -6919,10 +7744,28 @@
           "dependencies": [
             "yaml"
           ],
-          "license_field": null
+          "license_field": null,
+          "private": true
         }
       ],
-      "package_names": {},
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "hyperframes",
+          "status": "confirmed",
+          "evidence": [
+            "a verified build attestation names this repo",
+            "the npm page links to this repo",
+            "no public manifest in the repo declares it"
+          ],
+          "source": "attestation",
+          "manifest_path": null,
+          "version": "0.10.80"
+        }
+      ],
+      "package_names": {
+        "npm": "hyperframes"
+      },
       "file_count": 11868,
       "source_file_count": 3096,
       "approx_source_kb": 75522,
@@ -7027,10 +7870,80 @@
             "tsrs",
             "typescript"
           ],
-          "license_field": "SEE LICENSE IN LICENSE.md"
+          "license_field": "SEE LICENSE IN LICENSE.md",
+          "private": true
+        },
+        {
+          "path": "packages/cli/package.json",
+          "ecosystem": "npm",
+          "package_name": "@remotion/cli",
+          "version": "4.0.550",
+          "dependencies": [
+            "@babel/parser",
+            "@remotion/bundler",
+            "@remotion/codemods",
+            "@remotion/licensing",
+            "@remotion/media-utils",
+            "@remotion/player",
+            "@remotion/renderer",
+            "@remotion/studio-protocol",
+            "@remotion/studio-shared",
+            "@remotion/studio-server",
+            "@remotion/studio",
+            "dotenv",
+            "mediabunny",
+            "prompts",
+            "semver",
+            "remotion",
+            "@remotion/whisper-webgpu",
+            "react",
+            "react-dom"
+          ],
+          "license_field": "SEE LICENSE IN LICENSE.md",
+          "private": false
+        },
+        {
+          "path": "packages/core/package.json",
+          "ecosystem": "npm",
+          "package_name": "remotion",
+          "version": "4.0.550",
+          "dependencies": [
+            "react",
+            "react-dom"
+          ],
+          "license_field": "SEE LICENSE IN LICENSE.md",
+          "private": false
         }
       ],
-      "package_names": {},
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@remotion/cli",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/cli/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/cli/package.json",
+          "version": "4.0.552"
+        },
+        {
+          "ecosystem": "npm",
+          "name": "remotion",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/core/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/core/package.json",
+          "version": "4.0.552"
+        }
+      ],
+      "package_names": {
+        "npm": "remotion"
+      },
       "file_count": 15238,
       "source_file_count": 8344,
       "approx_source_kb": 59163,
@@ -7151,7 +8064,176 @@
             "react-dom",
             "remotion"
           ],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": true
+        },
+        {
+          "path": "packages/cli/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/cli",
+          "version": "0.1.0",
+          "dependencies": [
+            "@html-video/content-graph",
+            "@html-video/core",
+            "@html-video/adapter-hyperframes",
+            "@html-video/adapter-remotion",
+            "@html-video/project-studio",
+            "@html-video/runtime",
+            "cac"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/core/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/core",
+          "version": "0.1.0",
+          "dependencies": [
+            "@html-video/content-graph",
+            "ajv",
+            "ajv-formats",
+            "yaml"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/adapter-hyperframes/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/adapter-hyperframes",
+          "version": "0.1.0",
+          "dependencies": [
+            "@html-video/core",
+            "playwright",
+            "hyperframes"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/adapter-remotion/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/adapter-remotion",
+          "version": "0.1.0",
+          "dependencies": [
+            "@html-video/core",
+            "remotion",
+            "@remotion/bundler",
+            "@remotion/renderer",
+            "react",
+            "react-dom"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/content-graph/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/content-graph",
+          "version": "0.1.0",
+          "dependencies": [],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/project-studio/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/project-studio",
+          "version": "0.1.0",
+          "dependencies": [],
+          "license_field": "Apache-2.0",
+          "private": false
+        },
+        {
+          "path": "packages/runtime/package.json",
+          "ecosystem": "npm",
+          "package_name": "@html-video/runtime",
+          "version": "0.1.0",
+          "dependencies": [
+            "@powerformer/vela-cli"
+          ],
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/adapter-hyperframes",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/adapter-hyperframes/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/adapter-remotion",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/adapter-remotion/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/cli",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/cli/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/content-graph",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/content-graph/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/core",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/core/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/project-studio",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/project-studio/package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@html-video/runtime",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "packages/runtime/package.json",
+          "version": null
         }
       ],
       "package_names": {},

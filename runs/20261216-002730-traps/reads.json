@@ -94,7 +94,22 @@
             "tunnel-agent",
             "uuid"
           ],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "request",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.88.2"
         }
       ],
       "package_names": {
@@ -319,7 +334,22 @@
             "tough-cookie",
             "request"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "request-promise",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "4.2.6"
         }
       ],
       "package_names": {
@@ -433,7 +463,22 @@
             "tough-cookie",
             "request"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "request-promise-native",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.0.9"
         }
       ],
       "package_names": {
@@ -542,7 +587,22 @@
           "package_name": "dayjs",
           "version": "0.0.0-development",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "dayjs",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.11.23"
         }
       ],
       "package_names": {
@@ -856,7 +916,22 @@
             "react",
             "react-dom"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "react-dates",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "21.8.0"
         }
       ],
       "package_names": {
@@ -975,7 +1050,8 @@
           "dependencies": [
             "date-fns"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
         },
         {
           "path": "src/package.json",
@@ -983,7 +1059,22 @@
           "package_name": null,
           "version": null,
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "date-fns-tz",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "3.2.0"
         }
       ],
       "package_names": {
@@ -1108,7 +1199,22 @@
           "package_name": "RapidFuzz",
           "version": null,
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "RapidFuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "4.0.1"
         }
       ],
       "package_names": {
@@ -1310,7 +1416,22 @@
           "dependencies": [
             "rapidfuzz"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "thefuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.22.1"
         }
       ],
       "package_names": {
@@ -1409,7 +1530,22 @@
           "package_name": "polyfuzz",
           "version": "0.4.3",
           "dependencies": [],
-          "license_field": "MIT License"
+          "license_field": "MIT License",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "polyfuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.4.3"
         }
       ],
       "package_names": {
@@ -1523,7 +1659,22 @@
           "package_name": "kleur",
           "version": "4.1.5",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "kleur",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "4.1.5"
         }
       ],
       "package_names": {
@@ -1672,7 +1823,22 @@
             "uuid",
             "yargs"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "terminalizer",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "0.12.0"
         }
       ],
       "package_names": {
@@ -1772,7 +1938,22 @@
           "package_name": "picocolors",
           "version": "1.1.1",
           "dependencies": [],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "picocolors",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.1.1"
         }
       ],
       "package_names": {
@@ -1885,12 +2066,24 @@
             "rimraf",
             "styled-components"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
         }
       ],
-      "package_names": {
-        "npm": "every-uuid"
-      },
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "every-uuid",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "package.json",
+          "version": null
+        }
+      ],
+      "package_names": {},
       "file_count": 36,
       "source_file_count": 23,
       "approx_source_kb": 69,
@@ -2096,7 +2289,22 @@
           "dependencies": [
             "@lukeed/csprng"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@lukeed/uuid",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.0.1"
         }
       ],
       "package_names": {
@@ -2200,7 +2408,22 @@
           "package_name": "uuidjs",
           "version": "5.1.0",
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "uuidjs",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "5.1.0"
         }
       ],
       "package_names": {
@@ -2322,7 +2545,22 @@
           "dependencies": [
             "repeat-string"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "pad-left",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.1.0"
         }
       ],
       "package_names": {
@@ -2431,7 +2669,22 @@
           "dependencies": [
             "@typesafe-ai/sdk"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "jev-leftpad",
+          "status": "unconfirmed",
+          "evidence": [
+            "the npm page names no repo",
+            "package.json declares it"
+          ],
+          "source": "manifest",
+          "manifest_path": "package.json",
+          "version": "0.1.1"
         }
       ],
       "package_names": {
@@ -2547,7 +2800,22 @@
             "@stdlib/utils-regexp-from-string",
             "@stdlib/error-tools-fmtprodmsg"
           ],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@stdlib/string-left-pad",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "0.2.3"
         }
       ],
       "package_names": {
@@ -2658,7 +2926,22 @@
           "dependencies": [
             "openai"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "is-even-ai",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.0.5"
         }
       ],
       "package_names": {
@@ -2797,7 +3080,22 @@
           "package_name": "nouislider",
           "version": "15.8.1",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "nouislider",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "15.8.1"
         }
       ],
       "package_names": {
@@ -2900,7 +3198,22 @@
           "dependencies": [
             "got"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "is-up",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "5.0.0"
         }
       ],
       "package_names": {

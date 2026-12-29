@@ -1,0 +1,8 @@
+{
+ "key": "GET https://registry.npmjs.org/hyperframes-monorepo/latest",
+ "status": 404,
+ "headers": {
+  "content-type": "application/json"
+ },
+ "body": "\"Not Found\""
+}

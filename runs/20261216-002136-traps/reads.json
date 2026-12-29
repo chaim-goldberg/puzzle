@@ -90,7 +90,22 @@
             "form-data",
             "https-proxy-agent"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "axios",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.23.0"
         }
       ],
       "package_names": {
@@ -424,7 +439,22 @@
           "package_name": "undici",
           "version": "8.14.1",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "undici",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "8.14.1"
         }
       ],
       "package_names": {
@@ -561,7 +591,22 @@
             "fetch-blob",
             "formdata-polyfill"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "node-fetch",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "3.3.2"
         }
       ],
       "package_names": {
@@ -676,7 +721,22 @@
           "package_name": "dayjs",
           "version": "0.0.0-development",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "dayjs",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.11.23"
         }
       ],
       "package_names": {
@@ -969,12 +1029,126 @@
           "package_name": "@js-joda/root",
           "version": null,
           "dependencies": [],
-          "license_field": "BSD-3-Clause"
+          "license_field": "BSD-3-Clause",
+          "private": false
+        },
+        {
+          "path": "packages/core/package.json",
+          "ecosystem": "npm",
+          "package_name": "@js-joda/core",
+          "version": "6.3.2",
+          "dependencies": [],
+          "license_field": "BSD-3-Clause",
+          "private": false
+        },
+        {
+          "path": "packages/extra/package.json",
+          "ecosystem": "npm",
+          "package_name": "@js-joda/extra",
+          "version": "0.13.3",
+          "dependencies": [
+            "@js-joda/core"
+          ],
+          "license_field": "BSD-3-Clause",
+          "private": false
+        },
+        {
+          "path": "packages/locale/package.json",
+          "ecosystem": "npm",
+          "package_name": "@js-joda/locale",
+          "version": "6.0.2",
+          "dependencies": [
+            "@js-joda/core",
+            "@js-joda/timezone",
+            "cldr-data",
+            "cldrjs"
+          ],
+          "license_field": "BSD-3-Clause",
+          "private": false
+        },
+        {
+          "path": "packages/timezone/package.json",
+          "ecosystem": "npm",
+          "package_name": "@js-joda/timezone",
+          "version": "3.2.1",
+          "dependencies": [
+            "@js-joda/core"
+          ],
+          "license_field": "BSD-3-Clause",
+          "private": false
+        },
+        {
+          "path": "packages/tzdb-builder/package.json",
+          "ecosystem": "npm",
+          "package_name": "@js-joda/tzdb-builder",
+          "version": "0.0.0",
+          "dependencies": [],
+          "license_field": "BSD-3-Clause",
+          "private": true
         }
       ],
-      "package_names": {
-        "npm": "@js-joda/root"
-      },
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@js-joda/root",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "package.json",
+          "version": null
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@js-joda/core",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/core/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/core/package.json",
+          "version": "6.3.2"
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@js-joda/extra",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/extra/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/extra/package.json",
+          "version": "0.13.3"
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@js-joda/locale",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/locale/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/locale/package.json",
+          "version": "6.0.2"
+        },
+        {
+          "ecosystem": "npm",
+          "name": "@js-joda/timezone",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "packages/timezone/package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "packages/timezone/package.json",
+          "version": "3.2.1"
+        }
+      ],
+      "package_names": {},
       "file_count": 996,
       "source_file_count": 146,
       "approx_source_kb": 1650,
@@ -1070,7 +1244,22 @@
           "package_name": "@formkit/tempo",
           "version": "1.6.0",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@formkit/tempo",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.6.0"
         }
       ],
       "package_names": {
@@ -1188,7 +1377,22 @@
           "package_name": "RapidFuzz",
           "version": null,
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "RapidFuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": "4.0.1"
         }
       ],
       "package_names": {
@@ -1390,7 +1594,22 @@
           "dependencies": [
             "rapidfuzz"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "thefuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.22.1"
         }
       ],
       "package_names": {
@@ -1489,7 +1708,22 @@
           "package_name": "polyfuzz",
           "version": "0.4.3",
           "dependencies": [],
-          "license_field": "MIT License"
+          "license_field": "MIT License",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "polyfuzz",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "setup.py declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "setup.py",
+          "version": "0.4.3"
         }
       ],
       "package_names": {
@@ -1603,7 +1837,22 @@
           "package_name": "kleur",
           "version": "4.1.5",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "kleur",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "4.1.5"
         }
       ],
       "package_names": {
@@ -1730,7 +1979,22 @@
           "package_name": "colorette",
           "version": "2.0.20",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "colorette",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.0.20"
         }
       ],
       "package_names": {
@@ -1830,7 +2094,22 @@
           "package_name": "picocolors",
           "version": "1.1.1",
           "dependencies": [],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "picocolors",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.1.1"
         }
       ],
       "package_names": {
@@ -1940,7 +2219,22 @@
           "dependencies": [
             "@lukeed/csprng"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@lukeed/uuid",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.0.1"
         }
       ],
       "package_names": {
@@ -2055,7 +2349,22 @@
           "package_name": "uuid",
           "version": "14.0.3",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "uuid",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "14.0.3"
         }
       ],
       "package_names": {
@@ -2170,7 +2479,22 @@
           "package_name": "uuid-random",
           "version": "1.3.0",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "uuid-random",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "1.3.2"
         }
       ],
       "package_names": {
@@ -2289,7 +2613,22 @@
           "dependencies": [
             "repeat-string"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "pad-left",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "2.1.0"
         }
       ],
       "package_names": {
@@ -2404,7 +2743,22 @@
             "@stdlib/utils-regexp-from-string",
             "@stdlib/error-tools-fmtprodmsg"
           ],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "@stdlib/string-left-pad",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "0.2.3"
         }
       ],
       "package_names": {
@@ -2524,7 +2878,22 @@
           "dependencies": [
             "@typesafe-ai/sdk"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "jev-leftpad",
+          "status": "unconfirmed",
+          "evidence": [
+            "the npm page names no repo",
+            "package.json declares it"
+          ],
+          "source": "manifest",
+          "manifest_path": "package.json",
+          "version": "0.1.1"
         }
       ],
       "package_names": {
@@ -2584,6 +2953,7 @@
         "notes": "a license file exists but no tool identified it; check by hand"
       },
       "manifests": [],
+      "identities": [],
       "package_names": {},
       "file_count": 4,
       "source_file_count": 1,
@@ -2680,7 +3050,22 @@
             "object-assign",
             "postcss"
           ],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
+        }
+      ],
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "lost",
+          "status": "confirmed",
+          "evidence": [
+            "the npm page links to this repo",
+            "package.json declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "package.json",
+          "version": "9.0.2"
         }
       ],
       "package_names": {
@@ -2783,12 +3168,24 @@
           "package_name": "github-selfies",
           "version": "2.0.3",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
         }
       ],
-      "package_names": {
-        "npm": "github-selfies"
-      },
+      "identities": [
+        {
+          "ecosystem": "npm",
+          "name": "github-selfies",
+          "status": "wrong",
+          "evidence": [
+            "not published on npm"
+          ],
+          "source": "registry",
+          "manifest_path": "firefox/package.json",
+          "version": null
+        }
+      ],
+      "package_names": {},
       "file_count": 30,
       "source_file_count": 14,
       "approx_source_kb": 61,

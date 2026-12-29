@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/NPM/packages/openscreen/versions/0.0.1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"versionKey\":{\"system\":\"NPM\",\"name\":\"openscreen\",\"version\":\"0.0.1\"},\"publishedAt\":\"2026-07-18T08:26:45Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"MIT\"],\"advisoryKeys\":[],\"links\":[{\"label\":\"HOMEPAGE\",\"url\":\"https://openscreen.sh\"},{\"label\":\"ORIGIN\",\"url\":\"https://registry.npmjs.org/openscreen/0.0.1\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://registry.npmjs.org/\"],\"relatedProjects\":[]}"
+}

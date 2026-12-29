@@ -46,7 +46,8 @@
           "package_name": "requests",
           "version": "2.33.1",
           "dependencies": [],
-          "license_field": "Apache-2.0"
+          "license_field": "Apache-2.0",
+          "private": false
         }
       ],
       "package_names": {
@@ -73,7 +74,21 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "requests",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": null
+        }
+      ]
     },
     {
       "repo_id": 17009845,
@@ -104,9 +119,7 @@
         "notes": ""
       },
       "manifests": [],
-      "package_names": {
-        "pypi": "httpx"
-      },
+      "package_names": {},
       "file_count": 0,
       "source_file_count": 0,
       "approx_source_kb": 310,
@@ -118,7 +131,8 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 1543223,
@@ -175,7 +189,8 @@
           "package_name": "musicbrainzngs",
           "version": "0.7.1",
           "dependencies": [],
-          "license_field": null
+          "license_field": null,
+          "private": false
         }
       ],
       "package_names": {
@@ -200,7 +215,21 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "musicbrainzngs",
+          "status": "unconfirmed",
+          "evidence": [
+            "the PyPI page names no repo",
+            "setup.py declares it"
+          ],
+          "source": "manifest",
+          "manifest_path": "setup.py",
+          "version": null
+        }
+      ]
     },
     {
       "repo_id": 811294,
@@ -244,7 +273,8 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 6141236,
@@ -298,7 +328,8 @@
             "soundfile",
             "audioread"
           ],
-          "license_field": "ISC"
+          "license_field": "ISC",
+          "private": false
         }
       ],
       "package_names": {
@@ -318,7 +349,21 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "librosa",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": null
+        }
+      ]
     },
     {
       "repo_id": 396553,
@@ -349,9 +394,7 @@
         "notes": ""
       },
       "manifests": [],
-      "package_names": {
-        "pypi": "aubio"
-      },
+      "package_names": {},
       "file_count": 0,
       "source_file_count": 0,
       "approx_source_kb": 1100,
@@ -363,7 +406,8 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 2134701,
@@ -411,7 +455,8 @@
           "package_name": "tinytag",
           "version": "2.1.0",
           "dependencies": [],
-          "license_field": "MIT"
+          "license_field": "MIT",
+          "private": false
         }
       ],
       "package_names": {
@@ -461,7 +506,21 @@
       "depth": "deep",
       "tokens_estimate": 9800,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": [
+        {
+          "ecosystem": "pypi",
+          "name": "tinytag",
+          "status": "confirmed",
+          "evidence": [
+            "the PyPI page links to this repo",
+            "pyproject.toml declares it"
+          ],
+          "source": "registry+manifest",
+          "manifest_path": "pyproject.toml",
+          "version": null
+        }
+      ]
     },
     {
       "repo_id": 1072366,
@@ -502,9 +561,7 @@
         "notes": ""
       },
       "manifests": [],
-      "package_names": {
-        "pypi": "mutagen"
-      },
+      "package_names": {},
       "file_count": 0,
       "source_file_count": 0,
       "approx_source_kb": 820,
@@ -516,7 +573,8 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 13813467,
@@ -635,7 +693,8 @@
       "depth": "deep",
       "tokens_estimate": 14200,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 2016372,
@@ -677,9 +736,7 @@
         "notes": ""
       },
       "manifests": [],
-      "package_names": {
-        "pypi": "pyacoustid"
-      },
+      "package_names": {},
       "file_count": 0,
       "source_file_count": 0,
       "approx_source_kb": 380,
@@ -691,7 +748,8 @@
       "depth": "shallow",
       "tokens_estimate": 0,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 6418418,
@@ -733,9 +791,7 @@
         "notes": ""
       },
       "manifests": [],
-      "package_names": {
-        "pypi": "beets"
-      },
+      "package_names": {},
       "file_count": 900,
       "source_file_count": 240,
       "approx_source_kb": 5200,
@@ -768,7 +824,8 @@
       "depth": "deep",
       "tokens_estimate": 11000,
       "fetched_at": "2026-12-16T02:57:36+00:00",
-      "errors": []
+      "errors": [],
+      "identities": []
     },
     {
       "repo_id": 88123401,
@@ -811,7 +868,8 @@
       "fetched_at": "2026-12-16T02:57:36+00:00",
       "errors": [
         "README is mostly marketing copy; no code for scoring found"
-      ]
+      ],
+      "identities": []
     }
   ],
   "created_at": "2026-12-15T12:00:00+00:00",

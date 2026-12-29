@@ -319,8 +319,8 @@ Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `N
 | read | 0 | 0 | 10 | 135 | 0 | 0 / 0 | 9.5 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 37 | 0 | 0 / 0 | 0.0 |
-| **total** | **20** | **85** | **57** | **276** | **21** | **75,065 / 24,770** | **163.5** |
+| verify | 0 | 0 | 0 | 9 | 0 | 0 / 0 | 0.0 |
+| **total** | **20** | **85** | **57** | **248** | **21** | **75,065 / 24,770** | **163.5** |
 
 GitHub responses: 6.5 MB raw, trimmed to 40 KB before anything reached a model.
 

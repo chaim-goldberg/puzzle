@@ -67,6 +67,19 @@ def test_recorded_transport_replays(tmp_path):
     assert r.json() == {"id": 5}
 
 
+def test_recording_a_registry_hides_maintainers_emails(tmp_path):
+    class Registry:
+        def request(self, method, url, headers, body):
+            return Response(200, {}, '{"maintainers": [{"email": "a.person+npm@mail.co.uk"}], '
+                                     '"repository": "git+ssh://git@github.com/a/b.git"}', url)
+
+    r = RecordedTransport(tmp_path, inner=Registry())
+    url = "https://registry.npmjs.org/x/latest"
+    r.request("GET", url, {}, None)
+    saved = r.request("GET", url, {}, None).json()
+    assert saved == {"maintainers": [{"email": "hidden@example.com"}], "repository": "git+ssh://git@github.com/a/b.git"}
+
+
 def test_license_classes():
     assert classify_spdx("MIT") == LicenseClass.PERMISSIVE
     assert classify_spdx("GPL-2.0") == LicenseClass.STRONG_COPYLEFT
@@ -216,7 +229,9 @@ def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
     (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
     wt.mkdir()
     (wt / ".git").write_text(f"gitdir: {main}/.git/worktrees/wt\n")
-    assert main_checkout(wt) == main
+    assert main_checkout(wt) == main.resolve()
+    (wt / ".git").write_text("gitdir: ../main/.git/worktrees/wt\n")
+    assert main_checkout(wt) == main.resolve(), "relative gitdir is relative to the worktree"
     assert main_checkout(main) == main, "the main checkout is its own"
     assert main_checkout(tmp_path / "nowhere") == tmp_path / "nowhere", "not a git checkout: stay put"
     (wt / ".git").write_text("gitdir: /gone/.git/worktrees/wt\n")

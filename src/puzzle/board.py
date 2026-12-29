@@ -21,6 +21,7 @@ import html
 import json
 from typing import Any
 
+from .identity import printable
 from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
 from .report import PART_ORDER, repo_facts, resolved_license
 
@@ -53,7 +54,7 @@ class _Strings:
 
 def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
                decisions: DecisionResult, meta: RunMeta,
-               repos: dict[int, Repo] | None = None) -> dict[str, Any]:
+               repos: dict[int, Repo] | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
     """The JSON blob the page renders. Plain data; exposed for tests and other front ends."""
     S = _Strings()
     reads_by = {r.repo_id: r for r in reads.reports}
@@ -63,6 +64,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
     out_pieces = []
     for p in pieces.pieces:
         d = dec_by.get(p.id)
+        d = printable(d, p.language, reads_by) if d else None
         ps = search_by.get(p.id)
         hits_by = {c.repo_id: c for c in (ps.candidates if ps else [])}
         cands = []
@@ -76,7 +78,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
                 shown.append(s)
         shown.sort(key=lambda s: scored.index(s))
         for s in shown:
-            f = repo_facts(s.repo_id, repos, s)
+            f = repo_facts(s.repo_id, repos, s, reads_by)
             rr = reads_by.get(s.repo_id)
             c = hits_by.get(s.repo_id)
             role = None
@@ -102,7 +104,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         dropped = [[c.full_name, _clip(c.dropped, DETAIL_CHARS)] for c in (ps.candidates if ps else []) if c.dropped]
         pick = next((c for c in cands if c["role"] == "pick"), None)
         if d and d.pick and pick is None:  # pick not in scores (e.g. chosen by hand): still show facts
-            f = repo_facts(d.pick_repo_id, repos)
+            f = repo_facts(d.pick_repo_id, repos, None, reads_by)
             pick = {"name": d.pick, "stars": f["stars"], "license": resolved_license(d.pick_repo_id, reads_by, f),
                     "lc": None}
         out_pieces.append({
@@ -111,7 +113,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
             "query": p.queries.short,
             "d": ({
                 "mode": d.mode.value, "pick": d.pick, "runner": d.runner_up, "reason": d.reason,
-                "lic": d.license_consequence, "risks": d.risks, "install": d.install_hint,
+                "lic": d.license_consequence, "risks": d.risks, "install": d.install_hint, "installNote": d.install_note,
                 "conf": d.confidence, "by": d.decided_by,
                 "trace": [[r.rule, r.effect] for r in d.rule_trace],
                 "allowed": [m.value for m in d.allowed_modes],
@@ -132,6 +134,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         "v": 1,
         "plan": {"title": meta.plan_title or pieces.plan_title, "run": meta.run_id,
                  "date": (meta.created_at or "")[:10], "path": meta.plan_path or pieces.plan_path,
+                 "warnings": warnings or [],
                  "strategy": search.strategy_set, "policy": decisions.policy,
                  "weights": scores.weights},
         "cost": {"search": total.search_calls + total.code_search_calls, "core": total.core_calls,
@@ -151,8 +154,9 @@ def _json_for_script(data: Any) -> str:
 
 
 def board_html(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
-               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None) -> str:
-    data = board_data(pieces, search, scores, reads, decisions, meta, repos)
+               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None,
+               warnings: list[str] | None = None) -> str:
+    data = board_data(pieces, search, scores, reads, decisions, meta, repos, warnings)
     title = html.escape(f"{data['plan']['title']} · Puzzle board", quote=True)
     return (_TEMPLATE.replace("__TITLE__", title)
             .replace("__CSS__", _CSS)
@@ -181,6 +185,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <h1 id="plan-title"></h1>
     <p class="runmeta" id="runmeta"></p>
     <p class="summary" id="summary"></p>
+    <ul class="risks notice" id="notice" aria-label="Warnings about this run" hidden></ul>
   </div>
   <section class="cost" id="cost" aria-label="Cost of this run"></section>
 </header>
@@ -279,6 +284,7 @@ h1{margin:0;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.02
 .runmeta code{color:var(--ink-2)}
 .summary{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2)}
 .summary b{color:var(--ink);font-size:15px}
+.notice{margin-top:14px;max-width:80ch}
 .cost{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:280px;box-shadow:var(--shadow)}
 .cost h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .cost dl{display:grid;grid-template-columns:repeat(3,auto);gap:8px 22px;margin:0}
@@ -379,7 +385,7 @@ main{max-width:1360px;margin:0 auto;padding:8px 32px 60px}
 .verdict-line .mode-pill{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:750;color:var(--ink)}
 .verdict .reason{font-size:14.5px;margin:0}
 .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:10px}
-.install{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+.install{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px}
 .install code{background:var(--surface-2);border:1px solid var(--line);padding:3px 8px;border-radius:6px}
 .callout{border-left:3px solid var(--line);padding:4px 0 4px 12px;color:var(--ink-2);font-size:14px}
 .risks{margin:0;padding:0;list-style:none}
@@ -528,6 +534,9 @@ function renderHeader(){
   var sum = document.getElementById('summary');
   add(sum, h('span', null, h('b', null, String(DATA.pieces.length)), ' pieces'));
   MODES.forEach(function(m){ if (counts[m]) add(sum, h('span', null, h('b', null, String(counts[m])), ' ' + m)); });
+
+  var notice = document.getElementById('notice');
+  (P.warnings || []).forEach(function(w){ notice.hidden = false; add(notice, h('li', null, w)); });
 
   var C = DATA.cost, cost = document.getElementById('cost');
   add(cost, h('h2', null, 'Cost of this run'));
@@ -747,7 +756,8 @@ function openPanel(id, from){
       add(line, [repoLink(D.pick), p.pick ? h('span', {class: 'stars muted'}, '★ ' + fmtStars(p.pick.stars)) : null, p.pick ? licBadge(p.pick.license, p.pick.lc) : null]);
     }
     var v = h('div', {class: 'verdict'}, line, h('p', {class: 'reason'}, D.reason || 'No reason recorded.'));
-    if (D.install && mode === 'depend') add(v, h('div', {class: 'install'}, 'Install', h('code', null, D.install)));
+    if (mode === 'depend' && (D.install || D.installNote)) add(v, h('div', {class: 'install'}, 'Install',
+      D.install ? h('code', null, D.install) : null, D.installNote ? h('span', null, D.installNote) : null));
     add(v, h('div', {class: 'kv'}, h('span', null, 'confidence ' + (D.conf || 0).toFixed(2)), h('span', null, 'decided by ' + (D.by || '?')),
       D.runner ? h('span', null, 'runner-up ', h('span', {class: 'mono'}, D.runner)) : null));
     add(inner, v);
