@@ -394,6 +394,21 @@ What changes one level down:
 62. **A hook backs the "no GitHub writes" rule** for agents that have a shell
     (`.claude/hooks/no_github_writes.py`): they run on a machine with a GitHub login and handle repo
     text that may try to steer them. It catches mistakes and simple injection; it is not a sandbox.
+63. **A stage records what its saved result rests on, and warnings are worked out from that** (`LLMUse` in
+    `run.json`). The first two versions counted failed LLM calls. Both were wrong in review: a retry can
+    fail while the kept scores are fine, or work while the kept scores are rules-only. A rejected LLM
+    answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
+    cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
+    Runs from before this record get it back from the failure text they saved.
+64. **A package name is proved before it is printed** (`identity.py`). Puzzle had told people to run
+    `npm i g6` for antvis/G6, and npm's `g6` is a stranger's package. *Confirmed* needs the registry page
+    to link back to the repo and a public manifest to declare the name, or a verified build attestation.
+    *Unconfirmed* (the page names no repo) keeps its command but always carries a warning. *Wrong* is never
+    printed, and "couldn't ask the registry" means no `depend` and no command. A repo with several
+    packages and no clear main one gets the list, not a guess. Maven and RubyGems aren't checked.
+    Known gap: if a repo declares a name it never published, a squatter who links back to it passes.
+65. **Recorded registry replies hide email addresses.** npm lists every maintainer's address, and
+    fixtures are committed.
 
 ## Where I departed from the brief, and why
 

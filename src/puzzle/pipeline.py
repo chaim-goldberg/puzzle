@@ -10,7 +10,18 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .context import Context
-from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult, VerifyResult
+from .llm import LLMLog, clean_error, llm_warnings, rules_only_banner
+from .models import (
+    CallStats,
+    DecisionResult,
+    Ledger,
+    LLMUse,
+    PieceSet,
+    ReadResult,
+    ScoreResult,
+    SearchResult,
+    VerifyResult,
+)
 from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
@@ -29,6 +40,65 @@ def _tracked(ctx: Context, fn: Callable):
     with ctx.fetcher.track() as stats:
         out = fn()
     return out, _merge_llm(ctx, stats, before)
+
+
+def _reads(ctx: Context, store: RunStore) -> ReadResult:
+    """The read stage's output. A run saved before package identity checks gets them now, once."""
+    from .identity import ensure
+
+    reads: ReadResult = store.load("read")  # type: ignore[assignment]
+    if ensure(ctx, reads):
+        store.save("read", reads)
+    return reads
+
+
+def _correct_commands(store: RunStore, decisions: DecisionResult, reads: ReadResult, pieces: PieceSet | None) -> None:
+    """Install commands stored before packages were checked (or edited by hand) are worked out again."""
+    from .identity import printable
+
+    lang = {p.id: p.language for p in pieces.pieces} if pieces else {}
+    by_id = {r.repo_id: r for r in reads.reports}
+    fixed = [printable(d, lang.get(d.piece_id), by_id) for d in decisions.decisions]
+    if fixed != decisions.decisions:
+        decisions.decisions = fixed
+        store.save("decide", decisions)
+
+
+def _save_llm_use(store: RunStore, stage: str, use: LLMUse) -> None:
+    meta = store.meta()
+    meta.llm[stage] = use
+    store.save_meta(meta)
+
+
+def _recall_llm_use(store: RunStore) -> None:
+    """Runs saved before LLM use was recorded still hold each failure's text. Read it back once, before a
+    stage overwrites it."""
+    from .escalate import best_llm_rating
+
+    meta = store.meta()
+    found: dict[str, dict[str, str]] = {"score": {}, "decide": {}}
+    if "score" not in meta.llm and store.has("score"):
+        for ps in store.load("score").pieces:  # type: ignore[attr-defined]
+            said = [str(p.evidence.get("llm", "")) for s in ps.scores for p in s.parts if p.name == "fit"]
+            why = next((x for x in said if x.startswith("LLM fit failed")), None)
+            if why and best_llm_rating(ps) is None:
+                found["score"][ps.piece_id] = why
+    if "decide" not in meta.llm and store.has("decide"):
+        for d in store.load("decide").decisions:  # type: ignore[attr-defined]
+            why = next((r.effect for r in d.rule_trace if r.rule == "llm" and r.effect.startswith("LLM call failed")), None)
+            if why:
+                found["decide"][d.piece_id] = why
+    uses = {stage: LLMUse(reason=clean_error(next(iter(whys.values()))), rules_only=sorted(whys))
+            for stage, whys in found.items() if whys}
+    if found["score"] and store.has("decide"):
+        uses.setdefault("decide", LLMUse()).from_scores = sorted(found["score"])
+    if uses:
+        meta.llm |= uses
+        store.save_meta(meta)
+
+
+def run_warnings(store: RunStore) -> list[str]:
+    return llm_warnings(store.meta(), store.shown_path())
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -57,9 +127,11 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
 
 
 def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
-    from .escalate import escalate
+    from .escalate import best_llm_rating, escalate
     from .score import score
 
+    _recall_llm_use(store)
+    ctx.llm_log = LLMLog()
     pieces = store.load("pieces")
     # escalation rewrites search.json; score always starts from the original first pass so
     # rerunning it is idempotent
@@ -84,6 +156,8 @@ def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
                           "; ".join(f"{k} ({v})" for k, v in weak.items()))
         store.save_meta(meta)
     store.save("score", result, stats)
+    rated = {p.piece_id for p in result.pieces if best_llm_rating(p) is not None}
+    _save_llm_use(store, "score", ctx.llm_log.use(p for p in ctx.llm_log.about if p not in rated))
     return result
 
 
@@ -101,11 +175,17 @@ def stage_read(ctx: Context, store: RunStore, top_n: int | None = None,
 def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> DecisionResult:
     from .decide import decide
 
+    _recall_llm_use(store)
+    ctx.llm_log = LLMLog()
     pieces = store.load("pieces")
     scores = store.load("score")
-    reads = store.load("read")
+    reads = _reads(ctx, store)
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
     store.save("decide", result, stats)
+    use = ctx.llm_log.use(p for p, why in ctx.llm_log.about.items() if why)  # one call per piece
+    scored = store.meta().llm.get("score")
+    use.from_scores = scored.rules_only if scored else []
+    _save_llm_use(store, "decide", use)
     for stale in ("verify.json", "VERIFY.md"):  # it checked the old decisions; rerun verify
         store.file(stale).unlink(missing_ok=True)
     return result
@@ -115,8 +195,10 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     from .verify import apply_verify, verify, verify_markdown
 
     decisions = store.load("decide")
-    reads = store.load("read")
-    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+    pieces = store.load("pieces") if store.has("pieces") else None
+    reads = _reads(ctx, store)
+    _correct_commands(store, decisions, reads, pieces)  # type: ignore[arg-type]
+    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
     earlier = []  # a rerun on decisions verify already corrected keeps the record of those changes
     if store.has("verify"):
         marked = {d.piece_id for d in decisions.decisions  # type: ignore[attr-defined]
@@ -126,7 +208,7 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     if changes:  # the ledger and report that follow read the corrected decisions
         store.save("decide", decisions)  # type: ignore[arg-type]
         if any(c.after != "depend (review)" for c in changes):  # a pick left depend: check what remains
-            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads))  # type: ignore[arg-type]
+            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
             stats = stats.add(more)
     result.changes = earlier + changes
     store.save("verify", result, stats)
@@ -139,10 +221,11 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     from .ledger import build_ledger, notices_markdown
     from .report import assembly_markdown, report_markdown
 
+    _recall_llm_use(store)
     pieces = store.load("pieces")
     sr = store.load("search")
     scores = store.load("score")
-    reads = store.load("read")
+    reads = _reads(ctx, store)
     decisions = store.load("decide")
     meta = store.meta()
 
@@ -168,9 +251,15 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
         lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
         if lines:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
+    title, _, body = report_md.partition("\n")
+    fix = f"Fix the cause, then run `puzzle run --resume {store.shown_path()} --start-at score`."
+    banner = rules_only_banner(meta, store.shown_path(), fix)
+    if banner:
+        report_md = f"{title}\n\n{banner}{body.lstrip()}"
     store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
-    store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos))  # type: ignore[arg-type]
+    store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos,  # type: ignore[arg-type]
+                                               warnings=run_warnings(store)))
     return ledger
 
 
@@ -209,4 +298,6 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
         elif stage == "report":
             stage_report(ctx, store)
             log(f"  wrote {store.dir}/REPORT.md, ASSEMBLY.md, board.html")
+    for w in run_warnings(store):
+        log(f"[puzzle] WARNING {w}")
     return store

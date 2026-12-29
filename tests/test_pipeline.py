@@ -39,6 +39,8 @@ def test_pipeline_end_to_end_offline(tmp_path):
         assert (store.dir / name).exists(), name
     decisions = {d["piece_id"]: d for d in json.loads((store.dir / "decisions.json").read_text())["decisions"]}
     assert decisions["2e"]["pick"] == "rapidfuzz/RapidFuzz"
+    assert decisions["2e"]["mode"] == "depend" and decisions["2e"]["install_hint"] == "uv add RapidFuzz"
+    assert decisions["2e"]["install_note"] is None  # PyPI links back to the repo: confirmed
     assert decisions["3d"]["pick"] == "sindresorhus/KeyboardShortcuts"
     assert all(d["decided_by"] == "rules" for d in decisions.values())
     ledger = json.loads((store.dir / "puzzle-ledger.json").read_text())

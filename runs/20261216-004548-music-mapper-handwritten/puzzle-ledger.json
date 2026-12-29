@@ -1,12 +1,12 @@
 {
   "project": "music mapper handwritten",
-  "generated_at": "2026-12-16T12:07:58+00:00",
+  "generated_at": "2026-12-29T00:36:37+00:00",
   "generator": "puzzle",
   "entries": [
     {
       "component": "Turn a codebase into a captioned diagram walkthrough video",
       "piece_id": "1a",
-      "mode": "depend",
+      "mode": "reference",
       "source_repo_url": "https://github.com/tt-a1i/archify",
       "source_repo_id": 1211139949,
       "commit_sha": "694919b8b402137380e97b4f65f0f9ae244cf622",
@@ -25,14 +25,15 @@
         "Copyright (c) 2025 Cocoon AI"
       ],
       "modified": false,
-      "package": "npm:archify-repository",
+      "package": null,
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
-        "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
+        "Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
-      "source_role": "depends on",
-      "notes": []
+      "date": "2026-12-29T00:36:37+00:00",
+      "source_role": "learned from",
+      "notes": [
+        "Studied, not copied: no notice required while nothing is copied."
+      ]
     },
     {
       "component": "Let a coding agent click through and control a desktop app",
@@ -59,7 +60,7 @@
         "Keep the original copyright line and license text with the copied files.",
         "Mark the files as modified (header comment with date and what changed)."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "adapted from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -88,7 +89,7 @@
       "obligations": [
         "Clean-room: study CapSoftware/Cap for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -118,7 +119,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -150,9 +151,11 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
-      "notes": []
+      "notes": [
+        "Package unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing."
+      ]
     },
     {
       "component": "Read and write audio file tags (ID3, MP4, FLAC)",
@@ -181,7 +184,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -210,7 +213,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -236,7 +239,7 @@
       "obligations": [
         "Clean-room: study dpwe/audfprint for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -270,7 +273,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -300,7 +303,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -329,7 +332,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -353,11 +356,11 @@
         "Copyright (c) 2018 Alipay.inc"
       ],
       "modified": false,
-      "package": "npm:g6",
+      "package": "npm:@antv/g6",
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -394,7 +397,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -420,7 +423,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -446,7 +449,7 @@
       "obligations": [
         "Clean-room: study Yvsleyen00941/Needle for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T12:07:58+00:00",
+      "date": "2026-12-29T00:36:37+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."

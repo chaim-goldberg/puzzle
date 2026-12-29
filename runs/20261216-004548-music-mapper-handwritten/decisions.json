@@ -2,7 +2,7 @@
   "decisions": [
     {
       "piece_id": "1a",
-      "mode": "depend",
+      "mode": "reference",
       "pick": "tt-a1i/archify",
       "pick_repo_id": 1211139949,
       "runner_up": "ahmedkhaleel2004/gitdiagram",
@@ -17,10 +17,12 @@
         "The npm package has 0 dependents and may not expose the video walkthrough feature as a library API. It may be an agent-driven skill rather than a callable module.",
         "The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change.",
         "The star growth is very fast (618/day), which is unusual even though the authenticity check passed.",
-        "Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning."
+        "Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning.",
+        "no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm"
       ],
-      "install_hint": "npm i archify-repository",
-      "confidence": 0.7,
+      "install_hint": null,
+      "install_note": null,
+      "confidence": 0.5,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -37,10 +39,13 @@
         {
           "rule": "llm",
           "effect": "LLM agreed with the rules"
+        },
+        {
+          "rule": "verify: package identity",
+          "effect": "no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm -> reference"
         }
       ],
       "allowed_modes": [
-        "depend",
         "reference",
         "build"
       ],
@@ -63,6 +68,7 @@
         "pypi package `cua-workspace` is not published, so it can't be installed"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.5,
       "rule_trace": [
         {
@@ -114,6 +120,7 @@
         "Screen-recording APIs differ by OS, which adds platform effort"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.55,
       "rule_trace": [
         {
@@ -159,6 +166,7 @@
         "Remotion license needs a manual check if it is reconsidered"
       ],
       "install_hint": "uv add moviepy",
+      "install_note": null,
       "confidence": 0.7,
       "rule_trace": [
         {
@@ -206,6 +214,7 @@
         "Sample relationships and credits need the right include parameters, and the library's XML parsing may not expose all of them"
       ],
       "install_hint": "uv add musicbrainzngs",
+      "install_note": "unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing",
       "confidence": 0.85,
       "rule_trace": [
         {
@@ -252,6 +261,7 @@
         "tinytag has open CVEs for denial of service in its parsers, so it is a poor stopgap for reading."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.8,
       "rule_trace": [
         {
@@ -297,6 +307,7 @@
         "OpenSSF scorecard is low (3.9/10)"
       ],
       "install_hint": "uv add librosa",
+      "install_note": null,
       "confidence": 0.9,
       "rule_trace": [
         {
@@ -343,6 +354,7 @@
         "soundfingerprinting is C# and less useful as a code reference, though its algorithm may still be worth reading"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.72,
       "rule_trace": [
         {
@@ -386,6 +398,7 @@
         "Issue closure is slow (~1201d median)"
       ],
       "install_hint": "uv add RapidFuzz",
+      "install_note": null,
       "confidence": 0.93,
       "rule_trace": [
         {
@@ -431,6 +444,7 @@
         "Reading GPL code from Picard is fine for learning, but we must not copy it."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.8,
       "rule_trace": [
         {
@@ -477,6 +491,7 @@
         "The MIT copyright notice must be kept"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.7,
       "rule_trace": [
         {
@@ -524,7 +539,8 @@
         "G6 is a large library, so bundle size in the web view may matter",
         "Fit score is moderate (0.57), so custom node and edge styling for artists and samples will need work"
       ],
-      "install_hint": "npm i g6",
+      "install_hint": "npm i @antv/g6",
+      "install_note": null,
       "confidence": 0.78,
       "rule_trace": [
         {
@@ -570,6 +586,7 @@
         "Adds a binary framework dependency to the app bundle."
       ],
       "install_hint": ".package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\")",
+      "install_note": null,
       "confidence": 0.93,
       "rule_trace": [
         {
@@ -614,6 +631,7 @@
         "Single-maintainer project"
       ],
       "install_hint": ".package(url: \"https://github.com/sindresorhus/KeyboardShortcuts\", from: \"<latest release tag>\")",
+      "install_note": null,
       "confidence": 0.93,
       "rule_trace": [
         {
@@ -659,6 +677,7 @@
         "Reading private APIs may not be allowed in a sandboxed or App Store build."
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.75,
       "rule_trace": [
         {
