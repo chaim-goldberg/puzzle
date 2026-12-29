@@ -57,42 +57,63 @@ def test_typed_formulas_are_defused_and_do_not_pile_up(sheet):
     assert "1 not understood" in sheet.cli("summary", "--file", sheet.out)
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "export writes only its own columns, so anything typed in an added one is "
-    "deleted")
 def test_a_column_the_person_added_survives_an_export(sheet):
     rows = [{**r, "my rating": str(i)} for i, r in enumerate(sheet.rows())]
     _save(sheet, rows)
     sheet.export("r1")
-    assert [r.get("my rating") for r in sheet.rows()] == ["0", "1", "2"]
+    sheet.run_folder("r2", [D("a", Mode.BUILD)])
+    sheet.export("r2")
+    assert [r.get("my rating") for r in sheet.rows()] == ["0", "1", "2", ""]
+    assert "4 decisions" in sheet.cli("summary", "--file", sheet.out)
 
 
-@pytest.mark.xfail(strict=True, reason="rows of empty cells are counted as unmarked decisions")
+def test_an_added_column_cannot_become_a_formula_either(sheet):
+    _save(sheet, [{**r, "=sum": "=1+1"} for r in sheet.rows()])
+    sheet.export("r1")
+    sheet.export("r1")
+    assert [r["'=sum"] for r in sheet.rows()] == ["'=1+1"] * 3
+
+
+@pytest.mark.parametrize("header", ["", "note", " "])
+def test_typing_in_a_column_without_a_name_of_its_own_is_not_lost(sheet, header):
+    lines = sheet.out.read_text().splitlines()
+    text = "\n".join([f"{lines[0]},{header}", f"{lines[1]},really?", *lines[2:]])
+    sheet.out.write_text(text)
+    assert "line 2" in sheet.export("r1", code=1)
+    assert sheet.out.read_text() == text
+    sheet.out.write_text(text.replace("really?", ""))  # an empty one is what spreadsheets leave behind
+    sheet.export("r1")
+    assert len(sheet.rows()) == 3
+
+
+def test_a_cell_beyond_the_last_column_is_not_lost(sheet):
+    text = sheet.out.read_text().rstrip("\n") + ",stray\n"
+    sheet.out.write_text(text)
+    assert "line 4" in sheet.export("r1", code=1) and sheet.out.read_text() == text
+
+
 def test_empty_rows_a_spreadsheet_leaves_behind_are_not_decisions(sheet):
     with open(sheet.out, "a") as f:
         f.write("," * 10 + "\n" + "," * 10 + "\n")
     assert "3 decisions" in sheet.cli("summary", "--file", sheet.out)
 
 
-@pytest.mark.xfail(strict=True, reason="the mark is carried over to the changed answer and counted under it")
 def test_a_mark_on_an_old_answer_is_not_counted_for_the_new_one(sheet):
     rows = sheet.rows()
     rows[0]["mark"] = "right"  # depend o/lib
     _save(sheet, rows)
     sheet.run_folder("r1", [D("a", Mode.BUILD), D("b", Mode.BUILD), D("c", Mode.ADAPT, "o/other")])
     sheet.export("r1")
-    assert "build: 1 right" not in sheet.cli("summary", "--file", sheet.out)
+    out = sheet.cli("summary", "--file", sheet.out)
+    assert "0 right" in out and "3 not marked" in out
 
 
-@pytest.mark.xfail(strict=True, reason=
-    "rows are keyed by the folder's last name, so one run silently replaces the "
-    "other")
 def test_runs_with_the_same_folder_name_are_kept_apart(desk):  # noqa: F811
     """Exam runs are filed as <run>/<plan>, so every run of the same exam has the same folder names."""
     desk.run_folder("base/plan-one", [D("a", Mode.DEPEND, "o/lib")])
     desk.run_folder("change/plan-one", [D("a", Mode.BUILD)])
     desk.export("base/plan-one", "change/plan-one")
-    assert sorted(r["puzzle_says"] for r in desk.rows()) == ["build", "depend"]
+    assert {r["run"]: r["puzzle_says"] for r in desk.rows()} == {"base/plan-one": "depend", "change/plan-one": "build"}
 
 
 def test_a_semicolon_file_is_refused_and_left_alone(sheet):
