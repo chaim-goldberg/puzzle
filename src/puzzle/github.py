@@ -62,7 +62,10 @@ class GitHub:
     # -- search --------------------------------------------------------------
 
     def search_repos(self, q: str, sort: str | None = None, per_page: int | None = None) -> tuple[list[Repo], int]:
-        """Repo search. Returns (trimmed repos in rank order, total_count). [] on bad query."""
+        """Repo search. Returns (trimmed repos in rank order, total_count). [] on a bad query or no answer.
+
+        An empty or short list is not proof that nothing exists: searches that failed or that GitHub cut
+        short (`incomplete_results`) are counted in CallStats.failed_searches by the fetcher."""
         params = {"q": q, "per_page": str(per_page or self.per_page)}
         if sort:
             params["sort"] = sort

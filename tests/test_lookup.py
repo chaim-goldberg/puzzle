@@ -17,10 +17,9 @@ from puzzle.github import API
 from puzzle.net import Response, fixture_key, fixture_name
 
 SHA = "a" * 40
-MIT = ("MIT License\n\nCopyright (c) 2020 Someone\n\nPermission is hereby granted, free of charge, to any person "
-       "obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the "
-       "Software without restriction. The above copyright notice and this permission notice shall be included in all "
-       "copies. THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.")
+# the whole text: a shortened one is rightly not MIT (decision 71)
+MIT = "MIT License\n\nCopyright (c) 2020 Someone\n\n" + (Path(lookup.__file__).parent / "license_texts/MIT.txt").read_text().replace(
+    "[[(including the next paragraph)]] ", "").replace("<holder>", "THE AUTHORS")
 
 
 def ago(days: int) -> str:
@@ -400,9 +399,20 @@ def test_check_falls_back_to_the_store_when_github_is_down(ctx):
     for f in ctx.fx.iterdir():
         f.unlink()
     out = lookup.check_repo(ctx, "good/dateparser")
-    assert out["complete"] is False and out["repo"] == "good/dateparser" and out["license"]["spdx"] == "MIT"
+    assert out["complete"] is False and out["repo"] == "good/dateparser"
+    assert out["license"]["spdx"] == "NOASSERTION"  # a failed read proves no license (decision 72)
     assert out["depend"] != "yes"  # it can't vouch for what it couldn't check
     assert any("stored" in n for n in out["notes"])
+
+
+@pytest.mark.xfail(strict=True, reason="lookup.check_repo: with no usable read, copy comes from the stored license label")
+def test_check_says_no_to_copying_when_the_license_could_not_be_read(ctx):
+    put_repo(ctx.fx, DATES)
+    lookup.check_repo(ctx, "good/dateparser")
+    ctx.db.clear_cache()
+    for f in ctx.fx.iterdir():
+        f.unlink()
+    assert lookup.check_repo(ctx, "good/dateparser")["copy"] == "no"
 
 
 def test_star_sample_cut_short_is_not_kept_as_evidence(ctx):

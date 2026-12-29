@@ -9,7 +9,8 @@ This file lists third-party code this project depends on, copies or adapts, with
 - **Source:** [alastair/python-musicbrainzngs](https://github.com/alastair/python-musicbrainzngs) (repo id 1353407)
 - **Use:** depend · package `pypi:musicbrainzngs`
 - **Commit:** `1638c6271e0beb9560243c2123d354461ec9f842`
-- **License:** BSD-2-Clause (established by license-file-match+manifest+readme)
+- **License:** NOASSERTION (established by license-file-match)
+- **Per-file licenses:** `README.rst` BSD-2-Clause, `setup.py` BSD-2-Clause
 - **Copyright:**
   - Copyright 2011 Alastair Porter, Adrian Sampson, and others.
   - Copyright (c) 2012 Kenneth Reitz.
@@ -357,8 +358,8 @@ _Apache-2.0: no upstream NOTICE file recorded._
 - **Source:** [tqdm/tqdm](https://github.com/tqdm/tqdm) (repo id 36804486)
 - **Use:** depend · package `pypi:tqdm`
 - **Commit:** `9b8ca107de2ac529da2d330b1c759a207b354c2d`
-- **License:** MIT (established by license-file-match)
-- **Per-file licenses:** `pyproject.toml` MPL-2.0 AND MIT
+- **License:** MPL-2.0 AND MIT (established by manifest)
+- **Per-file licenses:** `LICENCE` NOASSERTION
 - **Copyright:**
   - Copyright (c) 2013 noamraph
 
@@ -516,7 +517,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 - **Source:** [sparkle-project/Sparkle](https://github.com/sparkle-project/Sparkle) (repo id 274782)
 - **Use:** depend · package `swiftpm:https://github.com/sparkle-project/Sparkle`
 - **Commit:** `47be06c373efdab53f7a6325c1a936d0c5b0976e`
-- **License:** BSD-2-Clause (established by license-file-match)
+- **License:** NOASSERTION (established by license-file-match)
 - **Per-file licenses:** `Vendor/ed25519-sparkle/license.txt` Zlib
 - **Copyright:**
   - Copyright (c) 2006-2013 Andy Matuschak.

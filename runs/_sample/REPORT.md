@@ -4,6 +4,8 @@ Run `20261215-120000-music-mapper-engine` · 2026-12-15 · plan `plans/music-map
 
 **7 pieces: 3 depend · 1 copy · 1 adapt · 1 reference · 1 build**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `musicbrainz` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 305 | BSD-2-Clause | `metabrainz/picard` |

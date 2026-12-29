@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 
 from .context import Context
-from .identity import install_target, shown_install
+from .identity import install_target, prose_for, shown_install
 from .licenses import classify_spdx, copyright_lines, obligations
 from .models import (
     Decision,
@@ -178,6 +178,8 @@ def _docs(ctx: Context, repo_id: int | None, kind: str) -> list[dict]:
 
 
 def notices_markdown(ctx: Context, ledger: Ledger, reads: ReadResult) -> str:
+    """License and NOTICE texts are quoted whole, whatever they say: that is what the licenses require."""
+    ledger = prose_for(reads.reports).clean(ledger)
     used = [e for e in ledger.entries if e.mode in (Mode.DEPEND, Mode.COPY, Mode.ADAPT)]
     studied = [e for e in ledger.entries if e.mode == Mode.REFERENCE and e.source_repo_url]
     by_id = _reads_by_id(reads)
