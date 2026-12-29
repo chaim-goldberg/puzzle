@@ -12,12 +12,12 @@ In merge order. Each branch sits on the one above it.
 | What | Where | State |
 |---|---|---|
 | Runs say so when the LLM didn't answer | [#12](https://github.com/chaim-goldberg/puzzle/issues/12) | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13), reviewed three times, ready to merge after #10 |
-| Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | built, waiting for test and review |
-| Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | built, waiting for test and review; the headless Claude check needs a login |
-| Held-out exam: 79 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | runner built, waiting for test and review; the answers need an independent check before the exam is sealed |
-| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; the exit test needs the LLM |
-| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | built, waiting for test and review |
-| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | runner built and in review, not yet run for real; the pipeline stage is being built |
+| Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | tested: strangers' names still reached reports another way, and a paid license was read as MIT-0; being fixed |
+| Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | tested: a refused search could end in "build it"; being fixed. The headless Claude check needs a login |
+| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | answers checked by a second session, ready to seal; the runner could publish a score while GitHub was down, being fixed |
+| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; needs review, and the exit test needs the LLM |
+| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | tested: old facts could get today's date; being fixed |
+| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | runner and pipeline stage built, second review running; the first run on GitHub will be escape tests only |
 
 ## Next
 
