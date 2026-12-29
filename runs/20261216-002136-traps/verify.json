@@ -7,7 +7,7 @@
       ],
       "ok": true,
       "resolved": [
-        "rapidfuzz==3.14.7"
+        "rapidfuzz==4.0.1"
       ],
       "error": ""
     }
@@ -17,12 +17,13 @@
       "piece_id": "t1",
       "ecosystem": "npm",
       "package": "axios",
-      "version": "1.22.0",
-      "transitive": 28,
+      "version": "1.23.0",
+      "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null,
+      "error": "dependency graph unavailable",
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "t1"
       ]
@@ -37,6 +38,7 @@
       "unknown": [],
       "error": null,
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "t2"
       ]
@@ -45,20 +47,22 @@
       "piece_id": "t3",
       "ecosystem": "pypi",
       "package": "RapidFuzz",
-      "version": "3.14.7",
+      "version": "4.0.1",
       "transitive": 0,
       "flagged": [],
       "unknown": [],
-      "error": null,
+      "error": "dependency graph unavailable",
       "published": true,
+      "identity": "confirmed",
       "piece_ids": [
         "t3"
       ]
     }
   ],
+  "unproven": {},
   "notes": [],
   "changes": [],
-  "created_at": "2026-12-16T12:07:28+00:00",
+  "created_at": "2026-12-29T00:36:37+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,

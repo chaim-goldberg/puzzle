@@ -11,7 +11,7 @@ Outcomes: *pick* = decision chose a known-good repo; *acceptable* = chose one of
 | `1a` | 1a ★ | tt-a1i/archify | reference `tt-a1i/archify` | **pick** | 2 | 1 |  |
 | `1b` | 1b | vercel-labs/agent-desktop | depend `vercel-labs/agent-desktop` | **pick** | 1 | 1 |  |
 | `1c` | 1c | webadderallorg/recordly | reference `NickeManarin/ScreenToGif` | **acceptable** | – | – |  |
-| `1d` | 1d | heygen-com/hyperframes | depend `nexu-io/html-video` | **outranked** | 11 | 7 | nexu-io/html-video 0.35 vs 0.14 (fit 0.31, health 0.70, popularity 1.00) |
+| `1d` | 1d | heygen-com/hyperframes | adapt `nexu-io/html-video` | **outranked** | 11 | 7 | nexu-io/html-video 0.35 vs 0.14 (fit 0.31, health 0.70, popularity 1.00) |
 | `2a` | 2a | alastair/python-musicbrainzngs | depend `beetbox/beets` | **outranked** | 4 | 5 | beetbox/beets 0.49 vs 0.13 (fit 0.39, health 0.52, popularity 0.39) |
 | `2b` | 2b | quodlibet/mutagen | depend `tinytag/tinytag` | **outranked** | 1 | 2 | tinytag/tinytag 0.58 vs 0.55 (fit 0.78, health 0.88, popularity 0.80) |
 | `2c` | 2c | librosa/librosa, aubio/aubio, MTG/essentia | depend `librosa/librosa` | **pick** | 2 | 1 |  |
