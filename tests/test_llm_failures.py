@@ -11,9 +11,9 @@ from puzzle import cli
 from puzzle import skills as sk
 from puzzle.config import load_config
 from puzzle.context import make_context
-from puzzle.llm import ClaudeCLI, FixtureLLM, LLMUnavailable, NoLLM, clean_error, probe
+from puzzle.llm import ClaudeCLI, FixtureLLM, LLMUnavailable, NoLLM, clean_error, llm_warnings, probe
 from puzzle.models import CallStats
-from puzzle.pipeline import llm_warnings, run_all, stage_decide, stage_report, stage_score
+from puzzle.pipeline import run_all, stage_decide, stage_report, stage_score
 from puzzle.runstore import RunStore
 
 FIX = Path(__file__).parent / "fixtures"
@@ -34,7 +34,7 @@ class StubLLM:
         if self.fails(tag):
             raise self.error
         if "ratings" in schema.get("properties", {}):
-            keys = [ln[2:].split(":")[0].split(" ")[0] for ln in prompt.splitlines() if ln.startswith("- ")]
+            keys = [ln[2:].split(": ")[0].split(" ")[0] for ln in prompt.splitlines() if ln.startswith("- ")]
             return {"ratings": [{"repo": k, "skill": k, "score": 3, "why": "fits"} for k in keys]}
         return {"mode": "build", "pick": None, "reason": "stub", "confidence": 0.5}
 
@@ -77,8 +77,11 @@ def _stages(tmp_path, store, llm, *stages):
 def test_a_dead_llm_is_reported_everywhere(tmp_path):
     _, store, said = _run(tmp_path, dead())
     assert "LLM" in said and AUTH_ERROR in said
-    notes = json.loads((store.dir / "run.json").read_text())["notes"]
-    assert any("score" in n and AUTH_ERROR in n for n in notes) and any("decide" in n for n in notes)
+    ids = sorted(p.id for p in store.load("pieces").pieces)
+    use = json.loads((store.dir / "run.json").read_text())["llm"]
+    for stage in ("score", "decide"):
+        assert use[stage]["failed"] == use[stage]["asked"] > 0 and use[stage]["reason"] == AUTH_ERROR
+        assert use[stage]["rules_only"] and set(use[stage]["rules_only"]) <= set(ids)
     head = (store.dir / "REPORT.md").read_text()[:900]
     assert "rules only" in head.lower() and AUTH_ERROR in head
     board = (store.dir / "board.html").read_text()
@@ -89,47 +92,84 @@ def test_the_warning_counts_calls_and_names_the_pieces(tmp_path):
     ids = [p.id for p in _run(tmp_path, dead())[1].load("pieces").pieces]
     first = next(iter(ids))
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag == f"fit-{first}"))
-    (note,) = llm_warnings(store)
+    (note,) = llm_warnings(store.meta())
     assert "1 of " in note and first in note and not any(i in note for i in ids if i != first)
 
 
 def test_a_lost_extra_pass_is_not_called_rules_only(tmp_path):
     """Score asks three times; a failed later pass keeps the ratings already given."""
     _, store, said = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-") and tag.endswith("-s3")))
-    (note,) = llm_warnings(store)
-    assert "every piece still got an LLM answer" in note and "rules decided" not in note
+    (note,) = llm_warnings(store.meta())
+    assert "nothing was left to the rules" in note and "decided instead" not in note
     assert "WARNING" in said and "rules only" not in (store.dir / "REPORT.md").read_text()[:900].lower()
 
 
-def test_a_piece_that_works_on_a_second_try_is_not_listed(tmp_path):
-    ctx = _ctx(tmp_path, StubLLM())
-    ctx.llm_log.fall_back("a", "down")
-    ctx.llm_log.fall_back("b", "down")
-    ctx.llm_log.recovered("a")
-    ctx.close()
-    assert "for 1 piece(s): b." in ctx.llm_log.summary()
+def _escalation(monkeypatch, keep):
+    """Escalation scores a piece twice and keeps either result."""
+    from puzzle.score import score
+
+    def fake(ctx, pieces, sr, first):
+        second = score(ctx, pieces, sr)
+        return sr, {"first": first, "second": second}[keep], {}
+    monkeypatch.setattr("puzzle.escalate.escalate", fake)
+
+
+class Nth(StubLLM):
+    """Fails the given asks (1 = the first) of every fit prompt."""
+
+    def __init__(self, *bad):
+        seen = {}
+
+        def fails(tag):
+            seen[tag] = seen.get(tag, 0) + 1
+            return tag.startswith("fit-") and seen[tag] in bad
+        super().__init__(fails)
+
+
+@pytest.mark.parametrize("bad,keep,rules_only", [
+    (1, "first", True),    # the second try worked, but the scores kept are the rules-only ones
+    (1, "second", False),
+    (2, "first", False),   # the first try worked and was kept
+    (2, "second", True),
+])
+def test_what_counts_is_the_scores_that_were_kept(tmp_path, monkeypatch, bad, keep, rules_only):
+    _escalation(monkeypatch, keep)
+    _, store, _ = _run(tmp_path, Nth(bad))
+    (note,) = llm_warnings(store.meta())
+    assert ("rules decided instead" in note) == rules_only
+    assert ("rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()) == rules_only
+
+
+def test_an_answer_without_ratings_is_not_a_success(tmp_path):
+    llm = StubLLM()
+    ask = llm.complete_json
+    llm.complete_json = lambda prompt, schema, **k: (
+        {"ratings": []} if "ratings" in schema.get("properties", {}) else ask(prompt, schema, **k))
+    _, store, _ = _run(tmp_path, llm)
+    (note,) = llm_warnings(store.meta())
+    assert "score" in note and "rules decided instead" in note and "no usable" in note
 
 
 def test_any_error_counts_not_only_llm_unavailable(tmp_path):
     _, store, _ = _run(tmp_path, dead(TimeoutError("took too long")))
-    assert len(llm_warnings(store)) == 2 and all("took too long" in w for w in llm_warnings(store))
+    assert len(llm_warnings(store.meta())) == 2 and all("took too long" in w for w in llm_warnings(store.meta()))
 
 
 def test_missing_fixtures_are_reported_too(tmp_path):
     _, store, _ = _run(tmp_path, FixtureLLM(tmp_path / "none"))
-    assert llm_warnings(store) and "no LLM fixture" in llm_warnings(store)[0]
+    assert llm_warnings(store.meta()) and "no LLM fixture" in llm_warnings(store.meta())[0]
 
 
 def test_an_answer_that_cannot_be_used_counts_as_a_failure(tmp_path):
     llm = StubLLM()
     llm.complete_json = lambda *a, **k: ["not", "an", "object"]
     _, store, _ = _run(tmp_path, llm)
-    assert any("score" in w and "rules decided" in w and " 0 of" not in w for w in llm_warnings(store))
+    assert any("score" in w and "rules decided instead" in w for w in llm_warnings(store.meta()))
 
 
 def test_choosing_no_llm_stays_quiet(tmp_path):
     _, store, said = _run(tmp_path, NoLLM(), use_llm=False)
-    assert "LLM" not in said and not store.meta().notes
+    assert "LLM" not in said and not store.meta().notes and not llm_warnings(store.meta())
     assert "rules only" not in (store.dir / "REPORT.md").read_text()[:900].lower()
     assert AUTH_ERROR not in (store.dir / "board.html").read_text()
 
@@ -140,18 +180,31 @@ def test_choosing_no_llm_stays_quiet(tmp_path):
 def test_a_working_rerun_clears_the_warning(tmp_path):
     _, store, _ = _run(tmp_path, dead())
     _stages(tmp_path, store, StubLLM(), stage_score, stage_decide, stage_report)
-    assert not llm_warnings(store)
+    assert not llm_warnings(store.meta())
     assert AUTH_ERROR not in (store.dir / "REPORT.md").read_text() + (store.dir / "board.html").read_text()
 
 
 def test_fixing_score_alone_keeps_a_warning_about_the_decisions(tmp_path):
     _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-")))
     _stages(tmp_path, store, StubLLM(), stage_score, stage_report)
-    (note,) = llm_warnings(store)
+    (note,) = llm_warnings(store.meta())
     assert f"--resume {store.dir.name} --start-at score" in note
     assert "rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()
     _stages(tmp_path, store, StubLLM(), stage_decide)
-    assert not llm_warnings(store)
+    assert not llm_warnings(store.meta())
+
+
+def test_a_rerun_that_loses_one_extra_pass_still_keeps_that_warning(tmp_path):
+    _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.startswith("fit-")))
+    _stages(tmp_path, store, StubLLM(lambda tag: tag.endswith("-s3")), stage_score, stage_report)
+    assert any("--start-at score" in w for w in llm_warnings(store.meta()))
+    assert "rules only" in (store.dir / "REPORT.md").read_text()[:900].lower()
+
+
+def test_no_claim_about_decisions_that_never_rested_on_rules_only_scores(tmp_path):
+    _, store, _ = _run(tmp_path, StubLLM(lambda tag: tag.endswith("-s3")))
+    _stages(tmp_path, store, StubLLM(), stage_score)
+    assert not llm_warnings(store.meta())
 
 
 # --- the commands ------------------------------------------------------------
@@ -189,6 +242,15 @@ def test_run_warns_and_error_text_is_not_markup(cli_run):
 def test_stages_with_no_llm_do_not_warn(cli_run):
     go, store, _ = cli_run
     assert "WARNING" not in go("score", "--run", store.dir, "--no-llm") + go("decide", "--run", store.dir, "--no-llm")
+
+
+def test_error_text_from_role_and_plan_commands_is_not_markup(cli_run, tmp_path):
+    _, _, llm = cli_run
+    llm["it"] = dead(LLMUnavailable("bad [/path]"))
+    (tmp_path / "plan.md").write_text("# Plan\n\n- one thing\n")
+    for args in (["skills", "a marketer"], ["decompose", str(tmp_path / "plan.md"), "--run", str(tmp_path / "new")]):
+        r = CliRunner().invoke(cli.app, args, env={"COLUMNS": "400"})
+        assert r.exit_code == 1 and "bad [/path]" in r.output, (args, r.output, r.exception)
 
 
 def test_check_asks_every_model_a_run_uses(monkeypatch):
@@ -230,13 +292,13 @@ def test_skills_reports_a_dead_llm(tmp_path, monkeypatch):
     store, said, report = _skills(tmp_path, dead(), monkeypatch)
     assert "WARNING" in said and AUTH_ERROR in said
     assert AUTH_ERROR in report[:900] and "rules only" in report[:900].lower()
-    assert any(AUTH_ERROR in n for n in store.meta().notes)
+    assert store.meta().llm["skills"].rules_only == ["draft of launch-notes", "draft of zebra-taming", "launch-notes"]
 
 
 def test_skills_stays_quiet_when_it_works_or_was_not_asked(tmp_path, monkeypatch):
     for llm, kw in ((StubLLM(), {}), (NoLLM(), {"use_llm": False})):
         store, said, report = _skills(tmp_path, llm, monkeypatch, **kw)
-        assert "WARNING" not in said and "rules only" not in report.lower() and not store.meta().notes
+        assert "WARNING" not in said and "rules only" not in report.lower() and not llm_warnings(store.meta())
 
 
 # --- what an error may say ---------------------------------------------------
@@ -251,14 +313,47 @@ def test_errors_are_cleaned_before_anything_is_saved(tmp_path):
         assert secret not in saved, secret
 
 
-def test_clean_error():
+SECRET = "abc123DEF456ghi"
+
+
+@pytest.mark.parametrize("text", [
+    f"ANTHROPIC_AUTH_TOKEN={SECRET}", f'{{"api_key": "{SECRET}", "x": 1}}', f"token: Bearer {SECRET}",
+    f"Authorization: Bearer {SECRET}", f"authorization: Basic {SECRET}", f"bearer {SECRET}", f"password = '{SECRET}'",
+    f"https://x.y/z?access_token={SECRET}&b=1", f"https://bob:{SECRET}@proxy:80/x", f"key ghp_{SECRET}", f"sk-ant-{SECRET}",
+    f"client-secret: {SECRET}", f"x-api-key: {SECRET}",
+])
+def test_clean_error_hides_secrets(text):
+    assert SECRET not in clean_error(text), clean_error(text)
+    assert clean_error(clean_error(text)) == clean_error(text)
+
+
+@pytest.mark.parametrize("text", [
+    "OAuth token has expired", "no such model: claude-sonnet-5-6-20261101", "Invalid API key · Please run /login",
+    "Failed to authenticate: this login reached its time limit", "Credit balance is too low", "timeout",
+])
+def test_clean_error_keeps_ordinary_messages(text):
+    assert clean_error(text) == text
+
+
+def test_clean_error_hides_who_ran_it(monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: Path("/Users/qzuser"))
+    text = clean_error("at /Users/qzuser/.nvm/x and /home/other/y and ~/.claude/projects/-Users-qzuser-puzzle/1 by qzuser "
+                       "C:\\Users\\qzuser\\z a.person@example.com")
+    assert not any(s in text for s in ("qzuser", "other", "a.person"))
+    monkeypatch.setattr(Path, "home", lambda: Path("/root"))
+    assert clean_error("the root cause") == "the root cause"
+
+
+def test_clean_error_is_one_short_line():
     assert clean_error("  a\n\n b  ") == "a b"
-    assert clean_error("open /Users/jo/x and /home/jo/y and C:\\Users\\jo\\z") == "open ~/x and ~/y and ~\\z"
-    assert clean_error("key ghp_ABCdef0123456789ABCdef0123456789") == "key <hidden>"
-    assert clean_error("no such model: claude-sonnet-5-6-20261101") == "no such model: claude-sonnet-5-6-20261101"
     assert len(clean_error("word " * 500)) <= 240
     assert clean_error("") == "no reason given" == clean_error(None)
-    assert clean_error(clean_error(LEAKY)) == clean_error(LEAKY)
+
+
+def test_output_that_is_json_but_not_an_answer(monkeypatch):
+    for out in ("[]", '"hi"', "3", "null"):
+        monkeypatch.setattr(subprocess, "run", lambda *a, _o=out, **k: subprocess.CompletedProcess(a, 0, _o, ""))
+        assert probe(ClaudeCLI())
 
 
 def test_claude_cli_raises_a_clean_reason(monkeypatch):

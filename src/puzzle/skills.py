@@ -39,7 +39,7 @@ from pydantic import BaseModel, Field
 from . import signals
 from .context import Context
 from .licenses import classify_spdx, license_modes, match_license_text, obligations
-from .llm import LLMLog
+from .llm import LLMLog, llm_warnings, rules_only_banner
 from .llm import available as llm_available
 from .models import LicenseClass, Mode, Piece, QuerySet, Repo, SizeClass, now_iso
 from .runstore import RunStore
@@ -476,7 +476,7 @@ def match(ctx: Context, caps: CapabilitySet, index: SkillIndex, use_llm: bool = 
         if use_llm and short and llm_available(ctx.llm):
             try:
                 ans = ctx.ask(fit_prompt(caps.role, cap, [e for _, e in short]), FIT_SCHEMA,
-                              system=FIT_SYSTEM, model=ctx.cfg.get_path("llm.fast_model"),
+                              about=cap.id, system=FIT_SYSTEM, model=ctx.cfg.get_path("llm.fast_model"),
                               tag=f"skills-fit-{cap.id}")
                 for it in (ans or {}).get("ratings", []):
                     try:
@@ -484,8 +484,7 @@ def match(ctx: Context, caps: CapabilitySet, index: SkillIndex, use_llm: bool = 
                                                                      str(it.get("why", ""))[:200])
                     except (KeyError, TypeError, ValueError):
                         continue
-            except Exception as e:  # lexical only; the report says so
-                ctx.llm_log.fall_back(cap.id, e)
+            except Exception:  # lexical only; the report says so
                 ratings = {}
         ms = []
         for lex, e in short:
@@ -668,6 +667,7 @@ def _reusable(ins: SkillInspection, policy: dict) -> bool:
     return any(m in modes for m in (Mode.COPY, Mode.ADAPT, Mode.DEPEND))
 
 
+DRAFT_OF = "draft of "
 DRAFT_SCHEMA = {"type": "object", "properties": {"name": {"type": "string"}, "description": {"type": "string"},
                                                   "body": {"type": "string"}},
                 "required": ["name", "description", "body"]}
@@ -687,11 +687,11 @@ def draft_skill(ctx: Context, role: str, cap: Capability, use_llm: bool) -> str:
                 "sentence starting 'Use when' that says when to load it. body: markdown with sections 'When to "
                 "use', 'Steps' (numbered, concrete) and 'Checks before finishing'. Under 350 words.",
                 DRAFT_SCHEMA, system="You write agent skills (SKILL.md playbooks). Answer only with JSON.",
-                tag=f"skills-draft-{cap.id}")
+                about=f"{DRAFT_OF}{cap.id}", tag=f"skills-draft-{cap.id}")
             name = re.sub(r"[^a-z0-9-]+", "-", str(ans.get("name") or name).lower()).strip("-") or name
             desc, body = str(ans.get("description") or desc), str(ans.get("body") or body)
-        except Exception as e:  # the template draft stands
-            ctx.llm_log.fall_back(cap.id, e)
+        except Exception:  # the template draft stands; the report says so
+            pass
     return f"---\nname: {name}\ndescription: {desc}\n---\n\n{body.strip()}\n"
 
 
@@ -763,8 +763,6 @@ def ledger(result: SkillsResult, inspections: dict[str, SkillInspection]) -> lis
 
 def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, use_llm: bool = True,
                runs_root: Path | None = None, log=print) -> RunStore:
-    from .pipeline import LLM_NOTE, rules_only_banner
-
     ctx.llm_log = LLMLog()
     caps = load_capabilities(capabilities_file) if capabilities_file else decompose_role(ctx, role)
     if capabilities_file and role:
@@ -796,14 +794,18 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
             (kit / "SKILL.md").write_text(d.draft)
     result = SkillsResult(role=caps.role, decisions=decisions)
     _save("decisions.json", result)
-    text, why = report(caps, index, matches, inspections, result), ctx.llm_log.summary("capability")
-    if why:
-        meta = store.meta()
-        meta.notes.append(f"{LLM_NOTE}skills: {why}")
-        store.save_meta(meta)
+    rated = {m.capability_id for m in matches if any(x.llm_rating is not None for x in m.matches)}
+    meta = store.meta()
+    meta.llm["skills"] = ctx.llm_log.use(
+        w for w, why in ctx.llm_log.about.items() if (why if w.startswith(DRAFT_OF) else w not in rated))
+    store.save_meta(meta)
+    text = report(caps, index, matches, inspections, result)
+    banner = rules_only_banner(meta, "Fix the cause and run it again.")
+    if banner:
         title, _, body = text.partition("\n")
-        text = f"{title}\n\n{rules_only_banner(meta.notes, 'Fix the cause and run it again.')}{body.lstrip()}"
-        log(f"[puzzle] WARNING {meta.notes[-1]}")
+        text = f"{title}\n\n{banner}{body.lstrip()}"
+    for w in llm_warnings(meta):
+        log(f"[puzzle] WARNING {w}")
     store.write_text("SKILLS_REPORT.md", text)
     import json as _json
     store.write_text("skills-ledger.json", _json.dumps(ledger(result, inspections), indent=2))

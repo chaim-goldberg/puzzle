@@ -7,12 +7,21 @@ so `run_stage(store, "decide")` works on a run made yesterday.
 from __future__ import annotations
 
 from collections.abc import Callable
-from functools import wraps
 from pathlib import Path
 
 from .context import Context
-from .llm import LLMLog
-from .models import CallStats, DecisionResult, Ledger, PieceSet, ReadResult, ScoreResult, SearchResult, VerifyResult
+from .llm import LLMLog, llm_warnings, rules_only_banner
+from .models import (
+    CallStats,
+    DecisionResult,
+    Ledger,
+    LLMUse,
+    PieceSet,
+    ReadResult,
+    ScoreResult,
+    SearchResult,
+    VerifyResult,
+)
 from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
@@ -33,50 +42,10 @@ def _tracked(ctx: Context, fn: Callable):
     return out, _merge_llm(ctx, stats, before)
 
 
-LLM_NOTE = "LLM failed in "
-
-
-LLM_STALE = f"{LLM_NOTE}score, since rerun"  # score is redone, but the saved decisions used the old scores
-
-
-def _reports_llm_failures(stage: str):
-    """Stages may fall back to rules when the LLM can't answer, but the run must say it happened."""
-
-    def deco(fn: Callable):
-        @wraps(fn)
-        def inner(ctx: Context, store: RunStore, *a, **kw):
-            ctx.llm_log = LLMLog()
-            out = fn(ctx, store, *a, **kw)
-            why = ctx.llm_log.summary()
-            meta = store.meta()
-            old = [n for n in meta.notes if n.startswith(f"{LLM_NOTE}{stage}")
-                   or (stage == "decide" and n.startswith(LLM_STALE))]
-            notes = [n for n in meta.notes if n not in old]
-            if why:
-                notes.append(f"{LLM_NOTE}{stage}: {why}")
-            elif stage == "score" and old and store.has("decide"):
-                notes.append(f"{LLM_STALE}: the saved decisions still rest on rules-only scores. "
-                             f"Run `puzzle run --resume {store.dir.name} --start-at score`.")
-            if notes != meta.notes:
-                meta.notes = notes
-                store.save_meta(meta)
-            return out
-        return inner
-    return deco
-
-
-def llm_warnings(store: RunStore) -> list[str]:
-    return [n for n in store.meta().notes if n.startswith(LLM_NOTE)]
-
-
-def rules_only_banner(warnings: list[str], fix: str) -> str:
-    """Markdown for the top of a report. Empty when no result rests on rules that the LLM should have checked."""
-    from .report import md
-
-    if not any("rules decided" in w or "rules-only" in w for w in warnings):
-        return ""
-    return ("> **Partly or fully rules only.** This run asked for the LLM and didn't always get it, so fit and picks "
-            f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in warnings) + "\n")
+def _save_llm_use(store: RunStore, stage: str, use: LLMUse) -> None:
+    meta = store.meta()
+    meta.llm[stage] = use
+    store.save_meta(meta)
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -104,11 +73,11 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
     return result
 
 
-@_reports_llm_failures("score")
 def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
-    from .escalate import escalate
+    from .escalate import best_llm_rating, escalate
     from .score import score
 
+    ctx.llm_log = LLMLog()
     pieces = store.load("pieces")
     # escalation rewrites search.json; score always starts from the original first pass so
     # rerunning it is idempotent
@@ -133,6 +102,8 @@ def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
                           "; ".join(f"{k} ({v})" for k, v in weak.items()))
         store.save_meta(meta)
     store.save("score", result, stats)
+    rated = {p.piece_id for p in result.pieces if best_llm_rating(p) is not None}
+    _save_llm_use(store, "score", ctx.llm_log.use(p for p in ctx.llm_log.about if p not in rated))
     return result
 
 
@@ -147,15 +118,19 @@ def stage_read(ctx: Context, store: RunStore, top_n: int | None = None,
     return result
 
 
-@_reports_llm_failures("decide")
 def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> DecisionResult:
     from .decide import decide
 
+    ctx.llm_log = LLMLog()
     pieces = store.load("pieces")
     scores = store.load("score")
     reads = store.load("read")
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
     store.save("decide", result, stats)
+    use = ctx.llm_log.use(p for p, why in ctx.llm_log.about.items() if why)  # one call per piece
+    scored = store.meta().llm.get("score")
+    use.from_scores = scored.rules_only if scored else []
+    _save_llm_use(store, "decide", use)
     for stale in ("verify.json", "VERIFY.md"):  # it checked the old decisions; rerun verify
         store.file(stale).unlink(missing_ok=True)
     return result
@@ -220,7 +195,7 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
     title, _, body = report_md.partition("\n")
     fix = f"Fix the cause, then run `puzzle run --resume {store.dir.name} --start-at score`."
-    banner = rules_only_banner(llm_warnings(store), fix)
+    banner = rules_only_banner(meta, fix)
     if banner:
         report_md = f"{title}\n\n{banner}{body.lstrip()}"
     store.write_text("REPORT.md", report_md)
@@ -264,6 +239,6 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
         elif stage == "report":
             stage_report(ctx, store)
             log(f"  wrote {store.dir}/REPORT.md, ASSEMBLY.md, board.html")
-    for w in llm_warnings(store):
+    for w in llm_warnings(store.meta()):
         log(f"[puzzle] WARNING {w}")
     return store

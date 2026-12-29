@@ -9,6 +9,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from .config import PROJECT_ROOT, load_config
@@ -125,7 +126,7 @@ def skills(
         store = run_skills(ctx, role, capabilities, use_llm=not no_llm, runs_root=runs_dir,
                            log=_say)
     except (RuntimeError, ValueError) as e:
-        console.print(f"[red]{e}[/red]")
+        console.print(f"[red]{escape(str(e))}[/red]")
         raise typer.Exit(1) from None
     finally:
         ctx.close()
@@ -148,7 +149,7 @@ def decompose(
     try:
         ps = stage_decompose(ctx, store, plan, pieces)
     except (RuntimeError, ValueError) as e:  # LLMUnavailable, DecomposeError, PiecesFileError
-        console.print(f"[red]{e}[/red]")
+        console.print(f"[red]{escape(str(e))}[/red]")
         raise typer.Exit(1) from None
     finally:
         ctx.close()
@@ -164,6 +165,7 @@ def _stage_cmd(name: str):
             strategy: str | None = typer.Option(None, help="search only: strategy set"),
             no_llm: bool = typer.Option(False, "--no-llm")):
         from . import pipeline
+        from .llm import llm_warnings
 
         store = resolve_run(run)
         ctx = ctx_from_state(tag=store.run_id, llm="none" if no_llm else None)
@@ -183,7 +185,7 @@ def _stage_cmd(name: str):
                 pipeline.stage_report(ctx, store)
         finally:
             ctx.close()
-        for w in pipeline.llm_warnings(store):
+        for w in llm_warnings(store.meta()):
             _say(f"[puzzle] WARNING {w}")
         console.print(f"[green]{name} done[/green] -> {store.dir}")
     cmd.__doc__ = f"Rerun the {name} stage on a run folder from saved output."
@@ -410,8 +412,6 @@ def check():
                          ".resources | {search: .search.remaining, code_search: .code_search.remaining, core: .core.remaining}"],
                         capture_output=True, text=True)
     console.print(f"      rate limits remaining: {rl.stdout.strip() or rl.stderr.strip()}")
-    from rich.markup import escape
-
     from .llm import ClaudeCLI, probe
 
     if shutil.which("claude") is None:

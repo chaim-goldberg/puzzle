@@ -394,6 +394,11 @@ What changes one level down:
 62. **A hook backs the "no GitHub writes" rule** for agents that have a shell
     (`.claude/hooks/no_github_writes.py`): they run on a machine with a GitHub login and handle repo
     text that may try to steer them. It catches mistakes and simple injection; it is not a sandbox.
+63. **A stage records what its saved result rests on, and warnings are worked out from that** (`LLMUse` in
+    `run.json`). The first two versions counted failed LLM calls. Both were wrong in review: a retry can
+    fail while the kept scores are fine, or work while the kept scores are rules-only. A rejected LLM
+    answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
+    cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
 
 ## Where I departed from the brief, and why
 
