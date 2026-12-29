@@ -170,6 +170,13 @@ verify:                      # metadata-only assembly check after decide (verify
   transitive_copyleft: warn  # warn: risk + confidence cap; block: depend -> adapt/reference
   copyleft_confidence_cap: 0.4
 
+merge:                       # one dependency for several pieces (merge.py); `puzzle merge` runs it by hand
+  enabled: false             # part of every run once issue #3's exit test passes
+  dependency_cost: 0.15      # under half a rating step (0.33): a rule, not a tuned number
+  passes: 3                  # rating passes when the first one finds something
+  readme_chars: 3000
+  max_pieces: 3              # a repo rated high for more other pieces than this is not believed
+
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
   distribution: public       # public (shipping/publishing counts as distribution) | private

@@ -16,6 +16,7 @@ from .models import (
     DecisionResult,
     Ledger,
     LLMUse,
+    MergeResult,
     PieceSet,
     ReadResult,
     ScoreResult,
@@ -186,7 +187,7 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     scored = store.meta().llm.get("score")
     use.from_scores = scored.rules_only if scored else []
     _save_llm_use(store, "decide", use)
-    for stale in ("verify.json", "VERIFY.md"):  # it checked the old decisions; rerun verify
+    for stale in ("verify.json", "VERIFY.md", "merge.json"):  # about the old decisions; rerun verify
         store.file(stale).unlink(missing_ok=True)
     return result
 
@@ -194,6 +195,11 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
 def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     from .verify import apply_verify, verify, verify_markdown
 
+    if store.has("merge"):  # start from the decisions as they were before pieces shared a dependency
+        from .merge import undo_merges
+
+        store.save("decide", undo_merges(store.load("decide"), store.load("merge")))  # type: ignore[arg-type]
+        store.file("merge.json").unlink()
     decisions = store.load("decide")
     pieces = store.load("pieces") if store.has("pieces") else None
     reads = _reads(ctx, store)
@@ -213,6 +219,30 @@ def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
     result.changes = earlier + changes
     store.save("verify", result, stats)
     store.write_text("VERIFY.md", verify_markdown(result))
+    return result
+
+
+def stage_merge(ctx: Context, store: RunStore) -> MergeResult:
+    from .merge import merge_decisions
+    from .verify import verify, verify_markdown
+
+    if store.has("merge"):
+        stage_verify(ctx, store)  # undoes it
+    ctx.llm_log = LLMLog()
+    pieces, scores, decisions = store.load("pieces"), store.load("score"), store.load("decide")
+    reads = _reads(ctx, store)
+    (merged, result), stats = _tracked(ctx, lambda: merge_decisions(ctx, pieces, scores, reads, decisions))  # type: ignore[arg-type]
+    store.save("merge", result, stats)  # first: with the originals saved, a run cut off here can be undone
+    if ctx.llm_log.asked:
+        _save_llm_use(store, "merge", ctx.llm_log.use([]))
+    if result.changes:
+        store.save("decide", merged)
+        if store.has("verify"):  # the same packages minus the dropped ones: check what is left
+            earlier = store.load("verify").changes  # type: ignore[attr-defined]
+            checked, more = _tracked(ctx, lambda: verify(ctx, merged, reads, pieces))  # type: ignore[arg-type]
+            checked.changes = earlier
+            store.save("verify", checked, more)
+            store.write_text("VERIFY.md", verify_markdown(checked))
     return result
 
 
@@ -245,6 +275,10 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
 
     repos = load_repos(ctx.db, sr, scores, reads, decisions)  # stars/descriptions for report + board
     report_md = report_markdown(pieces, sr, scores, reads, decisions, ledger, meta, repos=repos)  # type: ignore[arg-type]
+    if store.has("merge"):
+        from .merge import merge_markdown
+
+        report_md += "\n" + merge_markdown(store.load("merge"))  # type: ignore[arg-type]
     if store.has("verify"):
         from .verify import verify_summary
 
@@ -269,6 +303,10 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
             log: Callable[[str], None] = print) -> RunStore:
     order = STAGE_ORDER[STAGE_ORDER.index(start_at):]
     for stage in order:
+        if stage == "merge" and not ctx.cfg.get_path("merge.enabled", False):
+            if store.has("merge"):
+                stage_verify(ctx, store)  # switched off since: put the original picks back
+            continue
         log(f"[puzzle] stage: {stage}")
         if stage == "pieces":
             ps = stage_decompose(ctx, store, plan_path, pieces_path)
@@ -293,6 +331,9 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
             res = ", ".join(f"{r.ecosystem} {'ok' if r.ok else 'FAILS' if r.ok is False else 'skipped'}"
                             for r in vr.resolves) or "no resolve"
             log(f"  {res}; {len(vr.packages)} packages audited, {flagged} copyleft/source-available deps")
+        elif stage == "merge":
+            mr = stage_merge(ctx, store)
+            log(f"  {mr.dependencies_before} dependencies -> {mr.dependencies_after}")
         elif stage == "ledger":
             continue  # written together with the report
         elif stage == "report":

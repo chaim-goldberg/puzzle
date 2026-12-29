@@ -140,6 +140,18 @@ def score(ctx: Context, pieces: PieceSet, search: SearchResult) -> ScoreResult:
 # ---------------------------------------------------------------------------
 
 
+def rescope(ctx: Context, piece: Piece, base: CandidateScore) -> CandidateScore:
+    """The same repo for another piece: gates, star floor, license and language are worked out again, what was
+    measured about the repo itself is kept. It has no fit part: whether it does this piece is not known here."""
+    scfg, now = ctx.cfg.get("score", {}), datetime.now(UTC)
+    st = _cheap_pass(ctx, piece, Candidate(repo_id=base.repo_id, full_name=base.full_name, rank=1), scfg, now, 0.0, 1)
+    st.parts |= {p.name: p.model_copy(deep=True) for p in base.parts if p.name in ("health", "adoption", "authenticity")}
+    for f in base.flags:
+        if f not in ("below-floor", "other-language"):
+            st.flag(f)
+    return _finish(st, None, scfg, {p.name: p.weight for p in base.parts if p.name != "fit"}, now)
+
+
 def _load_repo(ctx: Context, c: Candidate) -> tuple[Repo, str | None]:
     repo = ctx.db.get_repo(c.repo_id)
     if repo:

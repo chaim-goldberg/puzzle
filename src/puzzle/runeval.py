@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .context import Context
 from .evaluate import load_fixture
+from .models import Mode
 from .runstore import RunStore
 
 _STOP = {"a", "an", "the", "and", "or", "of", "to", "for", "from", "in", "on", "with", "into",
@@ -88,6 +89,10 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
     sc_by = {p.piece_id: p for p in scores.pieces}  # type: ignore[attr-defined]
     d_by = {d.piece_id: d for d in decisions.decisions}  # type: ignore[attr-defined]
 
+    moved = {c.piece_id: c for c in store.load("merge").changes} if store.has("merge") else {}  # type: ignore[attr-defined]
+    covers = Path(fixture).with_name("coverage.yaml")  # which repo does another piece's whole job
+    covers_by = (load_fixture(covers).get("plans") or {}) if moved and covers.exists() else {}
+
     rows: list[dict] = []
     for p in pieces.pieces:  # type: ignore[attr-defined]
         f = mapping.get(p.id)
@@ -132,22 +137,29 @@ def check_run(ctx: Context, run_dir: str | Path, fixture: str | Path) -> tuple[s
                 f"{x.name} {x.value:.2f}" for x in cs.parts if x.name in ("fit", "health", "popularity")) + ")"
         elif outcome == "decided-away" and d:
             why = d.rule_trace[-1].effect if d.rule_trace else d.decided_by
+        if p.id in moved and outcome != "pick":
+            c = moved[p.id]
+            key = {k.lower(): v for k, v in (covers_by.get(str(f["plan"])) or {}).items()}
+            says = ((key.get(c.after.lower()) or {}).get(str(f["id"])) or {}).get("covers", "nothing")
+            outcome = "covered" if says == "yes" else "moved"
+            why = f"shares {c.after}, was {c.before}; the coverage key says {says}"
         rows.append({
             "piece": p.id, "title": p.title, "testset": f["id"], "answers": ", ".join(f.get("answers", [])),
             "picked_by": f.get("picked_by"), "mode": d.mode.value if d else None, "pick": d.pick if d else None,
             "outcome": outcome, "search_rank": search_rank, "score_rank": score_rank, "why": why,
         })
 
-    md = _markdown(store, rows, plan_ids)
+    md = _markdown(store, rows, plan_ids, len({d.pick_repo_id for d in d_by.values() if d.mode == Mode.DEPEND}))
     return md, rows
 
 
-def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
+def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None, dependencies: int) -> str:
     matched = [r for r in rows if r.get("testset")]
     counts: dict[str, int] = {}
     for r in matched:
         counts[r["outcome"]] = counts.get(r["outcome"], 0) + 1
     order = ["pick", "acceptable", "decided-away", "outranked", "gated", "not-found"]
+    order += [k for k in ("covered", "moved") if k in counts]
     lines = [
         f"# Test-set check: `{store.run_id}`",
         "",
@@ -160,7 +172,11 @@ def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
         "search-run-1's reasonable alternatives; otherwise the stage that lost it: *decided-away* "
         "(score ranked it first, decide chose otherwise), *outranked* (scored below another "
         "candidate), *gated* (a hard gate removed it), *not-found* (search never surfaced it). "
-        "26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow.",
+        "26 of 30 test-set answers are Claude's picks, not ground truth: a miss can mean the key is narrow."
+        + (" After a merge: *covered* = shares another piece's repo, and coverage.yaml says that repo does this job; "
+           "*moved* = shares one and the key doesn't say so." if "covered" in counts or "moved" in counts else ""),
+        "",
+        f"Distinct dependencies: {dependencies}.",
         "",
         "| Run piece | Test piece | Known-good | Decision | Outcome | Search rank | Score rank | Why |",
         "|---|---|---|---|---|---|---|---|",

@@ -1,0 +1,39 @@
+# Test-set plan 6, copied from tests/fixtures/testset.yaml without its answers. Used to test merging (#3).
+plan: Document Q&A app (RAG)
+defaults: {language: python}
+pieces:
+  - id: 6a
+    title: Extract text from PDF files
+    size: small_focused
+    query: pdf parser language:python
+    long: pdf text extraction language:python
+    alternates: [pdf text extraction, pdf reader, extract pdf text]
+    topics: [pdf, pdf-parser]
+  - id: 6b
+    title: Split long text into chunks for embeddings
+    size: small_focused
+    query: text splitter
+    long: text splitter chunking embeddings
+    alternates: [text chunking, chunking embeddings, document splitter]
+    topics: [text-splitter, chunking]
+  - id: 6c
+    title: Local vector database for embeddings
+    size: big_standard
+    query: vector database
+    long: vector database embeddings
+    alternates: [vector search, embeddings database, similarity search]
+    topics: [vector-database, vector-search]
+  - id: 6d
+    title: Turn sentences into embeddings
+    size: big_standard
+    query: sentence embeddings language:python
+    long: sentence embeddings language:python
+    alternates: [text embeddings, sentence similarity, embedding model]
+    topics: [sentence-embeddings, text-embeddings]
+  - id: 6e
+    title: Convert PDF, Word and slides to Markdown
+    size: big_standard
+    query: document markdown
+    long: convert documents to markdown
+    alternates: [document conversion, pdf to markdown, docx to markdown]
+    topics: [document-conversion, pdf-to-markdown]

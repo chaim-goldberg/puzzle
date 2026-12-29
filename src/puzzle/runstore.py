@@ -28,6 +28,7 @@ from .models import (
     CallStats,
     DecisionResult,
     Ledger,
+    MergeResult,
     PieceSet,
     ReadResult,
     RunMeta,
@@ -45,10 +46,11 @@ STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "read": ("reads.json", ReadResult),
     "decide": ("decisions.json", DecisionResult),
     "verify": ("verify.json", VerifyResult),
+    "merge": ("merge.json", MergeResult),
     "ledger": ("puzzle-ledger.json", Ledger),
 }
 
-STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "ledger", "report"]
+STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "merge", "ledger", "report"]
 
 
 def slugify(text: str, maxlen: int = 40) -> str:

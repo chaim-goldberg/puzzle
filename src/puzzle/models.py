@@ -469,3 +469,40 @@ class VerifyResult(BaseModel):
     changes: list[VerifyChange] = Field(default_factory=list)  # what verify did to decisions
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)
+
+
+# ---------------------------------------------------------------------------
+# Stage 6c: merge (one dependency for several pieces; off by default)
+# ---------------------------------------------------------------------------
+
+
+class CoverRating(BaseModel):
+    """How well a repo picked for one piece does another piece's whole job."""
+
+    piece_id: str
+    repo_id: int
+    full_name: str
+    passes: list[int] = Field(default_factory=list)  # each rating as answered, 0..3
+    rating: float = 0.0  # their mean, a pass without a real quote counting as 0
+    quote: str = ""  # from the repo's README
+    rejected: str = ""  # why it was not used
+
+
+class MergeChange(BaseModel):
+    piece_id: str
+    before: str
+    after: str
+    shared_with: list[str]  # the pieces `after` was already picked for
+    rating: float
+    quote: str
+
+
+class MergeResult(BaseModel):
+    dependencies_before: int = 0
+    dependencies_after: int = 0
+    ratings: list[CoverRating] = Field(default_factory=list)
+    changes: list[MergeChange] = Field(default_factory=list)
+    originals: list[Decision] = Field(default_factory=list)  # every decision it touched, as it was
+    notes: list[str] = Field(default_factory=list)
+    created_at: str = Field(default_factory=now_iso)
+    stats: CallStats = Field(default_factory=CallStats)
