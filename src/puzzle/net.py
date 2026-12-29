@@ -260,6 +260,31 @@ def classify(url: str) -> str:
     return "other"
 
 
+# Hosts that answer an API call in JSON or not at all (GitHub also serves plain text when Accept asks for it).
+_JSON_API = re.compile(r"^https?://(?:api\.github\.com/|registry\.npmjs\.org/|pypi\.org/pypi/|crates\.io/api/|api\.deps\.dev/|api\.osv\.dev/)")
+
+
+def _checked(url: str, headers: dict[str, str], resp: Response) -> Response:
+    """A 200 that should be JSON and isn't (a hotel login page, a proxy's notice, half a body, nothing) is no answer:
+    report it like a network failure, so nothing reads it as "nothing found" and it is never cached."""
+    accept = headers.get("Accept", "json")
+    if resp.status != 200 or "json" not in accept or not _JSON_API.match(url):
+        return resp
+    try:
+        json.loads(resp.body)
+    except ValueError:
+        return Response(599, {}, "network error: the answer is not JSON", url, raw_bytes=resp.raw_bytes)
+    return resp
+
+
+_CUT_SHORT = re.compile(r'"incomplete_results"\s*:\s*true')
+
+
+def cut_short(resp: Response) -> bool:
+    """GitHub's search ran out of time and says so: what it did not list may still exist."""
+    return resp.ok and classify(resp.url) in ("search", "code_search") and bool(_CUT_SHORT.search(resp.body[:300]))
+
+
 _STAT_FIELD = {"search": "search_calls", "code_search": "code_search_calls", "core": "core_calls"}
 
 
@@ -349,7 +374,11 @@ class Fetcher:
             if self.limiter:
                 self.limiter.wait(resource)
             t0 = time.time()
-            resp = self.transport.request(method, url, headers, body)
+            try:
+                resp = _checked(url, headers, self.transport.request(method, url, headers, body))
+            except NetError:
+                self._search_failed(resource)
+                raise
             ms = int((time.time() - t0) * 1000)
             self._account(resource, False, resp.raw_bytes)
             self.db.log_call(resource, url, False, resp.status, resp.raw_bytes, ms, self.tag)
@@ -359,14 +388,24 @@ class Fetcher:
                 break
             time.sleep(retry_after)
 
-        if cache_on and (resp.ok or resp.status == 404):
+        if not resp.ok or cut_short(resp):
+            self._search_failed(resource)
+        if cache_on and (resp.ok or resp.status == 404) and not cut_short(resp):
             keep = {k: v for k, v in resp.headers.items() if k in ("link", "content-type", "location")}
             self.db.cache_put(key, url, resp.status, keep, resp.body, self.ttl_for(cache_kind))
         return resp
 
+    def _search_failed(self, resource: str) -> None:
+        if resource in ("search", "code_search"):
+            with self._total_lock:
+                for s in [*self._trackers.stack, self.total]:
+                    s.failed_searches += 1
+
     def _retry_delay(self, resp: Response, attempt: int) -> float | None:
         if attempt > self.retries:
             return None
+        if cut_short(resp):
+            return self.backoff if attempt == 1 else None  # one more try, then take what it found
         if resp.status in (403, 429):
             body = resp.body.lower()
             if "rate limit" not in body and "abuse" not in body and resp.status == 403:

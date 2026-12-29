@@ -18,6 +18,7 @@
     "pieces": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -31,6 +32,7 @@
     "search": {
       "search_calls": 8,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 215,
@@ -44,6 +46,7 @@
     "score": {
       "search_calls": 4,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 85,
       "other_calls": 33,
       "cached_calls": 52,
@@ -57,6 +60,7 @@
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 59,
       "other_calls": 16,
       "cached_calls": 204,
@@ -70,6 +74,7 @@
     "decide": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -83,6 +88,7 @@
     "verify": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 214,
@@ -96,6 +102,7 @@
     "report": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -104,9 +111,10 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0039942264556884766
+      "seconds": 0.029992103576660156
     }
   },
+  "llm": {},
   "notes": [
     "escalated search for weak pieces: fuzzy-matching (best fit 0.70 -> 0.70, rating 2 -> 2: nothing better, first pass kept); app-updater (best fit 0.72 -> 0.89, rating 2 -> 3: kept); architecture-animation (best fit 0.74 -> 0.72, rating 2 -> 2: nothing better, first pass kept); screen-recorder (best fit 0.64 -> 0.75, rating 2 -> 3: kept)"
   ]

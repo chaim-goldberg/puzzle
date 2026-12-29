@@ -27,7 +27,7 @@ from .identity import (
     install_command,
     install_target,
     primary,
-    scrub,
+    printable,
     status_note,
     usable,
     why_no_package,
@@ -49,6 +49,7 @@ from .models import (
     ScoreResult,
     SizeClass,
 )
+from .prose import plan_text
 
 log = logging.getLogger(__name__)
 
@@ -266,6 +267,15 @@ class _Plan:
         self.prefs: list[Mode] = []
 
 
+def _flagged(piece: Piece, s: CandidateScore, read: ReadReport | None) -> str:
+    """What the registries hold against the package this piece would install. The repo's other packages don't
+    count, unless it isn't known which one it would be."""
+    if read is None or not read.registry:
+        return ""
+    target = install_target(piece.language, s.full_name, read)
+    return "; ".join(f"{k} {v}" for k, v in read.registry.items() if target is None or k == f"{target.ecosystem}:{target.name}")
+
+
 def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
                 reads: dict[int, ReadReport], policy: dict) -> _Plan:
     plan = _Plan()
@@ -279,10 +289,9 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
             s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
 
-    # Rule 0: the package registry says the package is deprecated -> no new dependency on it,
-    # and a healthy candidate that clears the reuse bar goes first
-    deprecated = {s.repo_id: "; ".join(f"{k} {v}" for k, v in reads[s.repo_id].registry.items())
-                  for s in cands if reads.get(s.repo_id) is not None and reads[s.repo_id].registry}
+    # Rule 0: the registry says the package is deprecated, or OSV that its current version is malware
+    # -> no new dependency on it, and a healthy candidate that clears the reuse bar goes first
+    deprecated = {s.repo_id: why for s in cands if (why := _flagged(piece, s, reads.get(s.repo_id)))}
     for rid in deprecated:
         if Mode.DEPEND in plan.allowed[rid]:
             plan.allowed[rid].remove(Mode.DEPEND)
@@ -294,9 +303,10 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         if alt is not None:
             cands.remove(alt)
             cands.insert(0, alt)
-            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, not deprecated) goes first"
-            plan.notes.append(f"{top.full_name} scored highest, but its package registry marks it "
-                              f"deprecated ({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
+            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, no such problem) goes first"
+            what = "is listed as malware" if " malware: " in deprecated[top.repo_id] else "is marked deprecated in its registry"
+            plan.notes.append(f"{top.full_name} scored highest, but its package {what} "
+                              f"({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
         plan.trace.append(RuleStep(rule="0 registry status", effect=effect))
 
     # Rule 1: reuse threshold
@@ -709,10 +719,8 @@ def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport
             else:
                 trace.append(RuleStep(rule="llm", effect="LLM agreed with the rules"))
             pick, runner = new_pick, new_runner
-            # it reads READMEs, so its prose can repeat an install command nobody proved
-            proven = {(i.ecosystem, i.name) for c in shown for i in usable(reads.get(c.repo_id))}
-            reason = scrub(str(llm_ans.get("reason") or "").strip(), proven) or None
-            extra_risks = [scrub(str(r), proven) for r in (llm_ans.get("risks") or []) if str(r).strip()]
+            reason = str(llm_ans.get("reason") or "").strip() or None
+            extra_risks = [str(r) for r in (llm_ans.get("risks") or []) if str(r).strip()]
             try:
                 confidence = round(min(max(float(llm_ans.get("confidence", confidence)), 0.0), 1.0), 2)
             except (TypeError, ValueError):
@@ -760,8 +768,9 @@ def decide(ctx: Context, pieces: PieceSet, scores: ScoreResult, reads: ReadResul
             futs = {p.id: ex.submit(_ask_llm, ctx, p, pl, read_by_id, policy) for p, pl in todo}
             for pid, f in futs.items():
                 answers[pid] = f.result()
-    decisions = []
+    decisions, plan = [], plan_text(pieces)
     for p, pl in plans:
         ans, shown, err = answers.get(p.id, (None, list(pl.cands[:3]), ""))
-        decisions.append(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err))
+        # printable: reasons, risks and the rule trace quote models and registries
+        decisions.append(printable(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err), p.language, read_by_id, plan=plan))
     return DecisionResult(decisions=decisions, policy=policy)

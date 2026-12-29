@@ -160,6 +160,7 @@ class Candidate(BaseModel):
 class CallStats(BaseModel):
     search_calls: int = 0
     code_search_calls: int = 0
+    failed_searches: int = 0  # searches GitHub refused, never answered or cut short
     core_calls: int = 0
     other_calls: int = 0  # deps.dev, osv, npm...
     cached_calls: int = 0
@@ -357,7 +358,13 @@ class Decision(BaseModel):
     decided_by: str = "rules"  # "rules" | "rules+llm:<backend>"
 
 
+# Said once near the top of every output: no filter on free text can be complete
+TRUST_NOTE = ("Puzzle only checks the Install line. Other text comes from repo owners or an AI model, "
+              "so don't install a package just because it's named there.")
+
+
 class DecisionResult(BaseModel):
+    note: str = TRUST_NOTE
     decisions: list[Decision]
     policy: dict[str, Any] = Field(default_factory=dict)
     created_at: str = Field(default_factory=now_iso)
@@ -394,6 +401,7 @@ class LedgerEntry(BaseModel):
 
 
 class Ledger(BaseModel):
+    note: str = TRUST_NOTE
     project: str
     generated_at: str = Field(default_factory=now_iso)
     generator: str = "puzzle"

@@ -22,5 +22,5 @@ Requirements: `RapidFuzz`, `librosa`, `moviepy`, `musicbrainzngs`
 
 | Piece | Before | After | Why |
 |---|---|---|---|
-| `1b` | depend | adapt | pypi package `cua-workspace` is not published, so it can't be installed |
+| `1b` | depend | adapt | its pypi package is not published, so it can't be installed |
 | `1a` | depend | reference | no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm |

@@ -133,7 +133,7 @@
       "piece_id": "1b",
       "before": "depend",
       "after": "adapt",
-      "why": "pypi package `cua-workspace` is not published, so it can't be installed"
+      "why": "its pypi package is not published, so it can't be installed"
     },
     {
       "piece_id": "1a",
