@@ -228,7 +228,7 @@ def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None =
             if not d or d.mode != Mode.DEPEND or any(r.rule.startswith("verify:") for r in d.rule_trace):
                 continue  # already applied (verify rerun on the same decisions)
             if chk.published is False:
-                downgrade(d, f"{chk.ecosystem} package `{chk.package}` is not published, so it can't be installed",
+                downgrade(d, f"its {chk.ecosystem} package is not published, so it can't be installed",
                           "verify: unpublished package")
             elif chk.flagged:
                 why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} (copyleft/source-available)"

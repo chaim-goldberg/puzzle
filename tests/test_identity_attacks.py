@@ -258,6 +258,7 @@ def unproven_names(folder) -> list[str]:
         text = (folder / f).read_text()
         for q in queries:  # the board lists Puzzle's own searches, such as "npm:date library"
             text = text.replace(json.dumps(q), "")
+        text = text.replace("npm:'npm registry'", "")  # the board script's label for that kind of search
         for name in re.findall(r"(?<![\w.])((?:npm|pypi|cargo):@?[A-Za-z0-9][\w./-]*[\w])", text):
             if name.lower() not in proven:
                 bad.append(f"{f}: {name}")

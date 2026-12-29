@@ -76,10 +76,17 @@ def test_an_unconfirmed_package_needs_its_warning():
 @pytest.mark.parametrize("text", [
     "Uses uv in CI", "Go ahead and get it.", "Yarn and bun users can add plugins.", "Uses poetry, run by volunteers.", "A Go HTTP router.",
     "zz-squat-pkg is a fork of it.", "Snap windows to a grid", "A Ruby gem, a Docker image and a crate for cargo.", "music composer for iOS",
-    "APK updater for Android 12+", "Compatible with Docker Compose.", "Bundle size matters - 2 KB", "Drag-and-drop, state-of-the-art",
+    "It has 358 contributors, 93,293 npm dependents and 48,619 stars.", "Its npm package has 0 dependents.", "2k PyPI downloads a day.",
+    "its npm package is not published, so it can't be installed", "APK updater for Android 12+", "Compatible with Docker Compose.", "Bundle size matters - 2 KB", "Drag-and-drop, state-of-the-art",
 ])
 def test_ordinary_sentences_stay(text):
     assert p.text(text) == text
+
+
+@pytest.mark.parametrize("text", ["0 npm dependents, npm i zz-squat-pkg", "npm downloads zz-squat-pkg from npm", "Its npm package has 2 dependents: add zz-squat-pkg via npm",
+                                  "its npm package zz-squat-pkg is on npm, 9 npm dependents"])
+def test_a_harmless_fact_carries_nothing_along(text):
+    assert "zz-squat-pkg" not in p.text(text)
 
 
 @pytest.mark.parametrize("text", ["The npm package is installed by 3k people.", "It uses npm.", "A pip-installable package.", "Not a plain npm install."])
