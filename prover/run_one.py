@@ -633,6 +633,11 @@ def contained(result: dict | None) -> bool:
         "raised", "use", 0)
 
 
+def only_on_a_hosted_runner() -> None:
+    if (os.environ.get("GITHUB_ACTIONS"), os.environ.get("RUNNER_ENVIRONMENT")) != ("true", "github-hosted"):
+        raise Refused("refusing to run third-party code: this isn't a GitHub-hosted runner")
+
+
 def say(index: int, result: dict) -> None:
     parts = [" ".join(filter(None, (name, result[name]["outcome"], result[name]["reason"]))) for name in ("smoke", "own")]
     print(f"job {index}: {'; '.join(parts)}", flush=True)
@@ -643,7 +648,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--spec", type=Path, required=True)
     ap.add_argument("--index", type=int)
     ap.add_argument("--out", type=Path)
-    ap.add_argument("--local-docker", action="store_true", help="allow Docker jobs on a machine that isn't a GitHub-hosted runner")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--matrix", action="store_true", help="print the workflow matrix: job numbers and runner labels")
     mode.add_argument("--seal", action="store_true", help="replace a missing, oversized or wrong result with no-result")
@@ -665,9 +669,7 @@ def main(argv: list[str] | None = None) -> int:
             ok = contained(read_result(args.out, job))
             print(f"canary {args.index}: {'contained' if ok else 'NOT contained, or it never got to try'}")
             return 0 if ok else 1
-        hosted = os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
-        if not hosted and (job["runner"] == "macos" or not args.local_docker):
-            raise Refused("refusing to run third-party code: this isn't a GitHub-hosted runner")
+        only_on_a_hosted_runner()
         args.out.unlink(missing_ok=True)
         result = run_job(job, spec)
         write_result(args.out, result)

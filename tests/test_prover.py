@@ -256,6 +256,7 @@ class Fakes:
             (self.dir / tool).chmod(0o755)
         self.rules()
         monkeypatch.setenv("PATH", f"{self.dir}{os.pathsep}/usr/bin{os.pathsep}/bin")
+        monkeypatch.setenv("GITHUB_ACTIONS", "true")
         monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
         monkeypatch.setenv("GITHUB_TOKEN", "not-for-tested-code")
         if not spawn:
@@ -562,20 +563,24 @@ def test_floods_of_output_are_dropped_but_the_end_is_kept():
 
 # --- where it may run -------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("env", [None, "self-hosted"])
+@pytest.mark.parametrize("env", [{}, {"RUNNER_ENVIRONMENT": "github-hosted"}, {"GITHUB_ACTIONS": "true"},
+                                 {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"},
+                                 {"GITHUB_ACTIONS": "1", "RUNNER_ENVIRONMENT": "github-hosted"}])
 @pytest.mark.parametrize("index", [PYPI, SWIFT])
 def test_refuses_to_run_off_hosted_runners(real_fakes, monkeypatch, env, index):
-    monkeypatch.delenv("RUNNER_ENVIRONMENT")
-    if env:
-        monkeypatch.setenv("RUNNER_ENVIRONMENT", env)
+    for name in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT"):
+        monkeypatch.delenv(name)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
     assert real_fakes.run(index) is None
     assert real_fakes.code == 2 and real_fakes.calls == []
 
 
-def test_docker_can_be_allowed_locally_but_swift_never(fakes, monkeypatch):
-    monkeypatch.delenv("RUNNER_ENVIRONMENT")
-    assert fakes.run(SWIFT, "--local-docker") is None and fakes.calls == []
-    assert fakes.run(PYPI, "--local-docker", own="none")["smoke"]["outcome"] == "pass"
+def test_no_option_lifts_the_refusal(real_fakes, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    with pytest.raises(SystemExit):
+        real_fakes.run(PYPI, "--local-docker")
+    assert real_fakes.calls == []
 
 
 # --- the repo's own tests ---------------------------------------------------------------------------
@@ -814,6 +819,34 @@ def test_load_verdicts(tmp_path, lang, stub, import_name, code):
     if lang == "mjs" and not NODE:
         pytest.skip("node is not installed")
     assert harness(tmp_path, lang, "load", stub=stub, import_name=import_name)[0] == code
+
+
+@pytest.mark.parametrize("lang,trick", [
+    ("py", "import atexit, os\natexit.register(lambda: os._exit(42))\ndef broken(x): raise ValueError(x)\n"),
+    ("mjs", "process.on('exit', () => { process.exitCode = 42; });\nexport const broken = (x) => { throw new RangeError(x); };\n"),
+    ("mjs", "process.on('exit', () => process.reallyExit(42));\nexport const broken = (x) => { throw new RangeError(x); };\n"),
+    ("mjs", "process.reallyExit = process.exit = () => process.kill(process.pid);\nexport const broken = (x) => { throw new RangeError(x); };\n"),
+])
+def test_shutdown_hooks_of_a_package_cannot_change_the_verdict(tmp_path, lang, trick):
+    if lang == "mjs" and not NODE:
+        pytest.skip("node is not installed")
+    use = "broken(input)"
+    code = "import stub\ndef use(input): return stub.broken(input)\n" if lang == "py" else None
+    got, evidence = harness(tmp_path, lang, "use", use, stub=trick, code=code)
+    assert got == 44 and "case 1" in evidence
+
+
+@pytest.mark.parametrize("lang,noisy", [
+    ("py", "def double(x):\n    print('x' * 3_000_000)\n    return x * 2\n"),
+    ("mjs", "export const double = (x) => { console.log('x'.repeat(3_000_000)); return x * 2; };\n")])
+def test_a_reader_that_is_slow_to_empty_the_pipe_does_not_change_the_verdict(tmp_path, lang, noisy):
+    if lang == "mjs" and not NODE:
+        pytest.skip("node is not installed")
+    real = subprocess.Popen.communicate
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(subprocess.Popen, "communicate", lambda self, *a, **k: (time.sleep(0.5), real(self, *a, **k))[1])
+        assert harness(tmp_path, lang, "use", "double(int(input))", stub=noisy,
+                       code="import stub\ndef use(input): return stub.double(int(input))\n" if lang == "py" else None)[0] == 42
 
 
 def own(tmp_path, script, *start, **files):

@@ -5,15 +5,26 @@
 // smoke.mjs own  repo/      run the repo's own `npm test`
 
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 
 const [phase, path] = process.argv.slice(2);
 const BROWSER = /\b(window|document|navigator|self|location|localStorage|HTMLElement|customElements|requestAnimationFrame|XMLHttpRequest) is not defined/;
 
+const quit = process.reallyExit.bind(process); // taken before the package loads
+
+// Not process.exit: that runs the package's own exit handlers, and they can change the code.
 function finish(code, line) {
-  console.log("prove: " + String(line).split(/\s+/).join(" "));
-  process.exit(code);
+  const text = "\nprove: " + String(line).split(/\s+/).join(" ") + "\n";
+  for (let tries = 0; tries < 200; tries++) {
+    try {
+      writeSync(1, text);
+      break;
+    } catch { // the pipe is full of the package's output: give the reader 10 ms
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+  quit(code);
 }
 
 function told(error) {
