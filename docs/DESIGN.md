@@ -384,12 +384,16 @@ What changes one level down:
 59. **Worktrees branch from the local HEAD** (`worktree.baseRef: head` in `.claude/settings.json`), not
     from `origin/main`. Work is stacked on unmerged branches, and the default base would silently
     drop it.
-60. **One evidence store for all worktrees**: `PUZZLE_DATA_DIR` moves the SQLite file and the
-    rate-limit files beside it, so parallel agents share one cache and one request budget. Runs and
-    evals stay in the worktree that made them.
+60. **One evidence store for all worktrees**: a linked worktree uses the main checkout's SQLite file
+    and the rate-limit files beside it, so parallel agents share one cache and one request budget
+    (`PUZZLE_DATA_DIR` overrides). Runs and evals stay in the worktree that made them.
 61. **The held-out exam is not in the repo.** A public exam gets tuned to sooner or later, by a person
     or by an agent that greps. The repo holds its SHA-256 and aggregate scores; the pieces stay in the
-    git-ignored `private/holdout/`, which worktrees don't receive.
+    git-ignored `private/holdout/`, which worktrees don't receive. It has its own evidence store too,
+    because search URLs and piece ids are logged.
+62. **A hook backs the "no GitHub writes" rule** for agents that have a shell
+    (`.claude/hooks/no_github_writes.py`): they run on a machine with a GitHub login and handle repo
+    text that may try to steer them. It catches mistakes and simple injection; it is not a sandbox.
 
 ## Where I departed from the brief, and why
 

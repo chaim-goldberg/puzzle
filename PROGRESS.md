@@ -23,7 +23,7 @@ lint and the offline tests on every push and pull request.
 | Verify stage: uv wheels-only resolve, deps.dev transitive licenses, unpublished-package downgrade | done |
 | `puzzle skills`: role → published agent skills → install/adapt/reference/build + kit | done |
 
-`uv run pytest -q` → 235 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
+`uv run pytest -q` → 263 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
 
 ## Results to compare against
 

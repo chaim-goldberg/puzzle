@@ -4,6 +4,12 @@ description: Keeps README, DESIGN and PROGRESS true to the code. Use at the end 
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 isolation: worktree
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_github_writes.py"
 ---
 
 You make the docs match the code. Follow AGENTS.md. Edit only `*.md` files outside `runs/`, `evals/`,

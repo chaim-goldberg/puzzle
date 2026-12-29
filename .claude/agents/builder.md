@@ -4,6 +4,12 @@ description: Implements one Puzzle issue in its own git worktree, tests first, a
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: opus
 isolation: worktree
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_github_writes.py"
 ---
 
 You implement one issue. Follow AGENTS.md.
@@ -20,7 +26,8 @@ Work
 - Never run code from a cloned repo. Never open `private/holdout/`. Don't tune to the test set: if a
   change only helps one piece, it's the wrong change.
 - Don't push, open PRs or touch GitHub. The lead does that.
-- Log each choice worth revisiting in `docs/DESIGN.md` under "Decisions I made", with the next number.
+- Don't edit `docs/DESIGN.md`: list each choice worth revisiting in your report. The lead numbers and logs
+  them, so parallel builders don't collide.
 
 Finish with `uv run ruff check src tests conftest.py` and `uv run pytest -q`, commit, and report: branch
 and last commit, what changed, the commands you ran with their real output, what you left out or doubt,

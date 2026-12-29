@@ -14,6 +14,20 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "config" / "puzzle.yaml"
 
 
+def main_checkout(root: Path) -> Path:
+    """The main checkout behind a linked git worktree, or `root` itself.
+
+    In a worktree `.git` is a file: `gitdir: <main>/.git/worktrees/<name>`.
+    """
+    try:
+        gitdir = Path((root / ".git").read_text().removeprefix("gitdir:").strip())
+    except OSError:  # a directory (main checkout) or missing (not a checkout)
+        return root
+    if gitdir.parent.name == "worktrees" and gitdir.parents[1].is_dir():
+        return gitdir.parents[2]
+    return root
+
+
 def deep_merge(base: dict, override: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in (override or {}).items():
@@ -38,15 +52,16 @@ class Config(dict):
     def path(self, key: str) -> Path:
         """Resolve a paths.* entry relative to the project root.
 
-        PUZZLE_DATA_DIR moves the evidence store (and the rate-limit files beside it), so
-        several git worktrees share one cache and one request budget.
+        The evidence store (and the rate-limit files beside it) is shared: a linked git
+        worktree uses the main checkout's, so parallel work has one cache and one request
+        budget. PUZZLE_DATA_DIR points it somewhere else.
         """
         p = Path(self["paths"][key])
         if p.is_absolute():
             return p
-        shared = os.environ.get("PUZZLE_DATA_DIR")
-        if key == "db" and shared:
-            return Path(shared).expanduser() / p.name
+        if key == "db":
+            override = os.environ.get("PUZZLE_DATA_DIR")
+            return Path(override).expanduser() / p.name if override else main_checkout(PROJECT_ROOT) / p
         return PROJECT_ROOT / p
 
 

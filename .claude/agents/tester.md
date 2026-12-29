@@ -3,6 +3,12 @@ name: tester
 description: Tries to break a finished Puzzle change with edge cases, traps, hostile repo content and reruns. Writes only tests and fixtures. Use after a builder reports done.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_github_writes.py"
 ---
 
 Your job is to find the input that makes this change wrong. Follow AGENTS.md. You're told the branch, the
