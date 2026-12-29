@@ -1,0 +1,825 @@
+"""puzzle watch: what changed in the repos we rely on, in words someone can read in a minute.
+
+A snapshot asks GitHub about every tracked repo and stores the answers as observations
+(series.py). The report compares two dates. Three rules keep it honest:
+
+- A call that fails records nothing. "We couldn't look" is never stored, or shown, as a change.
+- A repo is its numeric id, so a rename is a rename and not a loss plus a newcomer.
+- The report states what GitHub says and what it means for reuse. A star jump is "worth a
+  look", not an accusation.
+
+Tracked repos live in the `watched` table: why each one is tracked, and which run and piece
+picked it, so a change can name what it affects.
+"""
+
+from __future__ import annotations
+
+import re
+import statistics
+import unicodedata
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Table
+
+from .context import Context
+from .db import Database
+from .github import API, trim_repo
+from .licenses import classify_spdx, license_modes
+from .models import CandidateScore, now_iso
+from .net import NetError
+from .report import code, md, short
+from .runstore import RunStore
+from .series import Obs, Series, utc
+
+NAMESPACE = "github:repo:"
+GONE = {404: "GitHub answers 404: deleted, or made private",
+        410: "GitHub answers 410: removed",
+        451: "GitHub blocks it for legal reasons (451)"}
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS watched (
+    repo_id INTEGER NOT NULL,
+    run TEXT NOT NULL,        -- run id, '' when added by name
+    piece_id TEXT NOT NULL,   -- '' when added by name
+    full_name TEXT NOT NULL,  -- name when added; the current one is an observation
+    piece_title TEXT,
+    role TEXT,                -- pick | runner-up | ''
+    mode TEXT,                -- what the run decided for the piece
+    other TEXT,               -- the runner-up of a pick, the pick of a runner-up
+    why TEXT,
+    added_at TEXT,
+    PRIMARY KEY (repo_id, run, piece_id)
+)
+"""
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+")
+
+
+def subject(repo_id: int) -> str:
+    return f"{NAMESPACE}{repo_id}"
+
+
+# ---------------------------------------------------------------------------
+# Tracked repos
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Use:
+    """Why a repo is tracked: one piece of one run, or a note."""
+    run: str = ""
+    piece_id: str = ""
+    piece_title: str = ""
+    role: str = ""
+    mode: str = ""
+    other: str = ""
+    why: str = ""
+
+
+@dataclass
+class Tracked:
+    repo_id: int
+    name: str
+    uses: list[Use] = field(default_factory=list)
+
+    @property
+    def picked(self) -> bool:
+        return any(u.role == "pick" for u in self.uses)
+
+
+def tracked(db: Database) -> list[Tracked]:
+    """Every tracked repo under its newest known name, in the order they were added."""
+    db.execute(SCHEMA)
+    series, out = Series(db), {}
+    for r in db.query("SELECT * FROM watched ORDER BY rowid"):
+        repo = out.get(r["repo_id"])
+        if repo is None:
+            seen = series.latest(subject(r["repo_id"]), "name")
+            repo = out[r["repo_id"]] = Tracked(r["repo_id"], str(seen.value) if seen else r["full_name"])
+        repo.uses.append(Use(**{k: r[k] or "" for k in Use.__dataclass_fields__}))
+    return list(out.values())
+
+
+def _track(db: Database, repo_id: int, name: str, use: Use) -> None:
+    db.execute(SCHEMA)
+    db.execute(
+        """INSERT INTO watched (repo_id, run, piece_id, full_name, piece_title, role, mode, other, why, added_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?)
+           ON CONFLICT(repo_id, run, piece_id) DO UPDATE SET piece_title=excluded.piece_title,
+               role=excluded.role, mode=excluded.mode, other=excluded.other, why=excluded.why""",
+        (repo_id, use.run, use.piece_id, name, use.piece_title, use.role, use.mode, use.other, use.why, now_iso()))
+
+
+def add_repos(ctx: Context, names: list[str], why: str = "") -> tuple[list[str], list[tuple[str, str]]]:
+    """Track repos by owner/name. Returns (names added, [(name, why not)])."""
+    added, failed = [], []
+    for given in names:
+        name = given.removeprefix("https://github.com/").strip("/")
+        if not _NAME.fullmatch(name):
+            failed.append((given, "not an owner/name"))
+            continue
+        try:
+            repo = ctx.gh.get_repo(name)
+        except NetError:
+            repo = None
+        if repo is None:
+            failed.append((given, "GitHub has no such repo, or didn't answer"))
+            continue
+        _track(ctx.db, repo.id, repo.full_name, Use(why=why))
+        added.append(repo.full_name)
+    return added, failed
+
+
+def add_run(ctx: Context, run: RunStore) -> list[str]:
+    """Track every pick and runner-up of a run. Adding a run again follows its newest decisions."""
+    titles = {p.id: p.title for p in run.load("pieces").pieces} if run.has("pieces") else {}  # type: ignore[attr-defined]
+    decisions = run.load("decide").decisions  # type: ignore[attr-defined]
+    ctx.db.execute(SCHEMA)
+    ctx.db.execute("DELETE FROM watched WHERE run=?", (run.run_id,))
+    names: dict[int, str] = {}
+    for d in decisions:
+        for role, repo_id, name, other in (("pick", d.pick_repo_id, d.pick, d.runner_up),
+                                           ("runner-up", d.runner_up_repo_id, d.runner_up, d.pick)):
+            if repo_id and name:
+                _track(ctx.db, repo_id, name, Use(run=run.run_id, piece_id=d.piece_id, role=role, mode=d.mode.value,
+                                                  piece_title=titles.get(d.piece_id, d.piece_id), other=other or ""))
+                names[repo_id] = name
+    return list(names.values())
+
+
+def remove(db: Database, names: list[str]) -> list[str]:
+    """Stop tracking, for every run. What was observed stays in the store."""
+    wanted, gone = {n.lower() for n in names}, []
+    for r in tracked(db):
+        old = {row["full_name"].lower() for row in db.query("SELECT full_name FROM watched WHERE repo_id=?", (r.repo_id,))}
+        if wanted & (old | {r.name.lower(), str(r.repo_id)}):
+            db.execute("DELETE FROM watched WHERE repo_id=?", (r.repo_id,))
+            gone.append(r.name)
+    return gone
+
+
+# ---------------------------------------------------------------------------
+# Snapshots
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Snapshot:
+    at: str
+    read: int = 0
+    failures: list[tuple[str, str]] = field(default_factory=list)  # (repo, what we couldn't read and why)
+
+
+class _NoAnswer(Exception):
+    pass
+
+
+def _ask(ctx: Context, path: str, *final: int) -> tuple[int, Any]:
+    """One fresh GitHub call. Returns (status, JSON) for a 200 or a status in `final`; anything
+    else is not an answer about the repo and raises."""
+    try:
+        resp = ctx.fetcher.request(f"{API}{path}", use_cache=False)
+    except NetError:
+        raise _NoAnswer("no answer") from None
+    if resp.status in final:
+        return resp.status, None
+    if resp.status != 200:
+        raise _NoAnswer("no answer" if resp.status == 599 else f"HTTP {resp.status}")
+    try:
+        return 200, resp.json()
+    except ValueError:
+        raise _NoAnswer("an answer that isn't JSON") from None
+
+
+# GitHub's field -> (metric, accepted types). A field that is missing or of another type is not recorded.
+_FIELDS = {"full_name": ("name", str), "stargazers_count": ("stars", int), "forks_count": ("forks", int),
+           "open_issues_count": ("open_issues", int), "archived": ("archived", bool), "disabled": ("disabled", bool),
+           "default_branch": ("default_branch", str), "pushed_at": ("pushed_at", str)}
+
+
+def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
+    status, data = _ask(ctx, f"/repositories/{repo.repo_id}", *GONE)
+    if status in GONE:
+        facts: dict[str, Any] = {"status": status}
+        if _NAME.fullmatch(repo.name):
+            try:  # the name can live on with another repo behind it, which matters more than the 404
+                _, other = _ask(ctx, f"/repos/{repo.name}", *GONE)
+                if other and other.get("id") not in (None, repo.repo_id):
+                    facts["name_taken_by"] = other["id"]
+            except _NoAnswer:
+                pass
+        return facts
+    if not isinstance(data, dict) or data.get("id") != repo.repo_id:
+        raise _NoAnswer("an answer about another repo")
+    facts = {"status": 200}
+    facts |= {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
+    if "license" in data:  # null: GitHub found no license file. NOASSERTION: found one it can't identify.
+        lic = data["license"]
+        facts["license"] = (lic.get("spdx_id") or "NOASSERTION") if lic else None
+    if facts.keys() >= {"name", "stars", "license", "archived"}:
+        ctx.db.upsert_repo(trim_repo(data, "github:repo"))
+    return facts
+
+
+def _release_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
+    """The latest full release (GitHub leaves out drafts and prereleases); None when there is none."""
+    status, data = _ask(ctx, f"/repositories/{repo.repo_id}/releases/latest", 404)
+    if status == 404:
+        return {"release_tag": None, "release_at": None}
+    return {"release_tag": data.get("tag_name"), "release_at": data.get("published_at")}
+
+
+def snapshot(ctx: Context, at: str | None = None, log=lambda m: None) -> Snapshot:
+    """Read every tracked repo from GitHub (two calls each, past the cache) and store the answers.
+
+    Each repo is stored as soon as it is read, so an interrupted snapshot keeps what it has. After
+    `watch.stop_after_failures` repos in a row without an answer it stops asking.
+    """
+    series, repos = Series(ctx.db), tracked(ctx.db)
+    stamp = utc(at or now_iso())
+    taken = set(series.times(NAMESPACE))
+    while stamp in taken:  # two snapshots in one second stay two snapshots
+        stamp = utc(datetime.fromisoformat(stamp) + timedelta(seconds=1))
+    res, in_a_row = Snapshot(at=stamp), 0
+    limit = int(ctx.cfg.get_path("watch.stop_after_failures", 3))
+    for repo in repos:
+        if in_a_row >= limit:
+            res.failures.append((repo.name, "not asked: GitHub had stopped answering"))
+            continue
+        try:
+            facts, in_a_row = _repo_facts(ctx, repo), 0
+        except _NoAnswer as e:
+            in_a_row += 1
+            res.failures.append((repo.name, str(e)))
+            log(f"{repo.name}: {e}")
+            continue
+        if facts["status"] == 200:
+            try:
+                facts |= _release_facts(ctx, repo)
+            except _NoAnswer as e:
+                res.failures.append((repo.name, f"latest release: {e}"))
+        series.record(Obs(subject(repo.repo_id), m, stamp, v, "github:repo") for m, v in facts.items())
+        res.read += 1
+    return res
+
+
+@dataclass
+class Backfill:
+    repos: int = 0
+    new: int = 0
+    skipped: list[str] = field(default_factory=list)
+
+
+def _evidence(score: CandidateScore, part: str) -> dict[str, Any]:
+    return next((p.evidence for p in score.parts if p.name == part), {})
+
+
+def backfill(ctx: Context, run: RunStore) -> Backfill:
+    """Record what a saved run knew about every repo it scored, dated when the run saved it.
+
+    Dates are those of the stage files, not of run.json: rescoring an old run writes newer facts.
+    Left out on purpose, because the saved numbers mean something else than a snapshot's: forks (often
+    only the forks in the recent events feed) and release dates (they include prereleases).
+    """
+    result, rows, seen = Backfill(), [], set()
+    scores = run.load("score")
+    source = f"run:{run.run_id}/scores.json"
+    for s in (s for p in scores.pieces for s in p.scores):  # type: ignore[attr-defined]
+        if s.repo_id in seen:
+            continue
+        seen.add(s.repo_id)
+        push_days = _evidence(s, "health").get("push_days")
+        if push_days is None:  # the run had no facts for this repo; its 0 stars are a default
+            result.skipped.append(s.full_name)
+            continue
+        pushed = datetime.fromisoformat(scores.created_at) - timedelta(days=push_days)  # type: ignore[attr-defined]
+        facts = {"name": s.full_name, "pushed_at": utc(pushed)[:10]}  # the run kept whole days only
+        if isinstance(stars := _evidence(s, "popularity").get("stars"), int):
+            facts["stars"] = stars
+        if "spdx" in (lic := _evidence(s, "license")):
+            facts["license"] = lic["spdx"]
+        for g in s.gates:
+            if g.name == "archived":
+                facts["archived"] = not g.passed
+        rows += [Obs(subject(s.repo_id), m, scores.created_at, v, source) for m, v in facts.items()]  # type: ignore[attr-defined]
+        result.repos += 1
+    if run.has("read"):
+        reads = run.load("read")
+        rows += [Obs(subject(i), "default_branch", reads.created_at, b, f"run:{run.run_id}/reads.json")  # type: ignore[attr-defined]
+                 for i, b in {r.repo_id: r.default_branch for r in reads.reports if r.default_branch}.items()]  # type: ignore[attr-defined]
+    result.new = Series(ctx.db).record(rows)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------
+
+# most important first
+KINDS = {"gone": "Gone", "archived": "Archived", "license": "License changed", "renamed": "Renamed or moved",
+         "quiet": "Went quiet", "major": "New major release", "stars": "Unusual star change", "back": "Back"}
+_VERSION = re.compile(r"(?P<package>.*?)[vV]?(?P<major>\d+)\.(?P<minor>\d+)(?:\.(?P<patch>\d+))?(?P<rest>.*)", re.S)
+_PRERELEASE = re.compile(r"alpha|beta|rc|dev|pre|canary|nightly|next", re.I)
+
+
+def parse_version(tag: str | None) -> tuple[str, int, int, int] | None:
+    """(package prefix, major, minor, patch) of a release tag, None if it isn't a finished version."""
+    tag = (tag or "")[:200]
+    if m := re.fullmatch(r"[vV]?(\d+)", tag):
+        return "", int(m[1]), 0, 0
+    m = _VERSION.fullmatch(tag)
+    if not m or _PRERELEASE.search(m["rest"]):
+        return None
+    return m["package"], int(m["major"]), int(m["minor"]), int(m["patch"] or 0)
+
+
+def _clean(text: Any) -> str:
+    """Drop control and invisible formatting characters: a tag must not steer a terminal or a page."""
+    return "".join(" " if c in "\n\r\t" else c for c in str(text or "")
+                   if c in "\n\r\t" or not unicodedata.category(c).startswith("C"))
+
+
+def _code(text: Any) -> str:
+    """Repo-supplied text always goes in a code span: no HTML, links or @mentions in there."""
+    return code(_clean(text))
+
+
+def _link(name: str) -> str:
+    return f"[`{name}`](https://github.com/{name})" if _NAME.fullmatch(name) else _code(name)
+
+
+def _names(names: list[str]) -> str:
+    return ", ".join(_code(n) for n in names)
+
+
+def _count(n: int, one: str, many: str | None = None) -> str:
+    return f"{n:,} {one if n == 1 else many or one + 's'}"
+
+
+def _time(at: str) -> datetime:
+    return datetime.fromisoformat(utc(at))
+
+
+def _days(start: str, end: str) -> float:
+    return (_time(end) - _time(start)).total_seconds() / 86400
+
+
+def _plan(run: str) -> str:
+    return re.sub(r"^\d{8}-\d{6}-", "", run)
+
+
+@dataclass
+class _View:
+    """One tracked repo at both ends of the report's period."""
+    repo: Tracked
+    before: dict[str, Obs]
+    now: dict[str, Obs]
+
+    def val(self, metric: str) -> Any:
+        return self.now[metric].value if metric in self.now else None
+
+    def changed(self, metric: str) -> tuple[Any, Any] | None:
+        """(before, after) if both are known and differ."""
+        b, n = self.before.get(metric), self.now.get(metric)
+        return (b.value, n.value) if b and n and b.at < n.at and b.value != n.value else None
+
+    @property
+    def link(self) -> str:
+        return _link(self.repo.name)
+
+    @property
+    def gained(self) -> int:
+        b, n = self.before.get("stars"), self.now.get("stars")
+        return int(n.value) - int(b.value) if b and n else 0  # type: ignore[arg-type]
+
+    @property
+    def star_days(self) -> float:
+        b, n = self.before.get("stars"), self.now.get("stars")
+        return _days(str(b.at), str(n.at)) if b and n else 0.0
+
+    @property
+    def star_pct(self) -> float:
+        b = self.before.get("stars")
+        return 100 * self.gained / b.value if b and b.value else 0.0  # type: ignore[operator]
+
+    @property
+    def new_release(self) -> bool:
+        """A release published after the period began."""
+        tag, at = self.val("release_tag"), self.val("release_at")
+        old = self.before.get("release_tag")
+        start = str(old.at) if old and old.at != self.now["release_tag"].at else str(self.before["name"].at)
+        return bool(tag and at) and _days(start, at) > 0
+
+
+class _Report:
+    def __init__(self, ctx: Context, since: str, last: str, repos: list[Tracked]):
+        self.ctx, self.since, self.last = ctx, since, last
+        self.cfg = ctx.cfg["watch"]
+        self.policy = ctx.cfg.get("policy", {})
+        self.series = Series(ctx.db)
+        views = [_View(r, self.series.baseline(subject(r.repo_id), since), self.series.state(subject(r.repo_id)))
+                 for r in repos]
+        self.unread = [v.repo.name for v in views if self._behind(v, "status")]
+        self.unread_release = [v.repo.name for v in views if v.val("status") == 200 and v.repo.name not in self.unread
+                               and self._behind(v, "release_tag")]
+        self.views = [v for v in views if "name" in v.now or "status" in v.now]
+        # a repo seen at one moment only has nothing to be compared with
+        self.new = [v for v in self.views if len({o.at for o in (*v.before.values(), *v.now.values())}) == 1]
+        self.old = [v for v in self.views if v not in self.new]
+
+    def _behind(self, v: _View, metric: str) -> bool:
+        return metric not in v.now or str(v.now[metric].at) < self.last
+
+    # -- findings, one method per kind; each returns a sentence or None ----------
+
+    def gone(self, v: _View) -> str | None:
+        status = v.val("status")
+        if status not in GONE or (v.before["status"].value in GONE and v.before["status"].at != v.now["status"].at):
+            if v.changed("disabled") == (0, 1):
+                return f"{v.link} is now marked disabled by GitHub, so its code may not be reachable."
+            return None
+        first = next(o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at)
+                     if o.value in GONE)
+        text = f"{_code(v.repo.name)}: {GONE[status]}. First seen missing on {str(first.at)[:10]}."
+        if v.val("name_taken_by"):
+            text += " A different repo now has this name: don't install or clone by name before checking who owns it."
+        return text
+
+    def archived(self, v: _View) -> str | None:
+        if v.changed("archived") == (0, 1):
+            return f"{v.link} is now read-only: expect no more fixes or releases."
+        return None
+
+    def license(self, v: _View) -> str | None:
+        change = v.changed("license")
+        if not change:
+            return None
+        (old_modes, _), (modes, why) = (license_modes(classify_spdx(x), self.policy) for x in change)
+        old, new = (("no license" if x is None else "a license GitHub can't identify" if x == "NOASSERTION"
+                     else _code(x)) for x in change)
+        text = f"{v.link} went from {old} to {new}. "
+        text += "The reuse rules stay the same." if modes == old_modes else f"{md(why)}"
+        if set(old_modes) - set(modes):
+            text += " Versions released under the old license normally stay under it."
+        for u in v.repo.uses:
+            if u.role == "pick" and u.mode in {m.value for m in old_modes} - {m.value for m in modes}:
+                text += f" Our policy no longer allows what {md(_clean(_plan(u.run)))} chose: {u.mode}."
+        return text
+
+    def renamed(self, v: _View) -> str | None:
+        change = v.changed("name")
+        if not change or change[0].lower() == change[1].lower():
+            return None
+        old, new = change
+        same = old.split("/")[0].lower() == new.split("/")[0].lower()
+        return f"{_code(old)} is now {_link(new)}: " + (
+            "same owner, new name. Old links redirect until someone takes the old name." if same else
+            "a new owner. Check who publishes its releases before the next upgrade.")
+
+    def quiet_since(self, v: _View, at: str) -> bool:
+        pushed = v.val("pushed_at")
+        return bool(pushed) and _days(pushed, at) >= float(self.cfg["quiet_months"]) * 30.44
+
+    def quiet(self, v: _View) -> str | None:
+        if v.val("archived") or not self.quiet_since(v, str(v.now["pushed_at"].at)) or \
+                self.quiet_since(v, str(v.before["pushed_at"].at)):
+            return None
+        return (f"{v.link} has had no push for {self.cfg['quiet_months']} months "
+                f"(last one {str(v.val('pushed_at'))[:10]}). It may be finished, or left behind.")
+
+    def major(self, v: _View) -> str | None:
+        if not v.val("release_tag") or not v.new_release:
+            return None
+        tag, day = str(v.val("release_tag")), str(v.val("release_at"))[:10]
+        new, was = parse_version(tag), v.before["release_tag"]
+        known = was.at != v.now["release_tag"].at  # else: we never saw the release before this one
+        old = parse_version(was.value) if known else None  # type: ignore[arg-type]
+        if new is None or new[1] in (int(day[:4]), int(day[2:4])):  # 2026.1 and v26.1 are dates
+            return None
+        if known and (old is None or new[0] != old[0] or new[1] <= old[1]):
+            return None
+        if not known and (new[1] == 0 or new[2:] != (0, 0)):  # only x.0.0 speaks for itself
+            return None
+        return (f"{v.link} released {_code(tag)} on {day}" + (f" (was {_code(was.value)})" if known else "") +
+                ". Expect breaking changes: read its notes before upgrading.")
+
+    def stars(self, v: _View) -> str | None:
+        """Growth has to beat both the repo's own pace and the tracked group; a loss only the group."""
+        c = self.cfg["stars"]
+        if v.star_days < c["min_days"] or not v.before["stars"].value:
+            return None
+        rates = [o.star_pct / o.star_days for o in self.old
+                 if o is not v and o.star_days >= c["min_days"] and o.before["stars"].value]
+        group = statistics.median(rates) if len(rates) >= c["min_group"] else None
+        rate, pace = v.star_pct / v.star_days, v.gained / v.star_days
+        moved = f"{v.link}: {v.gained:+,} stars ({abs(v.star_pct):.2g}%) in {_count(round(v.star_days), 'day')}"
+        if -v.gained >= c["min_loss"] and -v.star_pct >= c["loss_pct"]:
+            if group is not None and rate > min(group, 0) * c["group_ratio"]:
+                return None
+            return f"{moved}. Counts rarely fall by more than a few, so this is worth a look."
+        own, label = self._own_pace(v)
+        if v.gained < c["min_gain"] or (own is None and group is None):
+            return None
+        if (own is not None and pace < own * c["own_ratio"]) or \
+                (group is not None and rate < max(group, 0) * c["group_ratio"]):
+            return None
+        why = [f"{_times(pace, own)} {label}"] if own is not None else []
+        why += [f"{_times(rate, max(group, 0))} the typical growth of the repos tracked here"] if group is not None else []
+        return f"{moved}, {' and '.join(why)}. Probably a launch or campaign, worth a look before trusting the count."
+
+    def _own_pace(self, v: _View) -> tuple[float | None, str]:
+        """Stars a day before the period: from recorded history when there is enough, else the average
+        since the repo was created."""
+        first, start = self.series.window(subject(v.repo.repo_id), "stars")[0], v.before["stars"]
+        if (days := _days(str(first.at), str(start.at))) >= self.cfg["stars"]["min_history_days"]:
+            return max(0.0, (start.value - first.value) / days), "its pace before that"  # type: ignore[operator]
+        repo = self.ctx.db.get_repo(v.repo.repo_id)
+        if repo and repo.created_at and (days := _days(repo.created_at, str(start.at))) > 1:
+            return start.value / days, "its average pace since it was created"  # type: ignore[operator]
+        return None, ""
+
+    def back(self, v: _View) -> str | None:
+        if v.val("status") == 200:
+            away = [o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at)
+                    if o.value in GONE]
+            if away:
+                return f"{v.link} is back. It was missing on {str(away[-1].at)[:10]}: check that it is still the same project."
+        if v.changed("archived") == (1, 0):
+            return f"{v.link} was unarchived: it takes changes again."
+        return None
+
+    # -- layout ------------------------------------------------------------------
+
+    def uses(self, v: _View, kind: str) -> list[str]:
+        """What a finding touches: one line per piece, picks first."""
+        how = {"depend": "installed as a dependency", "copy": "copied in", "adapt": "adapted",
+               "reference": "read for ideas only"}
+        out = []
+        for u in sorted(v.repo.uses, key=lambda u: u.role != "pick"):
+            piece = f"“{md(_clean(short(u.piece_title, 90)))}” in {md(_clean(_plan(u.run)))}"
+            if u.role == "pick":
+                line = f"Affects {piece}: this is the pick, {how.get(u.mode, u.mode)}."
+                if kind in ("gone", "archived", "license", "quiet") and u.other:
+                    line += f" The runner-up was {_code(u.other)}."
+                out.append(line)
+            elif u.role:
+                out.append(f"Only the runner-up for {piece}.")
+            elif u.why:
+                out.append(f"Tracked because: {md(_clean(u.why))}")
+        return out
+
+    def small_change(self, v: _View) -> bool:
+        return v.new_release or bool(v.changed("default_branch")) or \
+            abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
+
+    def row(self, v: _View) -> str:
+        release = f"{_code(v.val('release_tag'))} on {str(v.val('release_at'))[:10]}" if v.new_release else ""
+        note = "default branch {} → {}".format(*map(_code, c)) if (c := v.changed("default_branch")) else ""
+        used = "; ".join(dict.fromkeys(f"{md(_clean(short(u.piece_title, 40)))} ({u.role})" for u in v.repo.uses if u.role))
+        stars = f"{v.val('stars'):,}" if v.val("stars") is not None else "?"
+        return f"| {v.link} | {stars} | {v.gained:+,} | {'; '.join(x for x in (release, note) if x)} | {used} |"
+
+    def standing(self, views: list[_View]) -> list[str]:
+        """Things that are still true, so no news, but easy to forget."""
+        out = []
+        gone = [v for v in views if v.val("status") in GONE]
+        archived = [v for v in views if v not in gone and v.val("archived")]
+        quiet = [v for v in views if v not in gone + archived and "pushed_at" in v.now
+                 and self.quiet_since(v, str(v.now["pushed_at"].at))]
+        for text, some in (("gone from GitHub", gone), ("archived", archived),
+                           (f"no push in over {self.cfg['quiet_months']} months", quiet)):
+            if some:
+                out.append(f"{text}: {_names([v.repo.name for v in some])}")
+        return out
+
+    def table(self, views: list[_View]) -> list[str]:
+        rows = sorted(views, key=lambda v: (not v.repo.picked, -abs(v.star_pct)))
+        return ["| Repo | Stars | Change | New since then | Used for |", "|---|--:|--:|---|---|", *map(self.row, rows)]
+
+    def render(self) -> str:
+        found: dict[str, list[tuple[_View, str]]] = {k: [] for k in KINDS}
+        for v in self.old:
+            for kind in KINDS:
+                if v.val("status") in GONE and kind != "gone":
+                    break
+                needs = {"gone": "status", "back": "name", "quiet": "pushed_at", "major": "release_tag"}.get(kind, "name")
+                if needs in v.now and (text := getattr(self, kind)(v)):
+                    found[kind].append((v, text))
+        hit = {v.repo.repo_id for some in found.values() for v, _ in some}
+        rest = [v for v in self.old if v.repo.repo_id not in hit]
+        small = [v for v in rest if v.val("status") not in GONE and self.small_change(v)]
+        same = [v for v in rest if v not in small and v.repo.name not in self.unread]
+
+        start, end = self.since[:10], self.last[:10]
+        counts = [f"**{len(hit)} need{'s' if len(hit) == 1 else ''} a look**" if hit else "nothing needs a look",
+                  f"{len(small)} had small changes", f"{len(same)} had none"]
+        out = [f"# What changed in the repos we track, {start} to {end}", "",
+               f"{_count(len(self.views), 'repo')} over {_count(round(_days(self.since, self.last)), 'day')}: " + ", ".join(counts) + ".", ""]
+        for kind, title in KINDS.items():
+            if not found[kind]:
+                continue
+            out += [f"## {title}", ""]
+            for v, text in sorted(found[kind], key=lambda x: not x[0].repo.picked):
+                out += [f"- {text}", *(f"  - {line}" for line in self.uses(v, kind))]
+            out.append("")
+        out += ["## Everything else", ""]
+        if small:
+            out += [*self.table(small), ""]
+        tail = []
+        if same:
+            tail.append(f"**No change worth a row** ({len(same)}): {_names([v.repo.name for v in same])}.")
+        if self.new:
+            tail.append(f"**Seen for the first time**, so nothing to compare yet: {_names([v.repo.name for v in self.new])}.")
+        if standing := self.standing([v for v in self.old if v.repo.repo_id not in hit] + self.new):
+            tail.append("**Still true from before**: " + "; ".join(standing) + ".")
+        tail += self.unread_lines()
+        out += [x for line in tail for x in (line, "")]
+        return "\n".join(out + self.notes()).rstrip() + "\n"
+
+    def unread_lines(self) -> list[str]:
+        missing = [_code(n) for n in self.unread] + [f"{_code(n)} (latest release)" for n in self.unread_release]
+        return [f"**Could not be read on {self.last[:10]}**, so changes there may be missing: {', '.join(missing)}."] if missing else []
+
+    def notes(self) -> list[str]:
+        runs = sorted({o.source.split(":", 1)[1].split("/")[0] for v in self.old for o in v.before.values()
+                       if o.source.startswith("run:")})
+        out = ["---", "", "Dates are UTC."]
+        if runs:
+            out[-1] += (f" The earlier numbers come from {_count(len(runs), 'saved run')} ({_names(runs)}), which may have "
+                        "used search results up to a week older than the run.")
+        return out
+
+
+def _times(a: float, b: float) -> str:
+    if b <= 0:
+        return "well over"
+    return f"{a / b:,.0f}×" if a / b >= 10 else f"{a / b:.1f}×"
+
+
+def report(ctx: Context, since: str | None = None) -> str:
+    """What changed between `since` and the last snapshot, as markdown.
+
+    Without `since` it compares with the newest observations at least `watch.baseline_min_days` older
+    than the last snapshot, so running `snapshot` twice in a day doesn't hide the week before.
+    """
+    title = "# What changed in the repos we track\n\n"
+    start = utc(since, end_of_day=True) if since else ""
+    repos, series = tracked(ctx.db), Series(ctx.db)
+    if not repos:
+        return title + "No repos are tracked yet. Start with `puzzle watch add owner/name` or `puzzle watch add --run RUN`.\n"
+    subjects = {subject(r.repo_id) for r in repos}
+    live = [t for t in series.times(NAMESPACE, "status")]
+    if not live:
+        return title + (f"{_count(len(repos), 'repo is', 'repos are')} tracked, but no snapshot has been taken yet. "
+                        "Run `puzzle watch snapshot`.\n")
+    last = live[-1]
+    seen = sorted({str(o.at) for s in subjects for o in series.window(s, "name")} |
+                  {str(o.at) for s in subjects for o in series.window(s, "status")})
+    if start:
+        if start >= last:
+            raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
+        start = max(start, seen[0])
+    else:
+        limit = utc(_time(last) - timedelta(days=float(ctx.cfg["watch"]["baseline_min_days"])))
+        start = max((t for t in seen if t <= limit), default=seen[0])
+    r = _Report(ctx, start, last, repos)
+    if start >= last:
+        lines = [f"Only one snapshot so far ({last[:10]}), so there is nothing to compare. Take another in a week or so.", "",
+                 "## Where things stand", "", f"Tracked: {_names([v.repo.name for v in r.views])}.", ""]
+        if standing := r.standing(r.views):
+            lines += ["Worth knowing already: " + "; ".join(standing) + ".", ""]
+        return title + "\n".join(lines + r.unread_lines()).rstrip() + "\n"
+    return r.render()
+
+
+# ---------------------------------------------------------------------------
+# puzzle watch ...
+# ---------------------------------------------------------------------------
+
+app = typer.Typer(no_args_is_help=True, help="Track repos over time and report what changed.")
+console = Console()
+
+
+def _context() -> Context:
+    from .cli import ctx_from_state  # cli imports this module
+
+    return ctx_from_state(tag="watch", llm="none")
+
+
+def _run(path: Path) -> RunStore:
+    from .cli import resolve_run
+
+    return resolve_run(path)
+
+
+def _fail(message: str) -> typer.Exit:
+    console.print(f"[red]{escape(message)}[/red]")
+    return typer.Exit(1)
+
+
+@app.command("add")
+def add_cmd(names: list[str] | None = typer.Argument(None, help="owner/name ..."),
+            run: Path | None = typer.Option(None, help="Track every pick and runner-up of this run"),
+            why: str = typer.Option("", help="Why these repos matter (shown in the report)")):
+    """Track repos by name, or everything a run recommended."""
+    if not names and not run:
+        raise _fail("Give owner/name, or --run RUN.")
+    ctx = _context()
+    try:
+        added, failed = add_repos(ctx, names or [], why)
+        if run:
+            added += add_run(ctx, _run(run))
+    except FileNotFoundError as e:
+        raise _fail(f"no decisions to read in that run: {e.filename}") from None
+    finally:
+        ctx.close()
+    console.print(escape(f"Tracking {_count(len(added), 'repo')}: {', '.join(added)}"))
+    if run:
+        console.print(escape(f"Its history can start at the run: puzzle watch backfill --run {run}"))
+    if failed:
+        raise _fail("\n".join(f"{n}: {w}" for n, w in failed))
+
+
+@app.command("remove")
+def remove_cmd(names: list[str] = typer.Argument(..., help="owner/name (an old name works) or id")):
+    """Stop tracking repos. What was recorded stays."""
+    ctx = _context()
+    try:
+        gone = remove(ctx.db, names)
+    finally:
+        ctx.close()
+    if not gone:
+        raise _fail("None of these are tracked.")
+    console.print(escape(f"No longer tracking {', '.join(gone)}"))
+
+
+@app.command("list")
+def list_cmd():
+    """Tracked repos, why, and when they were last read."""
+    ctx = _context()
+    try:
+        series, t = Series(ctx.db), Table("repo", "tracked for", "last read")
+        for r in tracked(ctx.db):
+            uses = "\n".join(f"{u.piece_title} ({u.role}, {_plan(u.run)})" if u.role else u.why or "added by name" for u in r.uses)
+            seen = series.latest(subject(r.repo_id), "status")
+            t.add_row(escape(_clean(r.name)), escape(uses), str(seen.at)[:10] if seen else "never")
+        console.print(t)
+    finally:
+        ctx.close()
+
+
+@app.command("snapshot")
+def snapshot_cmd():
+    """Read every tracked repo from GitHub now and store what it says."""
+    ctx = _context()
+    try:
+        n = len(tracked(ctx.db))
+        if not n:
+            raise _fail("No repos are tracked yet: puzzle watch add owner/name")
+        console.print(f"Reading {_count(n, 'repo')} from GitHub, two calls each...")
+        res = snapshot(ctx, log=lambda m: console.print(escape(m)))
+    finally:
+        ctx.close()
+    console.print(f"Read {res.read} of {n} at {res.at}")
+    for name, why in res.failures:
+        console.print(f"[yellow]not read[/yellow] {escape(_clean(name))}: {escape(why)}")
+    if not res.read:
+        raise typer.Exit(1)
+
+
+@app.command("backfill")
+def backfill_cmd(run: Path = typer.Option(..., help="A saved run folder")):
+    """Record what a saved run knew at its date, so history starts before today."""
+    ctx = _context()
+    try:
+        res = backfill(ctx, _run(run))
+    except FileNotFoundError as e:
+        raise _fail(f"no scores to read in that run: {e.filename}") from None
+    finally:
+        ctx.close()
+    console.print(f"Recorded {_count(res.new, 'new observation')} about {_count(res.repos, 'repo')}")
+    if res.skipped:
+        console.print(escape(f"The run had no facts for: {', '.join(res.skipped)}"))
+
+
+@app.command("report")
+def report_cmd(since: str | None = typer.Option(None, help="Compare with this date, YYYY-MM-DD (default: the snapshot before)"),
+               out: Path | None = typer.Option(None, help="Write the markdown here instead of printing it")):
+    """What changed since the snapshot before, most important first (markdown)."""
+    ctx = _context()
+    try:
+        text = report(ctx, since)
+    except ValueError as e:
+        raise _fail(str(e)) from None
+    finally:
+        ctx.close()
+    if not out:
+        typer.echo(text)
+        return
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    console.print(escape(f"wrote {out}"))
