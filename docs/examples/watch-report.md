@@ -1,6 +1,6 @@
 # What changed in the repos we track, 2026-12-16 to 2026-12-29
 
-40 repos over 13 days: **2 need a look**, 9 had small changes, 27 barely changed, 2 counted for only part of that time.
+40 repos over 13 days: **2 need a look**, 8 had small changes, 27 barely changed, 3 seen for the first time.
 
 ## New major release
 
@@ -24,15 +24,19 @@
 | [`sparkle-project/Sparkle`](https://github.com/sparkle-project/Sparkle) | 10,123 | +58 | `2.11.1` on 2026-12-23 | Check for and install updates for a signed non-App-Store Ma… (pick) |
 | [`kmikiy/SpotMenu`](https://github.com/kmikiy/SpotMenu) | 3,141 | -3 | `v2.5.0` on 2026-12-26 | Detect currently playing song in Apple Music (pick) |
 | [`ahmedkhaleel2004/gitdiagram`](https://github.com/ahmedkhaleel2004/gitdiagram) | 20,801 | +663 |  | Animated architecture walk-through generated from code with… (runner-up) |
+| [`remotion-dev/remotion`](https://github.com/remotion-dev/remotion) | 82,138 | +2,433 | `v4.0.552` on 2026-12-28 | Assemble clips and title card into one video from a script (runner-up) |
 | [`alchaincyf/huashu-mac-use`](https://github.com/alchaincyf/huashu-mac-use) | 357 | +4 |  | Let a coding agent click through a Mac app (runner-up) |
-| [`chengffei/uptick`](https://github.com/chengffei/uptick) | 10 | +0 since 2026-12-29 | `v0.10.1` on 2026-12-27 | Check for and install updates for a signed non-App-Store Ma… (runner-up) |
 
 **No change worth a row** (27): `quodlibet/mutagen`, `metabrainz/picard`, `alastair/python-musicbrainzngs`, `beetbox/beets`, `libraz/bpm-detector`, `worldveil/dejavu`, `seatgeek/thefuzz`, `jd/tenacity`, `Llucs/backon`, `tqdm/tqdm`, `rsalmei/alive-progress`, `antvis/G6`, `DenDmitriev/DominantColors`, `indragiek/DominantColor`, `ddddxxx/LyricsX`, `sindresorhus/KeyboardShortcuts`, `soffes/HotKey`, `wulkano/Kap`, `mikeal/r2`, `request/request`, `iamkun/dayjs`, `react-dates/react-dates`, `lukeed/kleur`, `nolenroyalty/every-uuid`, `lukeed/uuid`, `jonschlinkert/pad-left`, `Calvin-LL/is-even-ai`.
 
-**Counted for only part of that time**, with no change worth a row since: `librosa/librosa` (from 2026-12-28), `cytoscape/cytoscape.js` (from 2026-12-28).
+**Seen for the first time**, so nothing to compare yet: `librosa/librosa`, `cytoscape/cytoscape.js`, `chengffei/uptick`.
 
 **Still true from before**: no push in over 12 months: `alastair/python-musicbrainzngs`, `worldveil/dejavu`, `mikeal/r2`, `nolenroyalty/every-uuid` (picks), `seatgeek/thefuzz`, `indragiek/DominantColor`, `soffes/HotKey`, `wulkano/Kap`, `request/request`, `react-dates/react-dates`, `lukeed/kleur`, `lukeed/uuid`, `jonschlinkert/pad-left`, `Calvin-LL/is-even-ai` (the rest).
 
 ---
 
 A pick is the repo a saved Puzzle run chose for one piece of a plan; the runner-up was its second choice. Dates are UTC.
+
+_How this example was made: two snapshots, replayed from the answers GitHub gave Puzzle on 2026-12-16 and 2026-12-29.
+On the first day Puzzle hadn't asked about releases yet, and no answer was kept for the three repos listed as seen for
+the first time._
