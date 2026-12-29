@@ -164,6 +164,7 @@ USE = {PYPI: "\ndef use(input):\n    return input\n", NPM: "\nexport const use =
     (PYPI, "tenacity", "import tenacity_like"), (PYPI, "tenacity", "from . import tenacity"), (PYPI, "a.b", "import a"),
     (PYPI, "tenacity", "import tenacity("), (PYPI, "tenacity", "import tenacity\x00"),
     (NPM, "ms", ""), (NPM, "ms", "// import ms from 'ms';"), (NPM, "ms", "/* import ms from 'ms';\n*/"),
+    (NPM, "ms", "/*\nimport ms from 'ms';\n*/"), (NPM, "ms", "// await import('ms')"), (SWIFT, "ArgumentParser", "/*\nimport ArgumentParser\n*/"),
     (NPM, "ms", "import ms from 'msx';"), (NPM, "ms", "import ms from './ms';"), (NPM, "ms", "const a = 'ms';"),
     (SWIFT, "ArgumentParser", ""), (SWIFT, "ArgumentParser", "// import ArgumentParser"),
     (SWIFT, "ArgumentParser", "import ArgumentParserKit"), (SWIFT, "ArgumentParser", "import Foundation"),
@@ -400,6 +401,12 @@ npm error Could not resolve host
 def test_only_the_installers_own_words_excuse_a_failed_install(fakes, index, out, want):
     fakes.rules([("pip" if index == PYPI else "npm") + " install", {"code": 1, "out": out}])
     assert verdict(fakes.run(index, own="none")["smoke"]) == (*want, "install")
+
+
+def test_a_repos_own_script_cannot_claim_an_outage(fakes):
+    said = "npm error code ETIMEDOUT\n" + NPM_SCRIPT_FAILED  # what a script of the repo itself prints comes first
+    fakes.rules(["npm install", {"code": 1, "out": said}])
+    assert verdict(fakes.run(NPM, cannot="needs-service")["own"]) == ("couldnt-run", "build-failed", "install")
 
 
 def test_own_tests_with_a_missing_dependency_could_not_be_built(fakes):
@@ -884,8 +891,9 @@ def test_a_reader_that_is_slow_to_empty_the_pipe_does_not_change_the_verdict(tmp
     real = subprocess.Popen.communicate
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(subprocess.Popen, "communicate", lambda self, *a, **k: (time.sleep(0.5), real(self, *a, **k))[1])
-        assert harness(tmp_path, lang, "use", "double(int(input))", stub=noisy,
-                       code="import stub\ndef use(input): return stub.double(int(input))\n" if lang == "py" else None)[0] == 42
+        code, evidence = harness(tmp_path, lang, "use", "double(int(input))", stub=noisy,
+                                 code="import stub\ndef use(input): return stub.double(int(input))\n" if lang == "py" else None)
+    assert (code, evidence) == (42, "both cases match")
 
 
 def own(tmp_path, script, *start, **files):
@@ -1183,12 +1191,12 @@ class Birds:
         if self.stoppable:
             self.left.clear()
 
-    def run(self, index, *rules, change=None):
+    def run(self, index, *rules, change=None, own_code=None):
         found = behaves(CANARY["jobs"][index]["runner"])
         if change:
             change(found)
         use = ["ProveSmoke /" if index == 2 else " use ", {"code": 0, "out": lines_of({"use": found["use"]})}]
-        own = [self.OWN[index], {"code": 51 if index < 2 else 1, "out": lines_of({p: found[p] for p in ("install", "test")})}]
+        own = [self.OWN[index], {"code": own_code or (51 if index < 2 else 1), "out": lines_of({p: found[p] for p in ("install", "test")})}]
         self.fakes.rules(*rules, [" outside ", {"out": lines_of({"outside": found["outside"]})}], use, own, ["swift build", {"code": 0}])
         return canary.main(["--index", str(index), "--out", str(self.fakes.tmp / "result.json")])
 
@@ -1236,6 +1244,12 @@ def test_a_process_nobody_saw_or_nobody_stopped_stops_the_run(birds, capsys, ind
     assert birds.run(index) == 1
     log = capsys.readouterr().out
     assert all(f"{stage}: the process left behind {says}" in log for stage in ("use", "install", "test"))
+
+
+@pytest.mark.parametrize("index", [0, 1])
+def test_own_tests_of_a_canary_that_count_as_a_pass_stop_the_run(birds, capsys, index):
+    assert birds.run(index, own_code=42) == 1
+    assert "should not have passed" in capsys.readouterr().out
 
 
 def test_canaries_run_on_hosted_runners_only(birds, monkeypatch, capsys):

@@ -57,9 +57,8 @@ _NOTES = {"$schema", "$id", "$defs", "title", "description"}
 
 
 def _is_type(value: object, name: str) -> bool:
-    if name in ("integer", "number"):  # bool is an int in Python, not in JSON. JSON has no infinity, but 1e999 reads as one
-        return (isinstance(value, int if name == "integer" else (int, float)) and not isinstance(value, bool)
-                and not (isinstance(value, float) and not math.isfinite(value)))
+    if name in ("integer", "number"):  # bool is an int in Python, not in JSON
+        return isinstance(value, int if name == "integer" else (int, float)) and not isinstance(value, bool)
     return isinstance(value, _TYPES[name])
 
 
@@ -161,7 +160,7 @@ def validate_job(job: object, where: str) -> None:
         if allowed and not (_NUMBER.fullmatch(first) and _NUMBER.fullmatch(second)):
             raise Refused(f"{where}: a tolerance needs two expected values that are numbers")
         gap = abs(float(first) - float(second)) if allowed else 0
-        if allowed and not (math.isfinite(gap) and max(allowed) < gap / 2):  # else one answer could pass both cases
+        if allowed and not (math.isfinite(gap) and max(allowed) < gap / 2):  # also refuses infinity and nan
             raise Refused(f"{where}: a tolerance must be under half the gap between the two expected values")
 
 

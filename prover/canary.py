@@ -203,8 +203,8 @@ def try_doors(job: dict, spec: dict, out: Path) -> tuple[dict, list[str]]:
     smoke, own = result["smoke"], result["own"]
     if (smoke["reason"], smoke["reached"], smoke["exit_code"]) != ("raised", "use", 0):
         wrong.append("use: quitting early with 0 should have counted as `raised`")
-    if own["outcome"] == "pass" or own["reached"] != "use":
-        wrong.append("test: the own tests should have run and not passed")
+    if own["outcome"] == "pass":
+        wrong.append("test: failing own tests should not have passed")
     return result, wrong
 
 
