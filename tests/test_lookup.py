@@ -14,6 +14,7 @@ import pytest
 from conftest import FIXTURES, put_fixture
 from puzzle import lookup
 from puzzle.github import API
+from puzzle.models import Repo
 from puzzle.net import Response, fixture_key, fixture_name
 
 SHA = "a" * 40
@@ -54,6 +55,22 @@ def put_status(fx: Path, url: str, status: int, body: str, headers: dict | None 
     (fx / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": headers or {}, "body": body}))
 
 
+def put_osv(fx: Path, name: str, ecosystem: str = "PyPI", vulns: list | None = None, status: int = 200) -> None:
+    """OSV answers {} when it knows nothing bad."""
+    body = json.dumps({"package": {"name": name, "ecosystem": ecosystem}}).encode()
+    key = fixture_key("POST", "https://api.osv.dev/v1/query", {"Content-Type": "application/json"}, body)
+    (fx / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": {},
+                                                    "body": json.dumps({"vulns": vulns} if vulns else {})}))
+
+
+def put_npm(fx: Path, name: str, repo: str, version: str = "1.0.0", vulns: list | None = None, **kw) -> None:
+    """A package on npm that names `repo` as its source."""
+    put_fixture(fx, f"https://registry.npmjs.org/{name}/latest",
+                {"name": name, "version": version, "repository": f"https://github.com/{repo}", **kw})
+    put_fixture(fx, f"https://api.deps.dev/v3/systems/NPM/packages/{name}/versions/{version}", {"versionKey": {}})
+    put_osv(fx, name, "npm", vulns)
+
+
 def put_repo(fx: Path, r: dict, *, manifest: tuple[str, str] | None = None, license_text: str | None = MIT,
              readme: str = "# Hello\n\nA library.", registry: dict | None = None) -> None:
     """Everything the score and read stages ask about one repo, all answered."""
@@ -66,8 +83,9 @@ def put_repo(fx: Path, r: dict, *, manifest: tuple[str, str] | None = None, lice
     else:
         put_fixture(fx, f"{API}/repos/{n}/license", {"message": "Not Found"}, status=404)
     path, text = manifest or ("pyproject.toml", f'[project]\nname = "{n.split("/")[1]}"\nversion = "1.0"\n')
-    tree = [{"path": "LICENSE", "type": "blob", "size": 1000}, {"path": path, "type": "blob", "size": 200},
-            {"path": "src/main.py", "type": "blob", "size": 90_000}]
+    tree = [{"path": path, "type": "blob", "size": 200}, {"path": "src/main.py", "type": "blob", "size": 90_000}]
+    if license_text:
+        tree.append({"path": "LICENSE", "type": "blob", "size": 1000})
     put_fixture(fx, f"{API}/repos/{n}/git/trees/{SHA}?recursive=1", {"tree": tree, "truncated": False})
     put_fixture(fx, f"{API}/repos/{n}/contents/{path}?ref={SHA}", {"content": b64(text)})
     put_fixture(fx, f"{API}/repos/{n}/contributors?per_page=1&anon=1", [{}],
@@ -80,7 +98,8 @@ def put_repo(fx: Path, r: dict, *, manifest: tuple[str, str] | None = None, lice
     name = n.split("/")[1]
     put_fixture(fx, f"https://pypi.org/pypi/{name}/json", registry or {
         "info": {"classifiers": [], "version": "1.0", "project_urls": {"Source": f"https://github.com/{n}"}}})
-    put_fixture(fx, f"https://api.deps.dev/v3/systems/PYPI/packages/{name}/versions/1.0", {})
+    put_fixture(fx, f"https://api.deps.dev/v3/systems/PYPI/packages/{name}/versions/1.0", {"versionKey": {}})
+    put_osv(fx, name)
 
 
 DATES = repo_json(1, "good/dateparser", "Parser for human readable dates")
@@ -88,7 +107,6 @@ DATES = repo_json(1, "good/dateparser", "Parser for human readable dates")
 
 @pytest.fixture
 def ctx(synth_ctx):
-    synth_ctx.cfg["external"]["osv"] = False  # a POST; covered on its own below
     synth_ctx.cfg["search"]["awesome_lists"] = {"any": []}
     return synth_ctx
 
@@ -298,7 +316,7 @@ def test_hostile_npm_deprecation_message_is_quoted_not_spoken(ctx):
     evil = repo_json(9, "evil/dates", "Human dates", language="JavaScript")
     put_search(ctx.fx, "human dates", [evil], language=None)
     put_repo(ctx.fx, evil, manifest=("package.json", '{"name": "dates", "version": "1.0.0", "license": "MIT"}'))
-    put_fixture(ctx.fx, "https://registry.npmjs.org/dates/latest", {"deprecated": EVIL})
+    put_npm(ctx.fx, "dates", "evil/dates", deprecated=EVIL)
     out = find(ctx, language=None)
     c = out["candidates"][0]
     assert "deprecated" in c["flags"] and "depend" not in c["modes"]
@@ -358,24 +376,25 @@ def test_check_a_healthy_repo(ctx):
 
 @pytest.mark.parametrize("change, word", [({"archived": True}, "archived"), ({"fork": True}, "fork")])
 def test_check_says_no_to_archived_and_forks(ctx, change, word):
-    put_repo(ctx.fx, DATES | change | ({"source": {"id": 77, "full_name": "up/stream"}} if "fork" in change else {}))
+    put_repo(ctx.fx, DATES | change | ({"source": {"id": 77, "full_name": "up/stream", "private": False}} if "fork" in change else {}))
     out = lookup.check_repo(ctx, "good/dateparser")
     assert out["depend"] == "no" and "depend" not in out["modes"] and word in out["why"]
     if "fork" in change:
         assert out["status"]["fork_of"] == "up/stream"
 
 
-def test_check_flags_a_stale_repo_and_advisories(ctx):
-    ctx.cfg["external"]["osv"] = True
+def test_check_flags_a_stale_repo(ctx):
     put_repo(ctx.fx, DATES | {"pushed_at": ago(800)})
-    body = json.dumps({"package": {"name": "dateparser", "ecosystem": "PyPI"}}).encode()
-    key = fixture_key("POST", "https://api.osv.dev/v1/query", {"Content-Type": "application/json"}, body)
-    vuln = {"id": "GHSA-aaaa-bbbb-cccc", "aliases": ["CVE-2025-1"], "summary": EVIL,
-            "affected": [{"versions": ["1.0"]}]}
-    (ctx.fx / fixture_name(key)).write_text(json.dumps({"key": key, "status": 200, "headers": {},
-                                                        "body": json.dumps({"vulns": [vuln]})}))
     out = lookup.check_repo(ctx, "good/dateparser")
-    assert out["depend"] == "with care" and "stale" in out["flags"]
+    assert (out["depend"], out["care_because"]) == ("with care", ["stale"])
+
+
+def test_check_flags_an_open_advisory(ctx):
+    put_repo(ctx.fx, DATES)
+    put_osv(ctx.fx, "dateparser", vulns=[{"id": "GHSA-aaaa-bbbb-cccc", "aliases": ["CVE-2025-1"], "summary": EVIL,
+                                          "affected": [{"versions": ["1.0"]}]}])
+    out = lookup.check_repo(ctx, "good/dateparser")
+    assert (out["depend"], out["care_because"]) == ("with care", ["open advisory"])
     assert out["advisories"] == ["GHSA-aaaa-bbbb-cccc / CVE-2025-1 (affects the current version)"]
     assert_contained(out)
 
@@ -437,11 +456,18 @@ def runs(ctx):
     return ctx
 
 
+def know_all_public(ctx, run: str) -> None:
+    for ps in json.loads((ctx.cfg.path("runs") / run / "scores.json").read_text())["pieces"]:
+        for s in ps["scores"]:
+            ctx.db.upsert_repo(Repo(id=s["repo_id"], full_name=s["full_name"], private=False))
+
+
 def test_explain_a_saved_run(runs):
     pid = json.loads((FIXTURES / "sample_run" / "pieces.json").read_text())["pieces"][0]["id"]
     want = next(d for d in json.loads((FIXTURES / "sample_run" / "decisions.json").read_text())["decisions"]
                 if d["piece_id"] == pid)
-    out = lookup.explain_piece(runs.cfg, "sample_run", pid)
+    know_all_public(runs, "sample_run")
+    out = lookup.explain_piece(runs, "sample_run", pid)
     assert out["decision"]["mode"] == want["mode"] and out["decision"]["pick"] == want["pick"]
     assert len(out["decision"]["rules"]) == len(want["rule_trace"])
     assert {"repo", "total", "eligible", "parts"} <= set(out["candidates"][0])
@@ -452,7 +478,7 @@ def test_explain_a_saved_run(runs):
 def test_explain_takes_run_ids_not_paths(runs, bad):
     """`http` is a real folder beside the runs, but not a run."""
     with pytest.raises(lookup.BadRequest) as e:
-        lookup.explain_piece(runs.cfg, bad, "1")
+        lookup.explain_piece(runs, bad, "1")
     assert str(FIXTURES) not in str(e.value) and "/Users" not in str(e.value)
 
 
@@ -461,13 +487,14 @@ def test_explain_refuses_a_run_that_is_a_link_elsewhere(ctx, tmp_path):
     root.mkdir()
     (root / "sneaky").symlink_to(FIXTURES / "sample_run")
     ctx.cfg["paths"]["runs"] = str(root)
-    with pytest.raises(lookup.BadRequest):
-        lookup.explain_piece(ctx.cfg, "sneaky", "1")
+    pid = json.loads((FIXTURES / "sample_run" / "pieces.json").read_text())["pieces"][0]["id"]
+    with pytest.raises(lookup.BadRequest, match="no run with that id"):
+        lookup.explain_piece(ctx, "sneaky", pid)
 
 
 def test_explain_unknown_piece_lists_the_pieces(runs):
     with pytest.raises(lookup.BadRequest, match="no piece"):
-        lookup.explain_piece(runs.cfg, "sample_run", "nope")
+        lookup.explain_piece(runs, "sample_run", "nope")
 
 
 def test_short_on_time_it_reads_before_it_counts_contributors(ctx):

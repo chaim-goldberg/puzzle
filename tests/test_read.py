@@ -647,7 +647,7 @@ def test_osv_formatting(ctx, monkeypatch):
          "affected": [{"versions": ["2.0", "2.1"]}]},
     ]}
     monkeypatch.setattr(ctx.fetcher, "request", lambda *a, **k: Response(200, {}, json.dumps(body), "u"))
-    rep = ReadReport(repo_id=1, full_name="o/r", package_names={"pypi": "x", "swiftpm": "u"},
+    rep = ReadReport(repo_id=1, full_name="o/r", package_names={"pypi": "x", "rubygems": "u"},
                      manifests=[parse_manifest("pyproject.toml", '[project]\nname="x"\nversion="2.1"\n')])
     out = read_mod.osv_vulns(ctx, rep)
     assert out == ["pypi:x PYSEC-new: new bug [affects 2.1]", "pypi:x GHSA-old / CVE-2019-1: old bug"]

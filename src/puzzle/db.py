@@ -190,6 +190,8 @@ class Database:
                     repo.source, repo.fetched_at, None if repo.private is None else int(repo.private),
                 ),
             )
+            if repo.private is not None:  # a newer row from before this column existed says nothing about it
+                self.conn.execute("UPDATE repos SET private=? WHERE id=? AND private IS NULL", (int(repo.private), repo.id))
             self.conn.execute(
                 """INSERT INTO repo_names (repo_id, full_name, first_seen, last_seen)
                    VALUES (?,?,?,?)
