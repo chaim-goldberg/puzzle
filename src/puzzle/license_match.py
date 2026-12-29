@@ -51,6 +51,7 @@ _TERMS = re.compile(r"\b(?:us(?:e|es|ed|ing|age)|only|non|not|no|must|shall|cann
 # "Copyright 2020 Ann", "Based on Spectacle, Copyright (c) 2017 Bo"; not a line of the license that starts with the word
 _COPYRIGHT = re.compile(r"^[^\w\n©(]{0,20}(?:copyright\b(?![ \t]*$|\s+(?:notice|holders?|owners?|licen|interests?|laws?|and|or|is|in)\b)|\(c\)|©|(?:\w[\w'.-]{0,40},? ){1,8}copyright (?:\(c\)|©|\d{4}))[^\n]*$", re.I | re.M)
 _NOT_NAMES = re.compile(r"<[^>\n]*>|\([^)\n]*[@/][^)\n]*\)|\S+@\S+|https?://\S+|all rights reserved", re.I)
+_ACCOUNT = re.compile(r"\(rather uses (?=(?:bitbucket|github|gitlab)/\w{1,40}\))")  # pluggy's owner line; the account is still read for terms
 _JOINERS = set("copyright c by and the of contributors contributor authors author other others inc llc ltd present to portions".split())
 _MAX_LINE = 300
 _MAX_PLAIN = 3  # lower-case words an owner line may have besides those: "van den Berg", "the librosa development team"
@@ -73,7 +74,7 @@ def _owner(m: re.Match) -> str:
     words = re.findall(r"[^\W\d_][\w'.-]*", _NOT_NAMES.sub(" ", line))
     plain = [w for w in words if not w[0].isupper() and w.lower().strip(".") not in _JOINERS]
     named = len(words) <= 25 and len(plain) <= _MAX_PLAIN and all(w.isascii() or w[0].lower() != w[0].upper() or len(w) <= 12 for w in plain)
-    return re.sub(r"^all rights reserved\.?", "", rest, flags=re.I) if named and not _TERMS.search(line.lower().replace("all rights reserved", "")) else m.group(0)
+    return re.sub(r"^all rights reserved\.?", "", rest, flags=re.I) if named and not _TERMS.search(_ACCOUNT.sub("(", line.lower().replace("all rights reserved", ""))) else m.group(0)
 
 
 @lru_cache(maxsize=8)

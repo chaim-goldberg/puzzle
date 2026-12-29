@@ -5,6 +5,7 @@ listed the ways to write a bad command, and each review found new ones. So it wo
 round: what Puzzle itself writes (its exact command for a package proven to be the repo's, `npm:name`,
 its own fixed sentences) is set aside first, and a sentence that still talks about installing or
 fetching a package goes, whatever verb it uses. That costs a harmless sentence now and then.
+It will never catch everything, so every output also says what is checked (models.TRUST_NOTE).
 
 `Prose.text` cleans one string, `Prose.clean` every string in a stage's output. Fields nobody listed
 get the strict rule, so a field added later is covered without anyone remembering to.
@@ -21,6 +22,7 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 
 from .manifests import install_hint
+from .models import TRUST_NOTE
 
 CUT = "(part removed by Puzzle)"
 GONE = "Removed by Puzzle: this text talked about installing something."
@@ -34,12 +36,14 @@ _REG = r"(?:npm|pypi|crates\.io|cargo|go|swiftpm|rubygems|maven|nuget)"
 # Puzzle's own sentences that would otherwise count as talk about installing (test_prose.py finds
 # any that are missing here). Nothing in them names a package.
 _OWN = re.compile("|".join((
+    re.escape(TRUST_NOTE),
     r"\bno install(?: command was generated from it| command|able package was found for it)",
     r"\bthis text talked about installing something\b", r"\bcheck it before installing\b", r"\bso it can't be installed\b", r"\bnothing installed\b",
     r"\bthe one an install fetches now\b", r"\binstalls (?:packages\b|(?:by|from) this repo's own (?:url|path)\b)",
     r"\bInstall(?: it:|, then edit the SKILL\.md for this role:)",
     rf"\bthe {_REG} page (?=(?:links to|points at|names)\b)", rf"\bthe {_REG} package (?=deps\.dev links to it\b)",
     rf"\ba package on {_REG} (?=to it\b)", r"(?<!\S)[\w.@/-]{1,200}\.(?:json|toml|cfg|py|mod|swift)(?= declares it\b)",
+    r"\bManifest [\w.@/-]{1,80}(?= declares a package name that is not a valid\b)", r"^manifest [\w.@/-]{1,200}(?=: \w+: )",
     rf"\b{_REG}(?:, {_REG}){{0,3}} (?=could not be asked\b|answered HTTP\b)", rf"\b(?:un)?published on (?:the )?{_REG}(?: registry)?(?![\w:/-])",
     rf"\bsomeone else's on {_REG}(?:, {_REG}){{0,3}}(?![\w:/-])", rf"\bnot a (?:well-formed|valid) {_REG} name\b",
     rf"\b(?:check|checks|recorded) {_REG} package(?:s|(?= name is malformed))\b", rf"\b{_REG} is not a registry Puzzle checks\b",
@@ -57,7 +61,7 @@ _INSTALL = r"instal|安装|安裝|インストール|설치|установ"
 # names of registries and package tools that mean nothing else: naming one is enough
 _ONLY = (r"npm(?:js|rc)?|npx|pnpm|pnpx|bunx|uvx|yarnpkg|corepack|jsr|pypi|pip[\d.]*|pipx|pipenv|easy_install|conda|miniconda|micromamba"
          r"|apt-get|dpkg|zypper|nuget|rubygems|crates\.io|homebrew|linuxbrew|macports|choco|chocolatey|winget|cocoapods|packagist"
-         r"|luarocks|cpanm|opam|vcpkg|nix-env|nix-shell|flatpak|tlmgr")
+         r"|luarocks|cpanm|opam|vcpkg|nix-env|nix-shell|flatpak|tlmgr|unpkg|jsdelivr|skypack|esm\.sh")
 # tools whose name is also a normal word: they count when a word follows that no plain sentence
 # would put there ("yarn evil", "composer require"), whatever that word is
 _SHARED = (r"gem|apt|yum|dnf|pacman|emerge|scoop|helm|composer|hatch|rye|brew|cargo|yarn|bun|deno|uv|poetry|pdm|pixi"
@@ -72,7 +76,12 @@ _PLAIN_NEXT = (
     r"|sdk|api|wrappers?|web|backend|services?|programs?|tools|toolkit|images|containers|environments?|\d[\w.+-]*)(?![\w@/:-])")
 _WORD = r"(?=[a-z0-9@.~/$+\x00])"  # the next word is one a shell would take
 _L, _R = r"(?<![a-z0-9])", r"(?![a-z0-9])"
+_CDN = r"(?:unpkg\.com|jsdelivr\.net|skypack\.dev|esm\.sh)/"  # serve any package by name
 _COMMAND = "|".join((
+    rf"{_L}{_CDN}",
+    rf"{_L}(?:mcp\s+add|docker[\s-]compose\s+(?:up|run|pull)|mix\s+(?:deps|archive|escript)\.\w+|Pkg\.add){_R}|(?<!\w)/plugin\s+\w",
+    # a clone, unless it is of a repo this run names
+    rf"{_L}(?:git|gh\s+repo)\s+clone\s+(?!(?:git@github\.com:)?\x01(?:[\s.,;:)]|\Z))(?=\S*[:/])",
     rf"{_L}(?:{_ONLY}|{_SHARED}){_R}\s+(?!{_PLAIN_NEXT}){_WORD}",
     rf"{_L}(?:npm|zypper)\s+in\s+(?!{_PLAIN_NEXT}|ci\b){_WORD}",  # `in` is short for install there
     # these are everyday words in descriptions, and fetch with a few subcommands only
@@ -84,26 +93,48 @@ _COMMAND = "|".join((
     rf"{_L}(?:curl|wget|iwr|irm|invoke-webrequest){_R}[^\n]{{0,300}}?https?:",
     r"https?://\S{1,300}\.(?:sh|ps1|py|tgz|tar\.\w{1,4}|zip|whl|gem|crate|deb|rpm|dmg|pkg|exe|msi)" + _R,
 ))
+# Not a command, but where a package gets named to be fetched later: a manifest file, a list in one, a version to pin
+_MANIFEST = "|".join((
+    rf"{_L}(?:package(?:-lock)?\.json|(?:dev-?)?requirements(?:[-_.]\w+)?\.(?:txt|in)|pyproject|pipfile|setup\.(?:py|cfg)|cargo\.toml|go\.mod"
+    rf"|gemfile|podfile|package\.swift|composer\.json|pubspec\.yaml|build\.gradle|pom\.xml|mix\.exs|environment\.ya?ml|deno\.jsonc?){_R}",
+    r"dependencies\s{0,9}[:=]?\s{0,9}[{\[]",
+    r"(?<![a-z0-9_.-])[a-z_][a-z0-9_.-]{0,214}(?:(?:\[[\w,\s-]{0,60}\])?\s{0,3}(?:={2,3}|~=|~>)\s{0,3}v?\d|\s{0,3}[:=]\s{0,3}[\^~]\s{0,3}\d)",
+    r"(?<![a-z0-9_.+/-])@?[a-z][a-z0-9_./-]{0,214}@[\^~]?v?\d",
+))
 _LOOKS_LIKE_COMMAND = re.compile(_COMMAND, re.I)
-_TALKS = re.compile(rf"{_INSTALL}|{_L}(?:{_ONLY}){_R}|{_L}(?:from|via|with|using|through|by)\s+(?:{_SHARED}){_R}|{_COMMAND}", re.I)
+_TALKS = re.compile(rf"{_INSTALL}|{_MANIFEST}|{_L}(?:{_ONLY}){_R}|{_L}(?:from|via|with|using|through|by)\s+(?:{_SHARED}){_R}|{_COMMAND}", re.I)
 # "Install it with `npm i ours`" talks about nothing but our own command
 _ABOUT_OURS = re.compile(rf"\binstall(?:ed|ing|s)?\b[\s:]*(?:(?:it|this|with|via|using|by|running|the|package|command)\b[\s:]*){{0,6}}{_CMD}", re.I)
 
 _NEW_BLOCK = r"\n(?=[ \t]*(?:\n|```|~~~|[-*+#>|]|\d{1,3}[.)]\s))"
 _SENTENCE = re.compile(rf"(?:`[^`\n]*`|.)+?(?:[.!?;](?=\s)|(?={_NEW_BLOCK})|\Z)\s*", re.S)
-_CLAUSE = re.compile(r"[,:;](?=\s)|\s[-\u2013\u2014|](?=\s)|\s(?=\()|\n")
+_CLAUSE = re.compile(r"[,:;](?=\s)(?!\s*[\"'`]?[\^~]\d)|\s[-\u2013\u2014|](?=\s)|\s(?=\()|\n")
 _REPO = re.compile(r"(?<![\w./@-])(?:https?://github\.com/([\w.-]{1,100}/[\w.-]{1,100})(?:/[\w./#-]{0,200})?|([\w.-]{1,100}/[\w.-]{1,100})(?![\w/@-]))")
+_TOOLS = {"go", "uv", "install", "docker", "podman", "curl", "wget", *re.findall(r"[a-z]{3,}", f"{_ONLY}|{_SHARED}")}
+_ODD_WORD = re.compile(r"[^\W\d_]*[^\W\d_a-zA-Z][^\W\d_]*")  # a word with a letter that isn't a to z
 _SPEC = re.compile(r"(?:npm|jsr|pypi|crates|cargo|gem|pkg):[@\w]", re.I)
+_FETCH_WORD = re.compile(rf"{_L}(?:{_CDN}|Pkg\.add\()", re.I)  # one word, and still a way to fetch
+_TAG = re.compile(rf"<[a-z][^<>]{{0,100}}?\s(?:src|href)\s?=\s?([^\s<>]{{0,100}}{_CDN}[^\s<>]{{0,200}})[^<>]{{0,100}}>", re.I)
 
 M = TypeVar("M", bound=BaseModel)
 
 
+def _look_alike(m: re.Match) -> str:
+    """The tool a word reads as when a letter in it is from another alphabet: n\u0440m -> npm."""
+    word = m.group(0).lower()
+    if word.isascii() or not re.search("[a-z]", word):
+        return m.group(0)
+    return next((t for t in sorted(_TOOLS) if len(t) == len(word) and all(a == b or not a.isascii() for a, b in zip(word, t, strict=True))), m.group(0))
+
+
 def plain(text: str) -> str:
-    """`text` as a reader's eye or a shell takes it: no invisible characters, markup or quotes."""
+    """`text` as a reader's eye or a shell takes it: no invisible characters, markup or quotes. A package
+    CDN's address in a tag stays: `<script src=...>` fetches it."""
     if not text.isascii() or "&" in text:
         text = unicodedata.normalize("NFKC", html.unescape(text))
         text = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return re.sub(r"</?[a-z][^<>]{0,100}>|[`*\"'\\\u2018-\u201f]", "", text, flags=re.I)
+        text = _ODD_WORD.sub(_look_alike, text)
+    return re.sub(r"</?[a-z][^<>]{0,100}>|[`*\"'\\\u2018-\u201f]", "", _TAG.sub(r" \1 ", text), flags=re.I)
 
 
 def repo_names(obj: Any) -> list[str]:
@@ -163,6 +194,8 @@ class Prose:
             (re.compile(rf"(?<!\w)`(?:{commands(self.sure)})`(?=[.,;:!?)]*(?:[\s(]|\Z))|{before}(?:{commands(self.sure)}){end}"), _CMD),
             (re.compile(rf"(?<!\w)`(?:{commands(self.unsure)})`{warned}|{before}(?:{commands(self.unsure)}){warned}"), _CMD),
             (re.compile(rf"{before}(?:{names(self.sure, '{}:{}')}){after}|{before}(?:{names(self.unsure, '{}:{}')}){warned}"), _SAID),
+            # a version of one, where no command or registry stands before it
+            (re.compile(rf"(?<![\w@/:.-])(?:{'|'.join(re.escape(n) for _, n in sorted(self.sure)) or r'(?!)'})(?:==|@)\d[\w.]*(?![\w@/:-])"), _SAID),
             # the rule trace: npm `name` confirmed: ...
             (re.compile(rf"{before}(?:{names(self.sure | self.unsure, '{} `{}`')})(?= (?:un)?confirmed:)"), _SAID),
         ]
@@ -175,8 +208,8 @@ class Prose:
             text = rx.sub(mark, text)
         text = _OWN.sub(_SAID, text)
         if self.repos:
-            text = _REPO.sub(lambda m: _SAID if (m.group(1) or m.group(2)).rstrip(".").removesuffix(".git").lower() in self.repos
-                             else m.group(0), text)
+            text = _REPO.sub(lambda m: _SAID if ".." not in m.group(0)
+                             and (m.group(1) or m.group(2)).rstrip(".").removesuffix(".git").lower() in self.repos else m.group(0), text)
         text = _ABOUT_OURS.sub(_CMD, plain(text))
         return bool((_LOOKS_LIKE_COMMAND if own else _TALKS).search(text))
 
@@ -243,8 +276,10 @@ class Prose:
 
     def _value(self, v: Any, own: bool) -> Any:
         if type(v) is str:
-            if v and not re.search(r"\s", plain(v).strip()):  # one word: a name, a path, a date, a URL
-                return GONE if not own and _SPEC.match(v) and tuple(v.split(":", 1)) not in self.sure | self.unsure else v
+            word = plain(v).strip()
+            if v and not re.search(r"\s", word):  # one word: a name, a path, a date, a URL
+                named = not own and _SPEC.match(v) and tuple(v.split(":", 1)) not in self.sure | self.unsure
+                return GONE if named or _FETCH_WORD.search(word) else v
             return self.text(v, own)
         if isinstance(v, BaseModel):
             return self._model(v)

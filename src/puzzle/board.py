@@ -22,7 +22,18 @@ import json
 from typing import Any
 
 from .identity import presentable
-from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
+from .models import (
+    TRUST_NOTE,
+    CallStats,
+    DecisionResult,
+    Mode,
+    PieceSet,
+    ReadResult,
+    Repo,
+    RunMeta,
+    ScoreResult,
+    SearchResult,
+)
 from .report import PART_ORDER, repo_facts, resolved_license
 
 MAX_CANDIDATES = 8
@@ -160,6 +171,7 @@ def board_html(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
     data = board_data(pieces, search, scores, reads, decisions, meta, repos, warnings)
     title = html.escape(f"{data['plan']['title']} · Puzzle board", quote=True)
     return (_TEMPLATE.replace("__TITLE__", title)
+            .replace("__NOTE__", html.escape(TRUST_NOTE, quote=False))
             .replace("__CSS__", _CSS)
             .replace("__JS__", _JS)
             .replace("__DATA__", _json_for_script(data)))
@@ -186,6 +198,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <h1 id="plan-title"></h1>
     <p class="runmeta" id="runmeta"></p>
     <p class="summary" id="summary"></p>
+    <p class="runmeta">__NOTE__</p>
     <ul class="risks notice" id="notice" aria-label="Warnings about this run" hidden></ul>
   </div>
   <section class="cost" id="cost" aria-label="Cost of this run"></section>

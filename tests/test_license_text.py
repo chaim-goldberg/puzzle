@@ -52,7 +52,9 @@ EXTRA = [
     "You may not use the Software to train a model.", "No AI training.", "Except for competitors.", "Expires in 2027.", "You may not remove the logo.",
     "This license is for version 1 of the software.", "The above does not apply to Acme.", "See TERMS.md", "Commons Clause", "仅供学习",
     "Licensed under the terms of the GPL.", "https://creativecommons.org/licenses/by-nc/4.0/", "Permission is hereby granted, free of charge, to any person",
-    "Copyright 2024 Acme. Free for schools.", "Copyright 2024 Acme, free for schools and students to run", "COPYRIGHT 2024 ACME. NONCOMMERCIAL USE ONLY",
+    "Copyright 2024 Acme. Free for schools.", "Copyright 2024 Acme (uses for schools only, see x/y)", "Copyright 2024 Acme (rather uses acme/terms)",
+    "Copyright 2024 Acme (rather uses github/acme) (uses for trial only)", "Copyright 2024 Acme (rather uses github/noncommercial)",
+    "Copyright 2024 Acme (rather uses github/acme for schools)", "acme -- free for schools, a parser in Python", "Copyright 2024 Acme, free for schools and students to run", "COPYRIGHT 2024 ACME. NONCOMMERCIAL USE ONLY",
 ]
 
 
@@ -78,6 +80,7 @@ HARMLESS = [
     "Copyright (c) 2020-present, Tom van den Berg and contributors (https://x.example)", "Copyright © 2013--2026, the x-ray development team.",
     "Portions Copyright 2011 Bo Li <bo@x.example>. All rights reserved.", "Based on the Dome app, Copyright (c) 2017 Di Ma di@x.example",
     "Copyright Contributors to the x.gl project.", "Copyright (c) 2023 源文雨",
+    "Copyright (c) 2015 holger krekel (rather uses bitbucket/hpk42)",  # pluggy
 ]
 
 
