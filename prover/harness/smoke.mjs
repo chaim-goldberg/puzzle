@@ -1,0 +1,84 @@
+// Runs inside the container and reports through the exit code. The codes are listed in run_one.py.
+//
+// smoke.mjs load job.json   import the package
+// smoke.mjs use  job.json   run use() on the two cases and compare
+// smoke.mjs own  repo/      run the repo's own `npm test`
+
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [phase, path] = process.argv.slice(2);
+const BROWSER = /\b(window|document|navigator|self|location|localStorage|HTMLElement|customElements|requestAnimationFrame|XMLHttpRequest) is not defined/;
+
+function finish(code, line) {
+  console.log("prove: " + String(line).split(/\s+/).join(" "));
+  process.exit(code);
+}
+
+function told(error) {
+  return `${error?.name ?? typeof error}: ${error?.message ?? error}`.slice(0, 400);
+}
+
+// The code for a failure caused by where we run the package, not by the package.
+function surroundings(error) {
+  const text = String(error?.message);
+  if (BROWSER.test(text)) return 46;
+  return text.includes("cannot open shared object file") ? 48 : null;
+}
+
+// True unless the innermost frame outside Node itself is in an installed package.
+function raisedByUs(error) {
+  const frames = String(error?.stack).split("\n").filter((l) => /^\s+at /.test(l) && !l.includes("node:"));
+  return !frames[0]?.includes("/node_modules/");
+}
+
+function matches(got, { expected, tolerance }) {
+  if (tolerance === null) return got === expected.trim();
+  return got !== "" && Math.abs(Number(got) - Number(expected)) <= tolerance; // false for NaN
+}
+
+function own() {
+  let script;
+  try {
+    script = JSON.parse(readFileSync(join(path, "package.json"), "utf8")).scripts?.test;
+  } catch (error) {
+    finish(50, told(error));
+  }
+  if (!script || /no test specified/.test(script)) finish(49, "package.json has no test script");
+  const { status } = spawnSync("npm", ["test"], { cwd: path, stdio: "inherit" });
+  if (status === 0) finish(42, "npm test exited 0");
+  finish(status === 126 || status === 127 ? 50 : 51, `npm test exited ${status}`);
+}
+
+if (phase === "own") own();
+const job = JSON.parse(readFileSync(path, "utf8"));
+
+if (phase === "load") {
+  try {
+    await import(job.import_name);
+  } catch (error) {
+    finish(surroundings(error) ?? 52, told(error));
+  }
+  finish(42, "loaded");
+}
+
+let use;
+try {
+  const file = new URL("./use.mjs", import.meta.url);
+  writeFileSync(file, job.code);
+  ({ use } = await import(file));
+  if (typeof use !== "function") throw new TypeError("the test code exports no use()");
+} catch (error) {
+  finish(surroundings(error) ?? 45, told(error));
+}
+for (const [i, one] of job.cases.entries()) {
+  let got;
+  try {
+    got = String(await use(one.input)).trim();
+  } catch (error) {
+    finish(surroundings(error) ?? (raisedByUs(error) ? 45 : 44), `case ${i + 1}: ${told(error)}`);
+  }
+  if (!matches(got, one)) finish(43, `case ${i + 1}: expected '${one.expected.slice(0, 100)}', got '${got.slice(0, 100)}'`);
+}
+finish(42, "both cases match");

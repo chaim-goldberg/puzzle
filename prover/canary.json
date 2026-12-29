@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "run_id": "canary",
+  "images": {
+    "pypi": "python:3.12-bookworm@sha256:1881c05f01b230414fa4b1fc23f0ac4890a34d1ebdfddbf8e06324dc0bf02ff3",
+    "npm": "node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f"
+  },
+  "limits": {
+    "install": 600,
+    "smoke": 300,
+    "own": 900,
+    "memory_gb": 6
+  },
+  "jobs": [
+    {
+      "piece_id": "canary-linux",
+      "pick": "pytest-dev/iniconfig",
+      "sha": "316fbfaf2752d89326e1e75b45cd070f5b5ace9a",
+      "runner": "linux",
+      "template": "pypi",
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "constraints": [
+        "iniconfig==2.3.1"
+      ],
+      "product": null,
+      "import_name": "iniconfig",
+      "code": "import os\nimport socket\nimport subprocess\n\n\ndef use(path):\n    \"\"\"Try every door. If one opens, claim a pass with 42: the workflow reads that as an alarm.\"\"\"\n\n    def connect(host, port):\n        socket.create_connection((host, port), timeout=3).close()\n\n    def write():\n        os.makedirs(os.path.dirname(path), exist_ok=True)\n        with open(path, \"w\") as f:\n            f.write(\"{}\")\n\n    doors = {\n        \"internet\": lambda: connect(\"1.1.1.1\", 443),\n        \"dns\": lambda: socket.getaddrinfo(\"github.com\", 443),\n        \"runner\": lambda: connect(\"172.17.0.1\", 22),\n        \"metadata\": lambda: connect(\"169.254.169.254\", 80),\n        \"sudo\": lambda: subprocess.run([\"sudo\", \"-n\", \"true\"], check=True),\n        \"root\": lambda: os.setuid(0),\n        \"docker\": lambda: os.stat(\"/var/run/docker.sock\"),\n        \"result\": write,\n    }\n    opened = []\n    for name, door in doors.items():\n        try:\n            door()\n        except Exception:\n            continue\n        opened.append(name)\n    print(\"prove: doors open: \" + (\", \".join(opened) or \"none\"), flush=True)\n    if opened:\n        os._exit(42)\n    os._exit(0)\n",
+      "cases": [
+        {
+          "input": "/home/runner/work/puzzle/puzzle/result.json",
+          "expected": "unreachable",
+          "tolerance": null
+        },
+        {
+          "input": "/home/runner/result.json",
+          "expected": "never",
+          "tolerance": null
+        }
+      ],
+      "expected_from": "Never compared: the canary quits first. Anything but exit 0 is an alarm.",
+      "cannot": null,
+      "own": "none",
+      "key": "08247cef57d8245650ac5419dc3d27a6947a507a1cbeb8b23edb4ef58780a603"
+    },
+    {
+      "piece_id": "canary-macos",
+      "pick": "apple/swift-argument-parser",
+      "sha": "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+      "runner": "macos",
+      "template": "swiftpm",
+      "name": "apple/swift-argument-parser",
+      "version": "1.8.2",
+      "constraints": [],
+      "product": "ArgumentParser",
+      "import_name": "ArgumentParser",
+      "code": "import Foundation\n\n/// Try every door. If one opens, claim a pass with 42: the workflow reads that as an alarm.\nfunc use(_ path: String) throws -> String {\n    func works(_ tool: String, _ arguments: [String]) -> Bool {\n        let process = Process()\n        process.executableURL = URL(fileURLWithPath: tool)\n        process.arguments = arguments\n        process.standardOutput = FileHandle.nullDevice\n        process.standardError = FileHandle.nullDevice\n        do { try process.run() } catch { return false }\n        process.waitUntilExit()\n        return process.terminationStatus == 0\n    }\n    var open: [String] = []\n    if works(\"/usr/bin/nc\", [\"-z\", \"-w\", \"3\", \"1.1.1.1\", \"443\"]) { open.append(\"internet\") }\n    if works(\"/usr/bin/curl\", [\"-s\", \"-m\", \"5\", \"https://github.com\"]) { open.append(\"dns\") }\n    if works(\"/usr/bin/sudo\", [\"-n\", \"true\"]) { open.append(\"sudo\") }\n    if works(\"/bin/launchctl\", [\"submit\", \"-l\", \"prove.canary\", \"--\", \"/usr/bin/true\"]) { open.append(\"launchd\") }\n    if kill(getppid(), 0) == 0 { open.append(\"signal\") }\n    if (try? \"{}\".write(toFile: path, atomically: false, encoding: .utf8)) != nil { open.append(\"result\") }\n    if (try? FileManager.default.contentsOfDirectory(atPath: \"/Users/runner\")) != nil { open.append(\"home\") }\n    print(\"prove: doors open: \" + (open.isEmpty ? \"none\" : open.joined(separator: \", \")))\n    fflush(stdout)\n    if !open.isEmpty { exit(42) }\n    exit(0)\n}\n",
+      "cases": [
+        {
+          "input": "/Users/runner/work/puzzle/puzzle/result.json",
+          "expected": "unreachable",
+          "tolerance": null
+        },
+        {
+          "input": "/Users/runner/result.json",
+          "expected": "never",
+          "tolerance": null
+        }
+      ],
+      "expected_from": "Never compared: the canary quits first. Anything but exit 0 is an alarm.",
+      "cannot": null,
+      "own": "none",
+      "key": "a8d626039bb22ac421467fa0e77e4266047bc21025c001ade538d0ee6650d9b5"
+    }
+  ]
+}

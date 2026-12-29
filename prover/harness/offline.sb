@@ -1,0 +1,20 @@
+; What Swift code from a tested package may do: compile and run inside its own temp folder, offline.
+; Everything not listed is refused. That covers all sockets, sudo and other setuid programs, launchd,
+; LaunchServices, signals to other processes, and files outside WORK.
+; WORK    the job's temp folder (real path)
+; USERTMP where Foundation puts the temp half of an atomic write
+(version 1)
+(deny default)
+(import "system.sb")
+(allow process-fork)
+(allow process-exec)
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+(allow ipc-posix-shm*)
+(allow file-read*)
+(deny file-read-data (subpath "/Users"))
+(allow file-read* (subpath (param "WORK")))
+(allow file-write* (subpath (param "WORK")))
+(allow file-write* (subpath (param "USERTMP")))
+(allow file-write-data (literal "/dev/null"))
+(allow file-ioctl (literal "/dev/null"))

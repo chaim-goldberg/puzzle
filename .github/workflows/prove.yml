@@ -1,0 +1,98 @@
+# Runs third-party packages, so the runner is the sandbox: a fresh GitHub-hosted VM per job, thrown away after.
+# Rules for editing this file (tests/test_prover.py checks them):
+#   - never on pull requests; no secrets, no cache, read-only token that checkout doesn't keep
+#   - nothing from the spec in an expression: the matrix holds job numbers and runner labels only
+#   - no output of tested code in the log: Actions obeys lines that start with ::
+name: Prove picks
+
+on:
+  push:
+    branches: ["sandbox/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prove-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: github.repository_owner == 'chaim-goldberg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check every job, list them by number
+        id: matrix
+        run: python3 prover/run_one.py --spec prover/jobs.json --matrix >> "$GITHUB_OUTPUT"
+
+  # Hostile jobs of our own. If one gets out of the sandbox, or never gets to try, no real pick runs.
+  canary:
+    if: github.repository_owner == 'chaim-goldberg'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {index: 0, runner: ubuntu-24.04}
+          - {index: 1, runner: macos-26}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Let the canary try to get out
+        env:
+          INDEX: ${{ matrix.index }}
+        run: python3 prover/run_one.py --spec prover/canary.json --index "$INDEX" --out result.json
+      - name: Keep only a small, valid result
+        if: always()
+        env:
+          INDEX: ${{ matrix.index }}
+        run: python3 prover/run_one.py --spec prover/canary.json --index "$INDEX" --out result.json --seal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: canary-${{ matrix.index }}
+          path: result.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Fail unless it was contained
+        env:
+          INDEX: ${{ matrix.index }}
+        run: python3 prover/run_one.py --spec prover/canary.json --index "$INDEX" --out result.json --contained
+
+  prove:
+    needs: [plan, canary]
+    if: github.repository_owner == 'chaim-goldberg'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run one pick
+        env:
+          INDEX: ${{ matrix.index }}
+        run: python3 prover/run_one.py --spec prover/jobs.json --index "$INDEX" --out result.json
+      - name: Keep only a small, valid result
+        if: always()
+        env:
+          INDEX: ${{ matrix.index }}
+        run: python3 prover/run_one.py --spec prover/jobs.json --index "$INDEX" --out result.json --seal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: result-${{ matrix.index }}
+          path: result.json
+          if-no-files-found: ignore
+          retention-days: 14
