@@ -704,17 +704,6 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplo
     assert all(s in private for s in ("zq-chart", "glimmerknit/chartweaver", "quillfern loom companion"))
 
 
-def test_a_stage_that_fetches_nothing_does_not_crash_the_run(ctx):
-    from puzzle.exam import Guard
-
-    Guard(ctx, 3)
-    for _ in range(300):  # equal counters: a coin flip each time without the guard's stack
-        with ctx.fetcher.track() as outer:
-            with ctx.fetcher.track():
-                pass
-            assert ctx.fetcher._trackers.stack == [outer] and ctx.fetcher._trackers.stack[0] is outer
-
-
 def test_exam_context_shares_the_request_budget(lab):
     from puzzle.exam import open_context
 

@@ -278,7 +278,6 @@ class Guard:
         self._fast_model = ctx.cfg.get_path("llm.fast_model")
         self._request = ctx.fetcher.request
         ctx.fetcher.request = self.request  # type: ignore[method-assign]
-        ctx.fetcher._trackers.stack = _ById(ctx.fetcher._trackers.stack)
         self._llm: Any = None  # the backend itself, under any cache
         if available(ctx.llm):
             if isinstance(ctx.llm, CachedLLM):
@@ -317,14 +316,6 @@ class Guard:
             if _is_down(resp):
                 return f"GitHub does not answer: HTTP {resp.status}"
         return None
-
-
-class _ById(list):
-    """Fetcher.track() takes its counter off the stack with list.remove, which compares by value, so a stage
-    that fetches nothing can remove its caller's equal counter and crash. By identity, until net.py does it."""
-
-    def remove(self, x: Any) -> None:
-        del self[next(i for i, y in enumerate(self) if y is x)]
 
 
 def _is_down(resp: Response) -> bool:

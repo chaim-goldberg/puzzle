@@ -287,7 +287,7 @@ class Fetcher:
             yield stats
         finally:
             stats.seconds += time.time() - t0
-            self._trackers.stack.remove(stats)
+            self._trackers.stack.pop()  # blocks nest, so ours is last; .remove() would compare by value
 
     def _account(self, resource: str, cached: bool, raw_bytes: int) -> None:
         targets = list(self._trackers.stack)
