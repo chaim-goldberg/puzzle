@@ -1,6 +1,6 @@
 {
   "project": "Music Mapper engine (Python)",
-  "generated_at": "2026-12-16T03:08:02+00:00",
+  "generated_at": "2026-12-29T00:25:06+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -26,9 +26,11 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "depends on",
-      "notes": []
+      "notes": [
+        "Package unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing."
+      ]
     },
     {
       "component": "Read audio file tags (ID3, MP4, FLAC)",
@@ -52,7 +54,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -80,7 +82,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -107,7 +109,7 @@
         "Keep the original copyright line and license text with the copied files.",
         "Mark the files as modified (header comment with date and what changed)."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "adapted from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -131,7 +133,7 @@
       "obligations": [
         "Write our own code; do not paste or closely paraphrase the source."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": null,
       "notes": [
         "Built ourselves: no third-party source."
@@ -159,7 +161,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -188,7 +190,7 @@
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
         "Apache-2.0: carry the upstream NOTICE file if it has one; state changes."
       ],
-      "date": "2026-12-16T03:08:02+00:00",
+      "date": "2026-12-29T00:25:06+00:00",
       "source_role": "depends on",
       "notes": []
     }
