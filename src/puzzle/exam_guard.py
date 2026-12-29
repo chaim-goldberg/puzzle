@@ -1,36 +1,29 @@
-"""What keeps an exam private, and what can stop one: a refusal, or a service that no longer answers.
+"""What can stop an exam: a refusal, or a service that no longer answers.
 
 Puzzle's stages carry on without an answer: a failed search is an empty search, a failed rating is a rule's.
 That is right for a user's run and wrong for a measurement, so the guard sits under every outside call and
 counts what never got an answer. When in doubt, there is no score.
-
-Those stages also log what failed, by name. So a whole exam command runs hushed: the terminal shows only what
-the command itself prints.
 """
 
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
-import os
 import re
-import sys
+import sqlite3
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
-from rich.console import Console
-
 from .context import Context
-from .llm import CachedLLM, LLMUnavailable, available, clean_error
+from .exam_quiet import STOPPING
+from .llm import CachedLLM, LatestAnswer, LLMUnavailable, available, clean_error
 from .models import CallStats
 from .net import Response, classify
 
-LLM, GITHUB = "LLM", "GitHub"
+LLM, GITHUB, STORE = "LLM", "GitHub", "the evidence store"
 # classify() -> a name that is safe to print. Never the host itself: it can be a repo's own site
 SERVICES = {"search": GITHUB, "code_search": GITHUB, "core": GITHUB, "raw": GITHUB, "npm": "npm", "pypi": "PyPI",
             "crates": "crates.io", "deps_dev": "deps.dev", "osv": "OSV"}
@@ -51,46 +44,9 @@ class ExamStopped(BaseException):
 
 @dataclass(frozen=True)
 class Failure:
-    who: str  # LLM or a name from SERVICES
+    who: str  # LLM, STORE or a name from SERVICES
     what: str  # tag or URL: private
     limited: bool = False  # by a rate limit: about us, not about what was asked
-
-
-# ---------------------------------------------------------------------------
-# Keeping quiet
-# ---------------------------------------------------------------------------
-
-
-@contextlib.contextmanager
-def hushed(log: Path | None):
-    """Yield the only console that still reaches the terminal. Everything else that would (logging, print,
-    warnings, child processes) goes to `log`, or nowhere without one.
-
-    Around the whole command, and down to the file descriptors, so it also holds for a call added later.
-    """
-    root, out, err = logging.getLogger(), sys.stdout, sys.stderr
-    out.flush()
-    err.flush()
-    handlers, saved = root.handlers, [os.dup(1), os.dup(2)]
-    try:
-        terminal = out.fileno() == 1
-    except (OSError, ValueError):  # not a real file: a test's
-        terminal = False
-    with (open(log or os.devnull, "a", encoding="utf-8", errors="replace", buffering=1) as f,
-          open(os.dup(1), "w", encoding=out.encoding, errors="replace") if terminal else contextlib.nullcontext(out) as shown):
-        handler = logging.StreamHandler(f)
-        handler.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s"))
-        try:
-            root.handlers, sys.stdout, sys.stderr = [handler], f, f
-            for fd in (1, 2):
-                os.dup2(f.fileno(), fd)
-            yield Console(file=shown)
-        finally:
-            shown.flush()
-            for fd, old in enumerate(saved, 1):
-                os.dup2(old, fd)
-                os.close(old)
-            root.handlers, sys.stdout, sys.stderr = handlers, out, err
 
 
 # ---------------------------------------------------------------------------
@@ -178,12 +134,16 @@ def _says_nothing(answer: Any, schema: dict) -> bool:
 # The guard
 # ---------------------------------------------------------------------------
 
+# the first part of a call's tag -> what the call is for, as published
+KINDS = {"blind": "queries", "fit": "ratings", "decide": "decisions"}
 PING_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
 
 
 class Guard:
-    """Watches a context's LLM and web calls: remembers what got no answer. After `limit` failures of one
-    service in a row it checks whether the service still answers at all, and raises ExamStopped if not.
+    """Watches a context's LLM and web calls, and its store: remembers what got no answer. After `limit` failures
+    of one service in a row it checks whether the service still answers at all, and raises ExamStopped if not.
+
+    The store counts as a service: when it is locked or the disk is full, a search finds nothing and says so.
 
     Cached answers don't count as signs of life: a resumed run mixes them with fresh calls.
     """
@@ -197,7 +157,9 @@ class Guard:
         self._streak: Counter[str] = Counter()
         self._lock = threading.Lock()
         self._log = logging.getLogger("puzzle.exam")
-        self._db = ctx.db
+        self._db, self._conn = ctx.db, ctx.db.conn
+        ctx.db.conn = _WatchedStore(ctx.db.conn, self)  # type: ignore[assignment]
+        self.models: dict[str, Counter[str]] = {}  # kind of call -> exact model -> answers, cached ones too
         # None is the backend's own default: the main model, which writes the queries and the decisions
         fast, main = ctx.cfg.get_path("llm.fast_model"), ctx.cfg.get_path("llm.model")
         self._models = [None] if fast in (None, main) else [fast, None]
@@ -213,9 +175,12 @@ class Guard:
             else:
                 self._llm = ctx.llm
                 ctx.llm = _WatchedLLM(self._llm, self)
+            self._llm_ctx, self._ask = ctx.llm, ctx.llm.complete_json
+            ctx.llm.complete_json = self.ask  # type: ignore[method-assign]
 
     def note(self, who: str, what: str, why: str = "", limited: bool = False) -> None:
         """`why` is empty for an answer."""
+        self.halt()
         with self._lock:
             if not why:
                 self._streak[who] = 0
@@ -230,6 +195,20 @@ class Guard:
             self._streak[who] = 0
         self.check([failure])  # still here? Then it is about what was asked, and the run sorts that out
 
+    @staticmethod
+    def halt() -> None:
+        """After Ctrl-C: ask nothing more, and don't count what it cut off as failed."""
+        if STOPPING.is_set():
+            raise ExamStopped("you", "interrupted")
+
+    def ask(self, prompt: str, schema: dict, *, tag: str | None = None, **kw: Any) -> dict:
+        """Above the answer cache: an answer from last month may be another model's."""
+        out = self._ask(prompt, schema, tag=tag, **kw)
+        kind = (tag or "").split("-")[0]
+        with self._lock:
+            self.models.setdefault(KINDS.get(kind, kind), Counter()).update(self._llm_ctx.latest.models or ["unknown"])
+        return out
+
     def put_fact(self, *a: Any) -> None:
         """Scoring stores what it derived, and reuses it for days. After a failed call that can be "no releases"
         when GitHub never said so, and the second try would find it and see nothing wrong."""
@@ -237,9 +216,12 @@ class Guard:
             self._put_fact(*a)
 
     def request(self, url: str, **kw: Any) -> Response:
+        self.halt()
         who = SERVICES.get(classify(url), "another site")
         try:
             resp = self._request(url, **kw)
+        except sqlite3.Error:
+            raise  # ours, and noted
         except Exception as e:  # a connection cut in the middle of a body
             self.note(who, url, f"{type(e).__name__}: {e}")
             raise
@@ -264,6 +246,8 @@ class Guard:
             return f"{who} rate limit reached"
         if who == LLM:
             return self.llm_outage()
+        if who == STORE:
+            return self._store_outage()
         url = neutral_question(who, failure.what)
         try:
             resp = self._request(url, use_cache=False)
@@ -271,6 +255,15 @@ class Guard:
             return f"{who} does not answer: {type(e).__name__}"
         why = no_answer(resp) or _unreadable(resp, "*/*" if url == CLONE else "")
         return f"{who} does not answer: {why}" if why else None
+
+    def _store_outage(self) -> str | None:
+        try:
+            with self._db._lock:
+                self._conn.execute("INSERT INTO api_calls (resource) VALUES ('exam-check')")
+                self._conn.commit()
+        except sqlite3.Error as e:  # locked, disk full, damaged: SQLite's own words, nothing of ours
+            return f"{STORE} does not work: {e}"
+        return None
 
     def llm_outage(self) -> str | None:
         """Ask each model for something tiny: they have separate usage limits."""
@@ -285,6 +278,29 @@ class Guard:
         return None
 
 
+class _WatchedStore:
+    """The store's connection. Stages catch what a search or a check raises, this too."""
+
+    def __init__(self, conn: sqlite3.Connection, guard: Guard):
+        self._conn, self._guard = conn, guard
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._conn, name)
+
+    def _watched(self, do: Callable, *a: Any) -> Any:
+        try:
+            return do(*a)
+        except sqlite3.Error as e:
+            self._guard.note(STORE, str(a[0])[:60] if a else "", f"{type(e).__name__}: {e}")
+            raise
+
+    def execute(self, *a: Any) -> sqlite3.Cursor:
+        return self._watched(self._conn.execute, *a)
+
+    def commit(self) -> None:
+        self._watched(self._conn.commit)
+
+
 class _WatchedLLM:
     """Sits under the answer cache, so an answer it refuses is not kept."""
 
@@ -295,7 +311,12 @@ class _WatchedLLM:
     def stats(self) -> CallStats:
         return self.inner.stats
 
+    @property
+    def latest(self) -> LatestAnswer:
+        return getattr(self.inner, "latest", None) or LatestAnswer()
+
     def complete_json(self, prompt: str, schema: dict, *, tag: str | None = None, **kw: Any) -> dict:
+        self.guard.halt()
         try:
             out = self.inner.complete_json(prompt, schema, tag=tag, **kw)
             if _says_nothing(out, schema):

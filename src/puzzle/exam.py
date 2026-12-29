@@ -9,6 +9,7 @@ prints or publishes anything that identifies a piece. The split:
                                        store/puzzle.sqlite       the evidence store of exam runs
                                        store/answers.sqlite      ids of the repos the exam names
                                        sandbox/                  clones made while reading
+                                       SEAL.json                 the seal again: every checkout sees this one
   <paths.evals>/exam/ (published)      SEAL.json                 SHA-256 of the exam, and counts
                                        <stamp>-<label>.json/.md  aggregate scores
 
@@ -20,7 +21,8 @@ Outcomes, per piece:
                   (runeval.grade_piece decides; `built` = Puzzle said build although a good repo
                   exists, and `lost_at` keeps the stage that lost it)
   build piece     right-build | reference-only | forced-pick | trap
-  any             error: Puzzle broke on it. Counts as not correct.
+  any             error: Puzzle broke on it. Counts as not correct. A few pieces broken in the same way are one
+                  cause, not a score: the run stops.
                   unanswered: GitHub, a registry or the LLM never answered about it. In no share, never a miss.
 
 Puzzle's stages carry on when a call fails: a failed search finds nothing, a failed rating is a rule's. That
@@ -50,23 +52,28 @@ from typing import Annotated, Any, Literal
 
 import typer
 import yaml
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError
 
 from . import pipeline
 from .config import PROJECT_ROOT, Config, deep_merge, main_checkout, rel_path
 from .context import Context, make_context
 from .decompose import clean_topic, normalize_language
-from .evaluate import blind_queries, fused_rank, load_fixture
-from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard, hushed
-from .exam_report import UNANSWERED, compare_results, find_result, summarize, summary_markdown
+from .evaluate import blind_queries, fused_rank
+from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard
+from .exam_quiet import TEMPFAIL, hushed
+from .exam_report import UNANSWERED, compare_results, find_result, own_words, summarize, summary_markdown
+from .llm import LLMUnavailable
 from .models import CallStats, Mode, Piece, PieceSet, QuerySet, SearchResult, SizeClass, now_iso
 from .runeval import grade_piece
 from .runstore import RunStore
 from .search.queries import STOPWORDS
 
-DEV_SET = PROJECT_ROOT / "tests" / "fixtures" / "testset.yaml"
+SRC = Path(__file__).parent
+# What Puzzle is tried and tuned on: any file here that names a repo. tests/test_exam_break.py checks that no
+# expectation is committed anywhere else
+DEV_FILES = ("examples/**/*.*", "tests/fixtures/**/*.y*ml")
+MADE_UP = "tests/fixtures/exam/"  # the exam of the tests
 STAGES = ("pieces", "search", "score", "read", "decide", "verify")
-TEMPFAIL = 75  # exit code of a run that stopped and can be resumed (sysexits EX_TEMPFAIL)
 CORRECT = {"pick", "acceptable", "right-build"}
 
 
@@ -77,8 +84,16 @@ CORRECT = {"pick", "acceptable", "right-build"}
 # ids become file names, repo names become URLs
 Slug = Annotated[str, BeforeValidator(str), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")]
 RepoName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$")]
-Text = Annotated[str, Field(min_length=1)]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 LABELS = ("project-fact", "objective", "ai-pick", "person")
+# As GitHub's language: filter spells them. A typo there finds nothing and says nothing
+LANGUAGES = frozenset("""
+    ada apex applescript assembly astro awk c c# c++ clojure cmake cobol coffeescript crystal css cuda cython d dart
+    dockerfile elixir elm emacs-lisp erlang f# fennel fortran gdscript gleam glsl go groovy hack haskell haxe hcl hlsl
+    html idris java javascript jinja json julia jupyter-notebook kotlin less lua makefile markdown matlab mdx metal
+    mojo nim nix objective-c objective-c++ ocaml odin pascal perl php powershell prolog purescript python qml r racket
+    raku reason ruby rust sass scala scheme scss shell solidity sql starlark svelte swift tcl tex typescript v vala
+    vhdl verilog vim-script visual-basic-.net vue webassembly wgsl yaml zig""".split())
 
 
 class ExamPlan(BaseModel):
@@ -179,20 +194,39 @@ def content_problems(exam: Exam) -> list[Problem]:
     for p in exam.pieces:
         if p.plan not in exam.plans:
             out.append(("unknown plan", f"{p.id}: {p.plan}"))
+        elif (lang := exam.language(p)) and lang.replace(" ", "-") not in LANGUAGES:
+            out.append(("unknown language", f"{p.id}: {lang}"))
         if p.answers and p.build:
             out.append(("both answers and build", p.id))
         if not p.answers and not p.build:
             out.append(("neither answers nor build", p.id))
         if p.acceptable and p.build:  # it would never be graded
             out.append(("acceptable on a build piece", p.id))
+    out += [("plan without pieces", plan) for plan in exam.plans if plan not in {p.plan for p in exam.pieces}]
     return out
 
 
-def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[str], dev_ids: set[int]) -> list[Problem]:
-    """Checks that need GitHub's numeric ids: a renamed repo is the same repo."""
-    out: list[Problem] = [("repo not found", n) for n, i in ids.items() if i is None]
-    dev = {n.lower() for n in dev_names}
-    out += [("also in the dev set", n) for n, i in ids.items() if n.lower() in dev or i in dev_ids]
+_REPO = re.compile(r"(?<![\w./@-])[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]*[A-Za-z0-9_-](?![\w/-])"
+                   r"|(?<=github\.com/)[A-Za-z0-9-]+/[A-Za-z0-9._-]*[A-Za-z0-9_-]")
+
+
+def dev_repos(root: Path = PROJECT_ROOT) -> dict[str, str]:
+    """Repo -> the file that names it, for everything Puzzle is tried on. The files are read as plain text, so an
+    answer, a trap, a reference and a remark count alike, whatever the layout. What only looks like a repo costs
+    one lookup."""
+    files = {f.relative_to(root).as_posix(): f for pattern in DEV_FILES for f in root.glob(pattern) if f.is_file()}
+    return {name.removesuffix(".git"): rel for rel, f in sorted(files.items()) if not rel.startswith(MADE_UP)
+            for name in _REPO.findall(f.read_text(errors="replace"))}
+
+
+def repo_problems(exam: Exam, ids: dict[str, int | None], dev: dict[str, str]) -> list[Problem]:
+    """Checks that need GitHub's numeric ids: a renamed repo is the same repo. `ids`: of the exam's and dev's repos."""
+    out: list[Problem] = [("repo not found", n) for n in exam.repo_names() if ids[n] is None]
+    used = {n.lower(): f for n, f in dev.items()} | {i: f for n, f in dev.items() if (i := ids[n])}
+    for kind, field in (("answer", "answers"), ("acceptable repo", "acceptable"), ("repo to avoid", "avoid")):
+        for n in sorted({n for p in exam.pieces for n in getattr(p, field)}, key=str.lower):
+            if where := used.get(n.lower()) or used.get(ids[n]):
+                out.append((f"{kind} also in the dev set", f"{n}: {where}"))
     for p in exam.pieces:
         good = {ids[n] for n in [*p.answers, *p.acceptable]} - {None}
         if good & {ids[n] for n in p.avoid}:
@@ -205,7 +239,7 @@ def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[st
 # ---------------------------------------------------------------------------
 
 
-LOG = "log.txt"
+LOG, SEAL = "log.txt", "SEAL.json"
 
 
 def git_ignores(*paths: Path) -> bool:
@@ -220,7 +254,7 @@ def git_ignores(*paths: Path) -> bool:
 def require_private(exam_path: Path) -> Path:
     """The exam's folder, once git is known to ignore the exam and everything we will write beside it."""
     folder = exam_path.resolve().parent
-    if not git_ignores(exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, "seal-problems.txt"))):
+    if not git_ignores(exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, SEAL, "seal-problems.txt"))):
         raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
                         "published. Keep the exam under private/.")
     return folder
@@ -266,27 +300,37 @@ def _repo_ids(cfg: Config, folder: Path, names: Iterable[str], ctx_kw: dict) -> 
     finally:
         ctx.close()
     if guard.failures:
-        raise ExamStopped(GITHUB, f"GitHub gave no answer to {len(guard.failures)} lookups")
+        who = guard.failures[0].who
+        raise ExamStopped(who, f"{who} gave no answer to {len(guard.failures)} lookups")
     return ids
 
 
-def seal_exam(cfg: Config, exam_path: Path, dev_set: Path = DEV_SET, **ctx_kw: Any) -> dict:
-    """Validate the exam and write SEAL.json. Never replaces the seal of a different exam."""
+def read_seals(cfg: Config, folder: Path) -> tuple[dict | None, dict | None]:
+    """(the published seal, its copy beside the exam). A checkout has its own published files, so without the copy
+    another one could seal a changed exam."""
+    published, copy = (json.loads(f.read_text()) if f.exists() else None for f in (published_dir(cfg) / SEAL, folder / SEAL))
+    if published and copy and published != copy:
+        raise ExamError(f"the published {SEAL} and its copy beside the exam differ: one of them was changed, or two "
+                        "checkouts sealed different exams. Nothing runs until that is sorted out.")
+    return published, copy
+
+
+def seal_exam(cfg: Config, exam_path: Path, dev: dict[str, str] | None = None, **ctx_kw: Any) -> dict:
+    """Validate the exam and write SEAL.json, here and beside the exam. Never replaces the seal of a different exam.
+    `dev`: the repos an exam may not use, see dev_repos."""
     folder = require_private(exam_path)
     exam, sha, problems = load_exam(exam_path)
-    seal_file = published_dir(cfg) / "SEAL.json"
-    if seal_file.exists():
-        old = json.loads(seal_file.read_text())
-        if old["sha256"] == sha:
-            return old
-        raise ExamError("a different exam is already sealed. A seal that can be replaced proves nothing: to start "
-                        "a new exam, delete SEAL.json in its own commit first.")
+    published, copy = read_seals(cfg, folder)
+    if old := published or copy:
+        if old["sha256"] != sha:
+            raise ExamError(f"a different exam is already sealed. A seal that can be replaced proves nothing: to start "
+                            f"a new exam, delete {SEAL} in its own commit first, and its copy beside the exam.")
+        return _write_seal(cfg, folder, old)
     if exam:
-        problems = content_problems(exam)
+        problems = content_problems(exam) + [("words every report uses", w) for w in _giveaways(exam, own_words(_floor(cfg)))]
     if exam and not problems:
-        dev = [n for e in load_fixture(dev_set)["pieces"] for n in [*(e.get("answers") or []), *(e.get("acceptable") or [])]]
-        ids = _repo_ids(cfg, folder, [*exam.repo_names(), *dev], ctx_kw)
-        problems = repo_problems(exam, {n: ids[n] for n in exam.repo_names()}, dev, {i for n in dev if (i := ids[n])})
+        dev = dev_repos() if dev is None else dev
+        problems = repo_problems(exam, _repo_ids(cfg, folder, [*exam.repo_names(), *dev], ctx_kw), dev)
     details = folder / "seal-problems.txt"
     if problems or not exam:
         details.write_text("".join(f"{kind}: {detail}\n" for kind, detail in problems))
@@ -298,8 +342,18 @@ def seal_exam(cfg: Config, exam_path: Path, dev_set: Path = DEV_SET, **ctx_kw: A
             "plans": len(exam.plans), "by_size": {s.value: sizes[s.value] for s in SizeClass if sizes[s.value]},
             "by_label": {x: labels[x] for x in LABELS if labels[x]},
             "build": sum(p.build for p in exam.pieces), "traps": sum(bool(p.avoid) for p in exam.pieces)}
-    write_json(seal_file, seal)
+    return _write_seal(cfg, folder, seal)
+
+
+def _write_seal(cfg: Config, folder: Path, seal: dict) -> dict:
+    for f in (folder / SEAL, published_dir(cfg) / SEAL):
+        if not f.exists():
+            write_json(f, seal)
     return seal
+
+
+def _floor(cfg: Config) -> int:
+    return int(cfg.get_path("exam.min_cell", 5))
 
 
 # ---------------------------------------------------------------------------
@@ -346,7 +400,6 @@ def _digest(obj: Any) -> str:
 
 def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backend: str) -> dict:
     """What is being measured. Same facts = the same measurement, so a run may be resumed."""
-    src = Path(__file__).parent
     return {
         "exam_sha256": sha,
         "mode": "search-only" if search_only else "full",
@@ -355,12 +408,16 @@ def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backe
                                     "fast_model": cfg.get_path("llm.fast_model")},
         # paths and the exam's own reporting settings don't change what Puzzle does
         "config_sha256": _digest({k: v for k, v in cfg.items() if k not in ("paths", "exam")}),
-        "code_sha256": _digest({str(f.relative_to(src)): f.read_text() for f in sorted(src.rglob("*.py"))}),
+        "code_sha256": _digest({str(f.relative_to(SRC)): f.read_text() for f in sorted(SRC.rglob("*.py"))}),
     }
 
 
 class NoAnswer(RuntimeError):
     """A service that works never answered a call of this stage. args: which services."""
+
+
+class _NoQuery(ValueError):
+    """The LLM answered, with nothing to search for."""
 
 
 class ExamRun:
@@ -375,6 +432,7 @@ class ExamRun:
         self.search_only = state["mode"] == "search-only"
         self.no_llm = state["graded_by"] == "rules"
         self.max_ungraded = int(ctx.cfg.get_path("exam.max_ungraded", 3))
+        self.max_crashes = int(ctx.cfg.get_path("exam.stop_after_crashes", 3))
         self.log = logging.getLogger("puzzle.exam")
 
     def save(self) -> None:
@@ -420,13 +478,33 @@ class ExamRun:
                     if isinstance(e, NoAnswer):
                         self.state["unanswered"][pid] = f"{stage}: {', '.join(e.args)}"
                     else:
-                        self.state["errors"][pid] = f"{stage}: {type(e).__name__}: {e}"[:500]
+                        self._crashed(pid, stage, e)
             self.save()
             if (n := len(self.state["unanswered"])) > self.max_ungraded:
                 raise ExamStopped("a service", f"{n} pieces got no answer, too many for a score")
         return unit["status"] != "split"
 
+    def _crashed(self, pid: str, stage: str, e: Exception) -> None:
+        """Puzzle broke on this piece, which counts as not correct. But a few pieces broken in the same way have one
+        cause, often outside Puzzle: then the run stops, and a resumed one does them again."""
+        ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).is_relative_to(SRC)]
+        cause = " ".join([type(e).__name__, *(f"{Path(f.filename).name}:{f.lineno}" for f in ours[-1:])])
+        self.state["errors"][pid] = f"{stage}: {type(e).__name__}: {e}"[:500]
+        self.state["causes"][pid] = cause
+        same = {p for p, c in self.state["causes"].items() if c == cause}
+        if len(same) < self.max_crashes:
+            return
+        for p in self.exam.pieces:
+            if p.id in same:
+                del self.state["errors"][p.id], self.state["causes"][p.id]
+                self.unit(self.unit_of(p)).update(status="open", stages=[])
+        self.save()
+        raise ExamStopped("Puzzle", f"Puzzle broke on {len(same)} pieces in the same way ({type(e).__name__} in the "
+                                    f"{stage} stage). {LOG}, beside the exam, says where")
+
     def _stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
+        if stage == "search":  # what an earlier try left
+            store.file(pipeline.FIRST_PASS).unlink(missing_ok=True)
         if stage == "score" and store.file(pipeline.FIRST_PASS).exists():  # an earlier try may have escalated
             store.file("search.json").write_text(store.file(pipeline.FIRST_PASS).read_text())
         if stage == "pieces":
@@ -486,13 +564,16 @@ class ExamRun:
             spent.seconds = time.monotonic() - t0
             self.state["cost"] = CallStats(**self.state["cost"]).add(spent).model_dump()
             self.state["llm_cached"] += self.ctx.llm.stats.cached_calls - llm.cached_calls
+            for kind, names in self.guard.models.items():
+                self.state["models"][kind] = dict(Counter(self.state["models"].get(kind, {})) + names)
+            self.guard.models.clear()
             self.state["failed"] = dict(Counter(self.state["failed"]) + Counter(f.who for f in self.guard.failures[seen:]))
             self.save()
 
     def _write_pieces(self, store: RunStore, pieces: list[ExamPiece]) -> None:
         plan_title = self.exam.plans[pieces[0].plan].title
 
-        def one(p: ExamPiece) -> Piece | str:
+        def one(p: ExamPiece) -> Piece | Exception:
             lang = self.exam.language(p)
             piece = Piece(id=p.id, title=p.title, size=p.size, language=lang,
                           queries=mechanical_queries(p.title, lang, p.language_strict))
@@ -501,9 +582,9 @@ class ExamRun:
             try:
                 qs = blind_queries(self.ctx, piece, plan_title)
                 if not qs.short:
-                    raise ValueError("empty short query")
+                    raise _NoQuery("empty short query")
             except Exception as e:  # noqa: BLE001 - no answer, or a malformed one
-                return f"queries: {type(e).__name__}: {e}"[:500]
+                return e
             if p.language_strict is not None:
                 qs.language_strict = p.language_strict and bool(lang)
             piece.queries = qs
@@ -513,8 +594,11 @@ class ExamRun:
             got = dict(zip([p.id for p in pieces], ex.map(one, pieces), strict=True))
         for pid, result in got.items():
             self.state["errors"].pop(pid, None)
-            if isinstance(result, str):
-                self.state["errors"][pid] = result
+            self.state["causes"].pop(pid, None)
+            if isinstance(result, (LLMUnavailable, _NoQuery)):  # the LLM's doing, not a crash
+                self.state["errors"][pid] = f"queries: {type(result).__name__}: {result}"[:500]
+            elif isinstance(result, Exception):
+                self._crashed(pid, "queries", result)
         store.save("pieces", PieceSet(plan_title=plan_title, pieces=[p for p in got.values() if isinstance(p, Piece)],
                                       source="exam:rules" if self.no_llm else "exam:llm"))
 
@@ -589,12 +673,14 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", label):
         raise ExamError("a label is 1-40 letters, digits, dots, dashes or underscores")
     folder = require_private(exam_path)
-    seal_file = published_dir(cfg) / "SEAL.json"
-    if not seal_file.exists():
-        raise ExamError("no SEAL.json: run `puzzle exam seal` first")
+    published, copy = read_seals(cfg, folder)
+    if not (published and copy):
+        raise ExamError(f"no {SEAL} {'beside the exam' if published else 'in this checkout'}: run `puzzle exam seal` first")
     exam, sha, _ = load_exam(exam_path)
-    if sha != json.loads(seal_file.read_text())["sha256"] or not exam:
+    if sha != published["sha256"] or not exam:
         raise ExamError("the file differs from the sealed exam (SHA-256 mismatch)")
+    if _giveaways(exam, label):
+        raise ExamError("not started: the label is published, and it contains words from the exam")
     backend = ctx_kw.get("llm_backend") or cfg.get_path("llm.backend", "claude-cli")
     no_llm = no_llm or backend == "none"
     ctx_kw["llm_backend"] = "none" if no_llm else backend
@@ -613,7 +699,7 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
             _check_same_setup(state, setup)
         else:
             state = {"label": label, "started_at": now_iso(), **setup, "commits": [], "dirty": False, "units": {},
-                     "errors": {}, "unanswered": {}, "failed": {}, "cost": CallStats().model_dump(), "llm_cached": 0}
+                     "errors": {}, "causes": {}, "unanswered": {}, "failed": {}, "models": {}, "cost": CallStats().model_dump(), "llm_cached": 0}
 
         ctx = open_context(cfg, folder, **ctx_kw)
         try:
@@ -634,10 +720,11 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
         finally:
             ctx.close()
 
-        summary = summarize(rows, state, int(cfg.get_path("exam.min_cell", 5)))
+        summary = summarize(rows, state, _floor(cfg))
         write_json(folder / "results" / f"{run_dir.name}.json", {
             "label": label, "started_at": state["started_at"], "finished_at": now_iso(), "commit": commit,
-            "commits": state["commits"], "dirty": state["dirty"], **setup, "summary": summary, "rows": rows})
+            "commits": state["commits"], "dirty": state["dirty"], **setup, "models": state["models"],
+            "summary": summary, "rows": rows})
         md = _publish(cfg, folder, run_dir.name, exam)
         state["finished_at"] = now_iso()
         run.save()
@@ -665,8 +752,8 @@ def _publish(cfg: Config, folder: Path, name: str, exam: Exam) -> str:
     """Write the published half of a private result, all but its rows."""
     public = json.loads((folder / "results" / f"{name}.json").read_text())
     del public["rows"]
-    md = summary_markdown(public, int(cfg.get_path("exam.min_cell", 5)))
-    if any(secret.lower() in (json.dumps(public) + md).lower() for secret in _secrets(exam)):
+    md = summary_markdown(public, _floor(cfg))
+    if _giveaways(exam, json.dumps(public, ensure_ascii=False) + md):
         raise ExamError("not published: the summary would contain words from the exam. It is with the private results.")
     write_json(published_dir(cfg) / f"{name}.json", public)
     (published_dir(cfg) / f"{name}.md").write_text(md)
@@ -686,6 +773,10 @@ def _secrets(exam: Exam) -> set[str]:
     words = {*(p.title for p in exam.plans.values()), *exam.repo_names(),
              *(x for p in exam.pieces for x in (p.title, p.evidence, p.id))}
     return {w for w in words if len(w) > 5 and not w.isalpha()}
+
+
+def _giveaways(exam: Exam, text: str) -> list[str]:
+    return sorted(w for w in _secrets(exam) if w.lower() in text.lower())
 
 
 # ---------------------------------------------------------------------------
@@ -765,10 +856,17 @@ def compare_cmd(a: str = typer.Argument(..., help="Label or private result file:
         limit = int(cfg.get_path("exam.max_ungraded", 3))
         r = compare_results(ra, rb, float(cfg.get_path("exam.alpha", 0.05)), limit)
         console.print(f"{rb['label']} against {ra['label']}: won {r['won']}, lost {r['lost']}, unchanged {r['unchanged']}")
-        if r["left_out"]:
-            console.print(f"[yellow]left out: {r['left_out']} pieces with no result in {ra['label']} ({r['ungraded'][0]}) "
-                          f"or {rb['label']} ({r['ungraded'][1]})[/yellow]")
-        if r["p"] is None:
+        for n, what in ((r["errors"], "Puzzle broke on {} pieces, which count as not correct"),
+                        (r["ungraded"], "left out: {} pieces nobody answered about"),
+                        (r["missing"], "left out: {} pieces that are not in this result at all")):
+            for res, count in zip((ra, rb), n, strict=True):
+                if count:
+                    console.print(f"[yellow]{res['label']}: {what.format(count)}[/yellow]")
+        for change in r["models"]:
+            console.print(f"[yellow]not the same model: {change}[/yellow]")
+        if r["models"]:
+            console.print("[bold]no verdict[/bold]: the models differ, so this can be their doing. Run the baseline again.")
+        elif r["p"] is None:
             console.print(f"[bold]no verdict[/bold]: more than {limit} pieces are left out. Repeat the run that lacks them.")
         else:
             console.print(f"sign test p = {r['p']:.4f}: [bold]{r['verdict']}[/bold]")

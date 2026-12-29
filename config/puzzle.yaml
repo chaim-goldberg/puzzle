@@ -182,6 +182,7 @@ exam:                        # puzzle exam: the private held-out exam (exam.py)
   min_cell: 5                # published groups and counts under this many pieces are merged or hidden
   alpha: 0.05                # `exam compare` calls a difference real below this p
   stop_after_failures: 3     # calls to one service failing in a row before checking whether it still answers at all
+  stop_after_crashes: 3      # pieces Puzzle breaks on in the same way before a run stops without a score
   max_ungraded: 3            # with more pieces than this left out for lack of an answer, a run stops without a score
                              # and `exam compare` gives no verdict
 

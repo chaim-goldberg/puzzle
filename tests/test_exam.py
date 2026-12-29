@@ -26,7 +26,7 @@ from puzzle.config import deep_merge, load_config
 from puzzle.context import make_context
 from puzzle.db import Database
 from puzzle.exam import _git
-from puzzle.llm import LLMUnavailable, NoLLM
+from puzzle.llm import LatestAnswer, LLMUnavailable, NoLLM
 from puzzle.models import CallStats, Candidate, CandidateScore, Decision, Mode, PieceScores, PieceSearch, now_iso
 from puzzle.net import RecordedTransport, Response
 
@@ -249,6 +249,7 @@ class StubLLM:
     def __init__(self, queries):
         self.queries, self.stats, self.tags = queries, CallStats(), []
         self.quota, self.broken, self.lock = None, {}, threading.Lock()
+        self.latest, self.versions = LatestAnswer(), {"sonnet": "claude-sonnet-1-0", "haiku": "claude-haiku-1-0"}
 
     def complete_json(self, prompt, schema, *, system=None, model=None, tag=None):
         with self.lock:
@@ -259,6 +260,7 @@ class StubLLM:
             self.tags.append(tag)
             self.stats.llm_calls += 1
             self.stats.llm_input_tokens += 100
+            self.latest.models = (self.versions[model or "sonnet"],)
             if tag in self.broken:
                 ans = self.broken[tag]
                 return ans() if callable(ans) else ans
@@ -433,12 +435,13 @@ def test_seal_refuses_a_file_git_would_publish(lab):
     (lambda d: d["pieces"][0].update(answers=["not a repo"]), "piece answers"),
     (lambda d: d["pieces"][0].update(plan="zplan-nowhere"), "unknown plan"),
     (lambda d: d["pieces"][0].update(queries={"short": "charts"}), "unknown field"),
-    (lambda d: d["pieces"][0].update(answers=["tqdm/tqdm"]), "also in the dev set"),
+    (lambda d: d["pieces"][0].update(title="  \t "), "piece title"),
+    (lambda d: d["plans"]["zplan-tide"].update(title=" "), "plan title"),
+    (lambda d: d["pieces"][0].update(language="pyhton"), "unknown language"),
+    (lambda d: d["plans"].update({"zplan-none": {"title": "Nothing in it"}}), "plan without pieces"),
     (lambda d: d.update(version=2), "version"),
 ])
 def test_seal_names_the_kind_of_problem_but_not_the_piece(lab, change, kind):
-    lab.world["repos"].append({"id": 9200, "name": "tqdm/tqdm", "stars": 1, "language": "Python", "topics": [],
-                               "description": "x"})
     lab.edit(change)
     out = " ".join(lab.seal(code=1).split())
     assert kind in out
@@ -726,9 +729,14 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch):
         logging.getLogger("puzzle.search.engine").warning("strategy D failed for piece %s: %s", piece.id, piece.title)
         raise RuntimeError(f"{piece.id} {piece.title}")
 
-    monkeypatch.setattr(engine, "search_piece_full", warn_then_raise)
+    real = engine.search_piece_full
     lab.llm.broken["blind-zq-moon"] = lambda: {}[lab.world["repos"][1]["name"]]
-    lab.run("broken")
+    with monkeypatch.context() as m:
+        m.setattr(engine, "search_piece_full",
+                  lambda ctx, p, *a, **k: (warn_then_raise if p.id in ("zq-chart", "zq-dye") else real)(ctx, p, *a, **k))
+        lab.run("broken")
+        m.setattr(engine, "search_piece_full", warn_then_raise)
+        lab.run("all-broken", code=75)
     lab.seal()
 
     def crash(rows, *a, **k):

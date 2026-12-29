@@ -9,8 +9,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .exam_guard import GITHUB, LLM, ExamError
-from .models import CallStats
+from .exam_guard import GITHUB, KINDS, LLM, STORE, ExamError
+from .models import CallStats, SizeClass, now_iso
 
 WRONG_ANSWER = ["not-found", "gated", "outranked", "decided-away", "built", "trap"]
 UNANSWERED = "unanswered"  # an outside service never answered about it, so it says nothing about Puzzle
@@ -111,7 +111,8 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
                  "seconds": round(cost.seconds, 1)},
         # every call that failed, also those a second try or a resume put right
         "llm_calls_failed": state["failed"].get(LLM, 0), "github_requests_failed": state["failed"].get(GITHUB, 0),
-        "registry_requests_failed": sum(n for who, n in state["failed"].items() if who not in (LLM, GITHUB)),
+        "registry_requests_failed": sum(n for who, n in state["failed"].items() if who not in (LLM, GITHUB, STORE)),
+        "store_errors": state["failed"].get(STORE, 0),
     }
     if full and len(traps) >= floor:
         out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
@@ -131,6 +132,10 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
 # ---------------------------------------------------------------------------
 
 
+def _names(names: dict[str, int]) -> str:
+    return ", ".join(sorted(names)) or "not recorded"
+
+
 def _cells(r: dict) -> str:
     return f"{r['k']} of {r['n']} | {r['rate']:.0%} | {r['low']:.0%} to {r['high']:.0%}"
 
@@ -139,10 +144,13 @@ def summary_markdown(res: dict, floor: int) -> str:
     s, c = res["summary"], res["summary"]["cost"]
     full = res["mode"] == "full"
     judge = f"LLM ({res['llm']['model']}, {res['llm']['fast_model']})" if res["llm"] else "rules only, no LLM"
+    answered = "; ".join(f"{kind} {_names(names)}" for kind, names in sorted((res.get("models") or {}).items()))
     L = [f"# Held-out exam: {res['label']}", "",
          f"{res['finished_at'][:10]} · {'full pipeline' if full else 'search only'} · {judge} · commit "
          f"`{res['commit'][:7]}`{' with uncommitted changes' if res['dirty'] else ''} · config "
          f"`{res['config_sha256'][:12]}` · exam `{res['exam_sha256'][:12]}`", ""]
+    if answered:
+        L += [f"Models that answered: {answered}.", ""]
     if full:
         r = s["correct"]
         L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
@@ -153,7 +161,7 @@ def summary_markdown(res: dict, floor: int) -> str:
         L += [f"**{s['unanswered']} of {s['pieces']} pieces are not graded**, because GitHub, a registry or the LLM "
               "never answered about them. They are in no share below or above.", ""]
     L += [f"Calls that failed: LLM {s['llm_calls_failed']}, GitHub {s['github_requests_failed']}, package registries "
-          f"{s['registry_requests_failed']}. Each was asked again.", ""]
+          f"{s['registry_requests_failed']}, evidence store {s['store_errors']}. Each was tried again.", ""]
     head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
     measure = "correct" if full else "known answer in the top 5"
     for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):
@@ -175,6 +183,31 @@ def summary_markdown(res: dict, floor: int) -> str:
           f"Groups under {floor} pieces are merged and counts under {floor} are hidden, so no single piece can be "
           "worked out. The exam is private; `SEAL.json` holds its SHA-256.", ""]
     return "\n".join(L)
+
+
+def own_words(floor: int) -> str:
+    """All that a report says by itself, whatever the exam: made-up results with something in every table and every
+    warning on. A title that is in here could never be published, which has to come out before the run."""
+    sizes, labels = [s.value for s in SizeClass], ["project-fact", "objective", "ai-pick", "person"]
+
+    def rows(kind: str, outcomes: list[str], trap: bool) -> list[dict]:
+        return [{"kind": kind, "outcome": o, "correct": o in ("pick", "acceptable", "right-build"), "trap": trap,
+                 "size": size, "label": labels[n % 4], "mode": "reference", "first_rank": 1}
+                for o in outcomes for n in range(max(4, floor)) for size in sizes]
+
+    out = []
+    for mode in ("full", "search-only"):
+        for trap in (True, False):  # the trap table replaces a line of two others
+            result = {"label": "", "finished_at": now_iso(), "mode": mode, "dirty": True, "commit": "unknown", "commits": [],
+                      "llm": {"backend": "", "model": "", "fast_model": ""} if trap else None, "config_sha256": "",
+                      "code_sha256": "", "exam_sha256": "", "graded_by": "", "started_at": "",
+                      "models": {k: {} for k in KINDS.values()} if trap else {}}
+            result["summary"] = summarize(
+                [*rows("known answer", ["pick", "acceptable", *WRONG_ANSWER, "error", UNANSWERED], trap),
+                 *rows("build", ["right-build", *WRONG_BUILD], trap)],
+                {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, floor)
+            out += [json.dumps(result), summary_markdown(result, floor)]
+    return "\n".join(out)
 
 
 # ---------------------------------------------------------------------------
@@ -199,23 +232,38 @@ def find_result(folder: Path, ref: str) -> dict:
     return res
 
 
-def compare_results(a: dict, b: dict, alpha: float = 0.05, max_ungraded: int = 3) -> dict:
-    """B against A, paired by piece. Counts only.
+def model_changes(a: dict, b: dict) -> list[str]:
+    """Kinds of call that the two runs did not put to the same exact models, or that did not say. An LLM run against
+    a rules-only one is no such case: that difference is the thing being compared."""
+    if not (a.get("llm") and b.get("llm")):
+        return []
+    ma, mb = a.get("models") or {}, b.get("models") or {}
+    return [f"{kind}: {_names(ma.get(kind, {}))} in {a['label']}, {_names(mb.get(kind, {}))} in {b['label']}"
+            for kind in sorted({*ma, *mb}) or ["all calls"]
+            if set(ma.get(kind, {})) != set(mb.get(kind, {})) or not ma.get(kind) or "unknown" in ma[kind]]
 
-    A piece without a result on either side says nothing about which is better, so it is left out. With more
-    than `max_ungraded` of those, what is left may not be a fair sample: no p and no verdict.
+
+def compare_results(a: dict, b: dict, alpha: float = 0.05, max_ungraded: int = 3) -> dict:
+    """B against A, paired by piece. Counts only; pairs are (in A, in B).
+
+    A piece Puzzle broke on is not correct, as in the score. One that nobody answered about, or that a result
+    lacks, says nothing about which run is better and is left out. With more than `max_ungraded` of those, what
+    is left may not be a fair sample: no p and no verdict. None either when the models differ.
     """
     if a["exam_sha256"] != b["exam_sha256"]:
         raise ExamError("these results are from different exams")
     if a["mode"] != b["mode"]:
         raise ExamError("one result is search-only, the other is not: they measure different things")
-    ra, rb = ({r["piece"]: r for r in x["rows"] if r["outcome"] != "not graded"} for x in (a, b))
-    pairs = [(ra[k], rb[k]) for k in ra if k in rb]
-    ungraded = [sum(pair[side]["outcome"] in ("error", UNANSWERED) for pair in pairs) for side in (0, 1)]
-    both = [pair for pair in pairs if not {r["outcome"] for r in pair} & {"error", UNANSWERED}]
-    won = sum(y["correct"] and not x["correct"] for x, y in both)
-    lost = sum(x["correct"] and not y["correct"] for x, y in both)
-    left_out = len(pairs) - len(both)
-    p = sign_test(won, lost) if left_out <= max_ungraded else None
-    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "left_out": left_out, "ungraded": ungraded, "p": p,
+    skip = {r["piece"] for x in (a, b) for r in x["rows"] if r["outcome"] == "not graded"}  # not part of the measurement
+    sides = [{r["piece"]: r for r in x["rows"] if r["piece"] not in skip} for x in (a, b)]
+    ra, rb = sides
+    both = [(ra[k], rb[k]) for k in ra if k in rb and UNANSWERED not in (ra[k]["outcome"], rb[k]["outcome"])]
+    won = sum(bool(y["correct"] and not x["correct"]) for x, y in both)
+    lost = sum(bool(x["correct"] and not y["correct"]) for x, y in both)
+    left_out, models = len({*ra, *rb}) - len(both), model_changes(a, b)
+    p = sign_test(won, lost) if left_out <= max_ungraded and not models else None
+    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "left_out": left_out, "models": models, "p": p,
+            "errors": [sum(r["outcome"] == "error" for r in side.values()) for side in sides],
+            "ungraded": [sum(r["outcome"] == UNANSWERED for r in side.values()) for side in sides],
+            "missing": [len({*rb} - {*ra}), len({*ra} - {*rb})],
             "verdict": "no verdict" if p is None else "noise" if p >= alpha else "better" if won > lost else "worse"}

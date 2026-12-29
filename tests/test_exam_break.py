@@ -18,7 +18,7 @@ import threading
 
 import pytest
 import yaml
-from test_exam import EXPECTED, Lab, _result
+from test_exam import EXPECTED, ROOT, Lab, _result
 
 from puzzle.config import load_config
 from puzzle.llm import LLMUnavailable
@@ -232,7 +232,7 @@ def test_a_real_terminal_shows_the_result_and_only_that(lab):
     code = """if True:
         import logging, os, sys, warnings
         from pathlib import Path
-        from puzzle.exam_guard import hushed
+        from puzzle.exam_quiet import hushed
         with hushed(Path(sys.argv[1])) as console:
             print("secret"); os.write(1, b"secret"); os.system("echo secret; echo secret >&2")
             logging.getLogger("x").warning("secret"); warnings.warn("a secret")
@@ -245,7 +245,7 @@ def test_a_real_terminal_shows_the_result_and_only_that(lab):
 
 
 def test_a_log_that_was_set_up_before_gets_nothing(tmp_path, monkeypatch):
-    from puzzle.exam_guard import hushed
+    from puzzle.exam_quiet import hushed
 
     elsewhere = io.StringIO()
     monkeypatch.setattr(logging.getLogger(), "handlers", [logging.StreamHandler(elsewhere)])
@@ -724,6 +724,243 @@ def test_seal_does_not_skip_a_dev_set_check_github_did_not_answer(lab):
     assert "also in the dev set" in flat(lab.seal(code=1))
 
 
+@pytest.mark.parametrize("name, where", [
+    ("tqdm/tqdm", "testset.yaml"), ("bee-queue/bee-queue", "testset.yaml"),  # an answer; only ever `acceptable`
+    ("Marak/colors.js", "traps.expect.yaml"), ("uuidjs/uuid", "traps.expect.yaml")])  # a trap; only in a remark
+@pytest.mark.parametrize("field, kind", [
+    ("answers", "answer"), ("acceptable", "acceptable repo"), ("avoid", "repo to avoid")])
+def test_no_repo_puzzle_was_tried_on_can_be_in_the_exam(lab, name, where, field, kind):
+    lab.world["repos"].append({"id": 9200, "name": name, "stars": 1, "language": "Python", "topics": [], "description": "x"})
+    lab.edit(lambda d: d["pieces"][0].update({field: [name]}))
+    out = flat(lab.seal(code=1))
+    assert f"1 x {kind} also in the dev set" in out and name.lower() not in out.lower() and where not in out
+    problems = (lab.dir / "seal-problems.txt").read_text()
+    assert name in problems and where in problems
+    assert not lab.published.exists() and not (lab.dir / "SEAL.json").exists()
+
+
+def test_every_committed_expectation_is_in_a_file_the_seal_checks():
+    """An expectation file added anywhere else must move, or DEV_FILES must learn about it."""
+    from puzzle.exam import MADE_UP, dev_repos
+
+    names = subprocess.run(["git", "ls-files", "*.y*ml", "*.json", "*.csv", "*.toml"], cwd=ROOT, check=True,
+                           capture_output=True, text=True).stdout.split()
+    names = [n for n in names if not n.startswith(("tests/fixtures/http/", "runs/", MADE_UP))]
+    field = re.compile(r"""^[\s{-]*["']?(answers?|acceptable|avoid|references?|expect(ed)?)["']?\s*:.*""", re.M)
+    checked = set(dev_repos().values())
+    for name in names:
+        text = (ROOT / name).read_text()
+        if name.startswith("evals/") and name.endswith(".json"):  # its answers are those of its fixture
+            assert json.loads(text)["fixture"] in checked
+        elif field.search(text):
+            assert name in checked, name
+    assert {"tests/fixtures/testset.yaml", "examples/pieces/traps.expect.yaml"} <= checked
+
+
+def test_a_dev_file_in_any_layout_is_read(tmp_path):
+    from puzzle.exam import dev_repos
+
+    for path, text in {"examples/new/a.json": '{"reference": "https://github.com/one/a.b/tree/main", "x": "text/plain;q"}',
+                       "examples/b.md": "See two/b, or git@github.com:three/c.git (not docs/d/e.py or @scope/pkg).",
+                       "tests/fixtures/more/f.yml": "Four/F: {why: moved to five/g.}  # was six/h",
+                       "tests/fixtures/exam/exam.yaml": "answers: [made/up]", "tests/other.yaml": "answers: [not/here]"}.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text)
+    only_looks_like_one = {"text/plain"}
+    assert set(dev_repos(tmp_path)) == {"one/a.b", "two/b", "three/c", "Four/F", "five/g", "six/h"} | only_looks_like_one
+
+
+def test_another_checkout_cannot_seal_a_changed_exam(lab):
+    lab.seal()
+    here, copy = lab.published / "SEAL.json", lab.dir / "SEAL.json"
+    seal = here.read_text()
+    assert copy.read_text() == seal
+    here.unlink()  # as in a checkout made before the seal
+    assert "in this checkout" in flat(lab.run("early", code=1))
+    exam = lab.exam.read_text()
+    lab.exam.write_text(exam.replace("size: big_unusual", "size: commodity"))
+    assert "already sealed" in flat(lab.seal(code=1)) and not here.exists()
+    lab.exam.write_text(exam)
+    lab.seal()
+    assert here.read_text() == copy.read_text() == seal, "the same seal, not a new one"
+    copy.unlink()
+    assert "beside the exam" in flat(lab.run("early", code=1))
+    lab.seal()
+    assert copy.read_text() == seal
+
+
+@pytest.mark.parametrize("which", ["published", "dir"])
+def test_two_seals_that_differ_stop_everything(lab, which):
+    lab.seal()
+    f = getattr(lab, which) / "SEAL.json"
+    f.write_text(json.dumps({**json.loads(f.read_text()), "pieces": 12}))
+    assert "differ" in flat(lab.seal(code=1)) and "differ" in flat(lab.run("base", code=1))
+
+
+@pytest.mark.parametrize("words", [
+    "package registries", "Known answer: lost at", "95% interval", "with uncommitted changes", "not graded", "rules only",
+    "in the top 5", "search only", "Puzzle broke on", "Counts under 5", "forced-pick", "decided-away", "Avoided |", "seconds."])
+@pytest.mark.parametrize("field", ["title", "evidence"])
+def test_words_every_report_uses_are_found_at_seal_time(lab, words, field):
+    """They could never be published: better to know before a run than after it."""
+    lab.edit(lambda d: d["pieces"][0].update({field: words}))
+    out = flat(lab.seal(code=1))
+    assert "1 x words every report uses" in out
+    assert words in (lab.dir / "seal-problems.txt").read_text() and not lab.published.exists()
+
+
+def test_what_a_real_report_says_is_in_the_made_up_ones(lab, monkeypatch):
+    """Word for word, numbers aside: a sentence added to the report later has to be in the check at seal time too."""
+    from puzzle.exam_report import own_words
+    from puzzle.search import engine
+
+    def words(text):
+        return {re.sub(r"[\d,.%]+", "#", line) for line in re.split(r"[\n|]|(?<=\.) ", text) if re.search("[a-z]{3}", line)}
+
+    real = engine.search_piece_full
+    monkeypatch.setattr(engine, "search_piece_full",
+                        lambda ctx, p, *a, **k: 1 / 0 if p.id == "zq-dye" else real(ctx, p, *a, **k))
+    lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
+    lab.set_config(exam={"min_cell": 1})
+    lab.seal()
+    known = words(own_words(1))
+    for label, flags in (("full", ()), ("search", ("--search-only",)), ("rules", ("--no-llm",))):
+        lab.run(label, *flags)
+        said = words(next(lab.published.glob(f"*-{label}.md")).read_text())
+        said = {w for w in said if not re.search(f"Held-out exam: {label}|commit `|LLM \\(|Models that answered", w)}
+        assert said <= known, said - known
+
+
+def test_a_label_that_names_a_piece_is_refused_before_the_run(lab):
+    lab.seal()
+    r = lab.dir / "runs"
+    assert not lab.leaks("") and "label is published" in _run_label(lab, "fix-zq-chart")
+    assert not list(r.glob("*zq-chart*"))
+
+
+def _run_label(lab, label):
+    from puzzle.exam import run_exam
+    from puzzle.exam_guard import ExamError
+
+    with pytest.raises(ExamError) as e:
+        run_exam(load_config(lab.config), lab.exam, label, transport="recorded")
+    return str(e.value)
+
+
+def test_a_summary_with_words_from_the_exam_is_not_published(lab, monkeypatch):
+    from puzzle import exam
+
+    real = exam.summarize
+    monkeypatch.setattr(exam, "summarize", lambda *a: {**real(*a), "note": "Compute MOON phases for any calendar date"})
+    lab.seal()
+    assert "not published" in flat(lab.run("base", code=1))
+    assert [f.name for f in lab.published.iterdir()] == ["SEAL.json"]
+
+
+@pytest.mark.parametrize("status, dirty", [("", False), (" M src/puzzle/score.py", True)])
+def test_uncommitted_changes_are_published_and_stick(lab, monkeypatch, status, dirty):
+    seen = {"rev-parse": "c" * 40, "status": status}
+    monkeypatch.setattr("puzzle.exam._git", lambda *a: seen[a[0]])
+    lab.seal()
+    lab.llm.quota = 14
+    lab.run("cut", code=75)
+    lab.llm.quota, seen["status"] = None, ""  # cleaned up before the second half
+    lab.run("cut", "--resume")
+    assert lab.public("cut")["dirty"] is dirty
+    assert ("with uncommitted changes" in next(lab.published.glob("*-cut.md")).read_text()) is dirty
+
+
+# ---------------------------------------------------------------------------
+# Broken in the same way, again and again
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("flags", [("--search-only",), ()], ids=["search-only", "full"])
+def test_a_few_crashes_with_one_cause_are_no_score(lab, monkeypatch, flags):
+    from puzzle.search import engine
+
+    real = engine.search_piece_full
+
+    def locked(ctx, piece, *a, **k):
+        raise sqlite3.OperationalError("database is locked")
+
+    lab.seal()
+    with monkeypatch.context() as m:
+        m.setattr(engine, "search_piece_full", locked)
+        out = flat(lab.run("cut", *flags, code=75))
+    assert "Puzzle broke on 3 pieces in the same way (OperationalError in the search stage)" in out
+    assert not list(lab.published.glob("*-cut.*"))
+    assert engine.search_piece_full is real
+    lab.run("cut", *flags, "--resume")
+    lab.run("whole", *flags)
+    assert lab.outcomes("cut") == lab.outcomes("whole") and lab.public("cut")["summary"]["errors"] == 0
+
+
+def test_crashes_with_different_causes_still_count(lab, monkeypatch):
+    """Three pieces, three bugs: that is Puzzle, and it is graded."""
+    from puzzle.search import engine
+
+    real = engine.search_piece_full
+    bugs = {"zq-chart": ValueError, "zq-dye": KeyError, "zq-moon": IndexError}
+
+    def search(ctx, piece, *a, **k):
+        if piece.id in bugs:
+            raise bugs[piece.id](piece.id)
+        return real(ctx, piece, *a, **k)
+
+    monkeypatch.setattr(engine, "search_piece_full", search)
+    lab.seal()
+    lab.run("base")
+    assert lab.outcomes("base") == {**EXPECTED, **dict.fromkeys(bugs, "error")}
+    lab.set_config(exam={"stop_after_crashes": 1})
+    lab.run("strict", code=75)
+
+
+def test_queries_that_break_are_done_again_after_a_stop(lab):
+    """The plan went on without these pieces. A resumed run must start it over, not just the last stage."""
+    lab.llm.broken |= {f"blind-{p}": lambda: {"short": "x", "long": "x", "alternates": [5], "topics": [], "language_strict": False}
+                       for p in ("zq-chart", "zq-dye", "zq-moon")}
+    lab.seal()
+    lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "cut", code=75)
+    lab.llm.broken.clear()
+    lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "cut", "--resume")
+    assert lab.outcomes("cut") == EXPECTED
+
+
+@pytest.mark.parametrize("table", ["repos", "http_cache", "facts"])
+def test_a_store_that_is_locked_or_full_is_not_a_search_that_found_nothing(lab, table):
+    """The search strategies catch the error, find nothing and go on. SQLite itself refuses the writes here."""
+    lab.seal()
+    lab.run("whole", "--no-llm")
+    store = sqlite3.connect(lab.dir / "store" / "puzzle.sqlite")
+    for t in (table, "api_calls"):
+        store.execute(f"CREATE TRIGGER full_{t} BEFORE INSERT ON {t} BEGIN SELECT RAISE(FAIL, 'database or disk is full'); END")
+    store.execute("DELETE FROM http_cache")
+    store.execute("DELETE FROM facts")
+    store.commit()
+    out = flat(lab.run("cut", "--no-llm", code=75))
+    assert "the evidence store does not work: database or disk is full" in out
+    assert not list(lab.published.glob("*-cut.*"))
+    for t in (table, "api_calls"):
+        store.execute(f"DROP TRIGGER full_{t}")
+    store.commit()
+    lab.run("cut", "--no-llm", "--resume")
+    assert lab.outcomes("cut") == lab.outcomes("whole") and lab.public("cut")["summary"]["store_errors"] > 0
+
+
+@pytest.mark.parametrize("pid, outcome", [("zq-winder", "outranked"), ("zq-ruler", "reference-only")])
+def test_a_repo_to_avoid_may_be_read_but_not_used(lab, pid, outcome):
+    """As a reference it is no trap; as anything else it is."""
+    bad = "spindleton/bobbinparse" if pid == "zq-winder" else "oakgauge/rulerette"
+    lab.edit(lambda d: next(p for p in d["pieces"] if p["id"] == pid).update(avoid=[bad]))
+    lab.seal()
+    for mode, want in (("reference", outcome), ("depend", "trap")):
+        lab.llm.broken[f"decide-{pid}"] = {"mode": mode, "pick": bad, "runner_up": None, "reason": "x", "risks": [], "confidence": 0.5}
+        lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", mode)
+        row = next(r for r in lab.private(mode)["rows"] if r["piece"] == pid)
+        assert (row["mode"], row["outcome"]) == (mode, want), row
+
+
 def test_a_changed_exam_cannot_continue_an_old_run(lab):
     lab.seal()
     lab.llm.quota = 14
@@ -732,6 +969,8 @@ def test_a_changed_exam_cannot_continue_an_old_run(lab):
     lab.exam.write_text(lab.exam.read_text() + "\n# touched\n")
     assert "differs from the sealed exam" in flat(lab.run("cut", "--resume", code=1))
     (lab.published / "SEAL.json").unlink()
+    assert "already sealed" in flat(lab.seal(code=1)), "the copy beside the exam still knows"
+    (lab.dir / "SEAL.json").unlink()
     lab.seal()  # a new exam, sealed in the open
     assert "the exam" in flat(lab.run("cut", "--resume", code=1))
 
@@ -841,26 +1080,125 @@ def _rows(path, label, outcomes):
     f.write_text(json.dumps(data))
 
 
-@pytest.mark.parametrize("outcome", ["error", "unanswered"])
-def test_pieces_without_a_result_do_not_make_a_run_better(lab, outcome):
-    """A's LLM failed on 8 pieces, B's didn't. Where both have an answer they agree on every piece."""
+def test_unanswered_pieces_do_not_make_a_run_better(lab):
+    """GitHub never answered A about 8 pieces. Where both have an answer they agree on every piece."""
     d = lab.dir / "results"
-    _rows(d, "a", [outcome] * 8 + ["pick"] * 30 + ["outranked"] * 22)
+    _rows(d, "a", ["unanswered"] * 8 + ["pick"] * 30 + ["outranked"] * 22)
     _rows(d, "b", ["pick"] * 38 + ["outranked"] * 22)
-    for args, sides in ((("a", "b"), "a (8) or b (0)"), (("b", "a"), "b (0) or a (8)")):
+    for args in (("a", "b"), ("b", "a")):
         out = flat(lab.cli("exam", "compare", *args))
-        assert f"left out: 8 pieces with no result in {sides}" in out and "won 0, lost 0, unchanged 52" in out
+        assert "a: left out: 8 pieces nobody answered about" in out and "won 0, lost 0, unchanged 52" in out
         assert "no verdict" in out and not re.search("better|worse|noise|p =", out)
 
 
-def test_a_few_pieces_without_a_result_are_left_out_of_the_verdict(lab):
+def test_crashes_count_in_compare_as_they_do_in_the_score(lab):
+    """B wins 6 and breaks on 3 that A got right. Leaving those out would call it better, p = 0.03."""
     d = lab.dir / "results"
-    _rows(d, "a", ["error", "unanswered", "pick"] + ["outranked"] * 6 + ["pick"] * 20)
-    _rows(d, "b", ["pick", "pick", "error"] + ["pick"] * 26)
+    _rows(d, "a", ["outranked"] * 6 + ["pick"] * 23)
+    _rows(d, "b", ["pick"] * 6 + ["error"] * 3 + ["pick"] * 20)
     out = flat(lab.cli("exam", "compare", "a", "b"))
-    assert "won 6, lost 0, unchanged 20" in out and "left out: 3 pieces" in out and "p = 0.0312: better" in out
+    assert "won 6, lost 3, unchanged 20" in out and "b: Puzzle broke on 3 pieces" in out and "p = 0.5078: noise" in out
+
+
+def test_a_few_unanswered_or_missing_pieces_are_left_out_of_the_verdict(lab):
+    d = lab.dir / "results"
+    _rows(d, "a", ["unanswered", "unanswered"] + ["outranked"] * 6 + ["pick"] * 20)
+    _rows(d, "b", ["pick"] * 27)
+    out = flat(lab.cli("exam", "compare", "a", "b"))
+    assert "won 6, lost 0, unchanged 19" in out and "p = 0.0312: better" in out
+    assert "a: left out: 2 pieces nobody" in out and "b: left out: 1 pieces that are not in this result at all" in out
     lab.set_config(exam={"max_ungraded": 2})
     assert "no verdict: more than 2 pieces" in flat(lab.cli("exam", "compare", "a", "b"))
+
+
+def test_a_build_piece_is_no_part_of_a_search_only_comparison(lab, monkeypatch):
+    """Not graded in one run, broken in the other: neither missing nor lost."""
+    from puzzle.search import engine
+
+    lab.seal()
+    lab.run("base", "--search-only")
+    real = engine.search_piece_full
+    monkeypatch.setattr(engine, "search_piece_full",
+                        lambda ctx, p, *a, **k: 1 / 0 if p.id == "zq-odd" else real(ctx, p, *a, **k))
+    lab.run("odd", "--search-only")
+    out = flat(lab.cli("exam", "compare", "base", "odd"))
+    assert "won 0, lost 0, unchanged 6" in out and "missing" not in out and "not in this result" not in out
+
+
+def test_compare_takes_the_latest_run_of_a_label(lab):
+    d = lab.dir / "results"
+    _rows(d, "a", ["outranked"] * 9)
+    _rows(d, "b", ["outranked"] * 9)
+    (d / "20270101-000000-b.json").rename(d / "20260101-000000-b.json")
+    _rows(d, "b", ["pick"] * 9)
+    assert "won 9" in lab.cli("exam", "compare", "a", "b")
+
+
+# ---------------------------------------------------------------------------
+# Which models answered
+# ---------------------------------------------------------------------------
+
+
+def test_the_exact_models_are_in_both_results_for_each_kind_of_call(lab):
+    lab.seal()
+    lab.run("base")
+    models = lab.private("base")["models"]
+    assert models == lab.public("base")["models"] and set(models) == {"queries", "ratings", "decisions"}
+    fast = load_config(lab.config).get_path("score.llm_fit_model") or load_config(lab.config).get_path("llm.fast_model")
+    assert set(models["queries"]) == set(models["decisions"]) == {"claude-sonnet-1-0"}
+    assert set(models["ratings"]) == {lab.llm.versions[fast]} and models["queries"]["claude-sonnet-1-0"] == 11
+    md = next(lab.published.glob("*-base.md")).read_text()
+    assert "queries claude-sonnet-1-0" in md
+    lab.run("rules", "--no-llm")
+    assert lab.public("rules")["models"] == {}
+
+
+def test_a_new_model_behind_the_same_name_means_no_verdict(lab):
+    lab.seal()
+    lab.run("base")
+    lab.run("cached")
+    assert lab.private("cached")["models"] == lab.private("base")["models"], "a cached answer keeps its model's name"
+    assert "unchanged 11 sign test" in flat(lab.cli("exam", "compare", "base", "cached"))
+    lab.llm.versions["sonnet"] = "claude-sonnet-2-0"
+    lab.cli("--no-cache", "exam", "run", "--exam", lab.exam, "--label", "later")
+    out = flat(lab.cli("exam", "compare", "base", "later"))
+    assert "not the same model: queries: claude-sonnet-1-0 in base, claude-sonnet-2-0 in later" in out
+    assert "no verdict: the models differ" in out and not re.search("better|worse|noise|p =", out)
+
+
+@pytest.mark.parametrize("a, b, verdict", [
+    ({"queries": {"m-1": 3}}, {"queries": {"m-1": 9}}, "better"),
+    ({"queries": {"m-1": 3}}, {"queries": {"m-1": 2, "m-2": 1}}, "no verdict"),
+    ({"queries": {"unknown": 3}}, {"queries": {"unknown": 3}}, "no verdict"),
+    ({"queries": {"m-1": 3}}, {"queries": {"m-1": 3}, "ratings": {"m-1": 1}}, "no verdict"),
+    ({}, {}, "no verdict"), (None, None, "no verdict"), (None, "rules", "better")])
+def test_models_that_differ_or_are_not_known_give_no_verdict(a, b, verdict):
+    from puzzle.exam_report import compare_results
+
+    def result(label, models, outcome):
+        return {"label": label, "exam_sha256": "s", "mode": "full", "llm": None if models == "rules" else {"model": "m"},
+                "models": models, "rows": [{"piece": str(i), "outcome": outcome, "correct": outcome == "pick"} for i in range(9)]}
+
+    r = compare_results(result("a", a, "outranked"), result("b", b, "pick"))
+    assert r["verdict"] == verdict and (r["p"] is None) == (verdict == "no verdict") and r["won"] == 9
+
+
+def test_claudes_reply_names_the_model(tmp_path, monkeypatch):
+    """The shape of a real reply of Dec 2026, cut to what is read."""
+    from puzzle.db import Database
+    from puzzle.llm import CachedLLM, ClaudeCLI
+
+    reply = {"is_error": False, "structured_output": {"ok": True}, "usage": {"input_tokens": 2},
+             "modelUsage": {"claude-haiku-5-5": {"inputTokens": 2, "canonicalModel": "claude-haiku-5-5"}}}
+    monkeypatch.setattr("puzzle.llm.subprocess.run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=json.dumps(reply), stderr=""))
+    db = Database(tmp_path / "x.sqlite")
+    for _ in range(2):  # asked, then from the cache of a new process
+        llm = CachedLLM(ClaudeCLI(), db)
+        assert llm.complete_json("q", {}) == {"ok": True} and llm.latest.models == ("claude-haiku-5-5",)
+    assert llm.stats.cached_calls == 1
+    del reply["modelUsage"]
+    assert llm.complete_json("another", {}) == {"ok": True} and llm.latest.models == ()
 
 
 def test_compare_never_calls_five_flips_real(lab):
