@@ -12,7 +12,17 @@ import pytest
 from puzzle import pipeline
 from puzzle.board import board_data, board_html
 from puzzle.ledger import build_ledger, notices_markdown
-from puzzle.models import DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
+from puzzle.models import (
+    TRUST_NOTE,
+    DecisionResult,
+    Mode,
+    PieceSet,
+    ReadResult,
+    Repo,
+    RunMeta,
+    ScoreResult,
+    SearchResult,
+)
 from puzzle.report import assembly_markdown, code, load_repos, report_markdown, topo_order
 from puzzle.runstore import RunStore
 
@@ -204,6 +214,21 @@ def test_stage_report_cli_level(ctx, tmp_path):
     meta = store.meta()
     assert "report" in meta.stages_done and "ledger" in meta.stages_done
     assert "★ 16k" in (run_dir / "REPORT.md").read_text()
+
+
+def test_every_output_says_once_what_was_checked(ctx, tmp_path):
+    """The filter on free text can't be complete, so a reader is told which line to trust, near the top."""
+    seed_db(ctx.db)
+    run = tmp_path / "run"
+    shutil.copytree(SAMPLE, run)
+    pipeline.stage_report(ctx, store := RunStore(run))
+    store.save("decide", store.load("decide"))
+    assert "only checks the Install line" in TRUST_NOTE and len(TRUST_NOTE) < 200
+    for name, before in (("REPORT.md", "| Piece |"), ("ASSEMBLY.md", "## Ground rules"), ("board.html", "<main>"),
+                         ("decisions.json", '"decisions"'), ("puzzle-ledger.json", '"entries"')):
+        text = (run / name).read_text()
+        assert text.count(TRUST_NOTE) == 1, name
+        assert text.index(TRUST_NOTE) < text.index(before), name
 
 
 def test_stored_command_and_prose_cannot_smuggle_a_package_in(ctx, sample):

@@ -137,8 +137,22 @@ def test_license_modes_policy():
     assert license_modes(LicenseClass.NONE, pub)[0] == [Mode.REFERENCE]
 
 
+MIT_0 = ("MIT No Attribution\n\nCopyright 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of "
+         "this\nsoftware and associated documentation files (the \"Software\"), to deal in the Software\nwithout restriction, including "
+         "without limitation the rights to use, copy, modify,\nmerge, publish, distribute, sublicense, and/or sell copies of the Software, "
+         "and to\npermit persons to whom the Software is furnished to do so.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\"")
+
+
+def test_mit_0_needs_the_whole_grant():
+    assert match_license_text(MIT_0)[0] == "MIT-0"
+    # how paid licenses borrow the first words (remotion-dev/remotion does this)
+    for grant in ("to any person eligible for the Free License obtaining a copy", "to individuals and small teams"):
+        assert match_license_text(MIT_0.replace("to any person obtaining a copy", grant))[0] is None
+    assert match_license_text(MIT_0.replace("to do so.", "to do so, subject to the following conditions: pay us."))[0] is None
+
+
 def test_license_text_detection():
-    mit = "MIT License\n\nCopyright (c) 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person... The above copyright notice and this permission notice..."
+    mit = "MIT License\n\nCopyright (c) 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software... The above copyright notice and this permission notice..."
     assert match_license_text(mit)[0] == "MIT"
     assert copyright_lines(mit) == ["Copyright (c) 2020 Jane Doe"]
     assert spdx_headers("# SPDX-License-Identifier: Apache-2.0\nimport x") == ["Apache-2.0"]

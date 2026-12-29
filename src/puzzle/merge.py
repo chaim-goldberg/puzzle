@@ -218,8 +218,8 @@ def undo_merges(decisions: DecisionResult, result: MergeResult) -> DecisionResul
 
 
 def merge_markdown(result: MergeResult) -> str:
-    """The report's section on this. Quotes come from READMEs, so they are escaped and hold no commands."""
-    from .identity import scrub
+    """The report's section on this. Quotes come from READMEs: they are escaped here, and the run folder
+    (RunStore.readable) already took out any command."""
     from .report import code, md
 
     lines = ["## Shared dependencies", ""]
@@ -230,7 +230,7 @@ def merge_markdown(result: MergeResult) -> str:
         for c in result.changes:
             lines.append(f"- {code(c.piece_id)}: **{md(c.after)}** instead of {md(c.before)}. It's already there for "
                          f"{', '.join(code(q) for q in c.shared_with)}. Rated {c.rating:g} of 3. Its README says: "
-                         f"“{md(scrub(c.quote, set()))}”")
+                         f"“{md(c.quote)}”")
     elif not result.notes:
         lines.append("No dependency in this plan does another piece's whole job.")
     lines += [f"- {md(n[:1].upper() + n[1:])}" for n in result.notes]

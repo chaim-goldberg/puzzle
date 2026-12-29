@@ -21,8 +21,19 @@ import html
 import json
 from typing import Any
 
-from .identity import printable
-from .models import CallStats, DecisionResult, Mode, PieceSet, ReadResult, Repo, RunMeta, ScoreResult, SearchResult
+from .identity import presentable
+from .models import (
+    TRUST_NOTE,
+    CallStats,
+    DecisionResult,
+    Mode,
+    PieceSet,
+    ReadResult,
+    Repo,
+    RunMeta,
+    ScoreResult,
+    SearchResult,
+)
 from .report import PART_ORDER, repo_facts, resolved_license
 
 MAX_CANDIDATES = 8
@@ -56,6 +67,8 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
                decisions: DecisionResult, meta: RunMeta,
                repos: dict[int, Repo] | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
     """The JSON blob the page renders. Plain data; exposed for tests and other front ends."""
+    pieces, reads, decisions, search, scores, meta, repos = presentable(
+        pieces, reads, decisions, search, scores, meta, repos=repos)
     S = _Strings()
     reads_by = {r.repo_id: r for r in reads.reports}
     dec_by = {d.piece_id: d for d in decisions.decisions}
@@ -64,7 +77,6 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
     out_pieces = []
     for p in pieces.pieces:
         d = dec_by.get(p.id)
-        d = printable(d, p.language, reads_by) if d else None
         ps = search_by.get(p.id)
         hits_by = {c.repo_id: c for c in (ps.candidates if ps else [])}
         cands = []
@@ -78,7 +90,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
                 shown.append(s)
         shown.sort(key=lambda s: scored.index(s))
         for s in shown:
-            f = repo_facts(s.repo_id, repos, s, reads_by)
+            f = repo_facts(s.repo_id, repos, s)
             rr = reads_by.get(s.repo_id)
             c = hits_by.get(s.repo_id)
             role = None
@@ -104,7 +116,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         dropped = [[c.full_name, _clip(c.dropped, DETAIL_CHARS)] for c in (ps.candidates if ps else []) if c.dropped]
         pick = next((c for c in cands if c["role"] == "pick"), None)
         if d and d.pick and pick is None:  # pick not in scores (e.g. chosen by hand): still show facts
-            f = repo_facts(d.pick_repo_id, repos, None, reads_by)
+            f = repo_facts(d.pick_repo_id, repos)
             pick = {"name": d.pick, "stars": f["stars"], "license": resolved_license(d.pick_repo_id, reads_by, f),
                     "lc": None}
         out_pieces.append({
@@ -159,6 +171,7 @@ def board_html(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
     data = board_data(pieces, search, scores, reads, decisions, meta, repos, warnings)
     title = html.escape(f"{data['plan']['title']} · Puzzle board", quote=True)
     return (_TEMPLATE.replace("__TITLE__", title)
+            .replace("__NOTE__", html.escape(TRUST_NOTE, quote=False))
             .replace("__CSS__", _CSS)
             .replace("__JS__", _JS)
             .replace("__DATA__", _json_for_script(data)))
@@ -185,6 +198,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <h1 id="plan-title"></h1>
     <p class="runmeta" id="runmeta"></p>
     <p class="summary" id="summary"></p>
+    <p class="runmeta">__NOTE__</p>
     <ul class="risks notice" id="notice" aria-label="Warnings about this run" hidden></ul>
   </div>
   <section class="cost" id="cost" aria-label="Cost of this run"></section>

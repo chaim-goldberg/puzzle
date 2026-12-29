@@ -417,8 +417,8 @@ What changes one level down:
     Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
 67. **The exam publishes totals only, and a published group has at least 5 pieces** (`puzzle exam`). `seal` checks
     the exam and freezes it by hash, and can't replace an earlier seal. It refuses any repo the dev set also uses.
-    Its errors say what kind of problem it is; the details stay in the private folder. `run` works on a copy of the
-    evidence store's answers, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
+    Its errors say what kind of problem it is; the details stay in the private folder. `run` starts its
+    own empty evidence store, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
     `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
     kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
 68. **Pieces can share a dependency, but only if it was already picked** (`merge.py`, `puzzle merge`, off by
@@ -428,6 +428,26 @@ What changes one level down:
     for the new piece. A failed call means no merges. The old picks are kept in `merge.json`, so any rerun starts
     from them. It stays off until #3's exit test has run: both Music Mapper plans have nothing to merge, and the
     test plans need a working LLM. `eval-run` counts a moved piece as *covered* or *moved*, never as a plain pick.
+70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
+    versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
+    commands for proven packages are set aside first, and any other sentence about getting a package goes.
+    It costs little: 45 of 3,667 saved descriptions changed. The user's plan is never filtered: an early
+    version erased the title "Yarn pattern designer". No filter on free text is complete, so every report,
+    board and `decisions.json` also says that only the Install line is checked.
+71. **A permissive license is proved word by word** (`license_match.py`). A file that looked like Apache-2.0
+    or BSD used to count as that license, so Sentry, Keygen and Open WebUI, which all restrict use, came out
+    as free to copy. Now the text must be that license and nothing more, or the answer is unknown. A few
+    honest repos turn unknown too (6 in the saved runs). That is the cheaper mistake.
+72. **A check that failed confirms nothing.** If deps.dev, the license call or a LICENSE download fails, the
+    package is shown as unconfirmed or the license as unknown, with the reason, instead of trusting weaker
+    sources. Malware flags count only for the package that would be installed.
+73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
+    printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
+74. **An exam piece nobody could answer is not a miss** (`exam_guard.py`). A search that GitHub, a registry or
+    the LLM never answered makes the piece `unanswered`, and it counts in no share. More than 3 of those
+    (`exam.max_ungraded`) means no score is published, and `compare` gives no verdict. A crash in Puzzle still
+    counts as wrong. A rate limit always stops the run, and a partial search result counts as no answer.
+    Everything a run would print about a piece goes to a private log.
 
 ## Where I departed from the brief, and why
 

@@ -135,6 +135,7 @@ escalate:                    # adaptive search budget (escalate.py)
 read:
   top_n: 3                   # candidates read per piece
   readme_chars: 6000
+  max_license_files: 3       # besides the main one; a repo with more reads as unknown, not as permissive
   deep_top_n: 1              # how many per piece get a sparse clone + repo map (0 disables)
   max_clone_mb: 200
   repo_map_max_files: 60
@@ -187,7 +188,10 @@ exam:                        # puzzle exam: the private held-out exam (exam.py)
   dir: private/holdout       # where `exam compare` finds results by label, in the main checkout
   min_cell: 5                # published groups and counts under this many pieces are merged or hidden
   alpha: 0.05                # `exam compare` calls a difference real below this p
-  stop_after_failures: 3     # LLM calls or GitHub requests failing in a row before a run stops, to be resumed
+  stop_after_failures: 3     # calls to one service failing in a row before checking whether it still answers at all
+  stop_after_crashes: 3      # pieces Puzzle breaks on in the same way before a run stops without a score
+  max_ungraded: 3            # with more pieces than this left out for lack of an answer, a run stops without a score
+                             # and `exam compare` gives no verdict
 
 llm:
   backend: claude-cli        # claude-cli | none | fixture

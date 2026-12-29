@@ -36,8 +36,9 @@ from .models import (
     SearchResult,
     VerifyResult,
 )
+from .prose import Prose, plan_text, repo_names
 
-T = TypeVar("T", bound=BaseModel)
+M = TypeVar("M", bound=BaseModel)
 
 STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "pieces": ("pieces.json", PieceSet),
@@ -93,10 +94,22 @@ class RunStore:
     def has(self, stage: str) -> bool:
         return (self.dir / STAGE_FILES[stage][0]).exists()
 
+    def readable(self, obj: M) -> M:
+        """`obj` without install commands in text by a model, a registry or a repo's owner. Everything a run
+        folder takes in or gives out goes through here, so an old or hand-edited file is no way round. The
+        user's plan passes as it is, and what was cleaned once stays the same."""
+        from .identity import prose_for
+
+        reads = obj if isinstance(obj, ReadResult) else self._raw("read") if self.has("read") else ReadResult(reports=[])
+        decisions = obj if isinstance(obj, DecisionResult) else self._raw("decide") if self.has("decide") else DecisionResult(decisions=[])
+        pieces = obj if isinstance(obj, PieceSet) else self._raw("pieces") if self.has("pieces") else PieceSet(plan_title="", pieces=[])
+        languages = {p.id: p.language for p in pieces.pieces}  # type: ignore[attr-defined]
+        return prose_for(reads.reports, decisions.decisions, languages, repo_names(obj), plan_text(pieces)).clean(obj)  # type: ignore[attr-defined]
+
     def save(self, stage: str, obj: BaseModel, stats: CallStats | None = None) -> Path:
         fname, _ = STAGE_FILES[stage]
         path = self.dir / fname
-        path.write_text(obj.model_dump_json(indent=2))
+        path.write_text(self.readable(obj).model_dump_json(indent=2))
         meta = self.meta()
         if stage not in meta.stages_done:
             meta.stages_done.append(stage)
@@ -105,19 +118,22 @@ class RunStore:
         self.save_meta(meta)
         return path
 
-    def load(self, stage: str) -> BaseModel:
+    def _raw(self, stage: str) -> BaseModel:
         fname, model = STAGE_FILES[stage]
         return model.model_validate_json((self.dir / fname).read_text())
+
+    def load(self, stage: str) -> BaseModel:
+        return self.readable(self._raw(stage))
 
     def meta(self) -> RunMeta:
         p = self.dir / "run.json"
         if p.exists():
-            return RunMeta.model_validate_json(p.read_text())
+            return Prose().clean(RunMeta.model_validate_json(p.read_text()))
         return RunMeta(run_id=self.dir.name, plan_title=self.dir.name)
 
     def save_meta(self, meta: RunMeta) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
-        (self.dir / "run.json").write_text(meta.model_dump_json(indent=2))
+        (self.dir / "run.json").write_text(Prose().clean(meta).model_dump_json(indent=2))
 
     def write_text(self, name: str, text: str) -> Path:
         p = self.dir / name

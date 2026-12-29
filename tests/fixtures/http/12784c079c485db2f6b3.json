@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/PYPI/packages/thefuzz/versions/0.22.1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"versionKey\":{\"system\":\"PYPI\",\"name\":\"thefuzz\",\"version\":\"0.22.1\"},\"publishedAt\":\"2024-01-19T19:18:20Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"MIT\"],\"advisoryKeys\":[],\"links\":[{\"label\":\"SOURCE_REPO\",\"url\":\"https://github.com/seatgeek/thefuzz\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://pypi.org/simple\"],\"relatedProjects\":[{\"projectKey\":{\"id\":\"github.com/seatgeek/thefuzz\"},\"relationProvenance\":\"UNVERIFIED_METADATA\",\"relationType\":\"SOURCE_REPO\"}],\"projectStatus\":{\"status\":\"active\",\"reason\":\"\"}}"
+}
