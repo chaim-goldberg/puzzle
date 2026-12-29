@@ -506,3 +506,75 @@ class MergeResult(BaseModel):
     notes: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=now_iso)
     stats: CallStats = Field(default_factory=CallStats)
+
+
+# ---------------------------------------------------------------------------
+# Prove (run the picks; by hand, see prove.py). The rules for a spec and a result are in
+# prover/schema.json and are checked there: these are only shapes.
+# ---------------------------------------------------------------------------
+
+
+class ProveCase(BaseModel):
+    input: str
+    expected: str
+    tolerance: float | None = None
+
+
+class ProveJob(BaseModel):
+    """One job for prover/run_one.py. Public: it is pushed to a branch."""
+
+    piece_id: str
+    pick: str
+    sha: str
+    runner: str
+    template: str
+    name: str | None = None
+    version: str | None = None
+    constraints: list[str] = Field(default_factory=list)
+    product: str | None = None
+    import_name: str | None = None
+    code: str | None = None
+    cases: list[ProveCase] = Field(default_factory=list)
+    expected_from: str | None = None
+    cannot: str | None = None
+    own: str = "none"
+    key: str = ""
+
+
+class ProveSpec(BaseModel):
+    schema_version: int = 1
+    run_id: str
+    images: dict[str, str]
+    limits: dict[str, int]
+    jobs: list[ProveJob]
+
+
+class StepResult(BaseModel):
+    outcome: str  # "pass" | "fail" | "couldnt-run"
+    reason: str | None = None
+    reached: str = "none"
+    exit_code: int | None = None
+    seconds: float = 0
+    evidence: str = ""  # output of the tested code: untrusted
+
+
+class ProveRow(BaseModel):
+    """What is known about one decision's pick. It counts only while the decision still has that pick,
+    package and version (prove.stands)."""
+
+    piece_id: str
+    pick: str | None = None
+    job: ProveJob | None = None  # what was run; None: there was nothing a spec could hold
+    note: str = ""  # why no smoke test can run, in words
+    smoke: StepResult
+    own: StepResult
+    isolation: str = "none"
+    actions_run: str | None = None  # the GitHub Actions run it came from
+    repairs: list[StepResult] = Field(default_factory=list)  # outcomes of earlier versions of our test
+
+
+class ProveResult(BaseModel):
+    rows: list[ProveRow] = Field(default_factory=list)
+    collected_at: str | None = None  # None: planned, but no results read yet
+    created_at: str = Field(default_factory=now_iso)
+    stats: CallStats = Field(default_factory=CallStats)

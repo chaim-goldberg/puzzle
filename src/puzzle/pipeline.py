@@ -6,9 +6,11 @@ so `run_stage(store, "decide")` works on a run made yesterday.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 
+from .config import Config
 from .context import Context
 from .llm import LLMLog, clean_error, llm_warnings, rules_only_banner
 from .models import (
@@ -18,12 +20,16 @@ from .models import (
     LLMUse,
     MergeResult,
     PieceSet,
+    ProveResult,
+    ProveSpec,
     ReadResult,
     ScoreResult,
     SearchResult,
     VerifyResult,
+    now_iso,
 )
-from .runstore import STAGE_ORDER, RunStore
+from .prove import ProveError, Shown
+from .runstore import STAGE_ORDER, RunStore, slugify
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
 
@@ -187,7 +193,8 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     scored = store.meta().llm.get("score")
     use.from_scores = scored.rules_only if scored else []
     _save_llm_use(store, "decide", use)
-    for stale in ("verify.json", "VERIFY.md", "merge.json"):  # about the old decisions; rerun verify
+    # about the old decisions; rerun verify. prove.json may stay: a proof counts only for the pick it was about
+    for stale in ("verify.json", "VERIFY.md", "merge.json", "PROVE.md"):
         store.file(stale).unlink(missing_ok=True)
     return result
 
@@ -246,6 +253,88 @@ def stage_merge(ctx: Context, store: RunStore) -> MergeResult:
     return result
 
 
+def _prove_input(ctx: Context, store: RunStore) -> tuple:
+    if not ctx.cfg.get_path("prove.enabled", False):
+        raise ProveError("proving is switched off: prove.enabled is false in the config")
+    missing = [s for s in ("pieces", "read", "decide") if not store.has(s)]
+    if missing:
+        raise ProveError(f"this run has no {', '.join(missing)} output yet: run it through decide first")
+    return store.load("pieces"), store.load("decide"), _reads(ctx, store), store.load("verify") if store.has("verify") else None
+
+
+def _save_prove(ctx: Context, store: RunStore, result: ProveResult, llm_stage: str) -> ProveSpec | None:
+    """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused."""
+    from .prove import make_spec
+
+    run_id = store.run_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", store.run_id) else slugify(store.run_id)
+    spec = make_spec(ctx.cfg, run_id, result.rows)
+    if spec:
+        store.save("prove-jobs", spec)
+    else:
+        store.file("prove-jobs.json").unlink(missing_ok=True)
+    store.save("prove", result)
+    if ctx.llm_log.asked:
+        _save_llm_use(store, llm_stage, ctx.llm_log.use([]))  # nothing was left to rules: no test is no proof
+    return spec
+
+
+def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, ProveResult]:
+    from .exam import git_ignores
+    from .prove import plan
+
+    found = _prove_input(ctx, store)
+    if git_ignores(store.file("prove-jobs.json")):
+        raise ProveError("git ignores this run's folder, so it is private, and the spec of a test run becomes public")
+    ctx.llm_log = LLMLog()
+    result, stats = _tracked(ctx, lambda: plan(ctx, *found))
+    result.stats = stats  # kept here, not in run.json: planning alone must not change the report
+    spec = _save_prove(ctx, store, result, "prove")
+    if spec is None:  # everything is known already
+        result.collected_at = now_iso()
+        store.save("prove", result)
+    return spec, result
+
+
+def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run: str | None) -> tuple[list[str], list[str]]:
+    """Returns the pieces that still have no result, and the summary."""
+    from .prove import collect, prove_summary, remember, targets, unproven
+
+    found = _prove_input(ctx, store)
+    if not store.has("prove"):
+        raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
+    result: ProveResult = store.load("prove")  # type: ignore[assignment]
+    if store.has("prove-jobs"):
+        collect(store.load("prove-jobs"), result, folder, actions_run)  # type: ignore[arg-type]
+        remember(ctx.db, result)
+        store.save("prove", result)
+    now = targets(ctx.cfg, *found)
+    return unproven(found[1], result, now), prove_summary(found[1], result, now)
+
+
+def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
+    """Returns the pieces whose test was rewritten and has to run again."""
+    from .prove import repair
+
+    found = _prove_input(ctx, store)
+    if not store.has("prove"):
+        raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
+    result: ProveResult = store.load("prove")  # type: ignore[assignment]
+    ctx.llm_log = LLMLog()
+    changed, stats = _tracked(ctx, lambda: repair(ctx, result, *found))
+    if changed:
+        result.stats = result.stats.add(stats)
+        _save_prove(ctx, store, result, "prove-repair")
+    return changed
+
+
+def shown_decisions(cfg: Config, store: RunStore, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult) -> Shown:
+    """The decisions with failed proofs held against them, as the report and `puzzle explain` show them."""
+    from .prove import show
+
+    return show(cfg, store.load("prove") if store.has("prove") else None, pieces, decisions, reads,  # type: ignore[arg-type]
+                store.load("verify") if store.has("verify") else None)  # type: ignore[arg-type]
+
+
 def stage_report(ctx: Context, store: RunStore) -> Ledger:
     from .board import board_html
     from .ledger import build_ledger, notices_markdown
@@ -257,6 +346,8 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     scores = store.load("score")
     reads = _reads(ctx, store)
     decisions = store.load("decide")
+    proof = shown_decisions(ctx.cfg, store, pieces, decisions, reads)  # type: ignore[arg-type]
+    decisions = proof.decisions
     meta = store.meta()
 
     def go():
@@ -285,6 +376,9 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
         lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
         if lines:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
+    report_md += f"\n## Proof\n\n{proof.section}\n"
+    if proof.page:
+        store.write_text("PROVE.md", proof.page)
     title, _, body = report_md.partition("\n")
     fix = f"Fix the cause, then run `puzzle run --resume {store.shown_path()} --start-at score`."
     banner = rules_only_banner(meta, store.shown_path(), fix)
