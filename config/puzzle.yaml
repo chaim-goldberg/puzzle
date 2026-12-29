@@ -202,6 +202,7 @@ skills:                      # puzzle skills: role -> published agent skills (sk
 watch:                       # puzzle watch: snapshots of tracked repos and what changed (watch.py)
   stop_after_failures: 3     # repos in a row without an answer before a snapshot stops asking
   baseline_min_days: 1       # with no --since, compare with the newest observations at least this old
+  release_history: 30        # past releases asked for once, at a repo's first snapshot (0 = off, max 100)
   quiet_months: 12           # no push for this long: "went quiet"
   table_min_star_pct: 1.0    # a repo whose only change is fewer stars than this gets no table row
   stars:                     # growth is unusual only if it beats the repo's own pace AND the tracked group
