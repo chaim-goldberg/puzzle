@@ -1,7 +1,7 @@
 """puzzle watch: what changed in the repos we rely on, in words someone can read in a minute.
 
 A snapshot asks GitHub about every tracked repo and stores the answers as observations
-(series.py). The report compares two dates. Three rules keep it honest:
+(series.py). A report covers everything since the report before it. Three rules keep it honest:
 
 - A call that fails records nothing. "We couldn't look" is never stored, or shown, as a change.
 - A repo is its numeric id, so a rename is a rename and not a loss plus a newcomer.
@@ -42,7 +42,7 @@ from .runstore import RunStore
 from .series import Obs, Series, utc
 
 NAMESPACE = "github:repo:"
-HISTORY = "github:releases"
+SNAPSHOTS, REPORTS = "watch:snapshot", "watch:report"  # when each one ended, in the same store
 GONE = {404: "GitHub answers 404: deleted, or made private",
         410: "GitHub answers 410: removed",
         451: "GitHub blocks it for legal reasons (451)"}
@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS watched (
     PRIMARY KEY (repo_id, run, piece_id)
 )
 """
+_UNREADABLE = (AttributeError, TypeError, ValueError)  # what trim_repo raises on a field of another type
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/(?!\.{1,2}$)[A-Za-z0-9._-]+")
 
 
@@ -89,6 +90,7 @@ class Use:
 class Tracked:
     repo_id: int
     name: str
+    added_as: str  # its name in the run, or when it was added
     uses: list[Use] = field(default_factory=list)
 
     @property
@@ -104,7 +106,7 @@ def tracked(db: Database) -> list[Tracked]:
         repo = out.get(r["repo_id"])
         if repo is None:
             seen = series.latest(subject(r["repo_id"]), "name")
-            repo = out[r["repo_id"]] = Tracked(r["repo_id"], str(seen.value) if seen else r["full_name"])
+            repo = out[r["repo_id"]] = Tracked(r["repo_id"], str(seen.value) if seen else r["full_name"], r["full_name"])
         repo.uses.append(Use(**{k: r[k] or "" for k in Use.__dataclass_fields__}))
     return list(out.values())
 
@@ -138,10 +140,10 @@ def add_repos(ctx: Context, names: list[str], why: str = "") -> tuple[list[str],
         _forget(ctx, f"/repos/{name}")  # the name may have changed hands
         try:
             repo = ctx.gh.get_repo(name)
-        except (NetError, ValueError):
+        except (NetError, *_UNREADABLE):
             repo = None
         if repo is None:
-            failed.append((given, "GitHub has no such repo, or didn't answer"))
+            failed.append((given, "GitHub has no such repo, or gave no answer we can read"))
             continue
         _track(ctx.db, repo.id, repo.full_name, Use(why=why))
         added.append(repo.full_name)
@@ -176,12 +178,17 @@ def add_run(ctx: Context, run: RunStore) -> list[str]:
 
 def remove(db: Database, names: list[str]) -> list[str]:
     """Stop tracking, for every run. What was observed stays in the store."""
-    wanted, gone = {n.lower() for n in names}, []
-    for r in tracked(db):
-        if wanted & {str(r.repo_id), *(n.lower() for n in _known_names(db, r.repo_id))}:
-            db.execute("DELETE FROM watched WHERE repo_id=?", (r.repo_id,))
-            gone.append(r.name)
-    return gone
+    repos, series, drop = tracked(db), Series(db), {}
+    for given in names:
+        found = [r for r in repos if given.lower() in (str(r.repo_id), *(n.lower() for n in _known_names(db, r.repo_id)))]
+        if len(found) > 1:  # a repo and the one that took its name
+            seen = {r.repo_id: series.latest(subject(r.repo_id), "status") for r in found}
+            which = ", ".join(f"{i} ({r.name}{', gone' if (o := seen[i]) and o.value in GONE else ''})" for r in found if (i := r.repo_id))
+            raise ValueError(f"{given} is {len(found)} tracked repos. Say which by id: {which}")
+        drop |= {r.repo_id: r.name for r in found}
+    for i in drop:
+        db.execute("DELETE FROM watched WHERE repo_id=?", (i,))
+    return list(drop.values())
 
 
 # ---------------------------------------------------------------------------
@@ -249,7 +256,7 @@ def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
     if facts.keys() >= {"name", "stars", "license", "archived"}:
         try:
             ctx.db.upsert_repo(trim_repo(data, "github:repo"))
-        except (AttributeError, TypeError, ValueError):
+        except _UNREADABLE:
             raise _NoAnswer("an answer we can't read") from None
     return {"status": 200} | facts
 
@@ -286,8 +293,7 @@ def _release_history(ctx: Context, repo: Tracked, n: int) -> list[Obs]:
         if isinstance(r, dict) and not r.get("draft") and not r.get("prerelease") and \
                 isinstance(r.get("tag_name"), str) and _is_date(r.get("published_at")):
             by_time.setdefault(utc(r["published_at"]), r["tag_name"])  # packages of one repo can share a second
-    return [Obs(subject(repo.repo_id), m, at, v, HISTORY)
-            for at, tag in by_time.items() for m, v in (("release_tag", tag), ("release_at", at))]
+    return [Obs(subject(repo.repo_id), "released", at, tag, "github:releases") for at, tag in by_time.items()]
 
 
 def _forget(ctx: Context, *paths: str) -> None:
@@ -305,7 +311,7 @@ def snapshot(ctx: Context, at: str | None = None) -> Snapshot:
     """
     series, repos = Series(ctx.db), tracked(ctx.db)
     stamp = utc(at or now_iso())
-    taken = set(series.times(NAMESPACE))
+    taken = set(series.times())
     while stamp in taken:  # two snapshots in one second stay two snapshots
         stamp = utc(datetime.fromisoformat(stamp) + timedelta(seconds=1))
     res, missed = Snapshot(at=stamp), Counter[str]()
@@ -324,19 +330,21 @@ def snapshot(ctx: Context, at: str | None = None) -> Snapshot:
         res.failures.append((repo.name, f"{what}: {why}" if what else why))
         return None
 
-    for repo in repos:
-        if (facts := ask(repo, "", _repo_facts)) is None:
-            continue
-        history: list[Obs] = []
-        if facts["status"] == 200:
-            facts |= ask(repo, "latest release", _release_facts) or {}
-            known = series.window(subject(repo.repo_id), "release_tag")
-            if facts.get("release_tag") and n_releases and not any(o.source == HISTORY for o in known):
-                history = ask(repo, "earlier releases", _release_history, n_releases) or []
-        facts |= ask(repo, "who has its old name", _names_taken, facts.get("name")) or {}
-        series.record([*history, *(Obs(subject(repo.repo_id), m, stamp, v, "github:repo") for m, v in facts.items())])
-        _forget(ctx, f"/repositories/{repo.repo_id}", *(f"/repos/{n}" for n in _known_names(ctx.db, repo.repo_id)))
-        res.read += 1
+    try:
+        for repo in repos:
+            if (facts := ask(repo, "", _repo_facts)) is None:
+                continue
+            history: list[Obs] = []
+            if facts["status"] == 200:
+                facts |= ask(repo, "latest release", _release_facts) or {}
+                if facts.get("release_tag") and n_releases and not series.latest(subject(repo.repo_id), "released"):
+                    history = ask(repo, "earlier releases", _release_history, n_releases) or []
+            facts |= ask(repo, "who has its old name", _names_taken, facts.get("name")) or {}
+            series.record([*history, *(Obs(subject(repo.repo_id), m, stamp, v, "github:repo") for m, v in facts.items())])
+            _forget(ctx, f"/repositories/{repo.repo_id}", *(f"/repos/{n}" for n in _known_names(ctx.db, repo.repo_id)))
+            res.read += 1
+    finally:  # only now can a report end here: nothing more will be stored under this time
+        series.record([Obs(SNAPSHOTS, "read", stamp, res.read, "puzzle watch")])
     return res
 
 
@@ -399,7 +407,7 @@ def _plan(run: str) -> str:
     return re.sub(r"^\d{8}-\d{6}-", "", run) + " plan"
 
 
-@dataclass
+@dataclass(eq=False)
 class _View:
     """One tracked repo at both ends of the report's period."""
     repo: Tracked
@@ -420,8 +428,12 @@ class _View:
         return (b.value, n.value) if b and n and b.at < n.at and b.value != n.value else None
 
     @property
+    def gone(self) -> bool:
+        return self.val("status") in GONE
+
+    @property
     def link(self) -> str:
-        return _link(self.repo.name)
+        return _code(self.repo.name) if self.gone else _link(self.repo.name)
 
     @property
     def gained(self) -> int | None:
@@ -442,12 +454,18 @@ class _View:
 
     @property
     def asked(self) -> str:
-        """When we last knew the latest release before this period. Later than that, any release is news."""
-        return min([self.since, *(str(self.before[m].at) for m in ("name", "release_tag") if m in self.before)])
+        """When we last knew the latest release, or first looked at the repo, before the release we know now."""
+        return min(str(self.before[m].at) for m in ("status", "release_tag") if m in self.before)
 
     @property
-    def newer_release(self) -> bool:
+    def newer(self) -> bool:
         return bool(self.val("release_tag")) and _days(self.asked, self.val("release_at")) > 0
+
+    @property
+    def release_news(self) -> bool:
+        """Another release than the one we knew. If we only asked later on, its date has to tell."""
+        return bool(self.changed("release_tag") or self.changed("release_at")) or \
+            "release_tag" in self.before and self.asked < str(self.before["release_tag"].at) and self.newer
 
     @property
     def new_taken(self) -> set[str]:
@@ -456,29 +474,22 @@ class _View:
 
 
 class _Report:
-    def __init__(self, ctx: Context, since: str, last: str, repos: list[Tracked]):
-        self.ctx, self.since, self.last = ctx, since, last
+    def __init__(self, ctx: Context, since: str, first: str, last: str, repos: list[Tracked]):
+        self.ctx, self.since, self.first, self.last = ctx, since, first, last
         self.cfg = ctx.cfg["watch"]
         self.policy = ctx.cfg.get("policy", {})
         self.series = Series(ctx.db)
-        self.total = len(repos)
-        views = [self._view(r) for r in repos]
-        self.unread = [v for v in views if self._behind(v, "status")]
-        self.unread_release = [v for v in views if v.val("status") == 200 and v not in self.unread
+        self.views = [self._view(r) for r in repos]
+        self.unread = [v for v in self.views if self._behind(v, "status")]
+        self.unread_release = [v for v in self.views if v.val("status") == 200 and v not in self.unread
                                and self._behind(v, "release_tag")]
-        self.views = [v for v in views if "name" in v.now or "status" in v.now]
-        # a repo seen at one moment only has nothing to be compared with, but it was there when it was tracked
-        self.new = [v for v in self.views if v not in self.unread and v.val("status") not in GONE
-                    and len({s[m].at for s in (v.before, v.now) for m in ("name", "status") if m in s}) == 1]
-        self.old = [v for v in self.views if v not in self.new]
 
     def _view(self, r: Tracked) -> _View:
         s = subject(r.repo_id)
-        before, now = self.series.baseline(s, self.since), self.series.state(s, self.last)
-        # the history says what came out and when, not which release GitHub called the latest: only our own answers do
-        if asked := [o for o in self.series.window(s, "release_tag", None, self.last) if o.source != HISTORY]:
-            before["release_tag"] = next((o for o in reversed(asked) if str(o.at) <= self.since), asked[0])
-        return _View(r, self.since, before, now)
+        before = self.series.baseline(s, self.since)
+        if "name" in before and str(before["name"].at) > self.since:  # first looked at since: until then, the run's word for it
+            before["name"] = Obs(s, "name", "", r.added_as, "watched")
+        return _View(r, self.since, before, self.series.state(s, self.last))
 
     def _behind(self, v: _View, metric: str) -> bool:
         return metric not in v.now or str(v.now[metric].at) < self.last
@@ -486,15 +497,14 @@ class _Report:
     # -- findings, one method per kind; each returns a sentence or None ----------
 
     def gone(self, v: _View) -> str | None:
-        status = v.val("status")
-        if status not in GONE:
+        if not v.gone:
             return f"{v.link} is now marked disabled by GitHub, so its code may not be reachable." \
                 if v.changed("disabled") == (0, 1) else None
         if v.was("status") in GONE:
             return f"{_code(v.repo.name)} is still gone.{self.taken(v.new_taken)}" if v.new_taken else None
         first = next(o for o in self.series.window(subject(v.repo.repo_id), "status", v.before["status"].at, self.last)
                      if o.value in GONE)
-        return (f"{_code(v.repo.name)}: {GONE[status]}. First seen missing on {str(first.at)[:10]}."
+        return (f"{_code(v.repo.name)}: {GONE[v.val('status')]}. First seen missing on {str(first.at)[:10]}."
                 f"{self.taken(v.new_taken)}")
 
     @staticmethod
@@ -528,34 +538,36 @@ class _Report:
 
     def renamed(self, v: _View) -> str | None:
         old, new = v.changed("name") or ("", "")
+        taken = "" if v.gone else self.taken(v.new_taken)  # said under Gone
         if old.lower() == new.lower():
-            return f"{v.link} had another name before.{self.taken(v.new_taken)}" if v.new_taken else None
-        same = old.split("/")[0].lower() == new.split("/")[0].lower()
-        text = f"{_code(old)} is now {_link(new)}: " + (
-            "same owner, new name." if same else
-            "a new owner. Check who publishes its releases before the next upgrade.")
-        return text + (self.taken(v.new_taken) or (" Old links redirect until someone takes the old name." if same else ""))
+            return f"{v.link} had another name before.{taken}" if taken else None
+        if old.split("/")[0].lower() != new.split("/")[0].lower():
+            return f"{_code(old)} is now {v.link}: a new owner. Check who publishes its releases before the next upgrade.{taken}"
+        if not taken and not v.gone:
+            taken = " Old links redirect until someone takes the old name."
+        return f"{_code(old)} is now {v.link}: same owner, new name.{taken}"
 
     def quiet_since(self, v: _View, at: str) -> bool:
         pushed = v.val("pushed_at")
         return bool(pushed) and _days(pushed, at) >= float(self.cfg["quiet_months"]) * 30.44
 
     def quiet(self, v: _View) -> str | None:
-        if v.val("archived") or not self.quiet_since(v, str(v.now["pushed_at"].at)) or \
+        if v.val("archived") or "pushed_at" not in v.now or not self.quiet_since(v, str(v.now["pushed_at"].at)) or \
                 self.quiet_since(v, str(v.before["pushed_at"].at)):
             return None
         return (f"{v.link} has had no push for {self.cfg['quiet_months']} months "
                 f"(last one {str(v.val('pushed_at'))[:10]}). It may be finished, or left behind.")
 
     def major(self, v: _View) -> str | None:
-        if not v.val("release_tag") or not (v.newer_release or v.changed("release_tag")):
+        if not v.val("release_tag") or not v.release_news:
             return None
         tag, day = str(v.val("release_tag")), str(v.val("release_at"))[:10]
         new = parse_version(tag)
         if new is None:
             return None
         # the highest version of the same package that was out when we last asked
-        earlier = [(p, o.value) for o in self.series.window(subject(v.repo.repo_id), "release_tag", None, v.asked)
+        earlier = [(p, o.value) for m in ("released", "release_tag")
+                   for o in self.series.window(subject(v.repo.repo_id), m, None, v.asked)
                    if o.value and (p := parse_version(str(o.value))) and p[0] == new[0]]
         if not earlier or new[1] <= (last := max(earlier))[0][1]:
             return None
@@ -570,7 +582,7 @@ class _Report:
         c = self.cfg["stars"]
         if not v.gained or v.star_days < c["min_days"]:
             return None
-        rates = [o.star_pct / o.star_days for o in self.old
+        rates = [o.star_pct / o.star_days for o in self.views
                  if o is not v and o.star_days >= c["min_days"] and o.before["stars"].value]
         group = statistics.median(rates) if len(rates) >= c["min_group"] else None
         rate, pace = v.star_pct / v.star_days, v.gained / v.star_days
@@ -613,7 +625,7 @@ class _Report:
                 return f"{v.link} is back. It was missing on {str(away[-1].at)[:10]}: check that it is still the same project."
         if v.changed("archived") == (1, 0):
             return f"{v.link} was unarchived: it takes changes again."
-        return None
+        return f"{v.link} is no longer marked disabled." if v.changed("disabled") == (1, 0) else None
 
     # -- layout ------------------------------------------------------------------
 
@@ -633,13 +645,16 @@ class _Report:
                 out.append(f"Tracked because: {md(_clean(u.why))}")
         return out
 
-    def small_change(self, v: _View) -> bool:
-        return v.newer_release or bool(v.changed("release_tag") or v.changed("default_branch")) or \
-            v.gained is None or abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
+    def worth_a_row(self, v: _View, told: list[str]) -> bool:
+        """Is there news that the findings about this repo (their kinds) don't tell?"""
+        release = v.release_news and "major" not in told and not ("stars" in told and v.newer)
+        stars = "stars" not in told and abs(v.star_pct) >= float(self.cfg["table_min_star_pct"])
+        unknown = v.gained is None and not told and not v.gone and v not in self.unread
+        return release or stars or unknown or bool(v.changed("default_branch"))
 
     def row(self, v: _View) -> str:
         release = ""
-        if v.newer_release:
+        if v.release_news and v.newer:
             release = f"{_code(v.val('release_tag'))} on {str(v.val('release_at'))[:10]}"
         elif c := v.changed("release_tag"):  # pulled, promoted, or another one marked as the latest
             release = "latest release {} → {}".format(*(_code(x) if x else "none" for x in c))
@@ -647,14 +662,14 @@ class _Report:
         used = "; ".join(dict.fromkeys(f"{_title(u.piece_title, 60)} ({u.role})" for u in v.repo.uses if u.role))
         stars = f"{v.val('stars'):,}" if v.val("stars") is not None else "?"
         change = "?" if v.gained is None else f"{v.gained:+,}"
-        if v.gained is not None and (day := str(v.before["stars"].at)[:10]) != self.since[:10]:
+        if v.gained is not None and (day := str(v.before["stars"].at)[:10]) != self.first[:10]:
             change += f" since {day}"  # not counted on the day the title starts
         return f"| {v.link} | {stars} | {change} | {'; '.join(x for x in (release, note) if x)} | {used} |"
 
     def standing(self, views: list[_View]) -> list[str]:
         """Things that are still true, so no news, but easy to forget."""
         out = []
-        gone = [v for v in views if v.val("status") in GONE]
+        gone = [v for v in views if v.gone]
         archived = [v for v in views if v not in gone and v.val("archived")]
         quiet = [v for v in views if v not in gone + archived and "pushed_at" in v.now
                  and self.quiet_since(v, str(v.now["pushed_at"].at))]
@@ -671,48 +686,51 @@ class _Report:
         return ["| Repo | Stars | Change | New since then | Used for |", "|---|--:|--:|---|---|", *map(self.row, rows)]
 
     def render(self) -> str:
-        found: dict[str, list[tuple[_View, str]]] = {k: [] for k in KINDS}
-        for v in self.old:
-            for kind in KINDS:
-                if v.val("status") in GONE and kind != "gone":
-                    break
-                needs = {"gone": "status", "back": "name", "quiet": "pushed_at", "major": "release_tag"}.get(kind, "name")
-                if needs in v.now and (text := getattr(self, kind)(v)):
-                    found[kind].append((v, text))
-        hit = {v.repo.repo_id for some in found.values() for v, _ in some}
-        rest = [v for v in self.old if v.repo.repo_id not in hit]
-        small = [v for v in rest if v.val("status") not in GONE and self.small_change(v)
-                 and not (v in self.unread and v.gained is None)]
-        start, end = self.since[:10], self.last[:10]
-        same = [v for v in rest if v not in small and v not in self.unread]
-        late = [v for v in same if "stars" in v.before and str(v.before["stars"].at)[:10] > start]
-        same = [v for v in same if v not in late]
-        counts = [f"**{len(hit)} need{'s' if len(hit) == 1 else ''} a look**" if hit else "nothing needs a look"]
-        unread = [v for v in self.unread if v not in small and v.repo.repo_id not in hit]
-        counts += [f"{n} {what}" for n, what in ((len(small), "had small changes"), (len(same), "barely changed"),
-                                                 (len(late), "counted for only part of that time"),
-                                                 (len(self.new), "seen for the first time"), (len(unread), "not read")) if n]
-        out = [f"# What changed in the repos we track, {start} to {end}", "",
-               f"{_count(self.total, 'repo')} over {_count(round(_days(self.since, self.last)), 'day')}: " + ", ".join(counts) + ".", ""]
+        found = {kind: [(v, text) for v in self.views if v.now and (text := getattr(self, kind)(v))] for kind in KINDS}
+        start, end, days = self.first[:10], self.last[:10], _days(self.first, self.last)
+        hit, small, same, late, new, unread, rows = [], [], [], [], [], [], []
+        for v in self.views:  # each repo is counted once
+            told = [kind for kind in KINDS if any(x is v for x, _ in found[kind])]
+            if told:
+                kind = hit
+            elif v not in self.unread and v.before["status"].at == v.now["status"].at:
+                kind = new  # seen at one moment only
+            elif self.worth_a_row(v, told):
+                kind = small
+            elif v in self.unread:
+                kind = unread
+            else:
+                kind = late if "stars" in v.before and str(v.before["stars"].at)[:10] > start else same
+            kind.append(v)
+            if kind is small or (told and self.worth_a_row(v, told)):
+                rows.append(v)
+
+        lead = f"**{len(hit)} need{'s' if len(hit) == 1 else ''} a look**" if hit else \
+            f"**nothing could be read on {end}**" if len(self.unread) == len(self.views) else "nothing needs a look"
+        counts = [lead] + [f"{len(some)} {what}" for some, what in (
+            (small, "had small changes"), (same, "barely changed"), (late, "counted for only part of that time"),
+            (new, "seen for the first time"), (unread, "not read")) if some]
+        span = ", first look" if not days else f" over {_count(round(days), 'day')}" if days >= 0.5 else " over less than a day"
+        out = [f"# What changed in the repos we track, {start}" + (f" to {end}" if end != start else ""), "",
+               f"{_count(len(self.views), 'repo')}{span}: {', '.join(counts)}.", ""]
         for kind, title in KINDS.items():
-            if not found[kind]:
-                continue
-            out += [f"## {title}", ""]
-            for v, text in sorted(found[kind], key=lambda x: not x[0].repo.picked):
-                out += [f"- {text}", *(f"  - {line}" for line in self.uses(v, kind))]
-            out.append("")
+            if found[kind]:
+                out += [f"## {title}", ""]
+                for v, text in sorted(found[kind], key=lambda x: not x[0].repo.picked):
+                    out += [f"- {text}", *(f"  - {line}" for line in self.uses(v, kind))]
+                out.append("")
         out += ["## Everything else", ""]
-        if small:
-            out += [*self.table(small), ""]
+        if rows:
+            out += [*self.table(rows), ""]
         tail = []
         if same:
             tail.append(f"**No change worth a row** ({len(same)}): {_names([v.repo.name for v in same])}.")
         if late:
             tail.append("**Counted for only part of that time**, with no change worth a row since: "
                         + ", ".join(f"{_code(v.repo.name)} (from {str(v.before['stars'].at)[:10]})" for v in late) + ".")
-        if self.new:
-            tail.append(f"**Seen for the first time**, so nothing to compare yet: {_names([v.repo.name for v in self.new])}.")
-        if standing := self.standing([v for v in self.old if v.repo.repo_id not in hit] + self.new):
+        if new:
+            tail.append(f"**Seen for the first time**, so nothing to compare yet: {_names([v.repo.name for v in new])}.")
+        if standing := self.standing([v for v in self.views if v not in hit]):
             tail.append("**Still true from before**: " + "; ".join(standing) + ".")
         tail += self.unread_lines()
         out += [x for line in tail for x in (line, "")]
@@ -740,37 +758,40 @@ def _times(a: float, b: float) -> str:
     return f"{a / b:,.0f}×" if a / b >= 10 else f"{a / b:.1f}×"
 
 
-def report(ctx: Context, since: str | None = None) -> str:
-    """What changed between `since` and the last snapshot, as markdown.
-
-    Without `since` it compares with the newest observations at least `watch.baseline_min_days` older
-    than the last snapshot, so running `snapshot` twice in a day doesn't hide the week before.
-    """
+def _compose(ctx: Context, since: str | None) -> tuple[str, Obs | None]:
     title = "# What changed in the repos we track\n\n"
-    start = utc(since, end_of_day=True) if since else ""
     repos, series = tracked(ctx.db), Series(ctx.db)
     if not repos:
-        return title + "No repos are tracked yet. Start with `puzzle watch add owner/name` or `puzzle watch add --run RUN`.\n"
-    subjects = {subject(r.repo_id) for r in repos}
-    live = sorted({str(o.at) for s in subjects for o in series.window(s, "status")})
-    if not live:
+        return title + "No repos are tracked yet. Start with `puzzle watch add owner/name` or `puzzle watch add --run RUN`.\n", None
+    snaps = series.times(SNAPSHOTS)
+    if not snaps:
         return title + (f"{_count(len(repos), 'repo is', 'repos are')} tracked, but no snapshot has been taken yet. "
-                        "Run `puzzle watch snapshot`.\n")
-    last = live[-1]
-    seen = sorted({*live, *(str(o.at) for s in subjects for o in series.window(s, "name"))})
-    if start >= last:
-        raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
-    limit = start or utc(datetime.fromisoformat(last) - timedelta(days=float(ctx.cfg["watch"]["baseline_min_days"])))
-    start = max((t for t in seen if t <= limit), default=seen[0] if since else last)  # the date the numbers are really from
-    r = _Report(ctx, start, last, repos)
-    if start >= last:
-        have = f"Only one snapshot so far ({last[:10]})" if len(live) == 1 else "The snapshots so far are too close together"
-        lines = [f"{have}, so there is nothing to compare. Take another in a week or so.", "",
-                 "## Where things stand", "", f"Tracked: {_names([v.repo.name for v in r.views])}.", ""]
-        if standing := r.standing(r.views):
-            lines += ["Worth knowing already: " + "; ".join(standing) + ".", ""]
-        return title + "\n".join(lines + r.unread_lines()).rstrip() + "\n"
-    return r.render()
+                        "Run `puzzle watch snapshot`.\n"), None
+    last, reports = snaps[-1], {str(o.at): o.value for o in series.window(REPORTS, "since")}
+    if since:
+        if (limit := utc(since, end_of_day=True)) >= last:
+            raise ValueError(f"the last snapshot is from {last[:10]}: --since needs an earlier date")
+        start = max((t for t in snaps if t <= limit), default=None)
+    else:
+        start = reports[last] if last in reports else max((t for t in reports if t < last), default=None)
+    # the first report starts just before the first snapshot: what that one found is news too
+    first = str(start or snaps[0])
+    before = first if start else utc(datetime.fromisoformat(first) - timedelta(seconds=1))
+    return _Report(ctx, before, first, last, repos).render(), Obs(REPORTS, "since", last, start, "puzzle watch")
+
+
+def report(ctx: Context, since: str | None = None, deliver: Callable[[str], Any] = lambda text: None) -> str:
+    """What changed since the last report, up to the last snapshot, as markdown.
+
+    A report counts once `deliver` has printed or written it, and the next one starts where it ended, so every
+    change is news in one report. Until there is a newer snapshot, asking again gives the same report.
+    `since` compares with an earlier snapshot instead, and doesn't count.
+    """
+    text, period = _compose(ctx, since)
+    deliver(text)
+    if period and not since:
+        Series(ctx.db).record([period])
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -827,6 +848,8 @@ def remove_cmd(names: list[str] = typer.Argument(..., help="owner/name (an old n
     ctx = _context()
     try:
         gone = remove(ctx.db, names)
+    except ValueError as e:
+        raise _fail(str(e)) from None
     finally:
         ctx.close()
     if not gone:
@@ -869,19 +892,18 @@ def snapshot_cmd():
 
 
 @app.command("report")
-def report_cmd(since: str | None = typer.Option(None, help="Compare with this date, YYYY-MM-DD (default: the snapshot before)"),
+def report_cmd(since: str | None = typer.Option(None, help="Look back to this date, YYYY-MM-DD (default: the last report)"),
                out: Path | None = typer.Option(None, help="Write the markdown here instead of printing it")):
-    """What changed since the snapshot before, most important first (markdown)."""
+    """What changed since the last report, most important first (markdown)."""
+    def write(text: str) -> None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        console.print(escape(f"wrote {out}"))
+
     ctx = _context()
     try:
-        text = report(ctx, since)
+        report(ctx, since, write if out else typer.echo)
     except ValueError as e:
         raise _fail(str(e)) from None
     finally:
         ctx.close()
-    if not out:
-        typer.echo(text)
-        return
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
-    console.print(escape(f"wrote {out}"))

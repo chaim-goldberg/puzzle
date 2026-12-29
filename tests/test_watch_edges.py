@@ -129,7 +129,8 @@ def test_times_its_own_pace_uses_recorded_history_and_says_so(synth_ctx):
     for at, stars in ((D1, 1000), (D3, 1028), ("2026-12-22T09:00:00+00:00", 1168)):  # 2 a day, then 20 a day
         put_repo(synth_ctx, 1, "a/one", stargazers_count=stars)
         snapshot(synth_ctx, at=at)
-    assert "+140 stars (14%) in 7 days, 10× its pace before that" in section(report(synth_ctx), "Unusual star change")
+        md = report(synth_ctx)
+    assert "+140 stars (14%) in 7 days, 10× its pace before that" in section(md, "Unusual star change")
 
 
 def test_two_days_are_too_short_to_call_a_star_change_unusual(synth_ctx):
@@ -204,6 +205,7 @@ def test_a_change_over_a_longer_period_than_the_title_says_so(synth_ctx):
     snapshot(synth_ctx, at=D1)
     unplug(synth_ctx, 1)
     snapshot(synth_ctx, at=D2)
+    report(synth_ctx)
     put_repo(synth_ctx, 1, "a/one", stargazers_count=1040)
     snapshot(synth_ctx, at=D3)
     md = report(synth_ctx)
@@ -216,11 +218,11 @@ def test_a_repo_counted_for_part_of_the_period_did_not_barely_change(synth_ctx):
     track(synth_ctx, (2, "b/two"))
     snapshot(synth_ctx, at=D2)
     snapshot(synth_ctx, at=D3)
-    md = report(synth_ctx, since="2026-12-01")
+    md = report(synth_ctx)
     assert "1 barely changed, 1 counted for only part of that time" in md
     assert "**No change worth a row** (1): `a/one`." in md
     assert "**Counted for only part of that time**, with no change worth a row since: `b/two` (from 2026-12-08)." in md
-    assert "2 barely changed." in report(synth_ctx) and "only part" not in report(synth_ctx)
+    assert "2 barely changed." in report(synth_ctx, since="2026-12-08")
 
 
 # -- gone, replaced, renamed ---------------------------------------------------------
@@ -401,8 +403,8 @@ def test_snapshots_stored_out_of_order_read_the_same(synth_ctx):
         put_repo(synth_ctx, 1, "a/one", stargazers_count=stars)
         snapshot(synth_ctx, at=at)
     assert values(synth_ctx, 1)["stars"] == 1300
-    assert "2026-12-08 to 2026-12-15" in report(synth_ctx) and "+100" in report(synth_ctx)
-    assert "+300" in report(synth_ctx, since="2026-12-01")
+    assert "2026-12-01 to 2026-12-15" in report(synth_ctx) and "+300" in report(synth_ctx)
+    assert "2026-12-08 to 2026-12-15" in (md := report(synth_ctx, since="2026-12-08")) and "+100" in md
 
 
 def test_dates_are_utc_wherever_the_clock_stands(synth_ctx):
@@ -413,12 +415,14 @@ def test_dates_are_utc_wherever_the_clock_stands(synth_ctx):
         assert "2026-12-02 to 2026-12-08" in report(synth_ctx, since=since)
 
 
-def test_two_snapshots_an_hour_apart_are_nothing_to_compare(synth_ctx):
+def test_two_snapshots_an_hour_apart_say_so_and_judge_no_pace(synth_ctx):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/one", stargazers_count=1500)
     snapshot(synth_ctx, at="2026-12-01T10:00:00+00:00")
     md = report(synth_ctx)
-    assert "too close together, so there is nothing to compare" in md and "over 0 days" not in md
+    assert "repos we track, 2026-12-01\n" in md and "1 repo over less than a day: nothing needs a look, 1 had small changes" in md
+    assert "+500" in table_row(md, "a/one")
 
 
 def test_a_snapshot_cut_off_halfway_then_run_again(synth_ctx):
@@ -445,8 +449,8 @@ def test_a_snapshot_cut_off_halfway_then_run_again(synth_ctx):
     assert values(synth_ctx, 2)["archived"] == 0  # half a repo is not stored
     synth_ctx.fetcher.transport = inner
     assert snapshot(synth_ctx, at="2026-12-08T09:20:00Z").read == 4
-    md = report(synth_ctx)
-    assert "2026-12-01 to 2026-12-08" in md and "**4 need a look**" in md and "ot read" not in md
+    md = report(synth_ctx)  # the first one is told already
+    assert "**3 need a look**, 1 barely changed" in md and "`o/r1`" not in section(md, "Archived") and "ot read" not in md
 
 
 def test_adding_a_repo_whose_answer_is_broken_fails_for_that_one(synth_ctx):
@@ -485,7 +489,8 @@ def test_no_error_status_is_ever_a_change(synth_ctx, monkeypatch, status):
     assert snapshot(synth_ctx, at=D2).read == 0
     assert Series(synth_ctx.db).state(subject(1)) == kept
     assert Refuse.calls <= 2 * (1 + synth_ctx.fetcher.retries)
-    assert "one snapshot so far (2026-12-01)" in report(synth_ctx)
+    md = report(synth_ctx)
+    assert "**nothing could be read on 2026-12-08**, 2 not read" in md and "## " not in md.replace("## Everything else", "")
 
 
 def test_a_used_up_rate_limit_stops_the_snapshot(synth_ctx, monkeypatch):
@@ -532,6 +537,189 @@ def test_when_only_releases_fail_the_rest_is_still_read_without_asking_40_times(
     res = snapshot(synth_ctx, at=D1)
     assert res.read == 10 and len(res.failures) == 10 and len(asked) == synth_ctx.cfg["watch"]["stop_after_failures"]
     assert res.failures[-1] == ("o/r10", "latest release: not asked: GitHub had stopped answering")
+
+
+# -- one report starts where the last one ended ---------------------------------------------------------
+
+
+def weekly(ctx, *days):
+    """The report after a snapshot on each of these days."""
+    out = []
+    for day in days:
+        snapshot(ctx, at=f"{day}T09:00:00Z")
+        out.append(report(ctx))
+    return out
+
+
+def test_nothing_between_two_reports_is_lost_to_a_snapshot_in_between(synth_ctx, tmp_path):
+    put_repo(synth_ctx, 1, "a/one")
+    run = make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)])
+    add_run(synth_ctx, run)
+    weekly(synth_ctx, "2026-12-01", "2026-12-08")
+    put_repo(synth_ctx, 1, "a/one", archived=True, license={"spdx_id": "AGPL-3.0"})
+    snapshot(synth_ctx, at="2026-12-10T09:00:00Z")  # midweek, and nobody asked for a report
+    add_run(synth_ctx, run)
+    snapshot(synth_ctx, at="2026-12-15T09:00:00Z")
+    snapshot(synth_ctx, at="2026-12-15T11:00:00Z")  # twice on one day
+    md = report(synth_ctx)
+    assert "2026-12-08 to 2026-12-15" in md and section(md, "Archived") and section(md, "License changed")
+
+
+def test_asking_twice_gives_the_same_report_and_the_next_one_starts_there(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    weekly(synth_ctx, "2026-12-01")
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    md, = weekly(synth_ctx, "2026-12-08")
+    assert section(md, "Archived") and report(synth_ctx) == md
+    after, = weekly(synth_ctx, "2026-12-15")
+    assert "2026-12-08 to 2026-12-15" in after and not section(after, "Archived") and report(synth_ctx) == after
+
+
+def test_looking_back_with_since_does_not_count_as_the_report(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    weekly(synth_ctx, "2026-12-01")
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    snapshot(synth_ctx, at=D2)
+    assert section(report(synth_ctx, since="2026-12-01"), "Archived")
+    snapshot(synth_ctx, at=D3)
+    assert not section(report(synth_ctx, since="2026-12-08"), "Archived")
+    assert section(report(synth_ctx), "Archived")  # still news to whoever reads the weekly one
+
+
+def test_a_report_that_could_not_be_written_was_not_delivered(tmp_path, monkeypatch, synth_ctx):
+    monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "data"))
+    ctx = make_context(load_config(), transport="recorded", fixture_dir=synth_ctx.fx, llm_backend="none", rate_limit=False)
+    ctx.fx = synth_ctx.fx
+    monkeypatch.setattr("puzzle.watch._context", lambda: ctx)
+    monkeypatch.setattr(ctx, "close", lambda: None)
+    track(ctx, (1, "a/one"))
+    weekly(ctx, "2026-12-01")
+    put_repo(ctx, 1, "a/one", archived=True)
+    snapshot(ctx, at=D2)
+    (tmp_path / "file").write_text("")
+    r = CliRunner().invoke(app, ["watch", "report", "--out", str(tmp_path / "file" / "r.md")])
+    assert r.exit_code != 0
+    snapshot(ctx, at=D3)
+    assert section(report(ctx), "Archived")
+
+
+def test_a_release_out_while_a_snapshot_runs_is_news_once(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    weekly(synth_ctx, "2026-12-01")
+    put_repo(synth_ctx, 1, "a/one", release="v2.0.0", released="2026-12-08T09:00:30Z")  # it began at 09:00:00
+    first, second = weekly(synth_ctx, "2026-12-08", "2026-12-15")
+    assert "`v2.0.0`" in section(first, "New major release") and "v2.0.0" not in second
+
+
+def test_a_snapshot_nobody_answered_is_in_the_report(synth_ctx):
+    track(synth_ctx, (1, "a/one"), (2, "b/two"))
+    weekly(synth_ctx, "2026-12-01")
+    put_repo(synth_ctx, 1, "a/one", archived=True)
+    weekly(synth_ctx, "2026-12-08")
+    unplug(synth_ctx, 1)
+    unplug(synth_ctx, 2)
+    md, = weekly(synth_ctx, "2026-12-15")
+    assert "2026-12-08 to 2026-12-15" in md and "**nothing could be read on 2026-12-15**" in md
+    assert "nothing needs a look" not in md and not section(md, "Archived")
+    put_repo(synth_ctx, 1, "a/one", archived=True, license=None)
+    put_repo(synth_ctx, 2, "b/two")
+    md, = weekly(synth_ctx, "2026-12-22")
+    assert section(md, "License changed") and not section(md, "Archived")
+
+
+def test_a_snapshot_killed_halfway_counts_from_the_next_one(synth_ctx, monkeypatch):
+    track(synth_ctx, (1, "a/one"), (2, "b/two"))
+    first, = weekly(synth_ctx, "2026-12-01")
+    for i, name in ((1, "a/one"), (2, "b/two")):
+        put_repo(synth_ctx, i, name, archived=True)
+    with monkeypatch.context() as m:  # power cut: the snapshot never gets to say that it stopped
+        m.setattr("puzzle.watch._forget", lambda *a: (_ for _ in ()).throw(SystemExit))
+        with pytest.raises(SystemExit):
+            snapshot(synth_ctx, at=D2)
+    synth_ctx.db.execute("DELETE FROM observations WHERE subject='watch:snapshot' AND at=?", (D2,))
+    assert values(synth_ctx, 1)["archived"] == 1 and report(synth_ctx) == first
+    md, = weekly(synth_ctx, "2026-12-15")
+    assert "`a/one`" in section(md, "Archived") and "`b/two`" in section(md, "Archived")
+
+
+# -- between the run and the first snapshot -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("reports", [2, 1])
+def test_a_pick_whose_name_was_taken_before_the_first_snapshot(synth_ctx, tmp_path, reports):
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)]))
+    missing(synth_ctx, 1)
+    put_repo(synth_ctx, 99, "a/one")
+    snapshot(synth_ctx, at=D1)
+    told = [report(synth_ctx)] if reports == 2 else []
+    snapshot(synth_ctx, at=D2)
+    told.append(report(synth_ctx))
+    s = section(told[0], "Gone")
+    assert "different repo now has the name `a/one`" in s and "First seen missing on 2026-12-01" in s and "Estimate BPM" in s
+    assert not [md for md in told[1:] if section(md, "Gone")]
+
+
+@pytest.mark.parametrize("taken", [False, True])
+def test_a_pick_renamed_before_the_first_snapshot(synth_ctx, tmp_path, taken):
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)]))
+    put_repo(synth_ctx, 1, "corp/one")
+    put_repo(synth_ctx, 99, "a/one") if taken else missing_name(synth_ctx, "a/one")
+    first, second = weekly(synth_ctx, "2026-12-01", "2026-12-08")
+    s = section(first, "Renamed or moved")
+    assert "`a/one` is now [`corp/one`]" in s and "new owner" in s and ("different repo now has the name" in s) is taken
+    assert not section(second, "Renamed or moved")
+
+
+# -- one repo, several changes ---------------------------------------------------------------------------
+
+
+def test_a_finding_does_not_hide_the_same_repos_other_news(synth_ctx):
+    md = two_snapshots(synth_ctx, {"name": "corp/one", "release": "v1.2.1", "released": "2026-12-05T00:00:00Z",
+                                   "default_branch": "trunk", "stargazers_count": 1020})
+    row = table_row(md, "corp/one")
+    assert section(md, "Renamed or moved") and "`v1.2.1` on 2026-12-05" in row and "`main` → `trunk`" in row and "+20" in row
+    assert "**1 needs a look**." in md  # one repo, counted once
+
+
+def test_a_repo_that_changed_and_then_vanished_tells_both(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "corp/one", license={"spdx_id": "AGPL-3.0"})
+    snapshot(synth_ctx, at=D2)
+    missing(synth_ctx, 1)
+    snapshot(synth_ctx, at=D3)
+    md = report(synth_ctx)
+    assert all(section(md, kind) for kind in ("Gone", "Renamed or moved", "License changed"))
+    assert "](https://github.com" not in md and "redirect" not in md  # nothing to link to any more
+
+
+def test_what_a_finding_already_says_gets_no_second_line(synth_ctx):
+    md = two_snapshots(synth_ctx, {"release": "v2.0.0", "released": "2026-12-05T00:00:00Z"})
+    assert section(md, "New major release") and not table_row(md, "a/one")
+
+
+# -- which of two ---------------------------------------------------------------------------------------------
+
+
+def test_removing_a_name_two_repos_share_asks_which(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    missing(synth_ctx, 1)
+    track(synth_ctx, (99, "a/one"), (3, "c/three"))
+    snapshot(synth_ctx, at=D2)
+    with pytest.raises(ValueError, match=r"a/one is 2 tracked repos.*1 \(a/one, gone\).*99 \(a/one\)"):
+        remove(synth_ctx.db, ["c/three", "a/one"])
+    assert len(tracked(synth_ctx.db)) == 3  # asked before anything was dropped
+    assert remove(synth_ctx.db, ["1"]) == ["a/one"]
+    assert remove(synth_ctx.db, ["a/one"]) == ["a/one"] and [r.repo_id for r in tracked(synth_ctx.db)] == [3]
+
+
+@pytest.mark.parametrize(("field", "value"), [("license", "MIT"), ("topics", 5), ("stargazers_count", "many")])
+def test_adding_a_repo_github_describes_oddly_fails_for_that_one(synth_ctx, field, value):
+    put_repo(synth_ctx, 1, "a/one", **{field: value})
+    put_repo(synth_ctx, 2, "b/two")
+    added, failed = add_repos(synth_ctx, ["a/one", "b/two"])
+    assert added == ["b/two"] and [n for n, _ in failed] == ["a/one"]
 
 
 # -- text from outside ---------------------------------------------------------------------------

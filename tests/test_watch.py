@@ -140,7 +140,7 @@ def test_snapshot_records_every_fact_under_one_time(synth_ctx):
     assert (res.at, res.read, res.failures) == (D1, 1, [])
     assert values(synth_ctx, 1) == {
         "status": 200, "name": "a/one", "stars": 1000, "license": "MIT", "archived": 0, "disabled": 0, "default_branch": "main", "pushed_at": "2026-11-28T10:00:00Z",
-        "release_tag": "v1.2.0", "release_at": "2026-11-20T00:00:00Z"}
+        "release_tag": "v1.2.0", "release_at": "2026-11-20T00:00:00Z", "released": "v1.2.0"}
     assert Series(synth_ctx.db).times(metric="stars") == [D1]
 
 
@@ -210,7 +210,7 @@ def test_snapshot_stops_early_when_nothing_answers(synth_ctx):
     synth_ctx.fetcher.transport, synth_ctx.fetcher.retries = Down(), 0
     res = snapshot(synth_ctx, at=D1)
     assert res.read == 0 and len(res.failures) == 6 and Down.calls == synth_ctx.cfg["watch"]["stop_after_failures"]
-    assert Series(synth_ctx.db).times() == []
+    assert Series(synth_ctx.db).times("github:") == []
 
 
 # -- report: what changed ----------------------------------------------------
@@ -231,8 +231,8 @@ def test_nothing_tracked_no_snapshot_and_one_snapshot_all_say_so(synth_ctx):
     assert "puzzle watch snapshot" in report(synth_ctx)
     snapshot(synth_ctx, at=D1)
     md = report(synth_ctx)
-    assert "only one snapshot so far (2026-12-01)" in md.lower() and "`a/one`" in md
-    assert "## " not in md.replace("## Where things stand", "")
+    assert "repos we track, 2026-12-01\n" in md and "1 repo, first look: nothing needs a look, 1 seen for the first time." in md
+    assert "nothing to compare yet: `a/one`" in md
 
 
 def test_renamed_same_id_new_name(synth_ctx):
@@ -374,8 +374,9 @@ def test_star_jump_measured_against_recorded_history_when_there_is_enough(synth_
     for at, stars in ((D1, 1000), ("2026-12-20T09:00:00+00:00", 2000), ("2026-12-27T09:00:00+00:00", 2400)):
         put_repo(synth_ctx, 1, "a/one", stargazers_count=stars)
         snapshot(synth_ctx, at=at)
+        md = report(synth_ctx)
     # 57 a day is far over its 7-year average, but it was already gaining 53 a day
-    assert not section(report(synth_ctx), "Unusual star change")
+    assert "+400" in md and not section(md, "Unusual star change")
 
 
 def test_star_loss(synth_ctx):
@@ -425,12 +426,13 @@ def test_every_repo_is_counted_once_also_when_new_or_unread(synth_ctx):
     assert "`d/four`" in md and "`b/two`" in md
 
 
-def test_a_snapshot_of_other_repos_is_no_snapshot(synth_ctx):
+def test_a_repo_added_after_the_last_snapshot_is_listed_as_not_read(synth_ctx):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at=D1)
     remove(synth_ctx.db, ["a/one"])
     track(synth_ctx, (2, "b/two"))
-    assert "puzzle watch snapshot" in report(synth_ctx)
+    assert "**Not read in the snapshot of 2026-12-01** (no answer, or added since), so changes may be missing: `b/two`" \
+        in report(synth_ctx)
 
 
 def test_since_must_be_before_the_last_snapshot(synth_ctx):
@@ -480,7 +482,7 @@ def test_a_failed_history_call_keeps_the_rest_and_is_tried_again(synth_ctx):
     assert values(synth_ctx, 1)["release_tag"] == "v1.2.0"
     listing.write_text(kept)
     assert snapshot(synth_ctx, at=D2).failures == []
-    assert Series(synth_ctx.db).window(subject(1), "release_tag")[0].at == "2026-11-20T00:00:00+00:00"
+    assert Series(synth_ctx.db).window(subject(1), "released")[0].at == "2026-11-20T00:00:00+00:00"
 
 
 # -- the command -------------------------------------------------------------
@@ -505,5 +507,5 @@ def test_cli(tmp_path, monkeypatch, synth_ctx):
     puzzle("add", code=1)
     puzzle("add", "--run", tmp_path / "nowhere", code=1)
     assert "a/one" in puzzle("remove", "a/one")
-    assert json.loads(CliRunner().invoke(app, ["--llm", "none", "db", "sql",
-                      "select count(*) n from observations"]).output)[0]["n"] == 0
+    rows = json.loads(CliRunner().invoke(app, ["--llm", "none", "db", "sql", "select subject, num, text from observations"]).output)
+    assert sorted(r["subject"] for r in rows) == ["watch:report", "watch:snapshot"]  # what was done, and no facts
