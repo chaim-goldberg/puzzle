@@ -415,6 +415,13 @@ What changes one level down:
     nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
     because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
     Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
+67. **Pieces can share a dependency, but only if it was already picked** (`merge.py`, `puzzle merge`, off by
+    default). After verify, the LLM rates which of the plan's own dependencies do another piece's *whole* job,
+    three times, with a sentence copied from the README each time. An exact solver then drops a dependency only
+    if that loses less than half a rating step. License, star floor, package and language rules are applied again
+    for the new piece. A failed call means no merges. The old picks are kept in `merge.json`, so any rerun starts
+    from them. It stays off until #3's exit test has run: both Music Mapper plans have nothing to merge, and the
+    test plans need a working LLM. `eval-run` counts a moved piece as *covered* or *moved*, never as a plain pick.
 
 ## Where I departed from the brief, and why
 
