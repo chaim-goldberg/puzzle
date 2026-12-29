@@ -403,10 +403,17 @@ def check():
                          ".resources | {search: .search.remaining, code_search: .code_search.remaining, core: .core.remaining}"],
                         capture_output=True, text=True)
     console.print(f"      rate limits remaining: {rl.stdout.strip() or rl.stderr.strip()}")
-    has_claude = shutil.which("claude") is not None
-    console.print(("[green]ok[/green]" if has_claude else "[yellow]none[/yellow]") +
-                  "  headless Claude (`claude -p`) for decompose / fit / decide" +
-                  ("" if has_claude else ": use --pieces YAML and --no-llm"))
+    from rich.markup import escape
+
+    from .llm import ClaudeCLI, probe
+
+    if shutil.which("claude") is None:
+        console.print("[yellow]none[/yellow]  headless Claude: use --pieces YAML and --no-llm")
+    else:
+        why = probe(ClaudeCLI(model=load_config(_STATE.get("config")).get_path("llm.fast_model", "haiku"), timeout=60))
+        console.print("[green]ok[/green]  headless Claude (`claude -p`) answers: decompose / fit / decide" if why is None
+                      else f"[red]fails[/red]  headless Claude (`claude -p`): {escape(why)}\n"
+                           "      until it works, runs fall back to rules only (or use --no-llm)")
     try:
         import tree_sitter  # noqa: F401
         console.print("[green]ok[/green]  tree-sitter repo maps")

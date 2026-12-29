@@ -31,6 +31,7 @@ class LLMUnavailable(RuntimeError):
 class LLM(Protocol):
     name: str
     stats: CallStats
+    failures: list[str]  # why calls failed: callers may fall back to rules, but the run has to say so
 
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
                       model: str | None = None, tag: str | None = None) -> dict: ...
@@ -47,6 +48,7 @@ class NoLLM:
 
     def __init__(self) -> None:
         self.stats = CallStats()
+        self.failures: list[str] = []  # stays empty: running without an LLM was a choice
 
     def complete_json(self, prompt: str, schema: dict, **kw: Any) -> dict:
         raise LLMUnavailable("LLM backend is 'none'")
@@ -60,6 +62,7 @@ class ClaudeCLI:
         self.timeout = timeout
         self.binary = binary
         self.stats = CallStats()
+        self.failures: list[str] = []
         self._lock = threading.Lock()
 
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
@@ -83,6 +86,9 @@ class ClaudeCLI:
             except subprocess.TimeoutExpired:
                 last_err = "timeout"
                 continue
+            except OSError as e:  # no such binary
+                last_err = f"{type(e).__name__}: {e}"
+                break
             try:
                 out = json.loads(p.stdout)
             except json.JSONDecodeError:
@@ -106,6 +112,8 @@ class ClaudeCLI:
                     last_err = "no structured output"
                     continue
             return result
+        with self._lock:
+            self.failures.append(last_err)
         raise LLMUnavailable(f"claude-cli failed: {last_err}")
 
 
@@ -118,6 +126,7 @@ class FixtureLLM:
         self.dir = Path(directory)
         self.inner = inner
         self.stats = CallStats()
+        self.failures: list[str] = []
 
     def _path(self, prompt: str, tag: str | None) -> Path:
         key = tag or hashlib.sha1(prompt.encode()).hexdigest()[:20]
@@ -155,6 +164,10 @@ class CachedLLM:
     def stats(self) -> CallStats:  # type: ignore[override]
         return self.inner.stats
 
+    @property
+    def failures(self) -> list[str]:  # type: ignore[override]
+        return self.inner.failures
+
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
                       model: str | None = None, tag: str | None = None) -> dict:
         blob = json.dumps([model or self.default_model, system, schema, prompt], sort_keys=True)
@@ -189,6 +202,17 @@ def make_llm(cfg: dict, backend: str | None = None) -> LLM:
         return FixtureLLM(llm_cfg.get("fixture_dir", "tests/fixtures/llm"),
                           inner=ClaudeCLI(model=llm_cfg.get("model", "sonnet")))
     raise ValueError(f"unknown llm backend {backend}")
+
+
+def probe(llm: LLM) -> str | None:
+    """One tiny real call. None when the LLM answers, else the reason it can't."""
+    inner = getattr(llm, "inner", None) or llm  # past the cache: a cached answer proves nothing
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+    try:
+        inner.complete_json('Reply {"ok": true}.', schema, tag="probe")
+    except LLMUnavailable as e:
+        return str(e).removeprefix("claude-cli failed: ") or "no reason given"
+    return None
 
 
 def available(llm: LLM) -> bool:

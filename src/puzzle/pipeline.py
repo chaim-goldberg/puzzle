@@ -7,6 +7,7 @@ so `run_stage(store, "decide")` works on a run made yesterday.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import wraps
 from pathlib import Path
 
 from .context import Context
@@ -29,6 +30,34 @@ def _tracked(ctx: Context, fn: Callable):
     with ctx.fetcher.track() as stats:
         out = fn()
     return out, _merge_llm(ctx, stats, before)
+
+
+LLM_NOTE = "LLM failed in "
+
+
+def _reports_llm_failures(stage: str):
+    """Stages may fall back to rules when the LLM can't answer, but the run must say it happened."""
+
+    def deco(fn: Callable):
+        @wraps(fn)
+        def inner(ctx: Context, store: RunStore, *a, **kw):
+            seen = len(getattr(ctx.llm, "failures", []))
+            out = fn(ctx, store, *a, **kw)
+            failed = getattr(ctx.llm, "failures", [])[seen:]
+            meta = store.meta()
+            notes = [n for n in meta.notes if not n.startswith(f"{LLM_NOTE}{stage}:")]
+            if failed:
+                notes.append(f"{LLM_NOTE}{stage}: {len(failed)} call(s), rules decided instead. {failed[-1][:240]}")
+            if notes != meta.notes:
+                meta.notes = notes
+                store.save_meta(meta)
+            return out
+        return inner
+    return deco
+
+
+def llm_warnings(store: RunStore) -> list[str]:
+    return [n for n in store.meta().notes if n.startswith(LLM_NOTE)]
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -56,6 +85,7 @@ def stage_search(ctx: Context, store: RunStore, strategy_set: str | None = None)
     return result
 
 
+@_reports_llm_failures("score")
 def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
     from .escalate import escalate
     from .score import score
@@ -98,6 +128,7 @@ def stage_read(ctx: Context, store: RunStore, top_n: int | None = None,
     return result
 
 
+@_reports_llm_failures("decide")
 def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> DecisionResult:
     from .decide import decide
 
@@ -168,6 +199,14 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
         lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
         if lines:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
+    warnings = llm_warnings(store)
+    if warnings:
+        from .report import md
+
+        title, _, body = report_md.partition("\n")
+        report_md = (f"{title}\n\n> **Partly or fully rules only.** This run asked for the LLM and didn't get it, so "
+                     "fit and picks are weaker than usual. Fix the cause and rerun score.\n"
+                     + "".join(f">\n> - {md(w)}\n" for w in warnings) + body)
     store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
     store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos))  # type: ignore[arg-type]
@@ -209,4 +248,6 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
         elif stage == "report":
             stage_report(ctx, store)
             log(f"  wrote {store.dir}/REPORT.md, ASSEMBLY.md, board.html")
+    for w in llm_warnings(store):
+        log(f"[puzzle] WARNING {w}")
     return store
