@@ -121,9 +121,12 @@ or, for one project, in its `.mcp.json` (absolute path: `~` isn't expanded there
 | `explain_piece` | why a saved run decided what it did, by run id |
 
 The caller is an LLM, so it writes the search words and judges fit; Puzzle calls no other model unless
-`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. When
-time or GitHub's rate limit runs out, the answer says what is missing instead of guessing. The tools only read, apart
-from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
+`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. Nothing that
+decides yes or no is older than `mcp.max_age_hours` (24), so the first repeat after a day takes longer; `as_of` dates
+the oldest fact. When anything goes unanswered (time, rate limits, a refusal, a locked store), the answer says "unknown"
+and what is missing instead of guessing. Packages are checked for npm, PyPI, crates.io, Go and Swift only: for other
+languages `depend` is unknown and the answer names the registry to look in. Private repos never appear, although your
+GitHub login can open them. The tools only read, apart from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
 `distribution`, or put `--config puzzle-policy.yaml` before `mcp`.
 
 ## Tests

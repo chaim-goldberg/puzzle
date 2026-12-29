@@ -26,7 +26,7 @@ import json
 import re
 
 from .context import Context
-from .identity import attach, registry_url
+from .identity import ECOSYSTEMS, attach, registry_url
 from .licenses import (
     classify_spdx,
     copyright_lines,
@@ -38,7 +38,7 @@ from .licenses import (
     scancode_scan,
     spdx_headers,
 )
-from .manifests import OSV_ECOSYSTEM, manifest_license, parse_manifest
+from .manifests import manifest_license, parse_manifest
 from .models import LicenseClass, LicenseFinding, PieceSet, ReadReport, ReadResult, RepoMapEntry, ScoreResult
 from .repomap import classify_tree, file_symbols, focus_terms, is_source, language_of, rank_files, render_map
 from .sandbox import read_text, shallow_clone
@@ -253,6 +253,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         vulns = steps.run("osv", osv_vulns, ctx, rep)
         if vulns is not None:
             rep.vulns = vulns
+            rep.vulns_checked = [f"{eco}:{name}" for eco, name in rep.package_names.items() if _osv_name(eco, name)]
             ctx.db.put_fact(repo.id, "osv_vulns", vulns, "osv.dev")
 
     # 7. package registry status: maintainers can deprecate a package without archiving the repo
@@ -567,6 +568,12 @@ def _affects(version: str, affected: dict) -> bool:
     return False
 
 
+def _osv_name(eco: str, name: str) -> dict | None:
+    """The package as OSV knows it. A Swift package is its URL there too, without the https://."""
+    known = ECOSYSTEMS[eco].osv if eco in ECOSYSTEMS else None
+    return {"name": name.removeprefix("https://"), "ecosystem": known} if known else None
+
+
 def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
     """Known advisories for the repo's packages (all versions): those that hit the current version
     first, marked, then newest first. Current means what an install fetches: the registry's latest.
@@ -576,11 +583,10 @@ def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
     versions = {(m.ecosystem, m.package_name): m.version for m in rep.manifests if m.version}
     versions |= {(i.ecosystem, i.name): i.version for i in rep.identities or [] if i.version}
     for eco, name in rep.package_names.items():
-        osv_eco = OSV_ECOSYSTEM.get(eco)
-        if not osv_eco or eco == "swiftpm":
+        package = _osv_name(eco, name)
+        if not package:
             continue
-        resp = ctx.fetcher.request(OSV_URL, method="POST", json_body={"package": {"name": name, "ecosystem": osv_eco}},
-                                   cache_kind="other")
+        resp = ctx.fetcher.request(OSV_URL, method="POST", json_body={"package": package}, cache_kind="other")
         if not resp.ok:
             raise RuntimeError(f"OSV HTTP {resp.status}")
         vulns = (resp.json() or {}).get("vulns") or []

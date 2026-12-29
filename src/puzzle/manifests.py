@@ -26,7 +26,6 @@ MANIFEST_FILES = {
 }
 
 # OSV ecosystem names (https://ossf.github.io/osv-schema/#affectedpackage-field)
-OSV_ECOSYSTEM = {"pypi": "PyPI", "npm": "npm", "cargo": "crates.io", "go": "Go", "swiftpm": "SwiftURL"}
 
 
 def is_manifest_path(path: str) -> bool:

@@ -1,5 +1,6 @@
 """GitHub API client: thin, cached, trimmed.
 
+A private repo the user's login can open is treated as not there: it is never stored or returned.
 Responses are always trimmed to what Puzzle keeps (search-run-1: a raw search
 response is ~14k tokens, trimmed ~400). Every repo seen is upserted into the
 data layer by numeric id.
@@ -11,17 +12,18 @@ import base64
 import json
 import re
 import urllib.parse
+from datetime import UTC, datetime
 from typing import Any
 
 from .db import Database
-from .models import Repo, now_iso
+from .models import Repo
 from .net import Fetcher
 
 API = "https://api.github.com"
 STAR_ACCEPT = "application/vnd.github.star+json"
 
 
-def trim_repo(item: dict, source: str) -> Repo:
+def trim_repo(item: dict, source: str, fetched_at: float) -> Repo:
     lic = item.get("license") or {}
     return Repo(
         id=item["id"],
@@ -34,6 +36,7 @@ def trim_repo(item: dict, source: str) -> Repo:
         archived=bool(item.get("archived")),
         is_fork=bool(item.get("fork")),
         is_template=bool(item.get("is_template")),
+        private=item.get("private"),
         pushed_at=item.get("pushed_at"),
         created_at=item.get("created_at"),
         default_branch=item.get("default_branch"),
@@ -41,7 +44,7 @@ def trim_repo(item: dict, source: str) -> Repo:
         language=item.get("language"),
         homepage=item.get("homepage") or None,
         html_url=item.get("html_url"),
-        fetched_at=now_iso(),
+        fetched_at=datetime.fromtimestamp(fetched_at, UTC).replace(microsecond=0).isoformat(),
         source=source,
     )
 
@@ -71,12 +74,17 @@ class GitHub:
             params["sort"] = sort
             params["order"] = "desc"
         url = f"{API}/search/repositories?{urllib.parse.urlencode(params)}"
-        data = self.f.get_json(url, cache_kind="search")
+        resp = self.f.request(url, cache_kind="search")
+        data = resp.json() if resp.ok else None
         if not data:
             return [], 0
-        repos = [trim_repo(it, "github:search") for it in data.get("items", [])]
-        for r in repos:
-            self.db.upsert_repo(r)
+        repos = []
+        for it in data.get("items", []):
+            if it.get("private"):
+                self.db.hide_repo(it["id"])
+                continue
+            repos.append(trim_repo(it, "github:search", resp.fetched_at))
+            self.db.upsert_repo(repos[-1])
         self.f.add_trimmed(sum(len(r.model_dump_json(include={"full_name", "stars", "license_spdx", "description"})) for r in repos))
         return repos, int(data.get("total_count", 0))
 
@@ -96,19 +104,23 @@ class GitHub:
     # -- repo details ----------------------------------------------------------
 
     def get_repo(self, ref: str | int) -> Repo | None:
-        """Fetch by 'owner/name' (follows renames) or numeric id."""
+        """Fetch by 'owner/name' (follows renames) or numeric id. None if there is no such public repo."""
         url = f"{API}/repositories/{ref}" if isinstance(ref, int) or str(ref).isdigit() else f"{API}/repos/{ref}"
-        data = self.f.get_json(url, cache_kind="repo")
+        resp = self.f.request(url, cache_kind="repo")
+        data = resp.json() if resp.ok else None
         if not data or "id" not in data:
             return None
-        repo = trim_repo(data, "github:repo")
+        if data.get("private"):
+            self.db.hide_repo(data["id"])
+            return None
+        repo = trim_repo(data, "github:repo", resp.fetched_at)
         self.db.upsert_repo(repo)
         if isinstance(ref, str) and not ref.isdigit() and ref.lower() != repo.full_name.lower():
             self.db.add_alias(repo.id, ref)  # renamed: remember the old name
-        if data.get("parent"):
-            self.db.put_fact(repo.id, "fork_parent", {"id": data["parent"]["id"], "full_name": data["parent"]["full_name"]}, "github:repo")
-        if data.get("source"):
-            self.db.put_fact(repo.id, "fork_source", {"id": data["source"]["id"], "full_name": data["source"]["full_name"]}, "github:repo")
+        for key in ("parent", "source"):
+            if origin := data.get(key):
+                keep = {k: origin.get(k) for k in ("id", "full_name", "private")} if not origin.get("private") else None
+                self.db.put_fact(repo.id, f"fork_{key}", keep, "github:repo")
         return repo
 
     def resolve_id(self, full_name: str) -> int | None:
