@@ -375,6 +375,10 @@ def test_timeout_is_couldnt_run_and_the_container_goes(real_fakes):
     assert any("docker rm" in line for line in real_fakes.lines)
 
 
+def test_the_plan_can_say_that_no_test_was_written(fakes):
+    assert verdict(fakes.run(CANNOT, cannot="no-test")["smoke"]) == ("couldnt-run", "no-test", "none")
+
+
 def test_cannot_is_recorded_and_nothing_runs(fakes):
     r = fakes.run(CANNOT)
     assert verdict(r["smoke"]) == ("couldnt-run", "needs-gui", "none")

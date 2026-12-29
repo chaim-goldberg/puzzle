@@ -81,7 +81,8 @@ nothing ran). At most 4 KB. `smoke` and `own` are separate and have the same sha
 **fail:** `install-failed`, `load-failed`, `wrong-result`, `raised` (an error or an early exit),
 `tests-failed` (own tests only).
 
-**couldnt-run:** `no-package`, `no-tests`, `build-failed` (own tests couldn't be built or collected),
+**couldnt-run:** `no-package`, `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
+own), `build-failed` (own tests couldn't be built or collected),
 `needs-service`, `needs-gui`, `needs-browser`, `timeout`, `unsupported` (wrong platform, missing system
 library, newer Swift), `test-wrong` (our test code is at fault), `infra` (our machinery, a registry outage,
 out of memory), `no-result`.
