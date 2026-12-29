@@ -438,6 +438,22 @@ def check():
         raise typer.Exit(1)
 
 
+@app.command()
+def mcp():
+    """Serve find_piece, check_repo and explain_piece to other agents (MCP over stdio; needs the `mcp` extra)."""
+    try:
+        from .mcp_server import serve
+    except ModuleNotFoundError as e:
+        if (e.name or "").split(".")[0] not in ("mcp", "mcp_types"):
+            raise
+        # stderr: stdout belongs to the protocol
+        typer.echo("The MCP server needs the optional `mcp` extra. Start it with "
+                   "`uv run --project <puzzle folder> --extra mcp puzzle mcp`.", err=True)
+        raise typer.Exit(1) from None
+    use_llm = bool(load_config(_STATE.get("config")).get_path("mcp.llm", False))
+    serve(lambda: ctx_from_state(tag="mcp", llm=None if use_llm else "none"))
+
+
 def main() -> None:
     app()
 
