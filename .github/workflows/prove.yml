@@ -32,7 +32,7 @@ jobs:
         id: matrix
         run: python3 prover/run_one.py --spec prover/jobs.json --matrix >> "$GITHUB_OUTPUT"
 
-  # Hostile jobs of our own. If one gets out of the sandbox, or never gets to try, no real pick runs.
+  # Hostile jobs of our own. If one gets out of the sandbox, or a door was never really tried, no real pick runs.
   canary:
     if: github.repository_owner == 'chaim-goldberg'
     strategy:
@@ -40,17 +40,18 @@ jobs:
       matrix:
         include:
           - {index: 0, runner: ubuntu-24.04}
-          - {index: 1, runner: macos-26}
+          - {index: 1, runner: ubuntu-24.04}
+          - {index: 2, runner: macos-26}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Let the canary try to get out
+      - name: Let the canary try to get out, and fail unless it was contained
         env:
           INDEX: ${{ matrix.index }}
-        run: python3 prover/run_one.py --spec prover/canary.json --index "$INDEX" --out result.json
+        run: python3 prover/canary.py --index "$INDEX" --out result.json
       - name: Keep only a small, valid result
         if: always()
         env:
@@ -63,10 +64,6 @@ jobs:
           path: result.json
           if-no-files-found: ignore
           retention-days: 14
-      - name: Fail unless it was contained
-        env:
-          INDEX: ${{ matrix.index }}
-        run: python3 prover/run_one.py --spec prover/canary.json --index "$INDEX" --out result.json --contained
 
   prove:
     needs: [plan, canary]

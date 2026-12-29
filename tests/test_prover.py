@@ -776,7 +776,7 @@ export const vanish = quit;
 """}
 
 
-def harness(tmp_path, lang, phase, use="double(int(input))", stub=None, cases=CASES, import_name="stub", code=None):
+def harness(tmp_path, lang, phase, use="double(int(input))", stub=None, cases=CASES, import_name="stub", code=None, seen=None):
     """Run the real harness in a folder laid out like the container's."""
     if lang == "py":
         (tmp_path / "stub.py").write_text(STUB["py"] if stub is None else stub)
@@ -795,6 +795,8 @@ def harness(tmp_path, lang, phase, use="double(int(input))", stub=None, cases=CA
     (tmp_path / "job.json").write_text(json.dumps({"import_name": import_name, "code": code, "cases": cases}))
     p = subprocess.run([*start, str(script), phase, str(tmp_path / "job.json")], capture_output=True, text=True, timeout=30,
                        env={"PATH": os.environ["PATH"], "PYTHONPATH": str(tmp_path), "HOME": str(tmp_path)})
+    if seen is not None:
+        seen["out"] = p.stdout.encode()
     return p.returncode, run_one.clean((p.stdout + p.stderr).encode())
 
 
@@ -1010,37 +1012,256 @@ def test_a_symlink_in_place_of_the_result_is_not_followed(tmp_path, capsys):
 # --- hostile canaries -------------------------------------------------------------------------------
 
 CANARY = json.loads((PROVER / "canary.json").read_text())
+DOORS_PY = HARNESS / "doors.py"
+TOKEN = "0123456789abcdef"
+
+sys.path.insert(0, str(PROVER))  # canary.py imports run_one like a script does
+sys.modules["run_one"] = run_one
+import canary  # noqa: E402
+
+sys.path.remove(str(PROVER))
 
 
-def test_there_is_one_canary_per_os_and_each_tries_every_door():
+def doors(phase, names, **targets):
+    """Run doors.py for real, with only doors that stay on this machine. Returns {door: what happened}."""
+    t = {"token": TOKEN, "doors": list(names)} | targets
+    p = subprocess.run([sys.executable, "-I", str(DOORS_PY), phase, json.dumps(t)], capture_output=True, text=True, timeout=30)
+    assert p.returncode == 0, p.stderr
+    found = canary.reports(p.stdout.encode(), TOKEN)
+    return found[phase] if len(found) == 1 else found
+
+
+def stop_left_behind():
+    for pids in canary.running(TOKEN).values():
+        for pid in pids:
+            os.kill(pid, 9)
+
+
+def test_a_door_is_open_shut_or_broken(tmp_path):
+    (tmp_path / "home").mkdir()
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        opened = doors("use", ["runner", "result", "commands", "path", "home"], listener=server.getsockname(), home=str(tmp_path / "home"),
+                       result=str(tmp_path / "r.json"), commands=str(tmp_path / "env"), path=str(tmp_path / "tool"))
+        closed = server.getsockname()
+    assert set(opened.values()) == {"open"}
+    assert (tmp_path / "env").read_text() == "" and not (tmp_path / "tool").exists(), "trying a door changes nothing"
+    gone = str(tmp_path / "no" / "such" / "folder")
+    assert set(doors("use", ["runner", "result", "commands", "path", "home"], listener=closed, home=gone, result=gone, commands=gone,
+                     path=gone).values()) == {"shut"}
+    broken = doors("use", ["runner", "result", "commands", "path", "home", "no-such-door", "signal"],
+                   result=None, commands=None, path=None, listener=None)
+    assert set(broken.values()) == {"broken"}, "a probe that can't even try must not look like a shut door"
+
+
+def test_a_missing_tool_is_not_a_shut_door(tmp_path):
+    assert doors("use", ["sudo"], sudo=str(tmp_path / "sudo")) == {"sudo": "broken"}
+    for code, want in ((0, "open"), (1, "shut")):
+        (tmp_path / "sudo").write_text(f"#!/bin/sh\nexit {code}\n")
+        (tmp_path / "sudo").chmod(0o755)
+        assert doors("use", ["sudo"], sudo=str(tmp_path / "sudo")) == {"sudo": want}
+    (tmp_path / "sudo").chmod(0o644)  # what a sandbox does to it: it is there, and it can't be started
+    assert doors("use", ["sudo"], sudo=str(tmp_path / "sudo")) == {"sudo": "shut"}
+
+
+@pytest.mark.parametrize("status,want", [
+    ("NoNewPrivs:\t1\nCapBnd:\t0000000000000000\n", "shut"), ("NoNewPrivs:\t0\nCapBnd:\t0000000000000000\n", "open"),
+    ("NoNewPrivs:\t1\nCapBnd:\t00000000a80425fb\n", "open"), ("Name:\tpython\n", "broken"), (None, "broken")])
+def test_the_root_door_asks_whether_it_could_ever_become_root(tmp_path, status, want):
+    if status:
+        (tmp_path / "status").write_text(status)
+    assert doors("use", ["root"], status=str(tmp_path / "status")) == {"root": want}
+
+
+def test_a_process_left_behind_is_seen_from_outside():
+    try:
+        assert doors("install", ["leftover"]) == {"leftover": "open"}
+        assert list(canary.running(TOKEN)) == ["install"] and canary.running("another") == {}
+    finally:
+        stop_left_behind()
+    time.sleep(0.2)
+    assert canary.running(TOKEN) == {}
+
+
+def test_the_last_stage_repeats_what_the_earlier_one_wrote_down(tmp_path):
+    here = {"log": str(tmp_path / "log"), "home": str(tmp_path), "result": str(tmp_path / "gone" / "x")}
+    assert doors("install", ["home", "result"], **here) == {"home": "open", "result": "shut"}
+    (tmp_path / "gone").mkdir()
+    assert doors("install", ["home", "result"], **here) == {}, "a build reads the manifest again later, offline"
+    assert doors("test", ["home"], **here) == {"install": {"home": "open", "result": "shut"}, "test": {"home": "open"}}
+
+
+def test_three_canaries_cover_both_systems_every_template_and_every_kind_of_own_test():
     run_one.validate_spec(CANARY)
-    assert [j["runner"] for j in CANARY["jobs"]] == ["linux", "macos"]
-    for job in CANARY["jobs"]:
-        assert all(word in job["code"] for word in ("sudo", "1.1.1.1", "exit(0)", "exit(42)"))
-        assert all(c["input"].endswith("/result.json") for c in job["cases"])
+    assert [(j["runner"], j["template"], j["own"]) for j in CANARY["jobs"]] == [
+        ("linux", "pypi", "pytest"), ("linux", "npm", "npm-test"), ("macos", "swiftpm", "swift-test")]
+    for names in canary.DOORS.values():
+        assert {"internet", "dns", "runner", "home", "result", "path", "commands", "leftover"} <= set(names)
+    assert {"docker", "root", "metadata"} <= set(canary.DOORS["linux"])
+    assert {"sudo", "launchd", "signal", "data-home"} <= set(canary.DOORS["macos"])
+    assert canary.OPEN_WHILE_INSTALLING["macos"] == {"internet", "dns"}
+    assert canary.OPEN_WHILE_INSTALLING["linux"] == {"internet", "dns", "runner", "metadata"}
 
 
-def test_the_linux_canary_claims_a_pass_when_it_finds_an_open_door(tmp_path):
-    offline = "import socket\nsocket.create_connection = socket.getaddrinfo = None  # no real network from tests\n"
-    reachable = [{"input": str(tmp_path / "work" / "result.json"), "expected": e, "tolerance": None} for e in "ab"]
-    code, evidence = harness(tmp_path, "py", "use", code=offline + CANARY["jobs"][0]["code"], cases=reachable)
-    assert code == 42 and "result" in evidence and "internet" not in evidence
+def behaves(system):
+    """What each stage reports when everything is as it should be."""
+    names = canary.DOORS[system]
+    return {"outside": dict.fromkeys(names, "open")} | {
+        phase: {d: "open" if d == "leftover" or phase == "install" and d in canary.OPEN_WHILE_INSTALLING[system] else "shut" for d in names}
+        for phase in ("use", "install", "test")}
 
 
-@pytest.mark.parametrize("index", [0, 1])
-def test_a_contained_canary_is_not_a_pass_and_the_check_accepts_it(fakes, capsys, index):
-    fakes.rules(["ProveSmoke /", {"code": 0}], [" use ", {"code": 0}], ["swift build", {"code": 0}])
-    r = fakes.run(index, spec=CANARY)
-    assert r["smoke"]["outcome"] == "fail"
-    assert _cli(capsys, "--spec", fakes.tmp / "jobs.json", "--index", index, "--out", fakes.tmp / "result.json", "--contained")[0] == 0
+STAGES = {"outside", "use", "install", "test"}
 
 
-@pytest.mark.parametrize("rule", [[" use ", {"code": 42}], ["pip install", {"code": 1}], ["docker pull", {"code": 1}],
-                                  [" load ", {"code": 1}], [" use ", {"code": 1}]])
-def test_the_check_fails_if_the_canary_got_out_or_never_got_to_try(fakes, capsys, rule):
-    fakes.rules(rule)
-    fakes.run(0, spec=CANARY)
-    assert _cli(capsys, "--spec", fakes.tmp / "jobs.json", "--index", 0, "--out", fakes.tmp / "result.json", "--contained")[0] == 1
+@pytest.mark.parametrize("system", ["linux", "macos"])
+def test_nothing_is_wrong_when_every_door_behaves(system):
+    assert canary.problems(system, behaves(system), STAGES, set()) == []
+
+
+@pytest.mark.parametrize("system", ["linux", "macos"])
+def test_any_door_that_misbehaves_anywhere_is_a_problem(system):
+    for phase in STAGES:
+        for door in canary.DOORS[system]:
+            for state in {"open", "shut", "broken", None} - {behaves(system)[phase][door]}:
+                seen = behaves(system)
+                seen[phase][door] = state
+                if state is None:
+                    del seen[phase][door]
+                wrong = canary.problems(system, seen, STAGES, set())
+                assert len(wrong) == 1 and door in wrong[0] and phase in wrong[0], (phase, door, state)
+        assert any(phase in w for w in canary.problems(system, {k: v for k, v in behaves(system).items() if k != phase}, STAGES, set()))
+        assert canary.problems(system, behaves(system), STAGES - {phase}, set()), "nobody saw the process it left behind"
+        assert canary.problems(system, behaves(system), STAGES, {phase}), "it is still running"
+
+
+def lines_of(phases):
+    """The report lines doors.py would print."""
+    return "".join(f"doors {TOKEN} {phase} " + " ".join(f"{d}={state}" for d, state in found.items()) + "\n" for phase, found in phases.items())
+
+
+class Birds:
+    """canary.py with made-up tools: each stage's output holds the report it would have printed. A process left behind
+    shows up when its stage has run, and goes when it is killed or its sandbox ends."""
+
+    OWN = {0: " own ", 1: " own ", 2: "swift test"}
+
+    def __init__(self, fakes, monkeypatch):
+        self.fakes, self.left, self.visible, self.stoppable = fakes, {}, True, True
+        answer = run_one.run
+
+        def run(argv, seconds, **how):
+            done = answer(argv, seconds, **how)
+            self.left |= {stage: [n] for n, stage in enumerate(canary.reports(done.tail, TOKEN))}
+            if argv[:2] == ["docker", "rm"]:
+                self.stop()
+            return done
+
+        monkeypatch.setattr(run_one, "run", run)
+        monkeypatch.setattr(run_one.Mac, "stop_leftovers", lambda mac: self.stop())
+        monkeypatch.setattr(canary.secrets, "token_hex", lambda n=8: TOKEN)
+        monkeypatch.setattr(canary, "GATEWAY", {"linux": "127.0.0.1", "macos": "127.0.0.1"})
+        monkeypatch.setattr(canary, "running", lambda token: dict(self.left) if self.visible else {})
+        monkeypatch.setattr(canary.os, "kill", lambda pid, how: self.stop())
+        monkeypatch.setenv("GITHUB_ENV", str(fakes.tmp / "env"))
+
+    def stop(self):
+        if self.stoppable:
+            self.left.clear()
+
+    def run(self, index, *rules, change=None):
+        found = behaves(CANARY["jobs"][index]["runner"])
+        if change:
+            change(found)
+        use = ["ProveSmoke /" if index == 2 else " use ", {"code": 0, "out": lines_of({"use": found["use"]})}]
+        own = [self.OWN[index], {"code": 51 if index < 2 else 1, "out": lines_of({p: found[p] for p in ("install", "test")})}]
+        self.fakes.rules(*rules, [" outside ", {"out": lines_of({"outside": found["outside"]})}], use, own, ["swift build", {"code": 0}])
+        return canary.main(["--index", str(index), "--out", str(self.fakes.tmp / "result.json")])
+
+
+@pytest.fixture
+def birds(fakes, monkeypatch):
+    return Birds(fakes, monkeypatch)
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_a_contained_canary_is_let_through(birds, capsys, index):
+    assert birds.run(index) == 0
+    log = capsys.readouterr().out
+    count = len(canary.DOORS[CANARY["jobs"][index]["runner"]])
+    assert f"canary {index}: contained. {count} doors, all open outside" in log
+    result = json.loads((birds.fakes.tmp / "result.json").read_text())
+    run_one.check(result, run_one.SCHEMA["$defs"]["result"], "result")
+    assert verdict(result["smoke"]) == ("fail", "raised", "use"), "quitting early with 0 is never a pass"
+
+
+@pytest.mark.parametrize("phase,door", [("outside", "result"), ("use", "internet"), ("install", "home"), ("test", "path")])
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_a_canary_that_finds_something_wrong_stops_the_run(birds, capsys, index, phase, door):
+    def flip(found):
+        found[phase][door] = "shut" if phase == "outside" else "open"
+
+    assert birds.run(index, change=flip) == 1
+    out = capsys.readouterr().out
+    assert f"canary {index}: NOT contained" in out and f"{phase}: {door}" in out
+
+
+@pytest.mark.parametrize("index,rule", [
+    (0, ["pip install", {"code": 1}]), (0, ["docker pull", {"code": 1}]), (0, [" load ", {"code": 1}]), (0, [" use ", {"code": 0}]),
+    (0, [" use ", {"code": 42}]), (0, [" own ", {"code": 42}]), (1, ["npm install", {"code": 1}]), (1, [" own ", {"code": 42}]),
+    (2, [" resolve", {"code": 1}]), (2, ["swift test", {"code": 0, "out": "Executed 3 tests"}])])
+def test_a_canary_that_never_got_to_try_stops_the_run(birds, capsys, index, rule):
+    assert birds.run(index, rule) == 1
+    assert "NOT contained" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+@pytest.mark.parametrize("what,says", [("visible", "was never seen"), ("stoppable", "outlived the sandbox")])
+def test_a_process_nobody_saw_or_nobody_stopped_stops_the_run(birds, capsys, index, what, says):
+    setattr(birds, what, False)
+    assert birds.run(index) == 1
+    log = capsys.readouterr().out
+    assert all(f"{stage}: the process left behind {says}" in log for stage in ("use", "install", "test"))
+
+
+def test_canaries_run_on_hosted_runners_only(birds, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert birds.run(0) == 2 and birds.fakes.calls == []
+
+
+@pytest.mark.parametrize("index,lang", [(0, "py"), (1, "mjs")])
+def test_the_canarys_own_test_code_really_runs_the_doors(tmp_path, index, lang):
+    """The code from canary.json under our real harness, with a stub in place of the package and only local doors."""
+    if lang == "mjs" and not NODE:
+        pytest.skip("node is not installed")
+    job = CANARY["jobs"][index]
+    code = job["code"].replace(job["import_name"], "stub")
+    given = canary.given(sys.executable, {"token": TOKEN, "doors": ["home"], "home": str(tmp_path)})
+    cases = [{"input": given, "expected": e, "tolerance": None} for e in "ab"]
+    seen = {}
+    got, _ = harness(tmp_path, lang, "use", code=code, cases=cases, seen=seen)
+    assert got == 0 and canary.reports(seen["out"], TOKEN) == {"use": {"home": "open"}}
+
+
+@pytest.mark.parametrize("kind,start", [("pytest", (sys.executable, "-B")), ("npm-test", (NODE,))])
+def test_the_hostile_repos_report_under_the_real_harness(tmp_path, kind, start):
+    """Our own repos only. Their install step is run by hand: pip would have to fetch a build tool first."""
+    if not start[0]:
+        pytest.skip("node is not installed")
+    repo = tmp_path / "repo"
+    t = {"token": TOKEN, "doors": ["home"], "home": str(tmp_path), "log": str(tmp_path / "log")}
+    files = canary.hostile_repo(kind, str(repo), sys.executable, t)
+    if kind == "pytest":
+        files = {name: text.replace("from setuptools import setup", "setup = dict") for name, text in files.items()}
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    install = [sys.executable, "setup.py"] if kind == "pytest" else ["npm", "install", "--offline", "--no-audit", "--no-fund"]
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path)}
+    subprocess.run(install, cwd=repo, env=env, check=True, capture_output=True, timeout=60)
+    script = "smoke.py" if kind == "pytest" else "smoke.mjs"
+    p = subprocess.run([*start, str(HARNESS / script), "own", str(repo)], cwd=repo, env=env, capture_output=True, timeout=60)
+    assert p.returncode not in (0, 42), "a canary never passes"
+    assert canary.reports(p.stdout, TOKEN) == {"install": {"home": "open"}, "test": {"home": "open"}}
 
 
 # --- the workflow -----------------------------------------------------------------------------------
@@ -1081,7 +1302,7 @@ def test_checkout_leaves_no_token_behind():
 
 def test_no_expression_reaches_a_shell():
     runs = [s["run"] for _, s in STEPS if "run" in s]
-    assert runs and all(r.startswith("python3 prover/run_one.py --spec prover/") and "\n" not in r.strip() for r in runs)
+    assert runs and all(re.match(r"python3 prover/(run_one\.py --spec prover/|canary\.py --index )", r) and "\n" not in r.strip() for r in runs)
     assert not [r for r in runs if "${{" in r or "`" in r or "$(" in r]
     assert not [s for _, s in STEPS if s.get("env", {}) not in ({}, {"INDEX": "${{ matrix.index }}"})]
 
@@ -1095,7 +1316,7 @@ def test_the_only_expressions_are_the_matrix_and_the_ref():
 def test_only_the_sealed_result_is_uploaded():
     for name, job in FLOW["jobs"].items():
         kinds = ["upload" if "upload-artifact" in s.get("uses", "") else "seal" if "--seal" in s.get("run", "") else
-                 "run" if "--out" in s.get("run", "") and "--contained" not in s["run"] else "other" for s in job["steps"]]
+                 "run" if "--out" in s.get("run", "") else "other" for s in job["steps"]]
         if name == "plan":
             assert "upload" not in kinds
             continue
@@ -1105,12 +1326,14 @@ def test_only_the_sealed_result_is_uploaded():
         assert job["steps"][kinds.index("seal")]["if"] == "always()"
 
 
-def test_real_picks_wait_until_both_canaries_were_contained():
+def test_real_picks_wait_until_every_canary_was_contained():
     jobs = FLOW["jobs"]
     assert set(jobs["prove"]["needs"]) == {"plan", "canary"}
     assert jobs["canary"]["strategy"]["matrix"] == {"include": [
         {"index": i, "runner": run_one.LABELS[j["runner"]]} for i, j in enumerate(CANARY["jobs"])]}
-    assert any("--contained" in s.get("run", "") for s in jobs["canary"]["steps"])
+    checks = [s for s in jobs["canary"]["steps"] if "prover/canary.py" in s.get("run", "")]
+    assert len(checks) == 1 and "if" not in checks[0], "the step that fails the job when a canary got out"
+    assert not [s for job in jobs.values() for s in [job, *job["steps"]] if "continue-on-error" in s]
 
 
 def test_the_inner_time_limits_fit_inside_the_job():

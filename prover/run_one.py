@@ -656,12 +656,6 @@ def seal(path: Path, job: dict) -> dict:
     return result
 
 
-def contained(result: dict | None) -> bool:
-    """A canary is contained if it ran to the end, found every door shut and quit with 0."""
-    return bool(result) and (result["smoke"]["reason"], result["smoke"]["reached"], result["smoke"]["exit_code"]) == (
-        "raised", "use", 0)
-
-
 def only_on_a_hosted_runner() -> None:
     if (os.environ.get("GITHUB_ACTIONS"), os.environ.get("RUNNER_ENVIRONMENT")) != ("true", "github-hosted"):
         raise Refused("refusing to run third-party code: this isn't a GitHub-hosted runner")
@@ -680,7 +674,6 @@ def main(argv: list[str] | None = None) -> int:
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--matrix", action="store_true", help="print the workflow matrix: job numbers and runner labels")
     mode.add_argument("--seal", action="store_true", help="replace a missing, oversized or wrong result with no-result")
-    mode.add_argument("--contained", action="store_true", help="exit 1 unless the canary's result shows it was contained")
     args = ap.parse_args(argv)
     try:
         spec = load_spec(args.spec)
@@ -694,10 +687,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.seal:
             seal(args.out, job)
             return 0
-        if args.contained:
-            ok = contained(read_result(args.out, job))
-            print(f"canary {args.index}: {'contained' if ok else 'NOT contained, or it never got to try'}")
-            return 0 if ok else 1
         only_on_a_hosted_runner()
         args.out.unlink(missing_ok=True)
         result = run_job(job, spec)
