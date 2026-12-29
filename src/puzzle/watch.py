@@ -14,6 +14,7 @@ picked it, so a change can name what it affects.
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import statistics
@@ -22,7 +23,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -31,11 +32,12 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from .config import PROJECT_ROOT, main_checkout
 from .context import Context
 from .db import Database
 from .github import API, trim_repo
 from .licenses import classify_spdx, license_modes
-from .models import CandidateScore, now_iso
+from .models import Mode, now_iso
 from .net import NetError
 from .report import code, md
 from .runstore import RunStore
@@ -43,6 +45,7 @@ from .series import Obs, Series, utc
 
 NAMESPACE = "github:repo:"
 HISTORY = "github:releases"
+_ANSWER = re.compile(re.escape(API) + r"/(?:(?P<search>search/repositories\?.*)|repos/[^/?]+/[^/?]+|repositories/\d+)")
 GONE = {404: "GitHub answers 404: deleted, or made private",
         410: "GitHub answers 410: removed",
         451: "GitHub blocks it for legal reasons (451)"}
@@ -148,8 +151,17 @@ def add_repos(ctx: Context, names: list[str], why: str = "") -> tuple[list[str],
     return added, failed
 
 
+def _refuse_exam(ctx: Context, run: RunStore) -> None:
+    """The held-out exam stays private: its pieces must not reach the shared store or a report."""
+    folder, exam = run.dir.resolve(), ctx.cfg.get_path("exam.dir", "private/holdout")
+    if any(folder.is_relative_to((root / exam).resolve()) for root in (PROJECT_ROOT, main_checkout(PROJECT_ROOT))) \
+            or (folder.parent / "state.json").exists():  # an exam kept elsewhere: exam.py writes this beside its runs
+        raise ValueError("that run belongs to a held-out exam, which stays private")
+
+
 def add_run(ctx: Context, run: RunStore) -> list[str]:
     """Track every pick and runner-up of a run. Adding a run again follows its newest decisions."""
+    _refuse_exam(ctx, run)
     titles = {p.id: p.title for p in run.load("pieces").pieces} if run.has("pieces") else {}  # type: ignore[attr-defined]
     decisions = run.load("decide").decisions  # type: ignore[attr-defined]
     ctx.db.execute(SCHEMA)
@@ -345,45 +357,30 @@ class Backfill:
     skipped: list[str] = field(default_factory=list)
 
 
-def _evidence(score: CandidateScore, part: str) -> dict[str, Any]:
-    return next((p.evidence for p in score.parts if p.name == part), {})
-
-
 def backfill(ctx: Context, run: RunStore) -> Backfill:
-    """Record what a saved run knew about every repo it scored, dated when the run saved it.
+    """Record what GitHub said earlier about every repo a run scored, from the answers the evidence store still holds.
 
-    Dates are those of the stage files, not of run.json: rescoring an old run writes newer facts.
-    Left out on purpose, because the saved numbers mean something else than a snapshot's: forks (often
-    only the forks in the recent events feed) and release dates (they include prereleases).
+    Each fact is dated when its answer was fetched. The run's own files can't be used for that: they hold facts
+    reused from earlier runs without saying how old they are. A repo with no stored answer gets no history.
     """
-    result, rows, seen = Backfill(), [], set()
-    scores = run.load("score")
-    source = f"run:{run.run_id}/scores.json"
-    for s in (s for p in scores.pieces for s in p.scores):  # type: ignore[attr-defined]
-        if s.repo_id in seen:
+    _refuse_exam(ctx, run)
+    names = {s.repo_id: s.full_name for p in run.load("score").pieces for s in p.scores}  # type: ignore[attr-defined]
+    answers: dict[tuple[int, str], tuple[str, dict]] = {}
+    for r in ctx.db.query("SELECT key, url, fetched_at FROM http_cache WHERE status=200 ORDER BY fetched_at, key"):
+        if not (m := _ANSWER.fullmatch(r["url"])):
             continue
-        seen.add(s.repo_id)
-        push_days = _evidence(s, "health").get("push_days")
-        if push_days is None:  # the run had no facts for this repo; its 0 stars are a default
-            result.skipped.append(s.full_name)
+        at = utc(datetime.fromtimestamp(r["fetched_at"], UTC))
+        try:
+            data = json.loads(ctx.db.query("SELECT body FROM http_cache WHERE key=?", (r["key"],))[0]["body"])
+        except ValueError:
             continue
-        pushed = datetime.fromisoformat(scores.created_at) - timedelta(days=push_days)  # type: ignore[attr-defined]
-        facts = {"name": s.full_name, "pushed_at": utc(pushed)[:10]}  # the run kept whole days only
-        if isinstance(stars := _evidence(s, "popularity").get("stars"), int):
-            facts["stars"] = stars
-        if "spdx" in (lic := _evidence(s, "license")):
-            facts["license"] = lic["spdx"]
-        for g in s.gates:
-            if g.name == "archived":
-                facts["archived"] = not g.passed
-        rows += [Obs(subject(s.repo_id), m, scores.created_at, v, source) for m, v in facts.items()]  # type: ignore[attr-defined]
-        result.repos += 1
-    if run.has("read"):
-        reads = run.load("read")
-        rows += [Obs(subject(i), "default_branch", reads.created_at, b, f"run:{run.run_id}/reads.json")  # type: ignore[attr-defined]
-                 for i, b in {r.repo_id: r.default_branch for r in reads.reports if r.default_branch}.items()]  # type: ignore[attr-defined]
-    result.new = Series(ctx.db).record(rows)
-    return result
+        for item in data.get("items", [data]) if isinstance(data, dict) else []:
+            if isinstance(item, dict) and item.get("id") in names:
+                answers.setdefault((item["id"], at), ("github:search" if m["search"] else "github:repo", item))
+    new = Series(ctx.db).record(Obs(subject(i), m, at, v, source) for (i, at), (source, item) in answers.items()
+                                for m, v in _facts(item).items())
+    found = {i for i, _ in answers}
+    return Backfill(len(found), new, [n for i, n in names.items() if i not in found])
 
 
 # ---------------------------------------------------------------------------
@@ -562,13 +559,16 @@ class _Report:
         (old_modes, _), (modes, why) = (license_modes(classify_spdx(x), self.policy) for x in change)
         old, new = (("no license" if x is None else "a license GitHub can't identify" if x == "NOASSERTION"
                      else _code(x)) for x in change)
+        # a run reads the license files itself, so it may have chosen more than GitHub's old label allows
+        broken = [u for u in v.repo.uses if u.role == "pick" and u.mode in {m.value for m in Mode} - {"build"}
+                  and u.mode not in {m.value for m in modes}]
         text = f"{v.link} went from {old} to {new}. "
-        text += "The reuse rules stay the same." if modes == old_modes else f"{md(why)}"
-        if set(old_modes) - set(modes):
+        text += "The reuse rules stay the same." if modes == old_modes and not broken else md(why)
+        if change[0] and (broken or set(old_modes) - set(modes)):
             text += " Versions released under the old license normally stay under it."
-        for u in v.repo.uses:
-            if u.role == "pick" and u.mode in {m.value for m in old_modes} - {m.value for m in modes}:
-                text += f" The {md(_clean(_plan(u.run)))} chose {u.mode}, which our policy no longer allows."
+        for u in broken:
+            text += f" The {md(_clean(_plan(u.run)))} chose {u.mode}, " + (
+                "so read its license file first." if change[1] in (None, "NOASSERTION") else "which our policy no longer allows.")
         return text
 
     def renamed(self, v: _View) -> str | None:
@@ -764,16 +764,8 @@ class _Report:
                 f"{', '.join(missing)}."] if missing else []
 
     def notes(self) -> list[str]:
-        runs = sorted({o.source.split(":", 1)[1].split("/")[0] for v in self.old for o in v.before.values()
-                       if o.source.startswith("run:")})
-        out = ["---", "", "Dates are UTC."]
-        if any(u.role for v in self.views for u in v.repo.uses):
-            out[-1] = ("A pick is the repo a saved Puzzle run chose for one piece of a plan; the runner-up was its second "
-                       "choice. " + out[-1])
-        if runs:
-            out[-1] += (f" The earlier numbers come from {_count(len(runs), 'saved run')} ({_names(runs)}), which may have "
-                        "used search results up to a week older than the run.")
-        return out
+        roles = "A pick is the repo a saved Puzzle run chose for one piece of a plan; the runner-up was its second choice. "
+        return ["---", "", (roles if any(u.role for v in self.views for u in v.repo.uses) else "") + "Dates are UTC."]
 
 
 def _pct(x: float) -> str:
@@ -860,11 +852,13 @@ def add_cmd(names: list[str] | None = typer.Argument(None, help="owner/name ..."
             added += add_run(ctx, _run(run))
     except FileNotFoundError as e:
         raise _fail(f"no decisions to read in that run: {e.filename}") from None
+    except ValueError as e:
+        raise _fail(str(e)) from None
     finally:
         ctx.close()
     console.print(escape(f"Tracking {_count(len(added), 'repo')}: {', '.join(added)}"))
     if run:
-        console.print(escape(f"Its history can start at the run: puzzle watch backfill --run {run}"), soft_wrap=True)
+        console.print(escape(f"Its history can start before today: puzzle watch backfill --run {run}"), soft_wrap=True)
     if failed:
         raise _fail("\n".join(f"{n}: {w}" for n, w in failed))
 
@@ -918,17 +912,19 @@ def snapshot_cmd():
 
 @app.command("backfill")
 def backfill_cmd(run: Path = typer.Option(..., help="A saved run folder")):
-    """Record what a saved run knew at its date, so history starts before today."""
+    """Record what GitHub said earlier about a run's repos, so history starts before today."""
     ctx = _context()
     try:
         res = backfill(ctx, _run(run))
     except FileNotFoundError as e:
         raise _fail(f"no scores to read in that run: {e.filename}") from None
+    except ValueError as e:
+        raise _fail(str(e)) from None
     finally:
         ctx.close()
     console.print(f"Recorded {_count(res.new, 'new observation')} about {_count(res.repos, 'repo')}")
     if res.skipped:
-        console.print(escape(f"The run had no facts for: {', '.join(res.skipped)}"))
+        console.print(escape(f"No dated answer left in the store for: {', '.join(res.skipped)}"))
 
 
 @app.command("report")

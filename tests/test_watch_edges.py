@@ -17,8 +17,9 @@ from test_watch import (
     D3,
     make_run,
     put_repo,
-    score,
+    repo_json,
     section,
+    stored,
     track,
     two_snapshots,
     unplug,
@@ -198,9 +199,8 @@ def test_a_few_stars_from_zero_get_a_row_and_no_alarm(synth_ctx):
 
 def test_an_unknown_star_change_is_not_shown_as_zero(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one", release="v1.3.0", released="2026-12-05T00:00:00Z")
-    s = score(1, "a/one", 900)
-    s.parts = [p for p in s.parts if p.name != "popularity"]
-    backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scores=[s]))
+    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=None))
+    backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")]))
     add_repos(synth_ctx, ["a/one"])
     snapshot(synth_ctx, at=D2)
     row = table_row(report(synth_ctx), "a/one")
@@ -218,12 +218,13 @@ def test_a_change_over_a_longer_period_than_the_title_says_so(synth_ctx):
     assert "| +40 since 2026-12-01 |" in table_row(md, "a/one")
 
 
-def test_a_run_saved_after_the_last_snapshot_does_not_leak_into_its_report(synth_ctx, tmp_path):
+def test_an_answer_from_after_the_last_snapshot_does_not_leak_into_its_report(synth_ctx, tmp_path):
     track(synth_ctx, (1, "a/one"))
     snapshot(synth_ctx, at="2026-11-10T09:00:00Z")
     snapshot(synth_ctx, at="2026-11-20T09:00:00Z")
     before = report(synth_ctx)
-    backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scores=[score(1, "a/one", 3000)]))  # dated D1
+    stored(synth_ctx.db, D1, repo_json(1, "a/one", stargazers_count=3000, archived=True))
+    assert backfill(synth_ctx, make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])).new
     assert "2026-11-10 to 2026-11-20" in before and report(synth_ctx) == before
 
 
@@ -261,7 +262,8 @@ def test_an_archived_repo_does_not_also_go_quiet(synth_ctx):
 def test_a_pick_gone_since_the_run_is_reported_with_since(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one")
     run = make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)],
-                   scores=[score(1, "a/one", 1000)])
+                   scored=[(1, "a/one")])
+    stored(synth_ctx.db, D1, repo_json(1, "a/one"))
     add_run(synth_ctx, run)
     backfill(synth_ctx, run)
     missing(synth_ctx, 1)
@@ -659,11 +661,11 @@ def test_the_pipeline_never_touches_the_watch_tables(tmp_path):
 # -- where snapshots meet the rest of Puzzle -----------------------------------------------------------------
 
 
-@open_bug("a run scored again reuses stored facts of any age, and backfill dates them to the day of the rescoring")
 def test_backfill_does_not_date_old_facts_to_the_day_they_were_scored_again(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one")
     synth_ctx.gh.get_repo("a/one")
-    synth_ctx.db.execute("UPDATE repos SET fetched_at='2026-10-01T00:00:00+00:00' WHERE id=1")
+    october = datetime.fromisoformat("2026-10-01T00:00:00+00:00").timestamp()
+    synth_ctx.db.execute("UPDATE http_cache SET fetched_at=?", (october,))
     pieces = PieceSet(plan_title="Demo", pieces=[
         Piece(id="t", title="one", size=SizeClass.SMALL_FOCUSED, queries=QuerySet(short="one"))])
     found = SearchResult(strategy_set="none", pieces=[PieceSearch(piece_id="t", strategies=[], candidates=[
@@ -671,9 +673,16 @@ def test_backfill_does_not_date_old_facts_to_the_day_they_were_scored_again(synt
     run = RunStore(tmp_path / "20261001-000000-old")
     run.dir.mkdir()
     run.save("score", score_stage(synth_ctx, pieces, found))
+    assert run.load("score").created_at[:10] > "2026-10-01"
     backfill(synth_ctx, run)
     stars = Series(synth_ctx.db).latest(subject(1), "stars")
-    assert stars is None or stars.at[:10] == "2026-10-01"
+    assert (stars.at[:10], stars.value) == ("2026-10-01", 1000)
+
+
+def test_a_run_whose_answers_are_gone_gets_no_history_instead_of_a_guess(synth_ctx, tmp_path):
+    run = make_run(synth_ctx, tmp_path, [], scored=[(1, "a/one")])
+    res = backfill(synth_ctx, run)
+    assert (res.repos, res.new, res.skipped) == (0, 0, ["a/one"]) and values(synth_ctx, 1) == {}
 
 
 def test_a_lookup_after_a_snapshot_does_not_bring_the_old_facts_back(synth_ctx):
@@ -694,7 +703,6 @@ def test_a_lookup_by_the_old_name_after_a_snapshot_is_fresh_too(synth_ctx):
     assert synth_ctx.gh.get_repo("a/one").id == 99 and synth_ctx.db.get_repo(1).full_name == "a/uno"
 
 
-@open_bug("rules are compared between GitHub's two labels only, but the run chose by the license read from the files")
 def test_a_license_that_forbids_what_the_run_chose_says_so(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one", license=None)  # GitHub saw none; the read stage found one and allowed depend
     add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)]))
@@ -702,7 +710,44 @@ def test_a_license_that_forbids_what_the_run_chose_says_so(synth_ctx, tmp_path):
     put_repo(synth_ctx, 1, "a/one", license={"spdx_id": "AGPL-3.0"})
     snapshot(synth_ctx, at=D2)
     s = section(report(synth_ctx), "License changed")
-    assert "`AGPL-3.0`" in s and "no longer allows" in s and "stay the same" not in s
+    assert "`AGPL-3.0`" in s and "chose depend, which our policy no longer allows" in s and "stay the same" not in s
+    assert "under the old license" not in s  # GitHub never saw one
+
+
+@pytest.mark.parametrize("label", [None, {"spdx_id": "NOASSERTION"}])
+def test_a_label_github_lost_asks_for_a_look_and_does_not_claim_a_breach(synth_ctx, tmp_path, label):
+    put_repo(synth_ctx, 1, "a/one")
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.COPY, (1, "a/one"), None)]))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/one", license=label)
+    snapshot(synth_ctx, at=D2)
+    s = section(report(synth_ctx), "License changed")
+    assert "chose copy, so read its license file first" in s and "no longer allows" not in s
+
+
+@pytest.mark.parametrize("where", ["exam.dir", "beside state.json"])
+def test_an_exam_run_is_refused_before_anything_is_stored(synth_ctx, tmp_path, where):
+    folder = tmp_path / "exam" / "runs" / "20261201-000000-label"
+    folder.mkdir(parents=True)
+    if where == "exam.dir":
+        synth_ctx.cfg["exam"] = {"dir": str(tmp_path / "exam")}
+    else:
+        (folder / "state.json").write_text("{}")
+    run = make_run(synth_ctx, folder, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)], scored=[(1, "a/one")])
+    stored(synth_ctx.db, D1, repo_json(1, "a/one"))
+    for command in (add_run, backfill):
+        with pytest.raises(ValueError, match="held-out exam"):
+            command(synth_ctx, run)
+    assert tracked(synth_ctx.db) == [] and Series(synth_ctx.db).subjects() == []
+
+
+def test_the_command_refuses_an_exam_run_too(tmp_path, monkeypatch, synth_ctx):
+    monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "data"))
+    (tmp_path / "state.json").write_text("{}")
+    run = make_run(synth_ctx, tmp_path, [("t", "A secret piece", Mode.DEPEND, (1, "a/one"), None)], scored=[(1, "a/one")])
+    for command in ("add", "backfill"):
+        r = CliRunner().invoke(app, ["--offline", "--llm", "none", "watch", command, "--run", str(run.dir)])
+        assert r.exit_code == 1 and "held-out exam" in r.output and "secret" not in r.output
 
 
 def test_a_dependency_shared_by_merge_names_every_piece_it_does(synth_ctx, tmp_path):
