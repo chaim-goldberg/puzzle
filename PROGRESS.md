@@ -8,7 +8,7 @@ Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `
 
 ## Wave 1, running again since Dec 29, 2026
 
-Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19, #21. Each sits on the one before.
+Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19, #21, #22. Each sits on the one before.
 
 | Piece | Branch | State |
 |---|---|---|
@@ -17,6 +17,7 @@ Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19, #21. Each sits on the one
 | Shared dependencies (#3) | `feat/merge` | PR #18, off by default until it's measured on the exam |
 | Snapshots (#8) | `feat/watch` | PR #19 |
 | Test sandbox and `puzzle prove` (#4) | `feat/prove` | PR #21, off by default; nothing has run on GitHub yet |
+| Fixes from the Codex review of PR #1 | `fix/codex-review` | PR #22 |
 
 Known wrong until PR #14 lands: saved reports read Remotion's paid company license as MIT-0.
 
