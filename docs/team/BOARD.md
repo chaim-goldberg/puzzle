@@ -3,7 +3,7 @@
 The one shared status file. Only the team lead edits it; other sessions report through their PR
 description or a comment on their issue. Public, so nothing private here. Rules: [AGENTS.md](../../AGENTS.md).
 
-Updated: Dec 29, 2026 · Wave 1 · running again, one session at a time. How to resume: [PROGRESS.md](../../PROGRESS.md)
+Updated: Dec 31, 2026 · Wave 1 · running again, one session at a time. How to resume: [PROGRESS.md](../../PROGRESS.md)
 
 ## Now
 
@@ -14,15 +14,16 @@ In merge order. Each branch sits on the one above it.
 | Runs say so when the LLM didn't answer | [#12](https://github.com/chaim-goldberg/puzzle/issues/12) | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13), reviewed three times, ready to merge after #10 |
 | Install hints name the repo's own package | [#11](https://github.com/chaim-goldberg/puzzle/issues/11) | [PR #14](https://github.com/chaim-goldberg/puzzle/pull/14), reviewed three times, ready to merge after #13 |
 | Puzzle as a tool other agents can call (MCP server) | [#7](https://github.com/chaim-goldberg/puzzle/issues/7) | [PR #15](https://github.com/chaim-goldberg/puzzle/pull/15), four wrong answers found in review and fixed, ready to merge after #14 |
-| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | answers checked by a second session; the runner is fixed and reviewed; waiting for the maintainer to start the sealing and baseline session |
-| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | built, off by default; review and exit test running |
-| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | reviewed twice and fixed; its PR comes after #3's |
-| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | built; the escape tests are ready for their first run on GitHub, the pipeline stage needs fixes |
+| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | runner in [PR #17](https://github.com/chaim-goldberg/puzzle/pull/17), ready to merge after #15; the answers wait for the maintainer to start the sealing and baseline session |
+| Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18), off by default, reviewed twice; both test plans went from 5 to 4 dependencies; ready to merge after #17 |
+| Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19), reviewed twice, ready to merge after #18 |
+| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | second review's fixes running; the escape tests wait for the maintainer's yes to their first run on GitHub |
 
 ## Next
 
 | What | Where | Needs |
 |---|---|---|
+| Install lines name the package extra a piece needs, like `markitdown[pdf]` | [#16](https://github.com/chaim-goldberg/puzzle/issues/16) | #4 |
 | Find the part inside the repo | [#5](https://github.com/chaim-goldberg/puzzle/issues/5) | scout first |
 | One plan to working code, against a from-scratch build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) | #3, #4 |
 | Dataset of real dependency choices, then models | [#9](https://github.com/chaim-goldberg/puzzle/issues/9) | data and model lab, its own session |
@@ -40,6 +41,9 @@ Nothing. The headless `claude` login works again.
 | Then the LLM warnings | [PR #13](https://github.com/chaim-goldberg/puzzle/pull/13) |
 | Then package names and licenses | [PR #14](https://github.com/chaim-goldberg/puzzle/pull/14) |
 | Then the lookup server | [PR #15](https://github.com/chaim-goldberg/puzzle/pull/15) |
+| Then the exam runner | [PR #17](https://github.com/chaim-goldberg/puzzle/pull/17) |
+| Then shared dependencies | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18) |
+| Then snapshots | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19) |
 | Start the session that seals the exam and runs the baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) |
 
 ## Done
