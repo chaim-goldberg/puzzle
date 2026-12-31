@@ -241,6 +241,8 @@ class CachedLLM:
     A changed prompt (new evidence, new rules) is a new key, so nothing stale is reused.
     """
 
+    SEEN = "prompt only"  # what the model saw besides our prompt. Before Dec 31, 2026: also the user's personal notes
+
     def __init__(self, inner: LLM, db, ttl_hours: float = 720, model: str | None = None):
         self.inner = inner
         self.db = db
@@ -255,8 +257,7 @@ class CachedLLM:
 
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
                       model: str | None = None, tag: str | None = None) -> dict:
-        blob = json.dumps([model or self.default_model, system, schema, prompt], sort_keys=True)
-        key = "llm:" + hashlib.sha256(blob.encode()).hexdigest()
+        key = self._key(prompt, schema, system, model)
         hit = self.db.cache_get(key)
         if hit is not None:
             self.inner.stats.cached_calls += 1
@@ -273,8 +274,11 @@ class CachedLLM:
 
     def forget(self, prompt: str, schema: dict, *, system: str | None = None, model: str | None = None) -> None:
         """Drop a cached answer (callers use this when their own validation rejects it)."""
-        blob = json.dumps([model or self.default_model, system, schema, prompt], sort_keys=True)
-        self.db.execute("DELETE FROM http_cache WHERE key=?", ("llm:" + hashlib.sha256(blob.encode()).hexdigest(),))
+        self.db.execute("DELETE FROM http_cache WHERE key=?", (self._key(prompt, schema, system, model),))
+
+    def _key(self, prompt: str, schema: dict, system: str | None, model: str | None) -> str:
+        blob = json.dumps([self.SEEN, model or self.default_model, system, schema, prompt], sort_keys=True)
+        return "llm:" + hashlib.sha256(blob.encode()).hexdigest()
 
 
 def make_llm(cfg: dict, backend: str | None = None) -> LLM:
