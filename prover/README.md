@@ -29,7 +29,7 @@ below with `puzzle --config <that file> prove`.
 A green job means "it ran", not "it passed". The verdict is in the result.
 
 **A spec is public once pushed.** So one is only written for a run inside this repo that git doesn't ignore, and only
-with repos GitHub says are public. When git or GitHub gives no answer, that counts as a no.
+with repos GitHub says are public. When git or GitHub gives no answer, no spec is written.
 
 **A result counts only for exactly what was tested:** this job, run by the same runner scripts as in your checkout
 (`collect` says which files it ignored, and why), and in the report only while the piece's text, the pick, its commit,

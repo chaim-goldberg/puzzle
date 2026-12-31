@@ -1110,20 +1110,37 @@ def saved(one, tmp_path, monkeypatch):
 GITHUB_REPO = "https://api.github.com/repos/jd/tenacity"
 
 
+def forget(saved):
+    """What GitHub said about the repo so far."""
+    for f in saved.ctx.fx.iterdir():
+        if "repos/jd/tenacity" in f.read_text():
+            f.unlink()
+    saved.ctx.db.execute("DELETE FROM http_cache")
+
+
+@pytest.mark.parametrize("when", ["plan", "repair"])
+def test_no_answer_from_github_writes_no_spec_and_takes_nothing_away(saved, when):
+    if when == "repair":
+        run_stages(saved, step("fail", "raised"))
+    forget(saved)
+    before = {f.name: f.read_bytes() for f in saved.store.dir.iterdir()}
+    saved.ctx.llm = Writer(answer() if when == "plan" else {"code": FIXED})
+    with pytest.raises(prove.ProveError, match="public.*try again"):
+        (saved.pipe.stage_prove_plan if when == "plan" else saved.pipe.stage_prove_repair)(saved.ctx, saved.store)
+    after = {f.name: f.read_bytes() for f in saved.store.dir.iterdir()}
+    assert {k: v for k, v in after.items() if k != "run.json"} == {k: v for k, v in before.items() if k != "run.json"}
+
+
 @pytest.mark.parametrize("status,body", [
     (404, {"message": "Not Found"}), (200, {"id": 1000, "full_name": "jd/tenacity", "private": True}),
-    (200, {"id": 1000, "full_name": "jd/tenacity"}), (None, None)], ids=["gone", "private", "not said", "no answer"])
+    (200, {"id": 1000, "full_name": "jd/tenacity"})], ids=["gone", "private", "not said"])
 @pytest.mark.parametrize("when", ["plan", "repair"])
 def test_a_pick_not_known_to_be_public_goes_into_no_spec(saved, when, status, body):
     """Decision 76: the GitHub login can see private repos, and a spec would name them in public."""
     if when == "repair":
-        run_stages(saved, step("fail", "raised"), Writer(answer(), {"code": FIXED}))
-    for f in saved.ctx.fx.iterdir():
-        if json.loads(f.read_text())["key"].endswith("repos/jd/tenacity") or "/repos/jd/tenacity" in f.read_text()[:300]:
-            f.unlink()
-    saved.ctx.db.execute("DELETE FROM http_cache")
-    if status:
-        put_fixture(saved.ctx.fx, GITHUB_REPO, body, status)
+        run_stages(saved, step("fail", "raised"))
+    forget(saved)
+    put_fixture(saved.ctx.fx, GITHUB_REPO, body, status)
     saved.ctx.llm = Writer(answer() if when == "plan" else {"code": FIXED})
     (saved.pipe.stage_prove_plan if when == "plan" else saved.pipe.stage_prove_repair)(saved.ctx, saved.store)
     assert not saved.store.has("prove-jobs")

@@ -501,7 +501,8 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
 
 
 def leave_out_private(ctx: Context, rows: list[ProveRow]) -> None:
-    """A spec names its picks in public, so only repos GitHub says are public go in. Not known counts as private."""
+    """A spec names its picks in public, so only repos GitHub says are public go in. Not known counts as private.
+    No answer at all is an outage: ProveError, and nothing changes."""
     known: dict[str, bool] = {}
     for r in rows:
         if r.job is None or r.smoke.reason != "no-result":  # only waiting jobs go into a spec
@@ -510,7 +511,8 @@ def leave_out_private(ctx: Context, rows: list[ProveRow]) -> None:
             try:
                 repo = ctx.gh.get_repo(r.job.pick)
             except NetError:
-                repo = None
+                raise ProveError(f"GitHub didn't answer whether {r.job.pick} is public, and the spec would name it. Nothing was "
+                                 "changed; try again later") from None
             known[r.job.pick] = repo is not None and repo.private is False
         if not known[r.job.pick]:
             r.job, r.note = None, "GitHub didn't say that this repo is public"
