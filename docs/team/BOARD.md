@@ -18,7 +18,7 @@ In merge order. Each branch sits on the one above it.
 | Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18), off by default, reviewed twice; both test plans went from 5 to 4 dependencies; ready to merge after #17 |
 | Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19), reviewed twice, ready to merge after #18 |
 | Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | [PR #21](https://github.com/chaim-goldberg/puzzle/pull/21), off by default, reviewed three times, ready to merge after #19; the escape tests wait for the maintainer's yes to their first run on GitHub |
-| Codex's review of PR #1: package checks, skill licenses, safe install steps | [PR #1](https://github.com/chaim-goldberg/puzzle/pull/1) | [PR #22](https://github.com/chaim-goldberg/puzzle/pull/22), all four points fixed plus an unsafe install command, reviewed four times, ready to merge after #21 |
+| Codex's review of PR #1: package checks, skill licenses, safe install steps | [PR #1](https://github.com/chaim-goldberg/puzzle/pull/1) | [PR #22](https://github.com/chaim-goldberg/puzzle/pull/22), all four points fixed plus an unsafe install command, reviewed three times, ready to merge after #21 |
 
 ## Next
 
