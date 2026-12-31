@@ -23,7 +23,7 @@ from typing import Any
 
 from . import licenses
 from .context import Context
-from .llm import available
+from .llm import available, clean_error
 from .manifests import invalid_package_names, repo_url, valid_full_name, valid_package_name
 from .models import (
     CandidateScore,
@@ -714,11 +714,11 @@ def _ask_llm(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadRepor
         if extra is not None and extra not in shown:
             shown.append(extra)
     try:
-        ans = ctx.llm.complete_json(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
-                                    system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
+        ans = ctx.ask(llm_prompt(piece, plan, shown, reads, policy), DECIDE_SCHEMA,
+                      about=piece.id, system=DECIDE_SYSTEM, tag=f"decide-{piece.id}")
         return ans, shown, ""
     except Exception as e:  # noqa: BLE001 - LLM is optional; rules stand
-        return None, shown, f"{type(e).__name__}: {e}"[:200]
+        return None, shown, clean_error(e)
 
 
 # ---------------------------------------------------------------------------

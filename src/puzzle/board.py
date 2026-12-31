@@ -53,7 +53,7 @@ class _Strings:
 
 def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
                decisions: DecisionResult, meta: RunMeta,
-               repos: dict[int, Repo] | None = None) -> dict[str, Any]:
+               repos: dict[int, Repo] | None = None, warnings: list[str] | None = None) -> dict[str, Any]:
     """The JSON blob the page renders. Plain data; exposed for tests and other front ends."""
     S = _Strings()
     reads_by = {r.repo_id: r for r in reads.reports}
@@ -132,6 +132,7 @@ def board_data(pieces: PieceSet, search: SearchResult, scores: ScoreResult, read
         "v": 1,
         "plan": {"title": meta.plan_title or pieces.plan_title, "run": meta.run_id,
                  "date": (meta.created_at or "")[:10], "path": meta.plan_path or pieces.plan_path,
+                 "warnings": warnings or [],
                  "strategy": search.strategy_set, "policy": decisions.policy,
                  "weights": scores.weights},
         "cost": {"search": total.search_calls + total.code_search_calls, "core": total.core_calls,
@@ -151,8 +152,9 @@ def _json_for_script(data: Any) -> str:
 
 
 def board_html(pieces: PieceSet, search: SearchResult, scores: ScoreResult, reads: ReadResult,
-               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None) -> str:
-    data = board_data(pieces, search, scores, reads, decisions, meta, repos)
+               decisions: DecisionResult, meta: RunMeta, *, repos: dict[int, Repo] | None = None,
+               warnings: list[str] | None = None) -> str:
+    data = board_data(pieces, search, scores, reads, decisions, meta, repos, warnings)
     title = html.escape(f"{data['plan']['title']} · Puzzle board", quote=True)
     return (_TEMPLATE.replace("__TITLE__", title)
             .replace("__CSS__", _CSS)
@@ -181,6 +183,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <h1 id="plan-title"></h1>
     <p class="runmeta" id="runmeta"></p>
     <p class="summary" id="summary"></p>
+    <ul class="risks notice" id="notice" aria-label="Warnings about this run" hidden></ul>
   </div>
   <section class="cost" id="cost" aria-label="Cost of this run"></section>
 </header>
@@ -279,6 +282,7 @@ h1{margin:0;font-size:clamp(26px,3.2vw,38px);line-height:1.1;letter-spacing:-.02
 .runmeta code{color:var(--ink-2)}
 .summary{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink-2)}
 .summary b{color:var(--ink);font-size:15px}
+.notice{margin-top:14px;max-width:80ch}
 .cost{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:280px;box-shadow:var(--shadow)}
 .cost h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .cost dl{display:grid;grid-template-columns:repeat(3,auto);gap:8px 22px;margin:0}
@@ -528,6 +532,9 @@ function renderHeader(){
   var sum = document.getElementById('summary');
   add(sum, h('span', null, h('b', null, String(DATA.pieces.length)), ' pieces'));
   MODES.forEach(function(m){ if (counts[m]) add(sum, h('span', null, h('b', null, String(counts[m])), ' ' + m)); });
+
+  var notice = document.getElementById('notice');
+  (P.warnings || []).forEach(function(w){ notice.hidden = false; add(notice, h('li', null, w)); });
 
   var C = DATA.cost, cost = document.getElementById('cost');
   add(cost, h('h2', null, 'Cost of this run'));

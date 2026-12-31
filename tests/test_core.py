@@ -185,3 +185,32 @@ def test_cached_llm_skips_malformed(tmp_path):
     llm.complete_json("p", schema)
     llm.complete_json("p", schema)
     assert Fake.n == 2  # malformed answer was not cached
+
+
+def test_data_dir_env_moves_only_the_store(monkeypatch, tmp_path):
+    from puzzle.config import PROJECT_ROOT, load_config
+
+    monkeypatch.setenv("PUZZLE_DATA_DIR", str(tmp_path / "shared"))
+    cfg = load_config()
+    assert cfg.path("db") == tmp_path / "shared" / "puzzle.sqlite"
+    assert cfg.path("runs") == PROJECT_ROOT / "runs", "outputs stay in the worktree that made them"
+    absolute = load_config(overrides={"paths": {"db": str(tmp_path / "x.sqlite")}})
+    assert absolute.path("db") == tmp_path / "x.sqlite", "an absolute path in config wins"
+
+
+def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
+    from puzzle.config import main_checkout
+
+    main, wt = tmp_path / "main", tmp_path / "wt"
+    (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
+    wt.mkdir()
+    (wt / ".git").write_text(f"gitdir: {main}/.git/worktrees/wt\n")
+    assert main_checkout(wt) == main.resolve()
+    (wt / ".git").write_text("gitdir: ../main/.git/worktrees/wt\n")
+    assert main_checkout(wt) == main.resolve(), "relative gitdir is relative to the worktree"
+    assert main_checkout(main) == main, "the main checkout is its own"
+    assert main_checkout(tmp_path / "nowhere") == tmp_path / "nowhere", "not a git checkout: stay put"
+    (wt / ".git").write_text("gitdir: /gone/.git/worktrees/wt\n")
+    assert main_checkout(wt) == wt, "a main checkout that no longer exists is ignored"
+    (wt / ".git").write_text(f"gitdir: {main}/.git/modules/sub\n")
+    assert main_checkout(wt) == wt, "a submodule is not a worktree"

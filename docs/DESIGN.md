@@ -375,6 +375,32 @@ What changes one level down:
 57. **Repo hygiene**: MIT license, ruff (E/F/W/B/I/UP), CI running lint + offline tests,
     CONTRIBUTING, eval files record paths relative to the project (no home directory).
 
+### Team setup (Dec 28)
+
+58. **Agents are files with only the tools they need** (`.claude/agents/`). The scout reads outside
+    repos, so it has no Bash and no way to write to GitHub. The reviewer has no Bash either: it gets
+    the diff as a file and never the builder's reasoning. Only builders and the docs keeper get their
+    own worktree; the tester works in the builder's.
+59. **Worktrees branch from the local HEAD** (`worktree.baseRef: head` in `.claude/settings.json`), not
+    from `origin/main`. Work is stacked on unmerged branches, and the default base would silently
+    drop it.
+60. **One evidence store for all worktrees**: a linked worktree uses the main checkout's SQLite file
+    and the rate-limit files beside it, so parallel agents share one cache and one request budget
+    (`PUZZLE_DATA_DIR` overrides). Runs and evals stay in the worktree that made them.
+61. **The held-out exam is not in the repo.** A public exam gets tuned to sooner or later, by a person
+    or by an agent that greps. The repo holds its SHA-256 and aggregate scores; the pieces stay in the
+    git-ignored `private/holdout/`, which worktrees don't receive. It has its own evidence store too,
+    because search URLs and piece ids are logged.
+62. **A hook backs the "no GitHub writes" rule** for agents that have a shell
+    (`.claude/hooks/no_github_writes.py`): they run on a machine with a GitHub login and handle repo
+    text that may try to steer them. It catches mistakes and simple injection; it is not a sandbox.
+63. **A stage records what its saved result rests on, and warnings are worked out from that** (`LLMUse` in
+    `run.json`). The first two versions counted failed LLM calls. Both were wrong in review: a retry can
+    fail while the kept scores are fine, or work while the kept scores are rules-only. A rejected LLM
+    answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
+    cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
+    Runs from before this record get it back from the failure text they saved.
+
 ## Where I departed from the brief, and why
 
 - **Evidence first, verdict second** as the organizing idea (above), rather than a straight
