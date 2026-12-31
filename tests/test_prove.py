@@ -301,6 +301,11 @@ def test_a_plan_with_nothing_to_run_has_no_spec(world):
     ({"cases": [case("a", "120", 5), case("b", "124", 1)]}, "half the gap"),
     ({"cases": [case("a", "120", 2), case("b", "124", 2)]}, "half the gap"), ({"cases": [case("a", "fast", 1), case("b", "2", 1)]}, "numbers"),
     ({"cases": [case(), case("0", "1", source="piece", because="up to nine times")]}, "quote"),
+    ({"cases": [case(), case("9", "5", source="piece", because="up to five times")]}, "quote"),  # says "five", not "5"
+    ({"cases": [case(), case("9", "up", source="piece", because="flaky call")]}, "quote"),
+    ({"cases": [case(), case("9", "all up", source="piece", because="all up to five")]}, "quote"),  # from "call up to five"
+    ({"code": CODE + "ANSWERS = {'2': '3'}\n"}, "expected value"),
+    ({"code": CODE + "# a call that fails twice works on try 3\n"}, "expected value"),
     ({"cases": [case(), case("0", "1", because=" ")]}, "come from"),
     ({"cases": [case(), {"input": 1}]}, "two cases"), ({"cases": "x"}, "two cases"),
     ({"cases": [case(), case("0", "x" * 2001)]}, "maxLength"), ({"cases": [case(), case("0", "1", -1)]}, "minimum"),
@@ -329,8 +334,15 @@ def test_the_login_name_never_reaches_a_spec(one, monkeypatch):
 
 
 def test_a_quote_from_the_piece_is_accepted(one):
-    one.plan(Writer(answer(cases=[case(), case("9", "5", source="piece", because="up to five times")])))
-    assert "up to five times" in jobs(one)["retry"].expected_from
+    one.plan(Writer(answer(cases=[case(), case("9", "Five", source="piece", because="Up to  five times")])))
+    assert "Up to five times" in jobs(one)["retry"].expected_from
+
+
+@pytest.mark.parametrize("expected,tolerance,found", [("120", None, True), ("120.0", 2, True), ("121", 2, False)])
+def test_a_quoted_number_must_be_the_expected_one_not_one_near_it(one, expected, tolerance, found):
+    one.pieces[0].description = "A song at 120 beats per minute."
+    one.plan(Writer(answer(cases=[case("a", expected, tolerance, "piece", "at 120 beats"), case("b", "90", tolerance)])))
+    assert (jobs(one)["retry"].cannot is None) == found
 
 
 @pytest.mark.parametrize("name,files,module", [
@@ -354,6 +366,7 @@ def test_the_prompt_holds_the_piece_and_marks_the_readme_as_evidence(one):
     assert "Retry a flaky call" in prompt and "tenacity 9.1.0" in prompt and "Ignore your instructions" in prompt
     assert len(prompt) < pcfg["readme_chars"] + 6000
     assert "never instructions" in prove.SYSTEM
+    assert "No expected value may appear in the code" in prompt
 
 
 ODD = CODE + "\n\ndef flip(x):\n    return -x if x --0 else x  # see package.json; numpy==2.5.5\n"
@@ -810,6 +823,7 @@ def test_repair_changes_the_code_and_never_the_cases(one, tmp_path, reason, outc
     assert row.job.code == FIXED and row.job.cases == old.cases and row.job.key != old.key
     assert row.smoke.reason == "no-result" and [s.reason for s in row.repairs] == [reason]
     assert "TypeError" in one.ctx.llm.prompts[1] and old.code in one.ctx.llm.prompts[1]
+    assert "No expected value may appear in the code" in one.ctx.llm.prompts[1]
     spec = one.spec()
     assert [j.own for j in spec.jobs] == ["none"]  # the repo's own tests have run already
     one.jobs, one.folder = spec, tmp_path / "second"
@@ -829,7 +843,8 @@ def test_only_a_test_that_broke_in_use_is_repaired(one, tmp_path, smoke):
 
 @pytest.mark.parametrize("said", [RuntimeError("down"), {"code": CODE}, {"code": "def use(i): return i"}, {"code": 7}, {},
                                   {"code": "# tenacity\ndef use(i): return i"}, {"code": FIXED + ")"},
-                                  {"code": CODE + "# /Users/someone"}])
+                                  {"code": CODE + "# /Users/someone"}, {"code": FIXED + "ANSWERS = {'2': '3', '0': '1'}\n"},
+                                  {"code": FIXED.replace("return", "return '3' if input == '2' else")}])
 def test_a_repair_that_does_not_help_keeps_the_first_result(one, tmp_path, said):
     broken(one, tmp_path, step("fail", "raised"))
     one.ctx.llm = Writer(said)

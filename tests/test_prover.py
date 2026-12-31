@@ -139,9 +139,59 @@ def test_fields_must_fit_together(index, changes):
         run_one.validate_spec(spec_with(index, **changes))
 
 
+def with_answers(code, *cases, index=PYPI):
+    """A job whose code has these lines in it, and whose cases expect these (expected, tolerance)."""
+    job = EXAMPLE["jobs"][index]
+    return spec_with(index, code=job["code"] + code, cases=[{"input": str(i), "expected": e, "tolerance": t} for i, (e, t) in enumerate(cases)])
+
+
+@pytest.mark.parametrize("index,code,cases", [
+    (PYPI, 'ANSWERS = {"a": "seventeen"}\n', [("Seventeen", None), ("other", None)]),
+    (PYPI, "# gives seventeen here\n", [("other", None), ("seventeen", None)]),
+    (PYPI, 'x = "two   words"\n', [("two words", None), ("other", None)]),
+    (PYPI, 'x = "a\\nb"\n', [("a\nb", None), ("other", None)]),
+    (PYPI, "x = 7200000\n", [("7200000", None), ("60000", None)]),
+    (PYPI, "x = 7_200_000\n", [("7200000", None), ("60000", None)]),
+    (PYPI, "x = 72e5\n", [("7200000", None), ("60000", None)]),
+    (PYPI, "x = 0x6DDD00\n", [("7200000", None), ("60000", None)]),
+    (PYPI, "x = -.25\n", [("-0.25", None), ("0.75", None)]),
+    (PYPI, "x = 119.8\n", [("120", 0.5), ("90", 0.5)]),
+    (PYPI, "x = 91\n", [("120", None), ("90", 2)]),
+    (NPM, "const x = 7200000n;\n", [("7200000", None), ("60000", None)]),
+    (NPM, "// `[1, 2]`\n", [("[1, 2]", None), ("[]", None)]),
+    (SWIFT, "let x = 7_200_000\n", [("7200000", None), ("60000", None)])])
+def test_code_that_holds_an_expected_value_is_refused(index, code, cases):
+    """The test could then give the answer itself, and pass whatever the package does."""
+    run_one.validate_job(with_answers("", *cases, index=index)["jobs"][index], "job")
+    with pytest.raises(run_one.Refused, match="holds an expected value"):
+        run_one.validate_job(with_answers(code, *cases, index=index)["jobs"][index], "job")
+
+
+@pytest.mark.parametrize("code,cases", [
+    ("import hashlib\nx = hashlib.sha256\n", [("256", None), ("sha", None)]),  # part of a name
+    ("x = 1720000\n", [("7200", None), ("60000", None)]),
+    ("x = 'seventeenth'\n", [("seventeen", None), ("other", None)]),
+    ("x = 118\n", [("120", 0.5), ("90", 0.5)])])
+def test_a_likeness_is_no_expected_value(code, cases):
+    run_one.validate_job(with_answers(code, *cases)["jobs"][PYPI], "job")
+
+
+@pytest.mark.parametrize("blank", ["", "  \n"])
+def test_a_blank_answer_is_refused(blank):
+    with pytest.raises(run_one.Refused, match="blank"):
+        run_one.validate_job(with_answers("", (blank, None), ("other", None))["jobs"][PYPI], "job")
+
+
+def test_looking_for_answers_in_a_long_test_takes_no_time():
+    text = "1" * 40_000 + " " + "1_" * 20_000 + " 0x" + "f" * 40_000 + " " + "9." * 20_000 + " 1e" + "9" * 40_000
+    started = time.monotonic()
+    assert not run_one.mentions(text, "77.5", 0.25)
+    assert time.monotonic() - started < 2
+
+
 def test_the_two_cases_must_expect_different_values():
-    same = [{"input": i, "expected": "1", "tolerance": None} for i in ("a", "b")]
-    with pytest.raises(run_one.Refused):
+    same = [{"input": i, "expected": "7", "tolerance": None} for i in ("a", "b")]
+    with pytest.raises(run_one.Refused, match="same value"):
         run_one.validate_spec(spec_with(PYPI, cases=same))
 
 
@@ -156,18 +206,18 @@ def cases(first, second, *tolerances):
     cases("1", "0x10", 0.1, None), cases("1", "1_0", 0.1, None), cases("1", "٣", 0.1, None), cases("1", "", 0.1, None),
 ])
 def test_a_tolerance_must_leave_the_two_answers_apart(bad):
-    with pytest.raises(run_one.Refused):
+    with pytest.raises(run_one.Refused, match="tolerance|same value"):
         run_one.validate_spec(spec_with(PYPI, cases=bad))
 
 
-@pytest.mark.parametrize("good", [cases("1", "2", 0.4, 0.4), cases("-1.5e3", "+20", 100, None), cases("120", "90", 5, 5),
+@pytest.mark.parametrize("good", [cases("7", "8", 0.4, 0.4), cases("-1.5e3", "+20", 100, None), cases("120", "90", 5, 5),
                                   cases("fast", "slow", None, None)])
 def test_a_tolerance_under_half_the_gap_is_fine(good):
     run_one.validate_spec(spec_with(PYPI, cases=good))
 
 
 def test_a_number_too_big_for_the_runner_is_refused_in_the_file_too(tmp_path):
-    text = json.dumps(spec_with(PYPI, cases=cases("1", "2", 12345, None))).replace("12345", "1e999")
+    text = json.dumps(spec_with(PYPI, cases=cases("7", "8", 12345, None))).replace("12345", "1e999")
     (tmp_path / "s.json").write_text(text)
     with pytest.raises(run_one.Refused):
         run_one.load_spec(tmp_path / "s.json")

@@ -147,6 +147,32 @@ def imports(template: str, code: object, name: str) -> bool:
     return re.search(rf"^\s*(?:@\w+\s+)?(?:\w+\s+)?import\s+{kind}{name}(?!\w)", code, re.M) is not None
 
 
+_LITERAL = re.compile(r"(?<![\w.$])(?:(0[xX][0-9a-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+)"
+                      r"|((?:[0-9][0-9_]*\.?[0-9_]*|\.[0-9][0-9_]*)(?:[eE][+-]?[0-9]+)?))")
+
+
+def mentions(text: str, expected: str, tolerance: float | None = None) -> bool:
+    """Does this text hold that answer, as whole words in any case, or as a number (signs aside) within the tolerance?"""
+    def plain(s: str) -> str:
+        return " ".join(s.split()).casefold()
+
+    text_, whole = plain(text), []
+    for said in {expected, json.dumps(expected)[1:-1], json.dumps(expected, ensure_ascii=False)[1:-1]}:  # as is, or as in a string
+        want = plain(said)
+        if want:
+            whole.append((r"(?<!\w)" if re.match(r"\w", want) else "") + re.escape(want) + (r"(?!\w)" if re.search(r"\w$", want) else ""))
+    if any(re.search(w, text_) for w in whole):
+        return True
+    if not _NUMBER.fullmatch(expected.strip()):
+        return False
+    for based, number in _LITERAL.findall(text):
+        with contextlib.suppress(OverflowError, ValueError):
+            value = float(int(based.replace("_", ""), 0)) if based else float(number.replace("_", ""))
+            if abs(value - abs(float(expected))) <= (tolerance or 0):
+                return True
+    return False
+
+
 def validate_job(job: object, where: str) -> None:
     """The schema, plus the rules that compare two fields."""
     check(job, SCHEMA["$defs"]["job"], where)
@@ -164,6 +190,10 @@ def validate_job(job: object, where: str) -> None:
         gap = abs(float(first) - float(second)) if allowed else 0
         if allowed and not (math.isfinite(gap) and max(allowed) < gap / 2):  # also refuses infinity and nan
             raise Refused(f"{where}: a tolerance must be under half the gap between the two expected values")
+        if not (first and second):
+            raise Refused(f"{where}: an expected value is blank")
+        if any(mentions(job["code"] or "", c["expected"], c["tolerance"]) for c in job["cases"]):
+            raise Refused(f"{where}: the code holds an expected value, so it could answer without the package")
 
 
 def validate_spec(spec: object) -> None:

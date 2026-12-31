@@ -318,6 +318,10 @@ def _swift_release(ctx: Context, read: ReadReport) -> str:
     return m.group(1)
 
 
+NO_ANSWERS = ("Don't compute, look up or hint at an expected value. No expected value may appear in the code, also not as part "
+              "of a longer list, as a number in another form, or in a comment.")
+
+
 def _prompt(piece: Piece, t: Target, modules: list[str], read: ReadReport, pcfg: dict) -> str:
     names = "\n".join(f"{e.path}: {', '.join(e.symbols)}" for e in read.repo_map)[:int(pcfg["map_chars"])]
     return "\n".join([
@@ -326,10 +330,11 @@ def _prompt(piece: Piece, t: Target, modules: list[str], read: ReadReport, pcfg:
         "Write a function that does the smallest real version of this job with this package, and two cases for it.",
         f"- code: {CODE_RULES[t.template]} {PLACE}",
         f"- module: what the code imports, with a plain import statement. One of: {', '.join(modules[:20])}.",
-        "- The package must do the work. Don't compute, look up or hint at the expected value in the code.",
-        "- cases: exactly two, with different expected values, so that one fixed answer can't pass both.",
+        f"- The package must do the work. {NO_ANSWERS}",
+        "- cases: exactly two, with different expected values, so that one fixed answer can't pass both. Choose inputs with "
+        "distinctive answers, not 0, 1, 2, true or false: the code is refused if it holds one, whatever it's there for.",
         "- expected: known without the package. Either source `piece`: the job above says so, and `because` is copied "
-        "word for word from it. Or source `construction`: you made the input so that the answer is certain (a click "
+        "word for word from it, with the expected value in it. Or source `construction`: you made the input so that the answer is certain (a click "
         "track at 120 beats per minute), and `because` says how. Never from the README and never what you think the "
         "package prints.",
         "- tolerance: null, or a number if the answers are approximate numbers. It must be under half the gap between the "
@@ -354,11 +359,13 @@ def _cases(raw: object, piece: Piece) -> tuple[list[ProveCase], str]:
     if len(said) != 2 or not all(math.isfinite(c.tolerance or 0) for c, _, _ in said):
         raise NoTest("the test didn't come with two cases")
     where = []
-    for _, source, because in said:
+    for c, source, because in said:
         if len(because) < 3:
             raise NoTest("the test doesn't say where its expected values come from")
-        if source == "piece" and because.lower() not in _job_text(piece):
+        if source == "piece" and not re.search(rf"(?<!\w){re.escape(because.lower())}(?!\w)", _job_text(piece)):
             raise NoTest("the test quotes something the piece doesn't say")
+        if source == "piece" and not runner().mentions(because, c.expected):
+            raise NoTest("the test's quote from the piece doesn't hold the expected value")
         where.append(f"The piece says: {because}" if source == "piece" else f"By construction: {because}")
     return [c for c, _, _ in said], " / ".join(w[:480] for w in where)
 
@@ -635,7 +642,7 @@ def _repaired(ctx: Context, piece: Piece, r: ProveRow, read: ReadReport) -> Prov
         f"Your test of {job.name} {job.version} ({job.template}) for this job failed: {piece.title}. {piece.description}",
         f"What happened: {r.smoke.reason}. {r.smoke.evidence}", "",
         "Correct the code if it uses the package wrongly. The two cases are fixed. If the code is right and the package "
-        "is wrong, return the code unchanged. Never compute, look up or hint at an expected value.",
+        f"is wrong, return the code unchanged. {NO_ANSWERS}",
         f"Rules for the code: {CODE_RULES[job.template]} {PLACE}",
         "", "=== the code ===", str(job.code),
         "", "=== the cases ===", json.dumps([c.model_dump() for c in job.cases], indent=1),

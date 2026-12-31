@@ -53,7 +53,7 @@ Every job has every field; unused ones are `null`, `[]` or `"none"`.
 | `product` | `swiftpm` only: the library product |
 | `import_name` | what to import: Python module, npm specifier or Swift module |
 | `code` | our test. Imports `import_name`, defines `use(input)`, returns a string |
-| `cases` | two of `{input, expected, tolerance}` with different `expected`. With a `tolerance` both must be numbers, and it must be under half the gap between them, so that no single answer passes both |
+| `cases` | two of `{input, expected, tolerance}` with different `expected`. With a `tolerance` both must be numbers, and it must be under half the gap between them, so that no single answer passes both. `code` must not hold an `expected`: not as words, not as a number in any form (within the tolerance), not in a comment. That finds an answer written down, not one worked out in steps, so a person still has to read the code |
 | `expected_from` | where the expected values came from. For people |
 | `cannot` | the reason, if the plan already knows a smoke test can't run. Then it isn't tried |
 | `own` | `pytest`, `npm-test`, `swift-test` or `none` |
