@@ -160,6 +160,7 @@ _GH = re.compile(r"^https?://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/(?:tr
 _SAFE_PART = re.compile(r"[\w .,+@()-]+")
 _MAX_NAME = 251  # bytes: a file system allows 255, and the clone's folder adds "-src"
 _LINK = "120000"  # git's file mode for one
+_COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 def _safe_path(path: str) -> bool:
@@ -177,8 +178,9 @@ def _safe_repo(repo: str) -> bool:
 
 
 def _shown(text: str) -> str:
-    """A stranger's repo, folder or file name in a report: nothing in it can start a new line, a code block, a table cell or HTML."""
-    return re.sub(r"[^\w .,+@():/-]+", "?", text)
+    """A stranger's repo, folder or file name in a report: nothing in it can start a new line, a code block, a
+    table cell or HTML. No brackets: in zsh `(e,command,)` runs the command, also in a line of prose pasted by mistake."""
+    return re.sub(r"[^\w .,+@:/-]+", "?", text)
 
 
 DEFAULT_SKIP = (r"contents|table of contents|getting started|creating skills|contributing|resources|"
@@ -664,6 +666,8 @@ def why_no_steps(entry: SkillEntry, ins: SkillInspection) -> str:
         return "its folder has a name that isn't safe to paste into a shell"
     if ins.twins:  # what a Mac's git clone makes of it is not what was inspected
         return f"the repo has files that differ only in capitals or accents ({_shown(', '.join(ins.twins[:3]))}), and a Mac mixes them up"
+    if ins.files_cut:
+        return "GitHub's list of the repo's files is cut short, so not everything in the folder was checked"
     if ins.marketplace:  # Claude Code copies a plugin itself, without the links that lead out of the marketplace
         return ""
     name = _install_name(entry, ins)
@@ -673,8 +677,8 @@ def why_no_steps(entry: SkillEntry, ins: SkillInspection) -> str:
         return "the name it gives itself is too long for a folder"
     if ins.links:  # copied into ~/.claude/skills, ../../../.ssh/id_rsa is the user's own key
         return f"it has links in it ({_shown(', '.join(ins.links[:3]))}), and a link can point at any file on your computer"
-    if ins.files_cut:
-        return "GitHub's list of the repo's files is cut short, so links in the folder can't be ruled out"
+    if not _COMMIT.fullmatch(ins.head_sha or ""):
+        return "the commit that was checked isn't known, so the steps could bring a different one"
     return ""
 
 
@@ -688,9 +692,10 @@ def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
     name = _install_name(entry, ins)
     clone, dest = f"/tmp/{name}-src", f"~/.claude/skills/{name}"
     src = f"{clone}/{entry.path}" if entry.path else clone
-    sha = f" && git -C {clone} checkout {ins.head_sha[:12]}" if ins.head_sha else ""
-    lines = [f"git clone https://github.com/{entry.repo}.git {clone}{sha}",
-             f"mkdir -p ~/.claude/skills && cp -RP {shlex.quote(src)} {dest}",  # -P: a link stays one, nothing it points at is copied
+    # the whole commit id: git takes a shorter one for a tag of that name first, and the author can add that tag later
+    lines = [f"git clone https://github.com/{entry.repo}.git {clone} && git -C {clone} checkout {ins.head_sha}",
+             # mkdir fails when the skill is there already; -P: a link stays one, nothing it points at is copied
+             f"mkdir -p ~/.claude/skills && mkdir {dest} && cp -RP {shlex.quote(f'{src}/.')} {dest}",
              *(f"cp -nRP {shlex.quote(f'{clone}/{path}')} {dest}/{shlex.quote(as_name)}" for path, as_name in ins.bring.items())]
     return [f"{line} &&" for line in lines[:-1]] + lines[-1:]  # a step that fails stops the rest
 
@@ -698,7 +703,8 @@ def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
 def _plugin_note(ins: SkillInspection) -> str:
     """What the steps for a marketplace leave open. The folder's name is a stranger's, so it stays out of them."""
     return (f"With the marketplace added, /plugin install the plugin that contains {_shown(ins.path) or 'this skill'}: "
-            f"its name is in .claude-plugin/marketplace.json in {_shown(ins.repo)}.")
+            f"its name is in .claude-plugin/marketplace.json in {_shown(ins.repo)}. Claude Code installs the plugin's latest version "
+            "with everything in it, which is more than this check looked at.")
 
 
 def _block(steps: list[str]) -> list[str]:
