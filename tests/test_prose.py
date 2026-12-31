@@ -172,10 +172,10 @@ def test_the_second_opinion_works():
                                   "dependencies" + " " * 80_000 + "x", "0," * 40_000 + " a", "0." * 40_000 + "k npm", "npm package has " + "1," * 40_000,
                                   "Manifest " * 12_000, "a_" * 40_000 + "@", "(matched " + "a, " * 40_000, "see http://" * 10_000])
 def test_quick_on_hostile_text(text):
-    t0 = time.monotonic()
+    t0 = time.process_time()  # our own work only: a busy machine once made this fail
     p.text(text)
     p.clean(Manifest(path="package.json", ecosystem="npm", dependencies=[text]))  # the rule for lists of names
-    assert time.monotonic() - t0 < 3
+    assert time.process_time() - t0 < 3
 
 
 # ---------------------------------------------------------------------------

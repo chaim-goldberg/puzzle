@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import copy
+import itertools
 import json
 import os
 import re
 import sqlite3
 import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -180,7 +182,7 @@ CFG["search"]["awesome_lists"] = {"any": []}
 YES = {"yes": 2, "with care": 1}
 
 
-def ask(fx, tmp, tool: str, language: str, broken: str | None = None, how: str = "down") -> tuple[dict, list[str]]:
+def ask(fx, tmp, tool: str, language: str, broken: str | None = None, how: str = "down", healthy: dict | None = None) -> tuple[dict, list[str]]:
     """One call against a new store: healthy, or with one request failing (twice, since a failure must not be kept as evidence)."""
     n = len(os.listdir(tmp))
     c = make_context(copy.deepcopy(CFG), transport="recorded", llm_backend="none", db_path=tmp / f"{n}" / "s.sqlite", fixture_dir=fx,
@@ -196,10 +198,20 @@ def ask(fx, tmp, tool: str, language: str, broken: str | None = None, how: str =
         t.broken, t.how = broken, FAILURES[how]
         out = call()
         if broken and how == "exception":
-            assert_no_better(out, call(), "asked again")
+            t.asked = []
+            again = call()
+            if not settled_without(broken, t.asked, again, healthy):
+                assert_no_better(out, again, "asked again")
         return out, t.asked
     finally:
         c.close()
+
+
+def settled_without(broken: str, asked: list[str], again: dict, healthy: dict | None) -> bool:
+    """The first call may have learned what rules the repo out (it was archived). Then the second one never needs the
+    broken request, and its answer is the healthy one. Whether it did depends on the second each reply arrived in."""
+    return (healthy is not None and healthy.get("suggestion", {}).get("mode") == "build" and broken not in asked
+            and all(again[k] == healthy[k] for k in ("complete", "suggestion", "candidates")))
 
 
 def assert_no_better(healthy: dict, broken: dict, why) -> None:
@@ -242,10 +254,26 @@ def test_no_failure_makes_an_answer_more_positive(tmp_path, world, tool):
             if (how, url) == ("too old", f"{API}/repositories/6"):
                 continue  # which repo a fork came from doesn't change, so it isn't asked again
             try:
-                broken, _ = ask(fx, tmp_path / "stores", tool, WORLDS[world], url, how)
+                broken, _ = ask(fx, tmp_path / "stores", tool, WORLDS[world], url, how, healthy)
             except NothingToBreak:
                 continue
             assert_no_better(healthy, broken, (how, url))
+
+
+def test_an_answer_that_no_longer_needs_the_broken_request_may_be_complete(tmp_path, monkeypatch):
+    """The order that made the test above fail now and then: "archived" arrives a second after the search said "alive"."""
+    fx = tmp_path / "http"
+    fx.mkdir()
+    _world_archived_since(fx)
+    (tmp_path / "stores").mkdir()
+    clock, settled, request, check_settled = itertools.count(), [], Flaky.request, settled_without
+    monkeypatch.setattr(Flaky, "request", lambda self, *a: (r := request(self, *a)) and replace(r, fetched_at=r.fetched_at + next(clock)))
+    monkeypatch.setitem(globals(), "settled_without", lambda *a: settled.append(check_settled(*a)) or settled[-1])
+    healthy, asked = ask(fx, tmp_path / "stores", "find", "python")
+    for url in asked:
+        out, _ = ask(fx, tmp_path / "stores", "find", "python", url, "exception", healthy)
+        assert_no_better(healthy, out, url)
+    assert True in settled and False in settled, "both kinds of second answer were seen"
 
 
 def test_the_worlds_hold_the_bad_news_they_should(tmp_path):
