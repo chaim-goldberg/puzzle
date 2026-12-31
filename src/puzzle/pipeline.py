@@ -351,12 +351,14 @@ def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run
     if not store.has("prove"):
         raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
     result: ProveResult = store.load("prove")  # type: ignore[assignment]
+    ignored: dict[int, str] = {}
     if store.has("prove-jobs"):
-        collect(store.load("prove-jobs"), result, folder, actions_run)  # type: ignore[arg-type]
+        ignored = collect(store.load("prove-jobs"), result, folder, actions_run)  # type: ignore[arg-type]
         remember(ctx.db, result)
         store.save("prove", result)
     now = targets(ctx.cfg, *found)
-    return unproven(found[1], result, now), prove_summary(found[1], result, now)
+    return unproven(found[1], result, now), [*(f"result-{i} doesn't count: {why}" for i, why in ignored.items()),
+                                             *prove_summary(found[1], result, now)]
 
 
 def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:

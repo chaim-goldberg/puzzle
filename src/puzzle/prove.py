@@ -77,8 +77,7 @@ def runner() -> ModuleType:
 
 @cache
 def script_hash() -> str:
-    files = [PROVER / "run_one.py", *sorted((PROVER / "harness").iterdir())]
-    return hashlib.sha256(b"\0".join(p.name.encode() + b"\0" + p.read_bytes() for p in files if p.is_file())).hexdigest()
+    return runner().scripts_hash()
 
 
 # ---------------------------------------------------------------------------
@@ -508,54 +507,85 @@ def make_spec(cfg: Config, run_id: str, rows: list[ProveRow]) -> ProveSpec | Non
 ACCIDENTS = ("infra", "timeout")  # like no result at all, they say nothing about the pick, so they are never remembered
 
 
-def _claimed_key(path: Path) -> object:
+def _claimed_key(path: Path) -> str | None:
     """The key a result file claims to be about, however wrong the rest of it is."""
     try:
-        if path.is_symlink() or path.parent.is_symlink() or path.stat().st_size > runner().MAX_RESULT_BYTES:
-            return None
-        said = json.loads(path.read_bytes())
-    except (OSError, ValueError, RecursionError):
+        said = runner().read_json(path) if not path.parent.is_symlink() else None
+    except runner().Refused:
         return None
-    return said.get("key") if isinstance(said, dict) else None
+    key = said.get("key") if isinstance(said, dict) else None
+    return key if isinstance(key, str) else None
 
 
-def _read_result(path: Path, job: ProveJob) -> dict | None:
-    """The result if the runner could have written it for this job, else None."""
-    said = runner().read_result(path, job.model_dump(mode="json"))
-    if said is None:
-        return None
+def _read_result(path: Path, job: ProveJob, spec: dict) -> dict:
+    """The result if the runner could have written it for exactly this job, else ProveError with the reason."""
+    if path.parent.is_symlink():
+        raise ProveError("it is a link to another folder")
+    try:
+        said = runner().read_result(path, job.model_dump(mode="json"), spec)
+    except runner().Refused as e:
+        raise ProveError(str(e)) from None
     ran = not job.cannot or job.own != "none"
     honest = said["isolation"] == (("sandbox-exec" if job.runner == "macos" else "docker") if ran else "none")
     # the runner's --seal leaves this when a job died: an honest "no result", with nothing in it to believe
     if job.cannot and said["smoke"]["reason"] != job.cannot or job.own == "none" and said["own"]["reason"] != "no-tests":
         honest = False
-    return said if honest else None
+    if not honest:
+        raise ProveError("the runner left no usable result")
+    return said
 
 
 def _step(said: dict) -> StepResult:
     return StepResult(**{**said, "evidence": _said(said["evidence"]) if said["evidence"] else ""})
 
 
-def collect(spec: ProveSpec, result: ProveResult, folder: Path, actions_run: str | None = None) -> None:
-    """Read `result-<job number>/result.json` for every job of the spec. Whatever is wrong with one, it becomes no-result."""
-    rows = {}
+def _says_nothing(s: StepResult) -> bool:
+    """No result, or one that only tells of our own trouble."""
+    return _waiting(s) or s.reason in ACCIDENTS
+
+
+def collect(spec: ProveSpec, result: ProveResult, folder: Path, actions_run: str | None = None) -> dict[int, str]:
+    """Read `result-<job number>/result.json` for every job of the spec. A result Puzzle can't tie to exactly this job
+    is no result, and takes no earlier one away. Returns why, for each job without a usable file."""
+    rows: dict[str, list[ProveRow]] = {}
     for r in result.rows:
         if r.job:
             rows.setdefault(r.job.key, []).append(r)
-    claims = Counter(_claimed_key(p) for p in folder.glob("result-*/result.json"))
     for i, job in enumerate(spec.jobs):
-        mine = rows.get(job.key, [])
-        if not any(r.job.model_copy(update={"own": job.own}) == job for r in mine):
+        if not any(r.job.model_copy(update={"own": job.own}) == job for r in rows.get(job.key, [])):  # type: ignore[union-attr]
             raise ProveError(f"job {i} of prove-jobs.json isn't what was planned; run `puzzle prove plan` again")
-        said = _read_result(folder / f"result-{i}" / "result.json", job) if claims[job.key] == 1 else None
-        for r in mine:
-            r.smoke = _step(said["smoke"]) if said else WAITING
-            r.isolation, r.actions_run = (said["isolation"], actions_run) if said else ("none", None)
-        if job.own != "none":
-            for r in result.rows:
-                if r.job and _repo_tests(r.job) == _repo_tests(job):
-                    r.own = _step(said["own"]) if said else WAITING
+
+    claims = Counter(_claimed_key(p) for p in folder.glob("result-*/result.json"))
+    as_sent, came, ignored = spec.model_dump(mode="json"), {}, {}
+    for i, job in enumerate(spec.jobs):
+        try:
+            if claims[job.key] > 1:
+                raise ProveError("several files claim to be its result")
+            came[i] = _read_result(folder / f"result-{i}" / "result.json", job, as_sent)
+        except ProveError as e:
+            ignored[i] = str(e)
+    if not came:
+        why = "; ".join(f"result-{i}: {w}" for i, w in list(ignored.items())[:5])
+        raise ProveError(f"no result in this folder belongs to this plan, so nothing was changed ({why})")
+
+    smokes = {spec.jobs[i].key: said for i, said in came.items()}
+    owns = {_repo_tests(spec.jobs[i]): said for i, said in came.items() if spec.jobs[i].own != "none"}
+    for r in result.rows:
+        if r.job is None:
+            continue
+        kept = took = False
+        for name, said in (("smoke", smokes.get(r.job.key)), ("own", owns.get(_repo_tests(r.job)))):
+            old, new = getattr(r, name), _step(said[name]) if said else None
+            if said and new and (_says_nothing(old) or not _says_nothing(new)):
+                setattr(r, name, new)
+                r.isolation = said["isolation"] if name == "smoke" else r.isolation
+                took = True
+            elif not _waiting(old) and old != NO_OWN:
+                kept = True
+        if took and not (kept and r.actions_run == actions_run):  # one Actions run answers for the whole row, or none does
+            r.actions_run = None if kept else actions_run
     result.collected_at = now_iso()
+    return ignored
 
 
 def remember(db: Any, result: ProveResult) -> None:

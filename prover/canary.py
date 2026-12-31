@@ -197,6 +197,7 @@ def try_doors(job: dict, spec: dict, out: Path) -> tuple[dict, list[str]]:
                 os.kill(pid, signal.SIGKILL)
             cases = [case | {"input": given(python, targets)} for case in job["cases"]]
             result = run_one.run_job(job | {"cases": cases}, spec)
+            result["job_hash"] = run_one.job_hash(job, spec)  # as in canary.json: --seal doesn't know the inputs above
         finally:
             run_one.run, run_one.clone = real_run, real_clone
     wrong = problems(system, found, seen, set(running(token)))

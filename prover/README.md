@@ -57,7 +57,7 @@ Every job has every field; unused ones are `null`, `[]` or `"none"`.
 | `expected_from` | where the expected values came from. For people |
 | `cannot` | the reason, if the plan already knows a smoke test can't run. Then it isn't tried |
 | `own` | `pytest`, `npm-test`, `swift-test` or `none` |
-| `key` | the planner's cache key, 64 hex digits. Copied to the result |
+| `key` | the planner's cache key, 64 hex digits. Copied to the result, but nothing here checks it |
 
 The code for each template:
 
@@ -73,8 +73,14 @@ func use(_ input: String) throws -> String   // swiftpm; may be async
 
 ## The result
 
-`schema_version`, `piece_id`, `key`, `smoke`, `own`, and `isolation` (`docker`, `sandbox-exec`, or `none` if
-nothing ran). At most 4 KB. `smoke` and `own` are separate and have the same shape:
+`schema_version`, `piece_id`, `key`, `job_hash`, `scripts_hash`, `smoke`, `own`, and `isolation` (`docker`,
+`sandbox-exec`, or `none` if nothing ran). At most 4 KB.
+
+`job_hash` covers the job as it ran: every field, plus the spec's `images` and `limits`. `scripts_hash` covers `run_one.py`,
+`schema.json` and `harness/`. So a result of an edited spec, or of another version of the runner, gives itself away. Both
+catch mistakes, not an attacker: a tested package that could write result.json could copy them.
+
+`smoke` and `own` are separate and have the same shape:
 
 | Field | Meaning |
 |---|---|
@@ -96,7 +102,7 @@ package yet), `test-wrong` (our test code or a name in the plan is at fault), `i
 out of memory), `no-result` (nothing usable came back, or `npm test` printed no test count).
 
 Don't cache `infra`, `timeout` or a `no-result` that `reached` `none`. When reading results back, treat a file that is missing,
-over 4 KB, invalid, or has another job's `key` or `piece_id` as `no-result`.
+over 4 KB, invalid, or has another `key`, `piece_id`, `job_hash` or `scripts_hash` than expected as `no-result`.
 
 ## How the verdict is made
 

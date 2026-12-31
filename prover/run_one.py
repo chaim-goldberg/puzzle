@@ -19,6 +19,7 @@ import argparse
 import ast
 import contextlib
 import ctypes
+import hashlib
 import json
 import math
 import os
@@ -622,12 +623,24 @@ def run_job(job: dict, spec: dict) -> dict:
     own = step("couldnt-run", "no-tests", evidence="the plan asked for none") if job["own"] == "none" else record(
         lambda trail: (own_swift if mac else own_docker)(trail, job, spec))
     ran = not job["cannot"] or job["own"] != "none"
-    return result_for(job, smoke, own, ("sandbox-exec" if mac else "docker") if ran else "none")
+    return result_for(job, spec, smoke, own, ("sandbox-exec" if mac else "docker") if ran else "none")
 
 
-def result_for(job: dict, smoke: dict, own: dict, isolation: str) -> dict:
-    return {"schema_version": 1, "piece_id": job["piece_id"], "key": job["key"], "smoke": smoke, "own": own,
-            "isolation": isolation}
+def job_hash(job: dict, spec: dict) -> str:
+    """Of everything that decides how a job runs: all its fields, and the spec's images and limits. `key` is only what
+    the planner says; a job edited afterwards still has the old one."""
+    return hashlib.sha256(json.dumps([job, spec["images"], spec["limits"]], sort_keys=True).encode()).hexdigest()
+
+
+def scripts_hash() -> str:
+    """Of our own files that decide a verdict."""
+    files = [HERE / "run_one.py", HERE / "schema.json", *sorted(p for p in HARNESS.iterdir() if p.is_file() and p.name[0] != ".")]
+    return hashlib.sha256(b"".join(hashlib.sha256(x).digest() for p in files for x in (p.name.encode(), p.read_bytes()))).hexdigest()
+
+
+def result_for(job: dict, spec: dict, smoke: dict, own: dict, isolation: str) -> dict:
+    return {"schema_version": 1, "piece_id": job["piece_id"], "key": job["key"], "job_hash": job_hash(job, spec),
+            "scripts_hash": scripts_hash(), "smoke": smoke, "own": own, "isolation": isolation}
 
 
 def write_result(path: Path, result: dict) -> None:
@@ -637,25 +650,42 @@ def write_result(path: Path, result: dict) -> None:
     fresh.replace(path)  # replaces a planted symlink instead of writing through it
 
 
-def read_result(path: Path, job: dict) -> dict | None:
-    """The result if it is intact and about this job, else None."""
+def read_json(path: Path) -> object:
+    """What a result file holds, or Refused. Nothing in it can be trusted yet."""
+    if path.is_symlink() or not path.is_file():  # a pipe would keep us waiting
+        raise Refused("there is no file")
     try:
-        if path.is_symlink() or path.stat().st_size > MAX_RESULT_BYTES:
-            return None
-        result = json.loads(path.read_text(encoding="utf-8"))
+        if path.stat().st_size > MAX_RESULT_BYTES:
+            raise Refused("it is too big")
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        raise Refused("it can't be read") from None
+
+
+def read_result(path: Path, job: dict, spec: dict) -> dict:
+    """The result if it is intact and made for exactly this job by exactly these scripts, else Refused."""
+    result = read_json(path)
+    try:
         check(result, SCHEMA["$defs"]["result"], "result")
-    except (OSError, ValueError, RecursionError, Refused):
-        return None
-    return result if (result["key"], result["piece_id"]) == (job["key"], job["piece_id"]) else None
-
-
-def seal(path: Path, job: dict) -> dict:
-    result = read_result(path, job)
-    if result is None:
-        nothing = step("couldnt-run", "no-result", evidence="the runner left no usable result")
-        result = result_for(job, nothing, nothing, "none")
-        write_result(path, result)
+    except Refused:
+        raise Refused("it isn't a valid result") from None
+    if (result["key"], result["piece_id"]) != (job["key"], job["piece_id"]):
+        raise Refused("it is about another job")
+    if result["job_hash"] != job_hash(job, spec):
+        raise Refused("the job was edited after it was planned")
+    if result["scripts_hash"] != scripts_hash():
+        raise Refused("it was made by other runner scripts than the ones here")
     return result
+
+
+def seal(path: Path, job: dict, spec: dict) -> dict:
+    try:
+        return read_result(path, job, spec)
+    except Refused:
+        nothing = step("couldnt-run", "no-result", evidence="the runner left no usable result")
+        result = result_for(job, spec, nothing, nothing, "none")
+        write_result(path, result)
+        return result
 
 
 def only_on_a_hosted_runner() -> None:
@@ -696,7 +726,7 @@ def main(argv: list[str] | None = None) -> int:
             raise Refused("--index must name a job in the spec, and --out a file")
         job = spec["jobs"][args.index]
         if args.seal:
-            seal(args.out, job)
+            seal(args.out, job, spec)
             return 0
         only_on_a_hosted_runner()
         args.out.unlink(missing_ok=True)

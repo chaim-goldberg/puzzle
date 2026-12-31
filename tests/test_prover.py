@@ -320,6 +320,7 @@ class Fakes:
         result = json.loads(out.read_text())
         run_one.check(result, run_one.SCHEMA["$defs"]["result"], "result")
         assert result["key"] == spec["jobs"][index]["key"]
+        assert (result["job_hash"], result["scripts_hash"]) == (run_one.job_hash(spec["jobs"][index], spec), run_one.scripts_hash())
         return result
 
 
@@ -1033,13 +1034,15 @@ def _seal(tmp_path, capsys, content):
     assert code == 0 and "::" not in log
     result = json.loads(out.read_text())
     run_one.check(result, run_one.SCHEMA["$defs"]["result"], "result")
-    assert result["key"] == EXAMPLE["jobs"][0]["key"]
+    assert {k: result[k] for k in ("key", "job_hash", "scripts_hash")} == {k: RESULT[k] for k in ("key", "job_hash", "scripts_hash")}
     return result
 
 
 STEP = {"outcome": "pass", "reason": None, "reached": "use", "exit_code": 42, "seconds": 1.0, "evidence": ""}
-RESULT = {"schema_version": 1, "piece_id": "retry-backoff", "key": EXAMPLE["jobs"][0]["key"], "smoke": STEP, "own": STEP,
-          "isolation": "docker"}
+IN_FILE = json.loads((PROVER / "examples" / "spec.json").read_text())
+RESULT = {"schema_version": 1, "piece_id": "retry-backoff", "key": EXAMPLE["jobs"][0]["key"],
+          "job_hash": run_one.job_hash(IN_FILE["jobs"][0], IN_FILE), "scripts_hash": run_one.scripts_hash(),
+          "smoke": STEP, "own": STEP, "isolation": "docker"}
 
 
 def test_a_good_result_is_left_alone(tmp_path, capsys):
@@ -1049,12 +1052,49 @@ def test_a_good_result_is_left_alone(tmp_path, capsys):
 @pytest.mark.parametrize("content", [
     None, b"", b"::set-output name=x::y", b"\xff\xfe", json.dumps(RESULT).encode() + b" " * 5000,
     json.dumps(RESULT | {"key": "0" * 64}).encode(), json.dumps(RESULT | {"piece_id": "other"}).encode(),
+    json.dumps(RESULT | {"job_hash": "0" * 64}).encode(), json.dumps(RESULT | {"scripts_hash": "0" * 64}).encode(),
+    json.dumps(RESULT | {"key": []}).encode(),
     json.dumps(RESULT | {"note": "x"}).encode(), json.dumps(RESULT | {"smoke": STEP | {"evidence": "`x`"}}).encode(),
     json.dumps(RESULT | {"smoke": STEP | {"reason": "raised"}}).encode(),
-], ids=["missing", "empty", "command", "not-utf8", "oversized", "wrong-key", "wrong-piece", "extra-field", "unclean", "contradiction"])
+], ids=["missing", "empty", "command", "not-utf8", "oversized", "wrong-key", "wrong-piece", "other-job", "other-scripts", "key-is-a-list",
+        "extra-field", "unclean", "contradiction"])
 def test_missing_oversized_or_wrong_results_become_no_result(tmp_path, capsys, content):
     r = _seal(tmp_path, capsys, content)
     assert verdict(r["smoke"]) == verdict(r["own"]) == ("couldnt-run", "no-result", "none")
+
+
+def test_the_job_hash_covers_every_field_and_the_spec_around_it():
+    job, spec = EXAMPLE["jobs"][PYPI], EXAMPLE
+    seen = {run_one.job_hash(job, spec), *(run_one.job_hash(job | {k: "x"}, spec) for k in job),
+            *(run_one.job_hash(job, spec | {k: {}}) for k in ("images", "limits"))}
+    assert len(seen) == 1 + len(job) + 2
+    assert run_one.job_hash(dict(reversed(job.items())), spec) == run_one.job_hash(job, spec), "the order in the file doesn't matter"
+
+
+def test_the_scripts_hash_covers_what_decides_a_verdict(tmp_path):
+    def value(change=None):
+        shutil.rmtree(tmp_path / "p", ignore_errors=True)
+        shutil.copytree(PROVER, tmp_path / "p", ignore=shutil.ignore_patterns("__pycache__"))
+        if change:
+            with (tmp_path / "p" / change).open("a") as f:
+                f.write("\n")
+        return subprocess.run([sys.executable, "-c", "import run_one; print(run_one.scripts_hash())"], cwd=tmp_path / "p",
+                              capture_output=True, text=True, check=True).stdout
+
+    names = ["run_one.py", "schema.json", *(f"harness/{p.name}" for p in HARNESS.iterdir() if p.is_file())]
+    same = value()
+    assert same.strip() == run_one.scripts_hash()
+    assert len({same, *map(value, names)}) == 1 + len(names) and "harness/smoke.py" in names
+    assert value("README.md") == value("harness/.DS_Store") == same  # a Mac leaves that file; the runner has none
+
+
+def test_a_canary_can_be_sealed(birds, capsys):
+    """canary.py fills in the inputs at run time, and the seal compares with the job in canary.json."""
+    assert birds.run(0) == 0
+    out = birds.fakes.tmp / "result.json"
+    before = out.read_text()
+    assert _cli(capsys, "--spec", PROVER / "canary.json", "--index", 0, "--out", out, "--seal")[0] == 0
+    assert out.read_text() == before
 
 
 def test_a_symlink_in_place_of_the_result_is_not_followed(tmp_path, capsys):

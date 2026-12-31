@@ -6,6 +6,7 @@ Nothing here runs a package or a container. The LLM is a stub and results are ma
 import copy
 import importlib.util
 import json
+import random
 import subprocess
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from test_decide import piece, read, rid
 
 from conftest import put_fixture
 from puzzle import prove
+from puzzle.config import load_config
 from puzzle.llm import NoLLM
 from puzzle.models import (
     CallStats,
@@ -430,12 +432,17 @@ def step(outcome="pass", reason=None, reached="use", **kw):
             "seconds": 3.5, "evidence": "both cases match", **kw}
 
 
+def hashes(job):
+    """What ties a result to the job as it ran, and to the scripts that ran it."""
+    return {"job_hash": run_one.job_hash(job.model_dump(mode="json"), load_config()["prove"]), "scripts_hash": run_one.scripts_hash()}
+
+
 def result_of(job, smoke=None, own=None, **changes):
     """What the runner would write for this job."""
     smoke = smoke or (step("couldnt-run", job.cannot, "none", exit_code=None) if job.cannot else step())
     own = own or (step("couldnt-run", "no-tests", "none", exit_code=None) if job.own == "none" else step())
     ran = not job.cannot or job.own != "none"
-    return {"schema_version": 1, "piece_id": job.piece_id, "key": job.key, "smoke": smoke, "own": own,
+    return {"schema_version": 1, "piece_id": job.piece_id, "key": job.key, **hashes(job), "smoke": smoke, "own": own,
             "isolation": ("sandbox-exec" if job.runner == "macos" else "docker") if ran else "none", **changes}
 
 
@@ -457,7 +464,7 @@ def two(one, tmp_path):
 
 
 def collect(world, **kw):
-    prove.collect(world.jobs, world.result, world.folder, **kw)
+    world.ignored = prove.collect(world.jobs, world.result, world.folder, **kw)
     return {r.piece_id: (r.smoke.outcome, r.smoke.reason) for r in world.result.rows}
 
 
@@ -487,6 +494,8 @@ def hostile(job):
     return {
         "missing": None, "not json": "{", "empty": "", "a list": [], "null": "null", "deep": "[" * 100_000,
         "wrong key": {**ok, "key": "0" * 64}, "wrong piece": {**ok, "piece_id": "other"},
+        "an edited job": {**ok, "job_hash": "0" * 64}, "other scripts": {**ok, "scripts_hash": "0" * 64},
+        "no job hash": {k: v for k, v in ok.items() if k != "job_hash"}, "key is a list": {**ok, "key": []}, "key is an object": {"key": {}},
         "extra field": {**ok, "note": "hi"}, "extra in step": {**ok, "smoke": step(note="hi")},
         "missing field": {k: v for k, v in ok.items() if k != "own"},
         "too big": json.dumps(ok) + " " * 5000, "wrong version": {**ok, "schema_version": 2},
@@ -498,7 +507,7 @@ def hostile(job):
 
 
 @pytest.mark.parametrize("what", hostile(type("J", (), {"cannot": None, "own": "none", "runner": "linux", "key": "a" * 64,
-                                                       "piece_id": "x"})()))
+                                                       "piece_id": "x", "model_dump": lambda self, mode: {}})()))
 def test_a_file_that_is_not_the_runners_becomes_no_result(two, what):
     a, b = two.jobs.jobs
     bad = hostile(a)[what]
@@ -511,11 +520,149 @@ def test_a_file_that_is_not_the_runners_becomes_no_result(two, what):
     assert two.result.rows[0].isolation == "none"
 
 
+WORDS = ["", "key", "smoke", "own", "pass", "fail", "raised", "docker", "none", "use", "a" * 64, "\ud800", "`x`", "::error::", "1", "null", "é", "\x00"]
+
+
+def any_json(rnd, depth=0):
+    """Any value JSON can hold, small ones more often."""
+    kind = rnd.randrange(7 if depth < 3 else 5)
+    if kind == 0:
+        return rnd.choice([None, True, False])
+    if kind == 1:
+        return rnd.choice([0, 1, -1, 42, 10**400, -(2**63), rnd.randrange(300)])
+    if kind == 2:
+        return rnd.choice([0.0, -0.5, 1e308, float("inf"), float("nan"), rnd.random()])
+    if kind < 5:
+        return rnd.choice(WORDS)
+    inside = [any_json(rnd, depth + 1) for _ in range(rnd.randrange(4))]
+    return inside if kind == 5 else {rnd.choice(WORDS): x for x in inside}
+
+
+def damaged(rnd, value):
+    """The same JSON with one spot changed: another value, one more, or one less."""
+    value = copy.deepcopy(value)
+    at = value
+    while True:
+        spot = rnd.choice(list(at) if isinstance(at, dict) else range(len(at)))
+        if isinstance(at[spot], (dict, list)) and at[spot] and rnd.random() < 0.7:
+            at = at[spot]
+            continue
+        how = rnd.randrange(4)
+        if how == 0:
+            del at[spot]
+        elif how == 1 and isinstance(at, dict):
+            at[rnd.choice(WORDS)] = any_json(rnd)
+        else:
+            at[spot] = any_json(rnd)
+        return value
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_no_json_whatsoever_stops_the_other_results_from_being_read(two, seed):
+    rnd = random.Random(seed)
+    a, b = two.jobs.jobs
+    good, planned = result_of(a), two.result.model_copy(deep=True)
+    put(two.folder, 1, result_of(b))
+    kept = 0
+    for i in range(400):
+        two.result = planned.model_copy(deep=True)
+        bad = any_json(rnd) if i % 2 else damaged(rnd, good)
+        text = json.dumps(bad)
+        put(two.folder, 0, text[:rnd.randrange(len(text) + 1)] if i % 10 == 0 else text)
+        got = collect(two)
+        assert got["retry-2"] == PASS, bad
+        if got["retry"] != NONE:  # harmless damage, such as another number of seconds
+            kept += 1
+            run_one.check(bad, run_one.SCHEMA["$defs"]["result"], "result")
+            assert {k: bad[k] for k in ("key", "piece_id", *hashes(a))} == {"key": a.key, "piece_id": a.piece_id, **hashes(a)}
+    assert kept < 60
+
+
+@pytest.mark.parametrize("change", [{"images": {"pypi": "x"}}, {"limits": {"smoke": 1}}, "job"])
+def test_a_result_of_an_edited_spec_does_not_count(two, change):
+    """Someone changed prover/jobs.json on the branch: the key is still the planned one."""
+    a, b = two.jobs.jobs
+    spec, job = json.loads(two.jobs.model_dump_json()), json.loads(a.model_dump_json())
+    if change == "job":
+        job["cases"][0]["expected"] = "4"
+    else:
+        spec |= change
+    put(two.folder, 0, {**result_of(a), "job_hash": run_one.job_hash(job, spec)})
+    put(two.folder, 1, result_of(b))
+    assert collect(two) == {"retry": NONE, "retry-2": PASS}
+    assert "edited" in two.ignored[0]
+
+
+def test_the_hash_of_a_job_survives_the_way_to_the_runner_and_back(one, tmp_path):
+    one.plan(Writer(answer(cases=[case("é\u2028", "1", 0.25), case("0", "3", 1)])))
+    spec = one.spec()
+    (tmp_path / "jobs.json").write_text(spec.model_dump_json(indent=2))
+    there = run_one.load_spec(tmp_path / "jobs.json")
+    assert run_one.job_hash(there["jobs"][0], there) == hashes(spec.jobs[0])["job_hash"]
+
+
+def test_what_did_not_count_is_said_with_the_reason(two):
+    a, b = two.jobs.jobs
+    put(two.folder, 0, {**result_of(a), "scripts_hash": "0" * 64})
+    put(two.folder, 1, result_of(b))
+    collect(two)
+    assert list(two.ignored) == [0] and "other" in two.ignored[0] and "scripts" in two.ignored[0]
+    (two.folder / "result-0" / "result.json").unlink()
+    collect(two)
+    assert "no file" in two.ignored[0]
+
+
+@pytest.mark.parametrize("what", ["empty", "of another plan", "accidents", "sealed"])
+def test_the_wrong_folder_takes_no_earlier_result_away(two, tmp_path, what):
+    a, b = two.jobs.jobs
+    put(two.folder, 0, result_of(a, step("fail", "raised"), step("fail", "tests-failed")))
+    put(two.folder, 1, result_of(b))
+    collect(two, actions_run="123")
+    before = [r.model_copy(deep=True) for r in two.result.rows]
+    two.folder = tmp_path / "wrong"
+    two.folder.mkdir()
+    if what == "of another plan":
+        put(two.folder, 0, result_of(a.model_copy(update={"key": "0" * 64})))
+    if what in ("accidents", "sealed"):
+        lost = step("couldnt-run", "timeout") if what == "accidents" else step("couldnt-run", "no-result", "none", exit_code=None)
+        for i, j in enumerate((a, b)):
+            put(two.folder, i, result_of(j, lost, lost if j.own != "none" else None))
+        collect(two)
+    else:
+        with pytest.raises(prove.ProveError, match="nothing was changed"):
+            collect(two)
+    assert two.result.rows == before
+
+
+def test_a_new_run_of_the_same_job_does_replace_the_old_result(two, tmp_path):
+    a, b = two.jobs.jobs
+    for folder, smoke in ((two.folder, step("fail", "raised")), (tmp_path / "again", step())):
+        two.folder = folder
+        put(folder, 0, result_of(a, smoke))
+        put(folder, 1, result_of(b))
+        assert collect(two)["retry"] == (smoke["outcome"], smoke["reason"])
+
+
+def test_a_row_mixed_from_two_runs_is_not_reused_by_other_plans(two, tmp_path):
+    """Only results of a GitHub Actions run are remembered, and here one half came from who knows where."""
+    a, b = two.jobs.jobs
+    put(two.folder, 0, result_of(a, own=step("couldnt-run", "timeout")))
+    put(two.folder, 1, result_of(b))
+    collect(two, actions_run="123")
+    assert [r.actions_run for r in two.result.rows] == ["123", "123"]
+    two.folder = tmp_path / "again"
+    put(two.folder, 0, result_of(a, step("couldnt-run", "infra")))
+    collect(two)
+    row = two.result.rows[0]
+    assert (row.smoke.outcome, row.own.outcome, row.actions_run) == ("pass", "pass", None)
+
+
 def test_a_result_that_turns_up_twice_counts_as_none(two):
     a, b = two.jobs.jobs
     put(two.folder, 0, result_of(a))
     put(two.folder, 1, result_of(a))
-    assert collect(two) == {"retry": NONE, "retry-2": NONE}
+    with pytest.raises(prove.ProveError, match="nothing was changed"):
+        collect(two)
     put(two.folder, 1, result_of(b))
     put(two.folder, 7, result_of(a, step("fail", "raised")))
     assert collect(two) == {"retry": NONE, "retry-2": PASS}
@@ -528,7 +675,8 @@ def test_links_are_not_followed(two, tmp_path):
     (two.folder / "result-0" / "result.json").symlink_to(real)
     put(tmp_path / "elsewhere", 1, result_of(b))
     (two.folder / "result-1").symlink_to(tmp_path / "elsewhere" / "result-1")
-    assert collect(two) == {"retry": NONE, "retry-2": NONE}
+    with pytest.raises(prove.ProveError, match="nothing was changed"):
+        collect(two)
 
 
 def test_a_job_that_was_never_tried_cannot_come_back_as_a_pass(one, tmp_path):
@@ -536,7 +684,8 @@ def test_a_job_that_was_never_tried_cannot_come_back_as_a_pass(one, tmp_path):
     one.jobs, one.folder = one.spec(), tmp_path
     job = one.jobs.jobs[0]
     put(tmp_path, 0, result_of(job, smoke=step()))
-    assert collect(one) == {"retry": NONE}
+    with pytest.raises(prove.ProveError):
+        collect(one)
     put(tmp_path, 0, result_of(job))
     assert collect(one) == {"retry": ("couldnt-run", "no-test")}
 
@@ -546,7 +695,8 @@ def test_own_results_nobody_asked_for_are_refused(one, tmp_path):
     one.plan(Writer(answer()))
     one.jobs, one.folder = one.spec(), tmp_path
     put(tmp_path, 0, result_of(one.jobs.jobs[0], own=step()))
-    assert collect(one) == {"retry": NONE}
+    with pytest.raises(prove.ProveError):
+        collect(one)
 
 
 def test_collecting_twice_changes_nothing(two):
@@ -1032,7 +1182,7 @@ def test_the_commands_from_plan_to_report(saved, monkeypatch):
     code, said = cli(saved, "plan", monkeypatch=monkeypatch)
     assert code == 0 and "2 decisions" in said and "1 job" in said and "public" in said
     code, said = cli(saved, "collect", "--from", str(saved.results), monkeypatch=monkeypatch)
-    assert code == 1 and "retry" in said  # nothing came back yet
+    assert code == 1 and "nothing was changed" in said and "result-0" in said  # nothing came back yet
     put(saved.results, 0, result_of(saved.store.load("prove-jobs").jobs[0], step("fail", "raised")))
     code, said = cli(saved, "collect", "--from", str(saved.results), "--actions-run", "123", monkeypatch=monkeypatch)
     assert code == 0 and "0 passed, 1 failed, 1 couldn't run" in said

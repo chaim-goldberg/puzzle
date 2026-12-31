@@ -166,11 +166,13 @@
     "result": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schema_version", "piece_id", "key", "smoke", "own", "isolation"],
+      "required": ["schema_version", "piece_id", "key", "job_hash", "scripts_hash", "smoke", "own", "isolation"],
       "properties": {
         "schema_version": {"const": 1},
         "piece_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"},
         "key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "job_hash": {"description": "Of the job as it ran, with the spec's images and limits.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "scripts_hash": {"description": "Of run_one.py, schema.json and harness/ as they ran.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
         "smoke": {"$ref": "#/$defs/step"},
         "own": {"$ref": "#/$defs/step"},
         "isolation": {"enum": ["docker", "sandbox-exec", "none"]}
