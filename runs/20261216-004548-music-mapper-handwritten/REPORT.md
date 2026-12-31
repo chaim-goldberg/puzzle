@@ -2,15 +2,17 @@
 
 Run `20261216-004548-music-mapper-handwritten` · 2026-12-16 · plan `examples/pieces/music-mapper.yaml` · search strategy set `puzzle` · policy: MIT, public
 
-**15 pieces: 8 depend · 1 copy · 1 adapt · 5 reference**
+**15 pieces: 7 depend · 1 copy · 1 adapt · 6 reference**
+
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
 
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
-| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **depend** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
+| `1a` | Turn a codebase into a captioned diagram walkthrough video | big, unusual | **reference** | `tt-a1i/archify` ★ 111k | Apache-2.0 | `ahmedkhaleel2004/gitdiagram` |
 | `1b` | Let a coding agent click through and control a desktop app | big, standard | **adapt** | `trycua/cua` ★ 36k | MIT | `vercel-labs/agent-desktop` |
 | `1c` | Record the screen with auto-zoom and export a polished demo video | big, standard | **reference** | `CapSoftware/Cap` ★ 27k | AGPL-3.0 | `wulkano/Kap` |
 | `1d` | Join video clips and a title card into one video from code | big, standard | **depend** | `Zulko/moviepy` ★ 15k | MIT | `remotion-dev/remotion` |
-| `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | BSD-2-Clause | `beetbox/beets` |
+| `2a` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 296 | NOASSERTION | `beetbox/beets` |
 | `2b` | Read and write audio file tags (ID3, MP4, FLAC) | small, focused | **reference** | `quodlibet/mutagen` ★ 2.0k | GPL-2.0-or-later | `tinytag/tinytag` |
 | `2c` | Detect a song's tempo (BPM) from audio | big, standard | **depend** | `librosa/librosa` ★ 10k | ISC | `Music-and-Culture-Technology-Lab/omnizart` |
 | `2d` | Fingerprint audio to find where one song samples another _(central)_ | big, unusual | **reference** | `dpwe/audfprint` ★ 627 | MIT | `worldveil/dejavu` |
@@ -18,7 +20,7 @@ Run `20261216-004548-music-mapper-handwritten` · 2026-12-16 · plan `examples/p
 | `2f` | Reference design: a music library manager that tags from MusicBrainz | big, standard | **reference** | `beetbox/beets` ★ 16k | MIT | `metabrainz/picard` |
 | `3a` | Pull accent colors from album artwork | small, focused | **copy** | `2dubu/PaletteKit` ★ 32 | MIT | `indragiek/DominantColor` |
 | `3b` | Interactive graph view of artist and sample relationships | big, standard | **depend** | `antvis/G6` ★ 12k | MIT | `vasturiano/3d-force-graph` |
-| `3c` | Auto-update a Mac app shipped outside the App Store | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | BSD-2-Clause | `chengffei/uptick` |
+| `3c` | Auto-update a Mac app shipped outside the App Store | big, standard | **depend** | `sparkle-project/Sparkle` ★ 10k | NOASSERTION | `chengffei/uptick` |
 | `3d` | User-set global keyboard shortcuts in a Mac app | small, focused | **depend** | `sindresorhus/KeyboardShortcuts` ★ 2.7k | MIT | `soffes/HotKey` |
 | `3e` | Read what's playing in Apple Music on macOS | small, focused | **reference** | `Yvsleyen00941/Needle` ★ 5 | MIT | `kirtan-shah/nowplaying-cli` |
 
@@ -30,15 +32,13 @@ _big, unusual_
 
 Why it matters: The launch video needs an architecture explainer without hand-drawn diagrams.
 
-**Decision: DEPEND** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.70 · decided by rules+llm:claude-cli
+**Decision: REFERENCE** · `tt-a1i/archify` (★ 111k, Apache-2.0) · confidence 0.50 · decided by rules+llm:claude-cli
 
-archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project, and it is published as npm @tt-a1i/archify-dsh. gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.
-
-Install: `npm i archify-repository`
+archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project (part removed by Puzzle). gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.
 
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
+**Obligations:** Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it.
 
 **Risks:**
 - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.
@@ -49,6 +49,7 @@ Install: `npm i archify-repository`
 - The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change.
 - The star growth is very fast (618/day), which is unusual even though the authenticity check passed.
 - Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning.
+- no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm
 
 **Why the pick scored 0.697:**
 
@@ -57,7 +58,7 @@ Install: `npm i archify-repository`
 | fit | 0.85 | 0.35 | lexical 0.72 (matched codebas, diagram, architectur, visualizat, video, walkthrough); search rank #2 -&gt; 0.87; LLM 2.67/3: Turns codebases into diagrams and story videos plus PR walkthroughs. |
 | health | 1.00 | 0.2 | last push 0d ago; 114 contributors; issues closed in ~4d (median of 8); latest release 10d ago |
 | popularity | 1.00 | 0.15 | 111,034 stars, above the 5,000 floor for this size |
-| adoption | 0.29 | 0.1 | 0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh |
+| adoption | 0.29 | 0.1 | 0 dependents of the npm package deps.dev links to it |
 | license | 1.00 | 0.1 | Apache-2.0 (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 140 stars over 0.22 days (618.73/day, peak window 0.3x), 12 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -94,7 +95,7 @@ trycua/cua fits the piece (fit 0.87). It is a computer-use framework with a desk
 - The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need.
 - Its focus is moving toward the Cua Spaces product, which could shift the API.
 - agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy.
-- pypi package `cua-workspace` is not published, so it can't be installed
+- its pypi package is not published, so it can't be installed
 
 **Why the pick scored 0.803:**
 
@@ -103,7 +104,7 @@ trycua/cua fits the piece (fit 0.87). It is a computer-use framework with a desk
 | fit | 0.87 | 0.35 | lexical 0.59 (matched comput, desktop, automat, agent); search rank #2 -&gt; 0.70; LLM 3/3: Computer-use agent framework with desktop drivers, sandboxes, and automation tooling. |
 | health | 1.00 | 0.2 | last push 0d ago; 170 contributors; issues closed in ~0d (median of 10); latest release 1d ago |
 | popularity | 0.93 | 0.15 | 35,939 stars, above the 5,000 floor for this size |
-| adoption | 1.00 | 0.1 | published as npm:@trycua/cua; dependents unknown (best effort) |
+| adoption | 1.00 | 0.1 | deps.dev links a package on npm to it; dependents unknown (best effort) |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 49 stars over 0.38 days (125.04/day, peak window 1.7x), 8 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -187,7 +188,7 @@ Why it matters: Lets the demo be regenerated when the app changes.
 
 **Decision: DEPEND** · `Zulko/moviepy` (★ 15k, MIT) · confidence 0.70 · decided by rules+llm:claude-cli
 
-MoviePy does the whole job directly: its README lists concatenation and title insertion, and its fit is 0.79 (LLM 3/3). It has a clear MIT license (0.99 confidence), 813 PyPI dependents and 15k stars, so installing it is the cheapest trustworthy route. Remotion fits slightly better (0.82), but its license came back as NOASSERTION with a license-unclear flag. Its LICENSE.md is likely a custom license rather than true MIT-0, which is a risk for a public MIT project. It also pulls in a heavy React and Chromium toolchain for a small scripted-video task.
+MoviePy does the whole job directly: its README lists concatenation and title insertion, and its fit is 0.79 (LLM 3/3). It has a clear MIT license (0.99 confidence), 813 PyPI dependents and 15k stars (part removed by Puzzle). Remotion fits slightly better (0.82), but its license came back as NOASSERTION with a license-unclear flag. Its LICENSE.md is likely a custom license rather than true MIT-0, which is a risk for a public MIT project. It also pulls in a heavy React and Chromium toolchain for a small scripted-video task.
 
 Install: `uv add moviepy`
 
@@ -208,11 +209,11 @@ Install: `uv add moviepy`
 | fit | 0.79 | 0.35 | lexical 0.43 (matched video, edit); search rank #5 -&gt; 0.35; LLM 3/3: Python library that concatenates video clips and creates text title cards directly. |
 | health | 0.79 | 0.2 | last push 112d ago; 193 contributors; issues closed in ~641d (median of 18); latest release 573d ago |
 | popularity | 0.74 | 0.15 | 15,322 stars, above the 5,000 floor for this size |
-| adoption | 0.80 | 0.1 | 813 dependents of pypi:moviepy@2.2.1; OpenSSF scorecard 3.9/10; published as pypi:moviepy |
+| adoption | 0.80 | 0.1 | 813 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.60 | 0.1 | last 61 stars over 8.61 days (6.97/day, peak window 2.1x), 24 forks in the same feed; 2/8 sampled stargazers are new empty accounts (some) |
 
-**Runner-up:** `remotion-dev/remotion` (★ 80k, MIT-0), score 0.562
+**Runner-up:** `remotion-dev/remotion` (★ 80k, NOASSERTION), score 0.562
 
 **Also considered:**
 - `heygen-com/hyperframes`: ★ 107k, Apache-2.0, score 0.451. Open-source AI video editor: edit your own footage, or create and remake any video with C…
@@ -231,20 +232,22 @@ _small, focused · python · needs `2e`_
 
 Why it matters: Source of recordings, credits and sample relationships.
 
-**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, BSD-2-Clause) · confidence 0.85 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `alastair/python-musicbrainzngs` (★ 296, NOASSERTION) · confidence 0.85 · decided by rules+llm:claude-cli
 
-python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. The read step identifies its license as BSD-2-Clause (permissive, 0.99 confidence), so the NOASSERTION flag looks like a tooling artifact, and it is compatible with an MIT public project. At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.
+python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. \[Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.\] At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.
 
-Install: `uv add musicbrainzngs`
+Install: `uv add musicbrainzngs` (unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing)
 
-**License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
 **Risks:**
 - Below the star floor for its size class: niche, verify quality by reading it.
 - No recent pushes: may be unmaintained; check open issues before relying on it.
+- License not identified by tools (NOASSERTION): confirm it by hand before distributing.
 - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers.
+- Package `musicbrainzngs` is unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing (look-alike packages).
 - Stale: last push 928 days ago, so new MusicBrainz API changes may not be supported
 - No GitHub releases, and the license was flagged NOASSERTION by tooling (the read step found BSD-2-Clause)
 - Rate limiting and the required user agent must be handled by the caller
@@ -305,7 +308,7 @@ mutagen is the best fit (0.92): it reads and writes ID3, MP4 and FLAC, and it is
 | fit | 0.92 | 0.35 | lexical 0.64 (matched audio, tag, music, mp4, flac); search rank #1 -&gt; 1.00; LLM 3/3: Canonical Python library for reading and writing ID3, MP4, and FLAC tags. |
 | health | 0.88 | 0.2 | last push 43d ago; 54 contributors; issues closed in ~175d (median of 11); latest release 174d ago |
 | popularity | 0.80 | 0.15 | 2,001 stars, above the 500 floor for this size |
-| adoption | 0.93 | 0.1 | 1,254 dependents of pypi:mutagen@1.48.1; OpenSSF scorecard 7.6/10; published as pypi:mutagen |
+| adoption | 0.93 | 0.1 | 1,254 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 7.6/10 |
 | license | 0.25 | 0.1 | GPL-2.0 (strong_copyleft): GPL and the project will be published: copying or adapting makes it GPL, and even linking is risky. Reference only unless the project can be GPL. |
 | authenticity | 1.00 | 0.1 | last 19 stars over 28.87 days (0.62/day, peak window 0.8x), 26 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -355,7 +358,7 @@ Install: `uv add librosa`
 | fit | 0.82 | 0.35 | lexical 0.54 (matched music, analysis, audio); search rank #2 -&gt; 0.90; LLM 2.67/3: Audio analysis library that includes tempo/beat estimation; a strong base. |
 | health | 0.89 | 0.2 | last push 0d ago; 155 contributors; issues closed in ~148d (median of 5); latest release 2d ago |
 | popularity | 0.65 | 0.15 | 10,127 stars, above the 5,000 floor for this size |
-| adoption | 0.76 | 0.1 | 427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa |
+| adoption | 0.76 | 0.1 | 427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10 |
 | license | 1.00 | 0.1 | ISC (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 145 stars over 3.05 days (47.29/day, peak window 3.3x), 33 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -453,7 +456,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.92 | 0.35 | lexical 0.62 (matched fuzzy, match, string); search rank #1 -&gt; 1.00; LLM 3/3: Fast Python fuzzy string matching with token and ratio scorers; ideal for names. |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -489,7 +492,7 @@ Why it matters: Learn import, matching-confidence and plugin design before build
 
 **Decision: REFERENCE** · `beetbox/beets` (★ 16k, MIT) · confidence 0.80 · decided by rules+llm:claude-cli
 
-The piece is a reference design: its stated goal is to learn import, matching-confidence and plugin design before building our own, so installing a package doesn't do the job. beetbox/beets fits best (fit 0.93, MIT, pushed 2 days ago, 821 contributors, 16k stars). Its README shows a similarity-scored import flow, and beetsplug/musicbrainz.py shows its plugin and MusicBrainz structure. Picard is a useful second source on album-oriented matching, but it is GPL-2.0, so reference is its only allowed mode.
+The piece is a reference design: its stated goal is to learn import, matching-confidence and plugin design before building our own (part removed by Puzzle). beetbox/beets fits best (fit 0.93, MIT, pushed 2 days ago, 821 contributors, 16k stars). Its README shows a similarity-scored import flow, and beetsplug/musicbrainz.py shows its plugin and MusicBrainz structure. Picard is a useful second source on album-oriented matching, but it is GPL-2.0, so reference is its only allowed mode.
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -498,7 +501,7 @@ The piece is a reference design: its stated goal is to learn import, matching-co
 **Risks:**
 - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
 - The rules suggested depend, but depending on beets would not teach the design we want to learn.
-- beets has a published XSS advisory (CVE-2026-42052), which matters only if we install it or run its web plugin.
+- beets has a published XSS advisory (CVE-2026-42052) (part removed by Puzzle).
 - beets is large (about 1.7 MB of source), so the reading needs to stay focused on the importer, autotagger matching and plugin system.
 - Reading GPL code from Picard is fine for learning, but we must not copy it.
 
@@ -509,7 +512,7 @@ The piece is a reference design: its stated goal is to learn import, matching-co
 | fit | 0.93 | 0.35 | lexical 0.65 (matched music, tag, manag, musicbrainz, brainz); search rank #1 -&gt; 1.00; LLM 3/3: Python music library manager with built-in MusicBrainz tagging; matches the reference design directly. |
 | health | 0.88 | 0.2 | last push 2d ago; 821 contributors; issues closed in ~177d (median of 11); latest release 10d ago |
 | popularity | 0.75 | 0.15 | 16,087 stars, above the 5,000 floor for this size |
-| adoption | 0.69 | 0.1 | 83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets |
+| adoption | 0.69 | 0.1 | 83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 41 stars over 7.96 days (5.03/day, peak window 1.8x), 11 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -586,7 +589,7 @@ Why it matters: The main screen of the app; can run in a web view.
 
 antvis/G6 is a full interactive graph framework (nodes, edges, layouts, built-in behaviors, events) that does the whole job of the relationship view. It is MIT, so it is allowed under the project's policy. Health is strong: last push 2 days ago, 231 contributors, 12.4k stars, 151 npm dependents, and no vulnerability or authenticity flags. It is JavaScript/TypeScript, so it would run in a WKWebView inside the Swift app, which the piece description allows. 3d-force-graph is a weaker fit because it is 3D-only and less suited to a readable artist and sample map.
 
-Install: `npm i g6`
+Install: `npm i @antv/g6`
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
 
@@ -606,7 +609,7 @@ Install: `npm i g6`
 | fit | 0.57 | 0.35 | lexical 0.36 (matched graph, visualizat); search rank #2 -&gt; 0.92; LLM 1.67/3: Full interactive graph framework with nodes, edges, and behaviors; JavaScript, so a porting reference only. |
 | health | 0.91 | 0.2 | last push 2d ago; 231 contributors; issues closed in ~72d (median of 8); latest release 243d ago |
 | popularity | 0.70 | 0.15 | 12,430 stars, above the 5,000 floor for this size |
-| adoption | 0.70 | 0.1 | 151 dependents of npm:@antv/g6@5.1.1; OpenSSF scorecard 4.5/10; published as npm:@antv/g6 |
+| adoption | 0.70 | 0.1 | 151 dependents of the npm package deps.dev links to it; OpenSSF scorecard 4.5/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 1.00 | 0.1 | last 32 stars over 18.1 days (1.71/day, peak window 1.2x), 8 forks in the same feed; 0/8 sampled stargazers are new empty accounts |
 
@@ -629,18 +632,19 @@ _big, standard · swift_
 
 Why it matters: Signed downloads outside the App Store need a standard update path.
 
-**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, BSD-2-Clause) · confidence 0.93 · decided by rules+llm:claude-cli
+**Decision: DEPEND** · `sparkle-project/Sparkle` (★ 10k, NOASSERTION) · confidence 0.93 · decided by rules+llm:claude-cli
 
-Sparkle is the standard macOS update framework for apps shipped outside the App Store. It has fit 0.90, 10,065 stars, 236 contributors, a push today and a release 2d ago, and it ships SwiftPM support, appcast generation and EdDSA signing tools. It does the whole job, so depending on it beats copying from a 1.5 MB mixed ObjC/C codebase. The license reads as BSD-2-Clause (permissive) from the license file, though the API reports NOASSERTION, so check LICENSE by hand. Uptick is a GPL-3.0 app rather than a library, and WinSparkle targets Windows.
+Sparkle is the standard macOS update framework for apps shipped outside the App Store. It has fit 0.90, 10,065 stars, 236 contributors, a push today and a release 2d ago, and it ships SwiftPM support, appcast generation and EdDSA signing tools. It does the whole job, so depending on it beats copying from a 1.5 MB mixed ObjC/C codebase. \[Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.\] Uptick is a GPL-3.0 app rather than a library, and WinSparkle targets Windows.
 
 Install: `.package(url: "https://github.com/sparkle-project/Sparkle", from: "<latest release tag>")`
 
-**License consequence:** BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**License consequence:** NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
-**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.
+**Obligations:** Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.
 
 **Risks:**
-- License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.
+- License not identified by tools (NOASSERTION): confirm it by hand before distributing.
+- License findings disagree (NOASSERTION, Zlib): check per-file headers.
 - License detected as NOASSERTION by the API; the license-file match says BSD-2-Clause at only 0.6 confidence. Sparkle's LICENSE also bundles third-party notices, so verify by hand.
 - OpenSSF scorecard is low (3.8/10).
 - Requires correct EdDSA key and appcast setup, and sandboxed apps need extra configuration.
@@ -681,7 +685,7 @@ Why it matters: Bring up the app and search from anywhere.
 
 **Decision: DEPEND** · `sindresorhus/KeyboardShortcuts` (★ 2.7k, MIT) · confidence 0.93 · decided by rules+llm:claude-cli
 
-sindresorhus/KeyboardShortcuts does the whole job: user-customizable global shortcuts with a recorder UI (SwiftUI and Cocoa), persistence, and conflict handling. It is MIT, installs through Swift Package Manager, and is sandboxed and Mac App Store compatible. Fit is 0.94 and health is good (36 contributors, last push 95 days ago, release 3.1.0), and no flags or vulnerabilities were found. HotKey only registers hotkeys and has no user-facing recorder, and it is stale. KeyboardCowboy is a full app with an unclear license, so it is not a fit as a dependency.
+sindresorhus/KeyboardShortcuts does the whole job: user-customizable global shortcuts with a recorder UI (SwiftUI and Cocoa), persistence, and conflict handling. It is MIT (part removed by Puzzle). Fit is 0.94 and health is good (36 contributors, last push 95 days ago, release 3.1.0), and no flags or vulnerabilities were found. HotKey only registers hotkeys and has no user-facing recorder, and it is stale. KeyboardCowboy is a full app with an unclear license, so it is not a fit as a dependency.
 
 Install: `.package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "<latest release tag>")`
 
@@ -728,7 +732,7 @@ Why it matters: Highlights the current song in the graph.
 
 **Decision: REFERENCE** · `Yvsleyen00941/Needle` (★ 5, MIT) · confidence 0.75 · decided by rules+llm:claude-cli
 
-Needle is MIT-licensed Swift that reads the system Now Playing feed, which includes Apple Music. It does this through a small Objective-C MediaRemote bridge (Bridge/NeedleBridge.m) and a NowPlaying.swift decoder, so it fits the piece closely (fit 0.88) and is actively maintained (last push 4 days ago). The repo is about 194 KB of widget and UI code, well over the 60 KB copy limit, and it has only 5 stars. Copying or adapting a small part would be hard to maintain, so I'd use it as a reference for the MediaRemote approach and write our own code. nowplaying-cli is GPL-3.0, so it is reference-only, and no installable package turned up.
+Needle is MIT-licensed Swift that reads the system Now Playing feed, which includes Apple Music. It does this through a small Objective-C MediaRemote bridge (Bridge/NeedleBridge.m) and a NowPlaying.swift decoder, so it fits the piece closely (fit 0.88) and is actively maintained (last push 4 days ago). The repo is about 194 KB of widget and UI code, well over the 60 KB copy limit, and it has only 5 stars. Copying or adapting a small part would be hard to maintain, so I'd use it as a reference for the MediaRemote approach and write our own code. nowplaying-cli is GPL-3.0, so it is reference-only (part removed by Puzzle).
 
 **License consequence:** MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.
 
@@ -757,7 +761,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 **Runner-up:** `kirtan-shah/nowplaying-cli` (★ 307, GPL-3.0), score 0.381; 307 stars vs 500 floor for small_focused
 
 **Also considered:**
-- `ozgurdesign/nowplaying-for-tidal`: ★ 31, BSD-3-Clause, score 0.223, `license-unclear`, `below-floor`. A Mac menu-bar app that shows the track playing in TIDAL.
+- `ozgurdesign/nowplaying-for-tidal`: ★ 31, NOASSERTION, score 0.223, `license-unclear`, `below-floor`. A Mac menu-bar app that shows the track playing in TIDAL.
 - `bvrtu/bartu`: ★ 2, MIT, score 0.202, `below-floor`. A free, open-source Dynamic Island for the Mac notch: notifications, music, live activiti…
 - `HarshilShah/DeckTransition`: ★ 2.2k, MIT, score 0.170, `dead`. A library to recreate the iOS Apple Music now playing transition
 - `davicorreiajr/spotify-now-playing`: ★ 214, MIT, score 0.170, `below-floor`, `dead`. Spotify now playing information and control popup for macOS menu bar
@@ -772,6 +776,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 
 ## Build ourselves
 
+- **`1a` Turn a codebase into a captioned diagram walkthrough video**: write our own, after studying `tt-a1i/archify` (reference only, clean-room).
 - **`1c` Record the screen with auto-zoom and export a polished demo video**: write our own, after studying `CapSoftware/Cap` (reference only, clean-room).
 - **`2b` Read and write audio file tags (ID3, MP4, FLAC)**: write our own, after studying `quodlibet/mutagen` (reference only, clean-room).
 - **`2d` Fingerprint audio to find where one song samples another**: write our own, after studying `dpwe/audfprint` (reference only, clean-room).
@@ -780,7 +785,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 
 ## Risks
 
-- **`1a`** (depend)
+- **`1a`** (reference)
   - License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting
   - License findings disagree (Apache-2.0, MIT): check per-file headers
   - Reading the repo was incomplete (1 error(s)); evidence is partial
@@ -789,12 +794,13 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - The repo is large (8.8 MB, 309 source files) and fast-moving, so the API could change
   - The star growth is very fast (618/day), which is unusual even though the authenticity check passed
   - Video output may need extra tooling such as a headless browser or ffmpeg, and captions may need tuning
+  - no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm
 - **`1b`** (adapt)
   - Reading the repo was incomplete (1 error(s)); evidence is partial
   - The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need
   - Its focus is moving toward the Cua Spaces product, which could shift the API
   - agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy
-  - pypi package `cua-workspace` is not published, so it can't be installed
+  - its pypi package is not published, so it can't be installed
 - **`1c`** (reference)
   - pick `CapSoftware/Cap` is AGPL-3.0: reference only, do not copy
   - runner-up `wulkano/Kap` flagged `stale`
@@ -812,10 +818,13 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - MoviePy needs Python and ffmpeg, which may not match the project's language
   - Remotion license needs a manual check if it is reconsidered
 - **`2a`** (depend)
+  - pick `alastair/python-musicbrainzngs`: license not identified (NOASSERTION), confirm by hand
   - pick `alastair/python-musicbrainzngs` flagged `stale`
   - Below the star floor for its size class: niche, verify quality by reading it
   - No recent pushes: may be unmaintained; check open issues before relying on it
+  - License not identified by tools (NOASSERTION): confirm it by hand before distributing
   - License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers
+  - Package `musicbrainzngs` is unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing (look-alike packages)
   - Stale: last push 928 days ago, so new MusicBrainz API changes may not be supported
   - No GitHub releases, and the license was flagged NOASSERTION by tooling (the read step found BSD-2-Clause)
   - Rate limiting and the required user agent must be handled by the caller
@@ -852,7 +861,7 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - runner-up `metabrainz/picard` is GPL-2.0-or-later: reference only, do not copy
   - Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab
   - The rules suggested depend, but depending on beets would not teach the design we want to learn
-  - beets has a published XSS advisory (CVE-2026-42052), which matters only if we install it or run its web plugin
+  - beets has a published XSS advisory (CVE-2026-42052) (part removed by Puzzle)
   - beets is large (about 1.7 MB of source), so the reading needs to stay focused on the importer, autotagger matching and plugin system
   - Reading GPL code from Picard is fine for learning, but we must not copy it
 - **`3a`** (copy)
@@ -870,8 +879,10 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
   - G6 is a large library, so bundle size in the web view may matter
   - Fit score is moderate (0.57), so custom node and edge styling for artists and samples will need work
 - **`3c`** (depend)
+  - pick `sparkle-project/Sparkle`: license not identified (NOASSERTION), confirm by hand
   - runner-up `chengffei/uptick` is GPL-3.0: reference only, do not copy
-  - License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers
+  - License not identified by tools (NOASSERTION): confirm it by hand before distributing
+  - License findings disagree (NOASSERTION, Zlib): check per-file headers
   - License detected as NOASSERTION by the API; the license-file match says BSD-2-Clause at only 0.6 confidence. Sparkle's LICENSE also bundles third-party notices, so verify by hand
   - OpenSSF scorecard is low (3.8/10)
   - Requires correct EdDSA key and appcast setup, and sandboxed apps need extra configuration
@@ -900,8 +911,8 @@ Caveats on the pick: gate `star_floor` failed (5 stars vs 500 floor for small_fo
 | read | 0 | 6 | 6 | 249 | 0 | 0 / 0 | 14.8 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 20 | 0 | 0 / 0 | 0.0 |
-| **total** | **7** | **18** | **6** | **495** | **54** | **219,233 / 91,937** | **180.8** |
+| verify | 0 | 0 | 0 | 206 | 0 | 0 / 0 | 0.1 |
+| **total** | **7** | **18** | **6** | **681** | **54** | **219,233 / 91,937** | **180.9** |
 
 GitHub responses: 0.9 MB raw, trimmed to 184 KB before anything reached a model.
 
@@ -916,7 +927,8 @@ Repo reading pulled about 75,825 tokens of README/LICENSE/manifest/code into con
 
 ## Assembly check
 
-- `1b`: depend → adapt: pypi package `cua-workspace` is not published, so it can't be installed.
+- `1b`: depend → adapt: its pypi package is not published, so it can't be installed.
+- `1a`: depend → reference: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm.
 - All 4 pypi depend picks resolve together (35 packages, wheels only).
 
 Details: VERIFY.md

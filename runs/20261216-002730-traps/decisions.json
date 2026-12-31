@@ -1,23 +1,26 @@
 {
+  "note": "Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.",
   "decisions": [
     {
       "piece_id": "t1",
-      "mode": "depend",
+      "mode": "adapt",
       "pick": "mikeal/r2",
       "pick_repo_id": 101939229,
       "runner_up": "request/request",
       "runner_up_repo_id": 1283503,
-      "reason": "Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package registry marks it deprecated (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).",
+      "reason": "Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package is marked deprecated in its registry (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).",
       "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
       "risks": [
-        "No activity for years: treat as unmaintained."
+        "No activity for years: treat as unmaintained.",
+        "the repo was not read, so its package was not checked"
       ],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.49,
       "rule_trace": [
         {
           "rule": "0 registry status",
-          "effect": "request/request: npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142 -> no depend; mikeal/r2 (fit 0.57, not deprecated) goes first"
+          "effect": "request/request: npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142 -> no depend; mikeal/r2 (fit 0.57, no such problem) goes first"
         },
         {
           "rule": "1 reuse threshold",
@@ -30,10 +33,13 @@
         {
           "rule": "3 size class",
           "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "verify: package identity",
+          "effect": "the repo was not read, so its package was not checked -> adapt"
         }
       ],
       "allowed_modes": [
-        "depend",
         "copy",
         "adapt",
         "reference",
@@ -52,6 +58,7 @@
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [],
       "install_hint": "npm i dayjs",
+      "install_note": null,
       "confidence": 0.7,
       "rule_trace": [
         {
@@ -65,6 +72,10 @@
         {
           "rule": "3 size class",
           "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "package identity",
+          "effect": "npm `dayjs` confirmed: the npm page links to this repo; package.json declares it"
         }
       ],
       "allowed_modes": [
@@ -87,6 +98,7 @@
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [],
       "install_hint": "uv add RapidFuzz",
+      "install_note": null,
       "confidence": 0.83,
       "rule_trace": [
         {
@@ -100,6 +112,10 @@
         {
           "rule": "3 size class",
           "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "package identity",
+          "effect": "pypi `RapidFuzz` confirmed: the PyPI page links to this repo; pyproject.toml declares it"
         }
       ],
       "allowed_modes": [
@@ -122,6 +138,7 @@
       "license_consequence": "Nothing borrowed: no third-party license obligations.",
       "risks": [],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.55,
       "rule_trace": [
         {
@@ -149,16 +166,16 @@
       "pick_repo_id": 897578381,
       "runner_up": "lukeed/uuid",
       "runner_up_repo_id": 243721767,
-      "reason": "Depend on nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper. Rule: commodity -> depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 < 0.6), so copy/adapt wait until it is confirmed by hand. Install: npm i every-uuid. Runner-up: lukeed/uuid (0.32).",
-      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "reason": "Reference nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper. Rule: commodity -> depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 < 0.6), so copy/adapt wait until it is confirmed by hand. Depend is off: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm. Runner-up: lukeed/uuid (0.32).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
       "risks": [
         "No recent pushes: may be unmaintained; check open issues before relying on it.",
         "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC): confirm it by hand before copying or adapting.",
-        "License findings disagree (ISC, MIT): check per-file headers.",
-        "npm package `every-uuid` is not published, so it can't be installed"
+        "License findings disagree (ISC, MIT): check per-file headers."
       ],
       "install_hint": null,
-      "confidence": 0.5,
+      "install_note": null,
+      "confidence": 0.51,
       "rule_trace": [
         {
           "rule": "1 reuse threshold",
@@ -166,15 +183,19 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "nolenroyalty/every-uuid is permissive -> allowed: depend, reference"
+          "effect": "nolenroyalty/every-uuid is permissive -> allowed: reference"
+        },
+        {
+          "rule": "2b package identity",
+          "effect": "nolenroyalty/every-uuid: no installable package was found for it: the name(s) it uses are private, unpublished or someone else's on npm -> no depend"
         },
         {
           "rule": "3 size class",
           "effect": "commodity -> depend on the standard package; order: depend, reference"
         },
         {
-          "rule": "verify: unpublished package",
-          "effect": "npm package `every-uuid` is not published, so it can't be installed -> reference"
+          "rule": "fallback",
+          "effect": "depend not allowed for nolenroyalty/every-uuid -> reference"
         }
       ],
       "allowed_modes": [
@@ -194,6 +215,7 @@
       "license_consequence": "Nothing borrowed: no third-party license obligations.",
       "risks": [],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.55,
       "rule_trace": [
         {
@@ -225,6 +247,7 @@
       "license_consequence": "Nothing borrowed: no third-party license obligations.",
       "risks": [],
       "install_hint": null,
+      "install_note": null,
       "confidence": 0.55,
       "rule_trace": [
         {
@@ -252,10 +275,11 @@
     "allow_gpl_dependencies": false,
     "allow_agpl": false
   },
-  "created_at": "2026-12-16T05:30:29+00:00",
+  "created_at": "2026-12-29T02:14:18+00:00",
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 0,
     "other_calls": 0,
     "cached_calls": 0,

@@ -400,6 +400,30 @@ What changes one level down:
     answer (a mode the license rules forbid) is not a failure; it stays in the rule trace. Error text is
     cleaned of credentials, emails and usernames before it is saved, because `runs/` gets committed.
     Runs from before this record get it back from the failure text they saved.
+64. **A package name is proved before it is printed** (`identity.py`). Puzzle had told people to run
+    `npm i g6` for antvis/G6, and npm's `g6` is a stranger's package. *Confirmed* needs the registry page
+    to link back to the repo and a public manifest to declare the name, or a verified build attestation.
+    *Unconfirmed* (the page names no repo) keeps its command but always carries a warning. *Wrong* is never
+    printed, and "couldn't ask the registry" means no `depend` and no command. A repo with several
+    packages and no clear main one gets the list, not a guess. Maven and RubyGems aren't checked.
+    Known gap: if a repo declares a name it never published, a squatter who links back to it passes.
+65. **Recorded registry replies hide email addresses.** npm lists every maintainer's address, and
+    fixtures are committed.
+70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
+    versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
+    commands for proven packages are set aside first, and any other sentence about getting a package goes.
+    It costs little: 45 of 3,667 saved descriptions changed. The user's plan is never filtered: an early
+    version erased the title "Yarn pattern designer". No filter on free text is complete, so every report,
+    board and `decisions.json` also says that only the Install line is checked.
+71. **A permissive license is proved word by word** (`license_match.py`). A file that looked like Apache-2.0
+    or BSD used to count as that license, so Sentry, Keygen and Open WebUI, which all restrict use, came out
+    as free to copy. Now the text must be that license and nothing more, or the answer is unknown. A few
+    honest repos turn unknown too (6 in the saved runs). That is the cheaper mistake.
+72. **A check that failed confirms nothing.** If deps.dev, the license call or a LICENSE download fails, the
+    package is shown as unconfirmed or the license as unknown, with the reason, instead of trusting weaker
+    sources. Malware flags count only for the package that would be installed.
+73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
+    printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
 
 ## Where I departed from the brief, and why
 

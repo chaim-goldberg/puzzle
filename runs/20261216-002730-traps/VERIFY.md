@@ -13,11 +13,10 @@ Requirements: `RapidFuzz`
 | Piece | Package | Version | Deps | Flagged | No license data |
 |---|---|---|---|---|---|
 | `t2` | npm:dayjs | 1.11.23 | 0 | none | 0 |
-| `t3` | pypi:RapidFuzz | 3.14.7 | 0 | none | 0 |
-| `t5` | npm:every-uuid | - | 0 | none | 0 (not published on the npm registry) |
+| `t3` | pypi:RapidFuzz | 4.0.1 | 0 | none | 0 (dependency graph unavailable) |
 
 ## Decisions changed by this check
 
 | Piece | Before | After | Why |
 |---|---|---|---|
-| `t5` | depend | reference | npm package `every-uuid` is not published, so it can't be installed |
+| `t1` | depend | adapt | the repo was not read, so its package was not checked |

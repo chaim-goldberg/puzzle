@@ -18,6 +18,7 @@
     "pieces": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -31,6 +32,7 @@
     "search": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 190,
@@ -44,6 +46,7 @@
     "score": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 31,
@@ -57,6 +60,7 @@
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 15,
       "cached_calls": 256,
@@ -70,6 +74,7 @@
     "decide": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -78,24 +83,26 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0013289451599121094
+      "seconds": 0.025328874588012695
     },
     "verify": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
-      "cached_calls": 66,
+      "cached_calls": 45,
       "raw_bytes": 0,
       "trimmed_bytes": 0,
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.025027036666870117
+      "seconds": 0.12547993659973145
     },
     "report": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -104,7 +111,16 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.003426790237426758
+      "seconds": 0.016080856323242188
+    }
+  },
+  "llm": {
+    "decide": {
+      "asked": 0,
+      "failed": 0,
+      "reason": "",
+      "rules_only": [],
+      "from_scores": []
     }
   },
   "notes": [

@@ -14,7 +14,8 @@ even if it is a candidate for several pieces), in this order:
    sandbox/, a repo map of signatures (tree-sitter or regex), SPDX headers and
    copyright lines from source files, vendored license files, scancode if present.
    Cloned code is never executed and its dependencies are never installed.
-5. OSV advisories for the package names found (free, keyless).
+5. Which registry packages are really this repo's (identity.py): the names later stages may print.
+6. OSV advisories and registry status for those packages (free, keyless).
 
 One repo failing never stops the stage: its report carries `errors`.
 """
@@ -23,21 +24,21 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.parse
 
 from .context import Context
+from .identity import attach, registry_url
 from .licenses import (
     classify_spdx,
     copyright_lines,
     is_license_path,
     license_from_readme,
-    match_license_texts,
+    read_license_text,
     resolve_license,
     scancode_available,
     scancode_scan,
     spdx_headers,
 )
-from .manifests import OSV_ECOSYSTEM, manifest_license, package_json_private, package_names, parse_manifest
+from .manifests import OSV_ECOSYSTEM, manifest_license, parse_manifest
 from .models import LicenseClass, LicenseFinding, PieceSet, ReadReport, ReadResult, RepoMapEntry, ScoreResult
 from .repomap import classify_tree, file_symbols, focus_terms, is_source, language_of, rank_files, render_map
 from .sandbox import read_text, shallow_clone
@@ -151,10 +152,12 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         findings.append(LicenseFinding(spdx=repo_spdx, license_class=classify_spdx(repo_spdx),
                                        source="github-repo-field", confidence=0.8,
                                        notes="GitHub repo metadata license field"))
-    read_license_paths: set[str] = set()
+    read_license_paths: set[str] = set()  # the ones whose text we have
+    unread: list[str] = []  # what may hold other terms and wasn't read: it can't be called permissive then
     if lic:
         path, text = lic.get("path") or "LICENSE", lic.get("text") or ""
-        read_license_paths.add(path)
+        if text.strip():
+            read_license_paths.add(path)
         ctx.db.put_document(repo.id, "license", path, text, "github:license", sha=rep.head_sha)
         rep.files_read.append(path)
         cr = copyright_lines(text)
@@ -163,7 +166,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
             findings.append(LicenseFinding(spdx=gh_spdx, license_class=classify_spdx(gh_spdx), source="github-api",
                                            confidence=0.5 if gh_spdx in ("NOASSERTION", "OTHER") else 0.9,
                                            copyright_lines=cr, file_path=path))
-        findings += _text_findings(text, path, cr)
+        findings += _text_findings(text, path, cr, gh_spdx)
 
     # 3. Tree, manifests, other root license files, NOTICE
     tree = steps.run("tree", ctx.gh.tree, full_name, ref)
@@ -176,9 +179,16 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         ctx.db.put_document(repo.id, "tree", "", json.dumps({"ref": ref, "truncated": truncated, "files": compact}),
                             "github:git/trees", sha=rep.head_sha)
 
-        for path in [p for p in info.license_files if p not in read_license_paths][:3]:
+        others = [p for p in info.license_files if p not in read_license_paths and not _CODE_FILE.search(p)]
+        limit = int(rcfg.get("max_license_files", 3))
+        if others[limit:]:
+            unread.append(f"{len(others) - limit} more license files: {', '.join(others[limit:][:5])} not read")
+        for path in others[:limit]:
             text = steps.run(f"license file {path}", ctx.gh.file_text, full_name, path, ref)
-            if text:
+            if not (text or "").strip():
+                unread.append(f"{path} could not be read")
+            else:
+                read_license_paths.add(path)
                 ctx.db.put_document(repo.id, "license", path, text, "github:contents", sha=rep.head_sha)
                 rep.files_read.append(path)
                 findings += _text_findings(text, path, copyright_lines(text))
@@ -191,7 +201,6 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
                 notices.append(path)
 
         manifests = []
-        private_npm: set[str] = set()
         for path in sorted(info.manifests, key=lambda p: (p.count("/"), p))[:6]:
             text = steps.run(f"manifest {path}", ctx.gh.file_text, full_name, path, ref)
             if not text:
@@ -201,10 +210,7 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
             m = parse_manifest(path, text)
             if m:
                 manifests.append(m)
-                if path.endswith("package.json") and package_json_private(text):
-                    private_npm.add(path)
         rep.manifests = manifests
-        rep.package_names = package_names(manifests, full_name, private_npm)
         spdx, m = manifest_license(manifests)
         if spdx and m:
             findings.append(LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="manifest",
@@ -217,32 +223,45 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
     # resolve one verdict from every finding
     rep.licenses = findings
     verdict = resolve_license(findings)
-    if license_failure and verdict.license_class == LicenseClass.NONE:
-        # absence of findings is not evidence of "no license" when the license call failed
-        verdict = LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source="none",
-                                 confidence=0.3, copyright_lines=verdict.copyright_lines,
-                                 notes=f"license endpoint failed ({license_failure[:120]}); no license "
-                                       "evidence either way, check by hand")
+    if lic and not read_license_paths and not unread:
+        unread.append(f"{lic.get('path') or 'LICENSE'} could not be read")
+    if not read_license_paths:
+        if license_failure:
+            unread.insert(0, f"license endpoint failed ({license_failure[:120]})")
+        if repo_spdx in ("NOASSERTION", "OTHER"):
+            unread.append(f"GitHub's record of this repo says {repo_spdx}, a license it can't name")
+    if info is None and verdict.license_class == LicenseClass.PERMISSIVE:
+        unread.append("the file list could not be read, so there may be more license files")
+    # a failed read is no evidence of "no license", and no proof of an open one either
+    if unread and verdict.license_class in (LicenseClass.NONE, LicenseClass.PERMISSIVE):
+        says = f"{verdict.source} say {verdict.spdx}" if verdict.spdx else "no license evidence either way"
+        verdict = LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source="none", confidence=0.3,
+                                 copyright_lines=verdict.copyright_lines, file_path=verdict.file_path,
+                                 notes="; ".join([*unread, says]) + "; check it by hand")
     if notices:
         verdict.notes = (verdict.notes + "; " if verdict.notes else "") + "NOTICE file(s): " + ", ".join(notices)
     rep.license = verdict
     ctx.db.put_fact(repo.id, "license_verdict", verdict.model_dump(), "puzzle:read")
+
+    # 5. whose packages are these? Only proven names go further
+    steps.run("package identity", attach, ctx, rep)
     if rep.package_names:
         ctx.db.put_fact(repo.id, "package_names", rep.package_names, "puzzle:read")
 
-    # 5. OSV advisories
+    # 6. OSV advisories
     if (ctx.cfg.get("external", {}) or {}).get("osv", True) and rep.package_names:
         vulns = steps.run("osv", osv_vulns, ctx, rep)
         if vulns is not None:
             rep.vulns = vulns
             ctx.db.put_fact(repo.id, "osv_vulns", vulns, "osv.dev")
 
-    # 6. package registry status: maintainers can deprecate a package without archiving the repo
+    # 7. package registry status: maintainers can deprecate a package without archiving the repo
     if (ctx.cfg.get("external", {}) or {}).get("registry_status", True) and rep.package_names:
         status = steps.run("registry", registry_status, ctx, rep)
         if status:
             rep.registry = status
             ctx.db.put_fact(repo.id, "registry_status", status, "registry")
+    rep.registry = rep.registry | malware_status(rep)
 
     rep.tokens_estimate = len(rep.model_dump_json(exclude={"tokens_estimate", "fetched_at"})) // 4
     return rep
@@ -279,15 +298,16 @@ def _license_endpoint_failure(ctx: Context, full_name: str) -> str | None:
     return f"license endpoint returned HTTP {resp.status}"
 
 
-def _text_findings(text: str, path: str, cr: list[str]) -> list[LicenseFinding]:
-    found = match_license_texts(text)
-    if not found:
+_CODE_FILE = re.compile(r"\.(?:[cm]?[jt]s|py|rb|sh|go|rs|java|json|ya?ml|toml)$", re.I)  # license-update.mjs is a script
+_COPYRIGHT_FILE = re.compile(r"(?:^|/)copyright(?:\.\w+)?$", re.I)  # often only names
+
+
+def _text_findings(text: str, path: str, cr: list[str], claimed: str | None = None) -> list[LicenseFinding]:
+    spdx, conf, notes = read_license_text(text, claimed)
+    if spdx is None or _CODE_FILE.search(path):
         return []
-    spdx, conf = found[0]
-    notes = ""
-    if len(found) > 1:
-        notes = "file also contains: " + ", ".join(s for s, _ in found[1:])
-        conf = min(conf, 0.6)
+    if spdx == "NOASSERTION" and claimed is None and _COPYRIGHT_FILE.search(path):
+        return []
     return [LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="license-file-match",
                            confidence=conf, copyright_lines=cr, file_path=path, notes=notes)]
 
@@ -389,10 +409,10 @@ def _deep_read(ctx: Context, rep: ReadReport, info, findings: list[LicenseFindin
                 and "/" in f["path"] and _is_vendored(f["path"])][:10]
     for p in vendored:
         text = read_text(clone, p, max_bytes=60000) or ""
-        found = match_license_texts(text)
-        spdx = found[0][0] if found else "NOASSERTION"
+        spdx, conf, _ = read_license_text(text)
+        spdx = spdx or "NOASSERTION"
         findings.append(LicenseFinding(spdx=spdx, license_class=classify_spdx(spdx), source="vendored-license",
-                                       confidence=found[0][1] if found else 0.3, file_path=p,
+                                       confidence=conf or 0.3, file_path=p,
                                        copyright_lines=copyright_lines(text, 2),
                                        notes=f"applies to {p.rsplit('/', 1)[0]}/ only"))
 
@@ -503,25 +523,58 @@ def registry_status(ctx: Context, rep: ReadReport) -> dict[str, str]:
     out: dict[str, str] = {}
     for eco, name in rep.package_names.items():
         if eco == "npm":
-            data = ctx.fetcher.get_json(f"https://registry.npmjs.org/{urllib.parse.quote(name, safe='@')}/latest",
-                                        cache_kind="other")
+            data = ctx.fetcher.get_json(registry_url(eco, name), cache_kind="other")
             msg = (data or {}).get("deprecated")
             if msg:
                 out[f"npm:{name}"] = f"deprecated: {str(msg)[:200]}"
         elif eco == "pypi":
-            data = ctx.fetcher.get_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/json", cache_kind="other")
+            data = ctx.fetcher.get_json(registry_url(eco, name), cache_kind="other")
             classifiers = ((data or {}).get("info") or {}).get("classifiers") or []
             if any("Development Status :: 7 - Inactive" in c for c in classifiers):
                 out[f"pypi:{name}"] = "inactive: classifier 'Development Status :: 7 - Inactive'"
     return out
 
 
-def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
-    """Known advisories for the repo's packages (all versions), newest first.
+def _semver(v: str) -> tuple | None:
+    """Sort key of a semantic version (1.2.0-beta.3 < 1.2.0), or None."""
+    m = re.match(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$", v.strip())
+    if not m:
+        return None
+    pre = tuple((0, int(x), "") if x.isdigit() else (1, 0, x) for x in m[4].split(".")) if m[4] else ()
+    return int(m[1]), int(m[2] or 0), int(m[3] or 0), not pre, pre
 
-    Marks advisories that list the manifest's current version as affected."""
+
+def _affects(version: str, affected: dict) -> bool:
+    """Does an OSV `affected` entry cover this version? npm, Go and crates.io entries mostly give
+    ranges and no version list; PyPI entries list every version."""
+    if version in (affected.get("versions") or []):
+        return True
+    v = _semver(version)
+    for r in affected.get("ranges") or []:
+        if v is None or r.get("type") != "SEMVER":
+            continue
+        start = None
+        for e in r.get("events") or []:
+            if "introduced" in e:
+                start = _semver(str(e["introduced"]))
+                continue
+            end = _semver(str(e.get("fixed") or e.get("last_affected") or ""))
+            if start is not None and end is not None and start <= v and (v < end or "fixed" not in e and v == end):
+                return True
+            start = None
+        if start is not None and v >= start:
+            return True
+    return False
+
+
+def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
+    """Known advisories for the repo's packages (all versions): those that hit the current version
+    first, marked, then newest first. Current means what an install fetches: the registry's latest.
+    The repo's own manifest says nothing about a version pushed from a stolen account. It is used
+    only when the registry's version isn't known."""
     out: list[str] = []
-    versions = {m.ecosystem: m.version for m in rep.manifests if m.version}
+    versions = {(m.ecosystem, m.package_name): m.version for m in rep.manifests if m.version}
+    versions |= {(i.ecosystem, i.name): i.version for i in rep.identities or [] if i.version}
     for eco, name in rep.package_names.items():
         osv_eco = OSV_ECOSYSTEM.get(eco)
         if not osv_eco or eco == "swiftpm":
@@ -531,14 +584,27 @@ def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:
         if not resp.ok:
             raise RuntimeError(f"OSV HTTP {resp.status}")
         vulns = (resp.json() or {}).get("vulns") or []
-        vulns.sort(key=lambda v: v.get("published") or v.get("modified") or "", reverse=True)
-        cur = versions.get(eco)
+        cur = versions.get((eco, name))
+
+        def now(v: dict, cur=cur) -> bool:
+            return bool(cur) and any(_affects(cur, a) for a in v.get("affected", []))
+        vulns.sort(key=lambda v: (now(v), now(v) and str(v.get("id")).startswith("MAL-"),
+                                  v.get("published") or v.get("modified") or ""), reverse=True)
         for v in vulns[:limit]:
             ids = [v.get("id", "?")] + [a for a in v.get("aliases", []) if a.startswith("CVE-")][:1]
-            affected_now = bool(cur) and any(cur in (a.get("versions") or []) for a in v.get("affected", []))
             summary = (v.get("summary") or v.get("details") or "").split("\n")[0][:90]
-            tag = f" [affects {cur}]" if affected_now else ""
-            out.append(f"{eco}:{name} {' / '.join(ids)}: {summary}{tag}")
+            out.append(f"{eco}:{name} {' / '.join(ids)}: {summary}" + (f" [affects {cur}]" if now(v) else ""))
         if len(vulns) > limit:
             out.append(f"{eco}:{name}: +{len(vulns) - limit} older advisories")
+    return out
+
+
+def malware_status(rep: ReadReport) -> dict[str, str]:
+    """Packages whose current version OSV lists as malicious (MAL- ids), in the form of `registry_status`:
+    either rules out depending on the package."""
+    out: dict[str, str] = {}
+    for line in rep.vulns:
+        m = re.match(r"^(\S+) (MAL-[\w-]+).* \[affects ([^\]\s]+)\]$", line)
+        if m:
+            out[m[1]] = f"malware: version {m[3]}, the one an install fetches now, is listed as malicious ({m[2]})"
     return out

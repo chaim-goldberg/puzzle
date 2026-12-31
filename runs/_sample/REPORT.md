@@ -4,6 +4,8 @@ Run `20261215-120000-music-mapper-engine` · 2026-12-15 · plan `plans/music-map
 
 **7 pieces: 3 depend · 1 copy · 1 adapt · 1 reference · 1 build**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `musicbrainz` | Query the MusicBrainz API from Python | small, focused | **depend** | `alastair/python-musicbrainzngs` ★ 305 | BSD-2-Clause | `metabrainz/picard` |
@@ -26,7 +28,7 @@ Why it matters: Artist, release and recording ids anchor every other lookup.
 
 musicbrainzngs is the standard Python binding for the MusicBrainz web service and already handles rate limiting and the XML schema. It sits below the 500-star floor for small pieces, but the floor is soft and nothing else is a library. Picard is an application, GPL, and only useful as a reference for which endpoints it calls.
 
-Install: `uv add musicbrainzngs`
+Install: `uv add musicbrainzngs` (unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing)
 
 **License consequence:** GitHub reports NOASSERTION; the COPYING file matches BSD-2-Clause and one file carries an ISC header. Both are permissive, so depending on it is fine; record both.
 

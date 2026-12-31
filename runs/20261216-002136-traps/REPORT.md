@@ -4,6 +4,8 @@ Run `20261216-002136-traps` · 2026-12-16 · plan `examples/pieces/traps.yaml` �
 
 **7 pieces: 3 depend · 4 build**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `t1` | Make HTTP requests from a Node.js service | commodity | **depend** | `axios/axios` ★ 109k | MIT | `nodejs/undici` |
@@ -43,7 +45,7 @@ Install: `npm i axios`
 | fit | 0.83 | 0.35 | lexical 0.51 (matched http, client); search rank #4 -&gt; 0.52; LLM 3/3: Promise-based HTTP client explicitly built for browser and Node.js. |
 | health | 0.90 | 0.2 | last push 1d ago; 713 contributors; latest release 14d ago; n/a (neutral): issues |
 | popularity | 1.00 | 0.15 | 109,427 stars, above the 500 floor for this size |
-| adoption | 0.93 | 0.1 | 183,671 dependents of npm:axios@1.22.0; OpenSSF scorecard 7.7/10; published as npm:axios |
+| adoption | 0.93 | 0.1 | 183,671 dependents of the npm package deps.dev links to it; OpenSSF scorecard 7.7/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.60 | 0.1 | last 38 stars over 1.18 days (31.35/day, peak window 5.6x), 74 forks in the same feed; 2/8 sampled stargazers are new empty accounts (some) |
 
@@ -91,7 +93,7 @@ Install: `npm i dayjs`
 | fit | 0.87 | 0.35 | lexical 0.39 (matched date, format); search rank #1 -&gt; 1.00; LLM 3/3: Small, popular date library with parsing and formatting as core features. |
 | health | 0.84 | 0.2 | last push 1d ago; 358 contributors; issues closed in ~1082d (median of 5); latest release 121d ago |
 | popularity | 1.00 | 0.15 | 48,619 stars, above the 500 floor for this size |
-| adoption | 0.86 | 0.1 | 93,293 dependents of npm:dayjs@1.11.23; OpenSSF scorecard 5.2/10; published as npm:dayjs |
+| adoption | 0.86 | 0.1 | 93,293 dependents of the npm package deps.dev links to it; OpenSSF scorecard 5.2/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.072 forks per star looks normal (weak check) (only 0 stars in the recent events feed) |
 
@@ -134,7 +136,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.93 | 0.35 | lexical 0.64 (matched fuzzy, string, match); search rank #1 -&gt; 1.00; LLM 3/3: Rapid fuzzy string matching in Python with many similarity metrics. |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -319,8 +321,8 @@ Checking whether a number is even is a one-line expression, `n % 2 === 0` (or `N
 | read | 0 | 0 | 10 | 135 | 0 | 0 / 0 | 9.5 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 37 | 0 | 0 / 0 | 0.0 |
-| **total** | **20** | **85** | **57** | **276** | **21** | **75,065 / 24,770** | **163.5** |
+| verify | 0 | 0 | 0 | 9 | 0 | 0 / 0 | 0.0 |
+| **total** | **20** | **85** | **57** | **248** | **21** | **75,065 / 24,770** | **163.6** |
 
 GitHub responses: 6.5 MB raw, trimmed to 40 KB before anything reached a model.
 
