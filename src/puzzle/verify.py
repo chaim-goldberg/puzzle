@@ -50,7 +50,7 @@ from .models import (
     VerifyResult,
 )
 from .net import RecordedTransport
-from .prose import CUT, GONE
+from .prose import CUT, GONE, Prose
 
 COPYLEFT = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT}
 COPYLEFT_RULE = "verify: transitive copyleft"
@@ -212,12 +212,14 @@ def _dependencies(warning: str) -> list[str]:
 
 
 def _already_warned(d: Decision, warning: str) -> bool:
-    """Does the decision's trace hold this copyleft warning? One from a saved run may have been cut short by prose.py."""
-    now = _dependencies(warning)
+    """Does the decision's trace hold this copyleft warning? In a saved run prose.py may have cut it short: then
+    it is the same one if it starts the same and this one is cut short there too."""
+    now, kept = _dependencies(warning), _dependencies(Prose().text(warning))
     for step in d.rule_trace:
         if step.rule == COPYLEFT_RULE:
             then = _dependencies(step.effect)
-            if now[:len(then)] == then if CUT in step.effect or step.effect == GONE else set(now) <= set(then):
+            cut = CUT in step.effect or step.effect == GONE
+            if now[:len(then)] == then and then[:len(kept)] == kept if cut else set(now) <= set(then):
                 return True
     return False
 

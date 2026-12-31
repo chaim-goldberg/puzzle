@@ -166,7 +166,7 @@ def _safe_repo(repo: str) -> bool:
 
 
 def _shown(text: str) -> str:
-    """A stranger's repo, folder or file name in a report: nothing in it can start a new line, code or a link."""
+    """A stranger's repo, folder or file name in a report: nothing in it can start a new line, a code block, a table cell or HTML."""
     return re.sub(r"[^\w .,+@():/-]+", "?", text)
 
 

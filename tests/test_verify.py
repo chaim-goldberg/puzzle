@@ -189,6 +189,23 @@ def test_a_run_from_before_reruns_without_a_second_warning(synth_ctx, tmp_path, 
         assert store.file("decisions.json").read_text() == before
 
 
+@pytest.mark.parametrize("earlier,flagged,again", [
+    (["npm 2.0"], ["npm 2.0"], []),  # prose.py leaves nothing of this name: still the same warning
+    (["npm 2.0"], ["gpldep 2.0"], ["depend (review)"]),
+    (["a 1", "npm 2.0"], ["a 1", "npm 2.0"], []),
+    (["a 1", "npm 2.0"], ["a 1", "gpldep 2.0"], ["depend (review)"]),
+])
+def test_a_warning_that_was_cut_short_hides_no_other_one(earlier, flagged, again):
+    from puzzle.prose import Prose
+
+    v, w = ([_check(flagged=[f"{x}: GPL-3.0 (strong_copyleft)" for x in names])] for names in (earlier, flagged))
+    dr = DecisionResult(decisions=[_depend("p")])
+    apply_verify(dr, VerifyResult(packages=v))
+    saved = Prose().clean(dr)
+    assert saved != dr
+    assert [c.after for c in apply_verify(saved, VerifyResult(packages=w))] == again
+
+
 def test_unknown_registry_answer_changes_nothing():
     chk = PackageCheck(piece_id="p", ecosystem="pypi", package="x", piece_ids=["p"], published=None)
     dr = DecisionResult(decisions=[_depend("p")])
