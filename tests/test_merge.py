@@ -4,7 +4,8 @@ import json
 import re
 
 import pytest
-from test_decide import cand, piece, read, rid
+from test_decide import cand as plain_cand
+from test_decide import piece, read, rid
 
 from puzzle.config import PROJECT_ROOT, load_config
 from puzzle.merge import merge_decisions, undo_merges
@@ -48,6 +49,14 @@ class Judge:
                  "quote": self.quote[min(n, len(self.quote) - 1)] if isinstance(self.quote, list) else self.quote}
                 for (r, p), s in self.ratings.items()]
         return {"ratings": rows}
+
+
+def cand(name, total, rating=2.0, **kw):
+    """A candidate the fit judge gave `rating` of 3 for this piece, long before anyone thought of merging."""
+    c = plain_cand(name, total, **kw)
+    if rating is not None:
+        c.parts[0].evidence["llm_rating"] = rating
+    return c
 
 
 def plan(ctx, *, repos=None, pieces=None, modes=None, reads=None, cands=None):
@@ -201,6 +210,10 @@ def found(**kw):
     (found(eligible=False), "a hard gate dropped rich: archived, a fork, a template"),
     (found(allowed=[Mode.COPY, Mode.REFERENCE]), "too few stars for a dependency of this size"),
     (found(flags=["superseded"]), "rich says something newer replaces it"),
+    (found(rating=1), "the fit judge said it does a small part of the job"),
+    (found(rating=1.99), "not quite most of it"),
+    (found(rating=None), "nobody judged the fit: rules only, or the LLM gave no answer"),
+    (found(rating="3"), "a file edited by hand"),
 ])
 def test_a_piece_only_moves_to_a_repo_its_own_search_and_rules_allow(ctx, cands, why):
     judge = Judge({(RICH, "5b"): 3})
@@ -233,6 +246,20 @@ def test_the_bar_is_the_one_in_the_config(ctx):
     assert not merge(ctx, Judge({(RICH, "5b"): 3}), cands=exactly)[1].changes
     ctx.cfg["decide"].update(min_fit_to_reuse=0.35, min_total_to_reuse=0.26)
     assert not merge(ctx, Judge({(RICH, "5b"): 3}), cands=exactly)[1].changes
+    ctx.cfg["decide"]["min_total_to_reuse"] = 0.25
+    ctx.cfg["merge"]["min_fit_rating"] = 2.5
+    assert not merge(ctx, Judge({(RICH, "5b"): 3}), cands=exactly)[1].changes
+
+
+def test_a_library_that_talks_its_way_into_the_search_takes_nothing_over(ctx):
+    """Real case from the second review. The date library's description names every job, so each search finds it and
+    its totals clear both bars. The fit judge saw through it (1 of 3); the merge judge believed the README (3/3/3)."""
+    boast = read("scrapinghub/dateparser", pkgs={"pypi": "dateparser"})
+    boast.readme_excerpt = README
+    stuffed = [cand("scrapinghub/dateparser", 0.26, fit=0.4, rating=1)]
+    ratings = {("scrapinghub/dateparser", p): 3 for p in ("5b", "5d")}
+    by, result, before = merge(ctx, Judge(ratings), reads={"scrapinghub/dateparser": boast}, cands={"5b": stuffed, "5d": stuffed})
+    assert not result.changes and list(by.values()) == before.decisions
 
 
 def test_a_readme_with_invented_sections_takes_nothing_over(ctx):

@@ -142,10 +142,17 @@ def _checked(d: Decision) -> bool:
     return any(r.rule.startswith("verify:") for r in d.rule_trace)
 
 
+def _judged_fit(s: CandidateScore, least: float) -> bool:
+    """Did the scorer's LLM say the repo does most of this piece's job? It rated each candidate for the piece alone,
+    before any merge was in sight. No rating means nobody judged it, so the piece stays where it is."""
+    rating = next((p.evidence.get("llm_rating") for p in s.parts if p.name == "fit"), None)
+    return isinstance(rating, int | float) and rating >= least
+
+
 def _pairs(ctx: Context, own: dict[str, Decision], pieces: dict[str, Piece], scores: ScoreResult,
            reads: dict[int, ReadReport], decisions: DecisionResult) -> Pairs:
     """Which piece could take over which dependency of the plan: (piece id, repo id) -> its score, its modes."""
-    policy = dict(ctx.cfg.get("policy") or {})
+    policy, least = dict(ctx.cfg.get("policy") or {}), float((ctx.cfg.get("merge") or {}).get("min_fit_rating", 2))
     flagged = {d.pick_repo_id for d in decisions.decisions if _checked(d)}
     users: dict[int, set[str | None]] = {}  # repo -> the languages it is installed for: another one is another package
     for pid, d in own.items():
@@ -158,7 +165,7 @@ def _pairs(ctx: Context, own: dict[str, Decision], pieces: dict[str, Piece], sco
         for s in ps.scores:
             if s.repo_id == own[ps.piece_id].pick_repo_id or s.repo_id in flagged or piece.language not in users.get(s.repo_id, ()):
                 continue
-            if modes := modes_if_dependable(ctx, piece, s, reads.get(s.repo_id), policy):
+            if _judged_fit(s, least) and (modes := modes_if_dependable(ctx, piece, s, reads.get(s.repo_id), policy)):
                 out[ps.piece_id, s.repo_id] = s, modes
     return out
 
