@@ -232,14 +232,18 @@ CODE_RULES = {
                "need. No top-level code.",
 }
 PLACE = ("It runs once per case on a bare machine: no network, no display, no browser, no other services, only this "
-         "package and what it installs. Temporary files are fine. No paths under /home or /Users.")
+         "package and what it installs. Temporary files are fine. No paths in anyone's home folder or on a named disk. Any "
+         "mail address ends in @example.com.")
 
 _NOT_MODULES = {"setup", "conftest", "test", "tests", "testing", "doc", "docs", "example", "examples", "bench",
                 "benchmark", "benchmarks", "scripts", "tools", "tasks", "noxfile", "versioneer"}
 _MODULE = re.compile(r"(?:(?:src|lib|python|py)/)?([A-Za-z_]\w*)(?:/__init__)?\.pyi?")
 _LIBRARY = re.compile(r"\.library\s*\(\s*name\s*:\s*\"([^\"]+)\"[^\[\]]*?targets\s*:\s*\[([^\]]*)\]")
 _RELEASE = re.compile(r"v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?)")
-_HOME = re.compile(r"(?i)(?:/Users|/home)/\w|[A-Z]:\\+Users\\")
+_START = r"(?:(?<![\w.~])|(?<=\\[nrt]))"  # of a path, also right after the \n in a string of code
+_HOME = re.compile(rf"(?i)(?:/Users|/home)/\w|[A-Z]:\\+Users\\|{_START}(?:~[\w.-]*/[\w.]|/Volumes/\w)|\$\{{?HOME\}}?/\w")
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@((?:[\w-]+\.)+[^\W\d_]{2,})")
+_NOBODY = re.compile(r"(?i)(?:.*\.)?(?:example\.(?:com|net|org)|example|test|invalid|localhost)")  # RFC 2606: domains nobody can own
 _TOKEN = re.compile(r"\b(?:sk-|gh[a-z]_|github_pat_|xox[a-z]-)[\w-]{8,}")
 
 
@@ -316,7 +320,9 @@ def private_text(text: str) -> str | None:
     """What a public spec must not hold, if `text` holds it."""
     user = Path.home().name
     if _HOME.search(text):
-        return "a home folder path"
+        return "the path of a home folder or a named disk"
+    if not all(_NOBODY.fullmatch(m.group(1)) for m in _EMAIL.finditer(text)):
+        return "an email address"
     if _TOKEN.search(text):
         return "something that looks like a token"
     if (len(user) > 2 and user.lower() not in ("root", "user", "home", "admin", "runner")

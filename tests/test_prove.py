@@ -330,6 +330,40 @@ def test_a_bad_test_is_refused_and_counts_as_no_test(one, bad, why):
     assert why in one.result.rows[0].note
 
 
+@pytest.mark.parametrize("text,held", [
+    ("~/clients/acme/x.md", "folder"), ("open ~/x", "folder"), ("'~/.ssh/id'", "folder"), ("~pat/x", "folder"), ("file:///Volumes/Work/acme", "folder"),
+    ("/Volumes/Work/acme", "folder"), ("/volumes/work", "folder"), ("$HOME/clients", "folder"), ("${HOME}/clients", "folder"),
+    (r"a\n~/x", "folder"), (r"a\t/Volumes/Work", "folder"),
+    ("jo.doe+x@acme-corp.co.uk", "email"), ("<jo@acme.io>", "email"), ("mailto:jo@acme.io", "email"), ("J\u00f6@b\u00fccher.de", "email"),
+    ("jo@example.com.acme.io", "email"), ("jo@notexample.com", "email"),
+])
+@pytest.mark.parametrize("where", ["input", "expected", "code", "because"])
+def test_private_places_and_addresses_never_reach_a_spec(one, where, text, held):
+    one.plan(Writer(answer(code=f"{CODE}# {text}\n") if where == "code" else answer(cases=[case(**{where: f"see {text}"}), case("0", "1")])))
+    j = jobs(one)["retry"]
+    assert (j.cannot, j.code) == ("no-test", None) and held in one.result.rows[0].note
+    j.piece_id = text  # and the last check before writing says so too
+    one.result.rows[0].job, one.result.rows[0].smoke = j, prove.WAITING
+    with pytest.raises(prove.ProveError, match=held):
+        one.spec()
+
+
+@pytest.mark.parametrize("text", [
+    "a ~ b", "about ~5 seconds", "~/", "x = ~y / 2", "a~/b", "1.2.3~rc/x", "https://x.org/Volumes", "volumes/data", "/Volumes", "HOME/x",
+    "user@example.com", "a.b@mail.example.org", "jo@example.net", "x@y.test", "x@host.invalid", "me@localhost", "https://x.org/volumes/1", "a @ b.T", "@app.get",
+])
+def test_made_up_addresses_and_plain_signs_may_stay(one, text):
+    """A package that checks addresses needs some to check."""
+    one.plan(Writer(answer(cases=[case(f"see {text}"), case("0", "1")])))
+    assert jobs(one)["retry"].cases[0].input == f"see {text}"
+
+
+def test_the_llm_is_told_which_addresses_it_may_use(one):
+    llm = Writer(answer())
+    one.plan(llm)
+    assert "example.com" in llm.prompts[0]
+
+
 def test_the_login_name_never_reaches_a_spec(one, monkeypatch):
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/elsewhere/pat.example")))
     one.plan(Writer(answer(code=CODE + "# written by Pat.Example")))
