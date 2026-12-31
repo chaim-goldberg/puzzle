@@ -73,35 +73,6 @@
       "key": "14d649fee2e453ed0ef31705bc2fc7b37fb86121c682e6353cdd9b0a3247ed6b"
     },
     {
-      "piece_id": "argument-parsing",
-      "pick": "apple/swift-argument-parser",
-      "sha": "6a52f3251125d74daf04fcbd5e6f08a75d074382",
-      "runner": "macos",
-      "template": "swiftpm",
-      "name": "apple/swift-argument-parser",
-      "version": "1.8.2",
-      "constraints": [],
-      "product": "ArgumentParser",
-      "import_name": "ArgumentParser",
-      "code": "import ArgumentParser\n\nstruct Add: ParsableArguments {\n    @Argument var numbers: [Int] = []\n}\n\nfunc use(_ input: String) throws -> String {\n    let parsed = try Add.parse(input.split(separator: \" \").map(String.init))\n    return String(parsed.numbers.reduce(0, +))\n}\n",
-      "cases": [
-        {
-          "input": "1 2 3",
-          "expected": "6",
-          "tolerance": null
-        },
-        {
-          "input": "10 20",
-          "expected": "30",
-          "tolerance": null
-        }
-      ],
-      "expected_from": "True by construction: sums of the numbers passed in.",
-      "cannot": null,
-      "own": "none",
-      "key": "685364672ed427b9faf2984b3db9a7f1c32c2ae4d8366383aaa44fa83ed69ef4"
-    },
-    {
       "piece_id": "mac-ui-automation",
       "pick": "vercel-labs/agent-desktop",
       "sha": "6c6c965c00d4f96180b9a8bbf56e03994d8d7a46",

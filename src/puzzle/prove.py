@@ -86,6 +86,13 @@ def script_hash() -> str:
 # ---------------------------------------------------------------------------
 
 
+class Cannot(NamedTuple):
+    """Why there is no smoke test: one of the runner's reasons, and the same in plain words."""
+
+    reason: str
+    words: str
+
+
 class Target(NamedTuple):
     """The package a decision stands for today, by the same rules as its install command (identity.py)."""
 
@@ -96,7 +103,7 @@ class Target(NamedTuple):
     version: str | None = None  # None for Swift: only the plan looks up a release
     constraints: tuple[str, ...] = ()
     own: str = "none"
-    cannot: tuple[str, str] | None = None  # (reason, in words) when no smoke test is possible
+    cannot: Cannot | None = None  # when no smoke test is possible
 
 
 def _follows(field: str, value: Any) -> bool:
@@ -117,24 +124,33 @@ def _pins(verify: VerifyResult | None) -> dict[str, str]:
 def _own_tests(template: str, language: str | None, read: ReadReport) -> str:
     at_root = [m.ecosystem for m in read.manifests if "/" not in m.path]
     wanted = [template] if template != "none" else [ECOSYSTEM_BY_LANGUAGE.get((language or "").lower()), *at_root]
-    return next((OWN_TESTS[e] for e in wanted if e in at_root and e in OWN_TESTS), "none")
+    own = next((OWN_TESTS[e] for e in wanted if e in at_root and e in OWN_TESTS), "none")
+    return own if own != "swift-test" or _mac_runs() else "none"
+
+
+def _mac_runs() -> bool:
+    """Not yet: what a Package.swift leaves running could spoil other picks' results. The runner refuses it as well."""
+    return "macos" in runner().PICKS_ON
 
 
 def target_of(decision: Decision, language: str | None, read: ReadReport | None, pins: dict[str, str],
-              own_tests: bool = True) -> Target | str:
-    """The target, or a sentence on why a spec can't hold this decision."""
+              own_tests: bool = True) -> Target | Cannot:
+    """The target, or why a spec can't hold this decision."""
     if not decision.pick:
-        return "no repo was picked, so there is nothing to run"
+        return Cannot("no-package", "no repo was picked, so there is nothing to run")
     if read is None or not read.head_sha or not _follows("sha", read.head_sha):
-        return "the commit to test isn't known; rerun from read"
+        return Cannot("unknown", "the commit to test isn't known; rerun from read")
     if not _follows("piece_id", decision.piece_id) or not _follows("pick", decision.pick):
-        return "its id or repo name can't go into a job"
+        return Cannot("no-runner", "its id or repo name can't go into a job")
     package = install_target(language, decision.pick, read)
     if package is None:
-        found = Target(decision.pick, read.head_sha, cannot=("no-package", why_no_package(language, read)))
+        found = Target(decision.pick, read.head_sha, cannot=Cannot("no-package", why_no_package(language, read)))
     elif package.ecosystem not in OWN_TESTS:
         found = Target(decision.pick, read.head_sha,
-                       cannot=("unsupported", f"the prover can't install {package.ecosystem} packages"))
+                       cannot=Cannot("no-runner", f"Puzzle doesn't run {package.ecosystem} packages yet"))
+    elif package.ecosystem == "swiftpm" and not _mac_runs():
+        found = Target(decision.pick, read.head_sha, cannot=Cannot(
+            "no-runner", "Puzzle doesn't run Swift packages yet: one could leave a program running that spoils other results"))
     elif package.ecosystem == "swiftpm":  # installs from the repo itself
         found = Target(decision.pick, read.head_sha, "swiftpm", decision.pick)
     else:
@@ -145,12 +161,12 @@ def target_of(decision: Decision, language: str | None, read: ReadReport | None,
             constraints = tuple(pins.values()) if pinned else (f"{package.name}=={version}",)
         found = Target(decision.pick, read.head_sha, eco, package.name, version, constraints)
         if not version:
-            found = found._replace(cannot=("unsupported", "its exact version isn't known; rerun from read"))
+            found = found._replace(cannot=Cannot("unknown", "its exact version isn't known; rerun from read"))
     return found._replace(own=_own_tests(found.template, language, read) if own_tests else "none")
 
 
 def targets(cfg: Config, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
-            verify: VerifyResult | None) -> dict[str, Target | str]:
+            verify: VerifyResult | None) -> dict[str, Target | Cannot]:
     language, by_id, pins = {p.id: p.language for p in pieces.pieces}, {r.repo_id: r for r in reads.reports}, _pins(verify)
     return {d.piece_id: target_of(d, language.get(d.piece_id), by_id.get(d.pick_repo_id), pins,  # type: ignore[arg-type]
                                   bool(cfg["prove"]["own_tests"])) for d in decisions.decisions}
@@ -284,7 +300,7 @@ def _swift_release(ctx: Context, read: ReadReport) -> str:
     tag = (ctx.gh.latest_release(read.full_name) or {}).get("tag") or ""
     m = _RELEASE.fullmatch(tag)
     if not m:
-        raise NoTest("it has no release with an exact x.y.z version to install", "unsupported")
+        raise NoTest("it has no release with an exact x.y.z version to install", "unknown")
     return m.group(1)
 
 
@@ -439,19 +455,19 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
 
     def row(d: Decision) -> ProveRow:
         t, note = found[d.piece_id], ""
-        if isinstance(t, str):
-            reason = "unsupported" if d.pick else "no-package"
-            return ProveRow(piece_id=d.piece_id, pick=d.pick, note=t, own=NO_OWN,
-                            smoke=StepResult(outcome="couldnt-run", reason=reason))
+        if isinstance(t, Cannot):
+            return ProveRow(piece_id=d.piece_id, pick=d.pick, note=t.words, own=NO_OWN,
+                            smoke=StepResult(outcome="couldnt-run", reason=t.reason))
         try:
             if t.cannot:
-                raise NoTest(t.cannot[1], t.cannot[0])
+                raise NoTest(t.cannot.words, t.cannot.reason)
             job = write_smoke(ctx, by_piece[d.piece_id], t, by_id[d.pick_repo_id])  # type: ignore[index]
         except NoTest as e:
             note = _said(e)
             job = _job(ctx.cfg, d.piece_id, Target(t.pick, t.sha, own=t.own), cannot=e.reason)
-        return _recall(ctx, ProveRow(piece_id=d.piece_id, pick=d.pick, job=job, note=note, smoke=WAITING,
-                                     own=NO_OWN if job.own == "none" else WAITING))
+        nothing = job.cannot and job.own == "none"  # no machine is needed to say so
+        return _recall(ctx, ProveRow(piece_id=d.piece_id, pick=d.pick, job=job, note=note, own=NO_OWN if job.own == "none" else WAITING,
+                                     smoke=StepResult(outcome="couldnt-run", reason=job.cannot) if nothing else WAITING))
 
     with ThreadPoolExecutor(max_workers=max(1, int(ctx.cfg.get_path("llm.max_parallel", 4)))) as ex:
         rows = list(ex.map(row, decisions.decisions))
@@ -617,11 +633,11 @@ def repair(ctx: Context, result: ProveResult, pieces: PieceSet, decisions: Decis
 # ---------------------------------------------------------------------------
 
 
-def stands(r: ProveRow, t: Target | str | None) -> bool:
+def stands(r: ProveRow, t: Target | Cannot | None) -> bool:
     """Is this row still about the pick, package and version of its decision?"""
     if t is None:
         return False
-    if isinstance(t, str):
+    if isinstance(t, Cannot):
         return r.job is None
     if r.job is None or r.job.pick != t.pick:
         return False
@@ -630,14 +646,14 @@ def stands(r: ProveRow, t: Target | str | None) -> bool:
     return (r.job.template, r.job.name) == (t.template, t.name) and t.version in (None, r.job.version)
 
 
-def _standing(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str]) -> dict[str, ProveRow]:
+def _standing(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> dict[str, ProveRow]:
     """The rows that have a result and still count, by piece."""
     rows = {r.piece_id: r for r in result.rows}
     return {d.piece_id: rows[d.piece_id] for d in decisions.decisions if d.piece_id in rows
             and rows[d.piece_id].smoke.reason != "no-result" and stands(rows[d.piece_id], now.get(d.piece_id))}
 
 
-def unproven(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str]) -> list[str]:
+def unproven(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> list[str]:
     """Decisions with neither pass, fail nor a reason why it couldn't run."""
     known = _standing(decisions, result, now)
     return [d.piece_id for d in decisions.decisions if d.piece_id not in known]
@@ -649,11 +665,11 @@ WORDS = {
     "no-package": "no package to install", "no-test": "no test was written", "no-tests": "none to run",
     "build-failed": "they couldn't be built", "needs-service": "it needs another service", "needs-gui": "it needs a display",
     "needs-browser": "it needs a browser", "timeout": "it ran out of time", "unsupported": "not possible on the test machine",
-    "test-wrong": "our test was wrong", "infra": "the test machine had a problem", "no-result": "no result",
+    "unknown": "its commit or version isn't known", "no-runner": "Puzzle can't test it yet", "test-wrong": "our test was wrong", "infra": "the test machine had a problem", "no-result": "no result",
 }
 
 
-def apply_prove(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str], pcfg: dict) -> DecisionResult:
+def apply_prove(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot], pcfg: dict) -> DecisionResult:
     """The decisions with failed proofs held against them: a risk and a confidence cap, never another pick.
     Returns a copy; a pass or a couldn't-run changes nothing."""
     out, known = decisions.model_copy(deep=True), _standing(decisions, result, now)
@@ -686,7 +702,7 @@ def _verdict(s: StepResult) -> str:
     return "pass" if s.outcome == "pass" else f"{'fail' if s.outcome == 'fail' else 'could not run'}: {WORDS[str(s.reason)]}"
 
 
-def prove_summary(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str]) -> list[str]:
+def prove_summary(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> list[str]:
     """The lines for REPORT.md."""
     known, missing = _standing(decisions, result, now), unproven(decisions, result, now)
     n = Counter(r.smoke.outcome for r in known.values())
@@ -708,7 +724,7 @@ def _step_line(name: str, s: StepResult) -> str:
             + "".join(f", {f}" for f in facts if f) + (f". Output: {code(s.evidence)}" if s.evidence else ""))
 
 
-def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str]) -> str:
+def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> str:
     """PROVE.md. Package output, test code and repo text are untrusted: only ever shown as code."""
     known, rows = _standing(decisions, result, now), {r.piece_id: r for r in result.rows}
     out = ["# Do the picks work?", "", TRUST_NOTE, "",
@@ -718,7 +734,8 @@ def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str
            "| Piece | Pick | Package | Our test | Its own tests |", "|---|---|---|---|---|"]
     for d in decisions.decisions:
         r = known.get(d.piece_id)
-        cells = [_package(r) and code(_package(r)), _verdict(r.smoke), _verdict(r.own)] if r else ["", "no result", ""]
+        own = _verdict(r.own) if r and r.job and r.job.own != "none" else "not run"
+        cells = [_package(r) and code(_package(r)), _verdict(r.smoke), own] if r else ["", "no result", ""]
         out.append(f"| {code(d.piece_id)} | {md(d.pick or 'built by hand')} | {' | '.join(cells)} |")
     for d in decisions.decisions:
         r = known.get(d.piece_id)

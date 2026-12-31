@@ -84,7 +84,7 @@
         "expected_from": {"description": "Where the expected values came from. For people; never used by the runner.", "type": ["string", "null"], "maxLength": 1000},
         "cannot": {
           "description": "Set when the planner already knows a smoke test can't run. The runner records it and skips the smoke test.",
-          "enum": ["no-package", "no-test", "needs-service", "needs-gui", "needs-browser", "unsupported", "test-wrong", null]
+          "enum": ["no-package", "no-test", "needs-service", "needs-gui", "needs-browser", "unsupported", "unknown", "no-runner", "test-wrong", null]
         },
         "own": {"enum": ["pytest", "npm-test", "swift-test", "none"]},
         "key": {"description": "Cache key chosen by the planner; echoed in the result.", "type": "string", "pattern": "^[0-9a-f]{64}$"}
@@ -191,7 +191,7 @@
       "allOf": [
         {"if": {"properties": {"outcome": {"const": "pass"}}}, "then": {"properties": {"reason": {"const": null}}}},
         {"if": {"properties": {"outcome": {"const": "fail"}}}, "then": {"properties": {"reason": {"enum": ["install-failed", "load-failed", "wrong-result", "raised", "tests-failed"]}}}},
-        {"if": {"properties": {"outcome": {"const": "couldnt-run"}}}, "then": {"properties": {"reason": {"enum": ["no-package", "no-test", "no-tests", "build-failed", "needs-service", "needs-gui", "needs-browser", "timeout", "unsupported", "test-wrong", "infra", "no-result"]}}}}
+        {"if": {"properties": {"outcome": {"const": "couldnt-run"}}}, "then": {"properties": {"reason": {"enum": ["no-package", "no-test", "no-tests", "build-failed", "needs-service", "needs-gui", "needs-browser", "timeout", "unsupported", "unknown", "no-runner", "test-wrong", "infra", "no-result"]}}}}
       ]
     }
   }

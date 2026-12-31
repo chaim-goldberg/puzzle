@@ -44,6 +44,7 @@ MAX_RESULT_BYTES = 4096
 TAIL_BYTES = 64_000          # of a command's output, kept for the evidence line
 SETUP_SECONDS = 600          # our own steps: image pull, container start, clone
 LABELS = {"linux": "ubuntu-24.04", "macos": "macos-26"}
+PICKS_ON = ("linux",)        # not macOS: only canary.py runs there until Swift has a user of its own, see README.md
 
 
 class Refused(Exception):
@@ -662,6 +663,13 @@ def only_on_a_hosted_runner() -> None:
         raise Refused("refusing to run third-party code: this isn't a GitHub-hosted runner")
 
 
+def no_picks_on_a_mac(spec: dict) -> None:
+    """A process that a Package.swift starts can outlive our cleanup there, and then reach other picks' results."""
+    for i, job in enumerate(spec["jobs"]):
+        if job["runner"] not in PICKS_ON:
+            raise Refused(f"job {i}: Swift packages aren't run yet, see README.md")
+
+
 def say(index: int, result: dict) -> None:
     parts = [" ".join(filter(None, (name, result[name]["outcome"], result[name]["reason"]))) for name in ("smoke", "own")]
     print(f"job {index}: {'; '.join(parts)}", flush=True)
@@ -678,6 +686,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     try:
         spec = load_spec(args.spec)
+        if not args.seal:
+            no_picks_on_a_mac(spec)
         if args.matrix:
             rows = [{"index": i, "runner": LABELS[job["runner"]]} for i, job in enumerate(spec["jobs"])]
             print("matrix=" + json.dumps({"include": rows}, separators=(",", ":")))

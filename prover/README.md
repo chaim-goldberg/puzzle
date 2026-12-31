@@ -10,7 +10,7 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 | `run_one.py` | runs one job, writes one result. Standard library only |
 | `harness/` | what runs inside the sandbox, and the macOS sandbox rules (`offline.sb`, plus `online.sb` while fetching) |
 | `canary.py`, `canary.json`, `harness/doors.py` | hostile jobs of our own that try to get out, and the check that they really tried |
-| `examples/spec.json` | a small valid spec: one PyPI, one npm, one Swift, one that can't run |
+| `examples/spec.json` | a small valid spec: one PyPI, one npm, one that can't run |
 | `../.github/workflows/prove.yml` | runs a whole spec |
 
 ## Running it
@@ -27,6 +27,9 @@ A green job means "it ran", not "it passed". The verdict is in the result. A spe
 
 `run_one.py` and `canary.py` refuse to run anything unless `GITHUB_ACTIONS` is `true` and `RUNNER_ENVIRONMENT` is
 `github-hosted`. No option lifts that.
+
+**Swift picks don't run yet.** `run_one.py` refuses a spec with a `macos` job, and `puzzle prove plan` marks such picks
+`no-runner`. Only our own canary runs on a Mac, to test the sandbox. "What keeps it contained" says why.
 
 ## The job spec
 
@@ -88,7 +91,8 @@ nothing ran). At most 4 KB. `smoke` and `own` are separate and have the same sha
 **couldnt-run:** `no-package` (none was found, or the registry has no such version for our machine), `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
 own), `build-failed` (own tests couldn't be built or collected),
 `needs-service`, `needs-gui`, `needs-browser`, `timeout`, `unsupported` (wrong platform, missing system
-library, newer Swift), `test-wrong` (our test code or a name in the plan is at fault), `infra` (our machinery, a registry outage,
+library, newer Swift), `unknown` (the plan doesn't know its commit or exact version), `no-runner` (we can't test this kind of
+package yet), `test-wrong` (our test code or a name in the plan is at fault), `infra` (our machinery, a registry outage,
 out of memory), `no-result` (nothing usable came back, or `npm test` printed no test count).
 
 Don't cache `infra`, `timeout` or a `no-result` that `reached` `none`. When reading results back, treat a file that is missing,
@@ -126,10 +130,21 @@ no new privileges, limits on memory and processes. After install the network is 
 loads until Docker confirms the container has none.
 
 **macOS:** every `swift` command runs under our own rules, `harness/offline.sb`, which deny by default: no sockets, no
-sudo, no launchd, no signals to other processes, no reading `/Users`, no writing outside the job's folder. While packages
-are fetched, and only then, `harness/online.sb` adds HTTPS and name lookups. Each outside `Package.swift` runs at that
+sudo, no launchd, no signals to other processes, no reading `/Users`, no writing outside the job's folder. The command that
+fetches packages also gets `harness/online.sb`: HTTPS and name lookups. Each outside `Package.swift` runs at that
 point, which is why SwiftPM's own sandbox isn't used: it lets a manifest read every file, and a manifest can put what it
-read into an address that is fetched next. When a job ends, whatever it left running is found and stopped.
+read into an address that is fetched next.
+
+That is not enough for other people's code, which is why Swift picks are refused:
+
+- A process keeps the rules it started with. One that a `Package.swift` starts while packages are fetched keeps HTTPS
+  while everything after that is built, loaded and used.
+- Leftovers are only stopped when the test ends, by listing all processes and asking macOS about each. One that keeps
+  forking and exiting can be gone each time it is asked about, and then nothing seems to be left.
+- When stopping them fails, the test ends as `infra`, but the upload step still runs. Its environment holds a token, and
+  any process of the same user can read it. With HTTPS that could be enough to upload a made-up result for another pick.
+
+It takes a separate macOS user: then the system keeps the two apart, and everything of that user can be stopped at once.
 
 **The log:** GitHub Actions obeys log lines starting with `::`. So the log only gets job numbers and words from
 our own lists. Tested output is reduced to the `evidence` line in the result.
@@ -154,8 +169,8 @@ While a repo is built the network has to be open (on macOS only HTTPS and name l
   fake its own pass. It can't touch another pick's result.
 - While a package installs, its scripts have a network. On Linux they can reach the runner's own ports and the cloud
   metadata service, as well as the internet; on macOS only port 443. We put no secret on either machine.
-- macOS lets any process read the environment of another process of the same user, and no sandbox rule stops it. So we put
-  no secret in any environment while tested code runs, and leftovers are stopped before the upload step, which has a token.
+- macOS lets any process read the environment of another process of the same user, and no sandbox rule stops it. We put no
+  secret in any environment while the canary runs, but the upload step after it has a token.
 - `code` has to import the package, but it can still ignore it. A person should read a spec before it is pushed.
 - Own tests run offline. A suite that needs the network fails, and that shows as `tests-failed`.
 - An npm test runner that prints its counts in unusual words ends as `no-result`, pass or fail.

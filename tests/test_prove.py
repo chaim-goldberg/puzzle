@@ -115,7 +115,8 @@ class World:
 
 
 @pytest.fixture
-def world(synth_ctx, tmp_path):
+def world(synth_ctx, tmp_path, monkeypatch):
+    monkeypatch.setattr(prove.runner(), "PICKS_ON", prove.runner().PICKS_ON)
     synth_ctx.llm = NoLLM()
     w = World(synth_ctx)
     w.results = tmp_path / "made-up"
@@ -180,6 +181,7 @@ PACKAGE_SWIFT = '''let package = Package(name: "DCLib", products: [
 def swift(world, tag="1.3.0"):
     import base64
 
+    prove.runner().PICKS_ON = ("linux", "macos")  # `world` puts it back
     world.add("colors", "DenDmitriev/DominantColors", "swiftpm", "https://github.com/DenDmitriev/DominantColors", None,
               language="swift")
     fx = world.ctx.fx
@@ -202,8 +204,21 @@ def test_swift_picks_use_the_latest_release_and_a_product_from_package_swift(wor
 def test_swift_without_an_exact_release_cannot_be_tested(world, tag):
     swift(world, tag).plan(Writer(answer()))
     j = jobs(world)["colors"]
-    assert (j.cannot, j.template, j.runner) == ("unsupported", "none", "macos")
+    assert (j.cannot, j.template, j.runner) == ("unknown", "none", "macos")
     assert world.ctx.llm.prompts == []  # no point in asking for a test
+
+
+def test_swift_picks_are_not_run_for_now_and_the_reason_is_plain(world):
+    """A Package.swift could leave something running that outlives cleanup and spoils other picks' results."""
+    swift(world)
+    prove.runner().PICKS_ON = ("linux",)
+    assert prove.runner().PICKS_ON == run_one.PICKS_ON  # what the runner itself says
+    row = world.plan(Writer(answer())).rows[0]
+    assert (row.job.cannot, row.job.template, row.job.own, row.job.runner) == ("no-runner", "none", "none", "linux")
+    assert "Swift" in row.note and world.ctx.llm.prompts == [] and world.spec() is None
+    page = prove.prove_markdown(world.parts[1], world.result, prove.targets(world.ctx.cfg, *world.parts))
+    assert "Puzzle can't test it yet" in page and "doesn't run Swift packages yet" in page
+    assert "not possible on the test machine" not in page and "none to run" not in page
 
 
 # --- picks that can't be tried ----------------------------------------------------------------------
@@ -224,18 +239,17 @@ def test_a_failed_llm_call_is_no_test_with_the_reason(one):
 
 @pytest.mark.parametrize("eco,name,status,want", [
     ("npm", "openscreen", "wrong", "no-package"), ("pypi", None, "confirmed", "no-package"),
-    ("cargo", "agent-core", "confirmed", "unsupported"), ("npm", "Bad Name", "confirmed", "no-package")])
+    ("cargo", "agent-core", "confirmed", "no-runner"), ("npm", "Bad Name", "confirmed", "no-package")])
 def test_a_pick_without_a_testable_package_says_so_and_never_names_a_stranger(world, eco, name, status, want):
     world.add("rec", "getopenscreen/rec", eco, name, language=None, status=status).plan(Writer(answer()))
-    j = jobs(world)["rec"]
-    assert j.cannot == want and world.ctx.llm.prompts == []
-    assert "openscreen" not in world.spec().model_dump_json().replace("getopenscreen/rec", "")
-    assert world.result.rows[0].note
+    row = world.result.rows[0]
+    assert row.job.cannot == want and row.note and world.ctx.llm.prompts == []
+    assert "openscreen" not in world.result.model_dump_json().replace("getopenscreen/rec", "")
 
 
 def test_an_unknown_version_is_not_guessed(world):
     world.add("retry", "jd/tenacity", name="tenacity", version=None).plan(Writer(answer()))
-    assert jobs(world)["retry"].cannot == "unsupported"
+    assert jobs(world)["retry"].cannot == "unknown"
 
 
 def test_the_llm_can_say_the_runner_is_the_wrong_place(one):
@@ -246,14 +260,21 @@ def test_the_llm_can_say_the_runner_is_the_wrong_place(one):
 
 def test_own_tests_can_be_switched_off(one):
     one.ctx.cfg["prove"]["own_tests"] = False
-    one.plan()
+    one.plan(Writer(answer()))
     assert jobs(one)["retry"].own == "none"
 
 
 def test_own_tests_need_a_manifest_at_the_root(world):
     world.add("menu", "kmikiy/SpotMenu", manifest=False, language="swift", mode=Mode.REFERENCE).plan()
-    j = jobs(world)["menu"]
+    j = world.result.rows[0].job
     assert (j.own, j.runner, j.cannot) == ("none", "linux", "no-package")
+
+
+def test_nothing_to_run_means_no_machine_for_it(one):
+    """The answer is known already, so it is written down and not sent out to come back."""
+    one.ctx.cfg["prove"]["own_tests"] = False
+    one.plan()
+    assert one.spec() is None and one.result.rows[0].smoke.reason == "no-test"
 
 
 @pytest.mark.parametrize("change", [{"repo": None, "mode": Mode.BUILD}, {"sha": None}, {"sha": "main"}, {"pid": "2.c x"}])
@@ -262,7 +283,8 @@ def test_a_decision_the_spec_cannot_hold_still_gets_a_row(one, change):
     one.plan()
     assert set(jobs(one)) == {"retry"}
     row = one.result.rows[1]
-    assert row.job is None and row.smoke.outcome == "couldnt-run" and row.smoke.reason != "no-result" and row.note
+    assert row.job is None and row.smoke.outcome == "couldnt-run" and row.note
+    assert row.smoke.reason == {"repo": "no-package", "sha": "unknown", "pid": "no-runner"}[next(iter(change))]
 
 
 def test_a_plan_with_nothing_to_run_has_no_spec(world):
@@ -758,8 +780,8 @@ def test_a_repo_tested_by_its_own_tests_only_is_tied_to_the_commit(one, tmp_path
 # --- what people read -------------------------------------------------------------------------------
 
 def test_the_page_shows_versions_verdicts_tests_and_nothing_live(one, tmp_path):
-    one.add("menu", "kmikiy/SpotMenu", manifest=False, language="swift").add("own", None, mode=Mode.BUILD)
-    one.plan(Writer(answer(cases=[case("a|b `x`", "<img src=x>"), case("0", "1")])))
+    one.add("late", "jd/tenacity").add("own", None, mode=Mode.BUILD)
+    one.plan(Writer(by_piece={"late": answer(), "retry": answer(cases=[case("a|b `x`", "<img src=x>"), case("0", "1")])}))
     one.jobs, one.folder = one.spec(), tmp_path
     put(tmp_path, 0, result_of(one.jobs.jobs[0], step("fail", "raised", evidence="Error: <script>alert(1)</script>"),
                                step("fail", "tests-failed", evidence="3 failed")))
@@ -768,7 +790,7 @@ def test_the_page_shows_versions_verdicts_tests_and_nothing_live(one, tmp_path):
     assert "tenacity" in page and "9.1.0" in page and "raised" in page and "tests-failed" in page
     assert "Actions run `123`" in page and "import tenacity" in page and "By construction" in page
     assert "`Error: <script>" in page and "`<img src=x>`" in page  # only ever inside code
-    assert "menu" in page and "no result" in page.lower() and "own" in page
+    assert "| `late` | jd/tenacity |  | no result |" in page and "| `own` | built by hand |" in page
 
 
 def test_code_with_a_fence_stays_inside_its_block(one):

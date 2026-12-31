@@ -25,7 +25,25 @@ PROVER = ROOT / "prover"
 RUN_ONE = PROVER / "run_one.py"
 HARNESS = PROVER / "harness"
 EXAMPLE = json.loads((PROVER / "examples" / "spec.json").read_text())
-PYPI, NPM, SWIFT, CANNOT = range(4)  # jobs in the example spec
+SWIFT_CODE = """import ArgumentParser
+
+struct Add: ParsableArguments {
+    @Argument var numbers: [Int] = []
+}
+
+func use(_ input: String) throws -> String {
+    let parsed = try Add.parse(input.split(separator: " ").map(String.init))
+    return String(parsed.numbers.reduce(0, +))
+}
+"""
+SWIFT_JOB = {
+    "piece_id": "argument-parsing", "pick": "apple/swift-argument-parser", "sha": "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+    "runner": "macos", "template": "swiftpm", "name": "apple/swift-argument-parser", "version": "1.8.2", "constraints": [],
+    "product": "ArgumentParser", "import_name": "ArgumentParser", "code": SWIFT_CODE,
+    "cases": [{"input": "1 2 3", "expected": "6", "tolerance": None}, {"input": "10 20", "expected": "30", "tolerance": None}],
+    "expected_from": "True by construction: sums of the numbers passed in.", "cannot": None, "own": "none", "key": "68" * 32}
+EXAMPLE["jobs"].insert(2, SWIFT_JOB)  # not in the file: run_one.py refuses Swift picks for now, only the canary gets that far
+PYPI, NPM, SWIFT, CANNOT = range(4)
 
 _mod = importlib.util.spec_from_file_location("run_one", RUN_ONE)
 run_one = importlib.util.module_from_spec(_mod)
@@ -261,6 +279,7 @@ class Fakes:
         monkeypatch.setenv("GITHUB_ACTIONS", "true")
         monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
         monkeypatch.setenv("GITHUB_TOKEN", "not-for-tested-code")
+        monkeypatch.setattr(run_one, "PICKS_ON", ("linux", "macos"))  # the Swift half still has to work, for the canary
         if not spawn:
             monkeypatch.setattr(run_one, "run", self.answer)
 
@@ -973,7 +992,20 @@ def test_matrix_holds_only_integers_and_runner_labels(tmp_path, capsys):
     code, out = _cli(capsys, "--spec", PROVER / "examples" / "spec.json", "--matrix")
     assert code == 0 and out.count("\n") == 1 and out.startswith("matrix=")
     assert json.loads(out.removeprefix("matrix=")) == {"include": [
-        {"index": i, "runner": label} for i, label in enumerate(["ubuntu-24.04", "ubuntu-24.04", "macos-26", "ubuntu-24.04"])]}
+        {"index": i, "runner": "ubuntu-24.04"} for i in range(3)]}
+
+
+@pytest.mark.parametrize("change", [{}, {"own": "swift-test", "cannot": "needs-gui"}])
+def test_a_spec_with_a_swift_pick_is_refused_before_anything_runs(tmp_path, capsys, monkeypatch, change):
+    """What a Package.swift leaves running could spoil other picks' results (README, "macOS")."""
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
+    monkeypatch.setattr(run_one, "run", lambda *a, **k: pytest.fail("ran something"))
+    (tmp_path / "jobs.json").write_text(json.dumps(spec_with(SWIFT, **change)))
+    for mode in (["--matrix"], ["--index", 0, "--out", tmp_path / "r.json"], ["--index", SWIFT, "--out", tmp_path / "r.json"]):
+        code, out = _cli(capsys, "--spec", tmp_path / "jobs.json", *mode)
+        assert code == 2 and "job 2" in out and "Swift" in out and "matrix=" not in out
+    assert not (tmp_path / "r.json").exists()
 
 
 def test_matrix_refuses_a_bad_spec(tmp_path, capsys):
@@ -988,7 +1020,7 @@ def test_unreadable_specs_are_refused(tmp_path, capsys, text):
     assert _cli(capsys, "--spec", tmp_path / "bad.json", "--matrix")[0] == 2
 
 
-@pytest.mark.parametrize("index", ["-1", "4", "99"])
+@pytest.mark.parametrize("index", ["-1", "3", "99"])
 def test_index_must_exist(tmp_path, capsys, index):
     assert _cli(capsys, "--spec", PROVER / "examples" / "spec.json", f"--index={index}", "--out", tmp_path / "r.json")[0] == 2
 
