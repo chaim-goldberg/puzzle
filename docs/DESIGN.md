@@ -490,6 +490,18 @@ What changes one level down:
     memory and this repo's rules to every call. Their answers end up in public files, and a score that depends on
     someone's notes can't be repeated. None of it was found in the committed runs. Answers cached before this are
     not reused.
+83. **Every package check of a pick counts, and the strongest outcome wins** (`verify.py`). One copyleft warning used
+    to hide the checks after it, so a package that isn't published could stay a dependency. The order of the checks no
+    longer matters, `transitive_copyleft: block` works on a run that was only warned before, and a rerun adds nothing twice.
+84. **Install steps for a skill are written as if its author were hostile** (`skills.py`). They get pasted into a shell,
+    and the repo, folder, skill and file names in them are a stranger's. Only letters, digits, space and `. _ - + @ , ( )`
+    may appear, always quoted; anything else, a link in the folder, a file list GitHub cut short, or names a Mac would
+    mix up means no steps, and the report says why. So a harmless folder called `R&D` gets none either. The steps are one
+    command that stops at the first failure. For a plugin marketplace, only the line that adds it is printed. Tests really
+    paste the steps into zsh and bash, in a throwaway folder.
+85. **A skill is edited only when the license rules allow an edited copy, and its terms travel with it.** A weak-copyleft
+    or unknown license with a middling fit is now `reference`, or gives way to a close runner-up that is usable. A license
+    or NOTICE at the repo root is copied along, from the pinned commit that was inspected, and never over the skill's own.
 
 ## Where I departed from the brief, and why
 
