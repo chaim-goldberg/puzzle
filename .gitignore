@@ -11,3 +11,11 @@ data/ratelimit*
 dist/
 .env
 .env.*
+
+# never published: team brief, held-out exam, personal notes, raw datasets
+private/
+data/raw/
+
+# agent worktrees
+.claude/worktrees/
+.claude/settings.local.json

@@ -1,0 +1,24 @@
+name: Wrong pick
+description: Puzzle recommended the wrong repo, or missed the right one
+labels: [eval]
+body:
+  - type: input
+    id: piece
+    attributes:
+      label: The piece
+      description: What the piece needs to do, in plain words.
+    validations:
+      required: true
+  - type: input
+    id: picked
+    attributes:
+      label: What Puzzle picked
+  - type: input
+    id: better
+    attributes:
+      label: What it should have picked
+      description: A repo, or "build it".
+  - type: textarea
+    id: why
+    attributes:
+      label: Why that's better

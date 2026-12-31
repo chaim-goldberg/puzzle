@@ -1,7 +1,25 @@
 # Puzzle build progress
 
 Read this first if you are resuming. Design and every decision: `docs/DESIGN.md`.
-Original brief: `docs/history/build-prompt.md` (its Rules section is binding).
+Original brief: `docs/history/build-prompt.md` (its Rules section is binding, except that
+branches and PRs are now allowed: see `AGENTS.md`).
+
+Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `AGENTS.md`.
+
+## Wave 1, running again since Dec 29, 2026
+
+Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19, #21, #22. Each sits on the one before.
+
+| Piece | Branch | State |
+|---|---|---|
+| Lookup server (#7) | `feat/mcp` | PR #15 |
+| Held-out exam (#2) | `feat/exam` | runner in PR #17. Sealing and the first baseline run on commit `cf0dfb8`: keep that commit, `--resume` refuses other code |
+| Shared dependencies (#3) | `feat/merge` | PR #18, off by default until it's measured on the exam |
+| Snapshots (#8) | `feat/watch` | PR #19 |
+| Test sandbox and `puzzle prove` (#4) | `feat/prove` | PR #21, off by default; nothing has run on GitHub yet |
+| Fixes from the Codex review of PR #1 | `fix/codex-review` | PR #22 |
+
+Known wrong until PR #14 lands: saved reports read Remotion's paid company license as MIT-0.
 
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 
@@ -20,12 +38,15 @@ lint and the offline tests on every push and pull request.
 | Verify stage: uv wheels-only resolve, deps.dev transitive licenses, unpublished-package downgrade | done |
 | `puzzle skills`: role → published agent skills → install/adapt/reference/build + kit | done |
 
-`uv run pytest -q` → 235 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
+`uv run pytest -q` → 284 passed, 5 skipped (live tests opt-in with `PUZZLE_LIVE=1`).
 
 ## Results to compare against
 
 Search eval (`evals/20261215-221531-tuned/SUMMARY.md`, 30 test pieces, top-5):
 D+E reproduces search-run-1 exactly (21 union); default set `puzzle` → 25 fused / 28 union.
+Rerun live on Dec 28 (`evals/20261228-185547-takestock-live`), same code: 24 fused / 28 union. One piece
+(3b) went from rank 5 to 6 because GitHub now ranks sigma.js higher. So ±1 between two dates is drift
+in GitHub's results, not a change in Puzzle: compare candidates on the same day or the same cache.
 
 Pipeline eval on Music Mapper (`runs/*/TESTSET_CHECK.md`):
 
