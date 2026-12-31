@@ -906,14 +906,75 @@ def other_pick(w, repo="o/other", name="other"):
     (lambda w: setattr(w.reads[0].identities[0], "name", "tenacity-fork"), False),
     (lambda w: setattr(w.reads[0], "identities", []), False),
     (lambda w: (setattr(w.decisions[0], "pick", None), setattr(w.decisions[0], "mode", Mode.BUILD)), False),
-    (lambda w: setattr(w.reads[0], "head_sha", "b2" * 20), True),  # the package is the same one
-    (lambda w: w.resolved("numpy==2.6.0", "tenacity==9.1.0"), True),
+    (lambda w: setattr(w.reads[0], "head_sha", "b2" * 20), False),
+    (lambda w: setattr(w.reads[0], "head_sha", None), False),
+    (lambda w: w.resolved("numpy==2.6.0", "tenacity==9.1.0"), False),
+    (lambda w: w.resolved("numpy==2.5.5", "tenacity==9.1.0", "six==1.17.0"), False),
+    (lambda w: setattr(w.pieces[0], "title", "Another job"), False),
+    (lambda w: setattr(w.pieces[0], "description", "Retry a call at most ten times"), False),
+    (lambda w: setattr(w.result.rows[0], "about", ""), False),  # planned before rows said what they are about
+    (lambda w: None, True),
     (lambda w: setattr(w.decisions[0], "mode", Mode.ADAPT), True)])
-def test_a_proof_stops_counting_when_pick_package_or_version_changed(one, change, counts):
+def test_a_proof_counts_only_for_exactly_what_was_tested(one, change, counts):
     proved(one, INSTALL)
     change(one)
     assert bool(shown(one).decisions[0].risks) == counts
     assert (prove.unproven(one.parts[1], one.result, prove.targets(one.ctx.cfg, *one.parts))[:1] == ["retry"]) == (not counts)
+
+
+def stands(w):
+    return prove.unproven(w.parts[1], w.result, prove.targets(w.ctx.cfg, *w.parts)) == []
+
+
+@pytest.mark.parametrize("start,then", [
+    (lambda w: setattr(w.reads[0], "identities", []), lambda w, was: setattr(w.reads[0], "identities", was[0])),
+    (lambda w: setattr(w.reads[0], "head_sha", None), lambda w, was: setattr(w.reads[0], "head_sha", was[1])),
+    (lambda w: setattr(w.reads[0], "head_sha", None), lambda w, was: other_pick(w)),
+    (lambda w: setattr(w.reads[0], "head_sha", None), lambda w, was: setattr(w.pieces[0], "title", "Another job"))])
+def test_a_reason_why_it_could_not_run_goes_when_things_change(one, start, then):
+    """Otherwise "no package" would still be shown after one was found."""
+    one.ctx.cfg["prove"]["own_tests"] = False
+    was = one.reads[0].identities, one.reads[0].head_sha
+    start(one)
+    one.plan()
+    assert stands(one)
+    then(one, was)
+    if one.decisions[0].pick == "o/other":
+        one.reads[-1].head_sha = None  # the same reason, for another repo
+    assert not stands(one)
+
+
+def test_a_swift_proof_goes_with_the_commit(world, tmp_path):
+    """Nothing but the plan looks up its version, so the commit has to do."""
+    swift(world).plan(Writer(answer(module="ExtraKit", code="import ExtraKit\nfunc use(_ input: String) -> String { input }")))
+    world.jobs, world.folder = world.spec(), tmp_path
+    put(tmp_path, 0, result_of(world.jobs.jobs[0]))
+    collect(world)
+    assert stands(world)
+    world.reads[0].head_sha = "b2" * 20
+    assert not stands(world)
+
+
+def test_the_page_says_what_was_tested(one):
+    now = lambda: prove.targets(one.ctx.cfg, *one.parts)  # noqa: E731
+    page = lambda: prove.prove_markdown(one.parts[1], proved(one).result, now())  # noqa: E731
+    said = page()
+    assert f"`tenacity 9.1.0`, repo at commit `{'a1' * 5}`" in said
+    assert "Versions held for its dependencies, from the plan's whole list: `numpy==2.5.5`" in said and "`tenacity==9.1.0`" not in said
+    one.verify = None
+    one.reads[0].identities[0].version = "9.1.0"
+    said = page()
+    assert "whatever versions pip chose that day" in said and "held at" not in said
+
+
+def test_the_page_says_that_npm_versions_are_unknown(world, tmp_path):
+    world.add("graph", "antvis/G6", "npm", "@antv/g6", "5.1.1", language="javascript")
+    world.plan(Writer(answer(module="@antv/g6", code="import g6 from '@antv/g6';\nexport const use = (input) => g6(input);\n")))
+    world.jobs, world.folder = world.spec(), tmp_path
+    put(tmp_path, 0, result_of(world.jobs.jobs[0]))
+    collect(world)
+    page = prove.prove_markdown(world.parts[1], world.result, prove.targets(world.ctx.cfg, *world.parts))
+    assert "whatever versions npm chose that day" in page
 
 
 def test_a_repo_tested_by_its_own_tests_only_is_tied_to_the_commit(one, tmp_path):
@@ -1110,7 +1171,7 @@ def test_a_proof_from_before_the_versions_changed_is_not_held_against_the_pick(s
     saved.pipe.stage_report(saved.ctx, saved.store)
     report = saved.store.file("REPORT.md").read_text()
     assert "failed" not in report.split("## Proof")[0] and "No result for the pick as it is now: `retry`" in report
-    assert "changed after it was tested" in saved.store.file("PROVE.md").read_text()
+    assert "changed after the test" in saved.store.file("PROVE.md").read_text()
 
 
 def test_off_means_the_commands_refuse_and_old_results_do_nothing(saved):

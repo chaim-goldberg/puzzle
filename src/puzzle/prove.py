@@ -90,6 +90,7 @@ class Cannot(NamedTuple):
 
     reason: str
     words: str
+    about: str = ""
 
 
 class Target(NamedTuple):
@@ -103,6 +104,7 @@ class Target(NamedTuple):
     constraints: tuple[str, ...] = ()
     own: str = "none"
     cannot: Cannot | None = None  # when no smoke test is possible
+    about: str = ""  # see _about
 
 
 def _follows(field: str, value: Any) -> bool:
@@ -164,11 +166,24 @@ def target_of(decision: Decision, language: str | None, read: ReadReport | None,
     return found._replace(own=_own_tests(found.template, language, read) if own_tests else "none")
 
 
+def _about(decision: Decision, piece: Piece | None, t: Target | Cannot) -> str:
+    """A hash of all a proof is about: the piece's text, the pick, its commit, package, version and dependency versions,
+    or why there was nothing to run. Not its own tests, which are tied to the commit."""
+    what = t._replace(own="none") if isinstance(t, Target) else t
+    said = [piece.title, piece.description] if piece else None
+    return hashlib.sha256(json.dumps([said, decision.pick, type(t).__name__, what]).encode()).hexdigest()
+
+
 def targets(cfg: Config, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
             verify: VerifyResult | None) -> dict[str, Target | Cannot]:
-    language, by_id, pins = {p.id: p.language for p in pieces.pieces}, {r.repo_id: r for r in reads.reports}, _pins(verify)
-    return {d.piece_id: target_of(d, language.get(d.piece_id), by_id.get(d.pick_repo_id), pins,  # type: ignore[arg-type]
-                                  bool(cfg["prove"]["own_tests"])) for d in decisions.decisions}
+    by_piece, by_id, pins = {p.id: p for p in pieces.pieces}, {r.repo_id: r for r in reads.reports}, _pins(verify)
+    found = {}
+    for d in decisions.decisions:
+        piece = by_piece.get(d.piece_id)
+        t = target_of(d, piece.language if piece else None, by_id.get(d.pick_repo_id), pins,  # type: ignore[arg-type]
+                      bool(cfg["prove"]["own_tests"]))
+        found[d.piece_id] = t._replace(about=_about(d, piece, t))
+    return found
 
 
 # ---------------------------------------------------------------------------
@@ -455,7 +470,7 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
     def row(d: Decision) -> ProveRow:
         t, note = found[d.piece_id], ""
         if isinstance(t, Cannot):
-            return ProveRow(piece_id=d.piece_id, pick=d.pick, note=t.words, own=NO_OWN,
+            return ProveRow(piece_id=d.piece_id, pick=d.pick, about=t.about, note=t.words, own=NO_OWN,
                             smoke=StepResult(outcome="couldnt-run", reason=t.reason))
         try:
             if t.cannot:
@@ -465,8 +480,9 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
             note = _said(e)
             job = _job(ctx.cfg, d.piece_id, Target(t.pick, t.sha, own=t.own), cannot=e.reason)
         nothing = job.cannot and job.own == "none"  # no machine is needed to say so
-        return _recall(ctx, ProveRow(piece_id=d.piece_id, pick=d.pick, job=job, note=note, own=NO_OWN if job.own == "none" else WAITING,
-                                     smoke=StepResult(outcome="couldnt-run", reason=job.cannot) if nothing else WAITING))
+        return _recall(ctx, ProveRow(piece_id=d.piece_id, pick=d.pick, about=t.about, job=job, note=note,
+                                     smoke=StepResult(outcome="couldnt-run", reason=job.cannot) if nothing else WAITING,
+                                     own=NO_OWN if job.own == "none" else WAITING))
 
     with ThreadPoolExecutor(max_workers=max(1, int(ctx.cfg.get_path("llm.max_parallel", 4)))) as ex:
         rows = list(ex.map(row, decisions.decisions))
@@ -664,16 +680,8 @@ def repair(ctx: Context, result: ProveResult, pieces: PieceSet, decisions: Decis
 
 
 def stands(r: ProveRow, t: Target | Cannot | None) -> bool:
-    """Is this row still about the pick, package and version of its decision?"""
-    if t is None:
-        return False
-    if isinstance(t, Cannot):
-        return r.job is None
-    if r.job is None or r.job.pick != t.pick:
-        return False
-    if r.job.template == "none":  # nothing was installed: only the commit was looked at
-        return r.job.sha == t.sha
-    return (r.job.template, r.job.name) == (t.template, t.name) and t.version in (None, r.job.version)
+    """Is this row about exactly what there is to run today? See _about."""
+    return t is not None and bool(r.about) and r.about == t.about
 
 
 def _standing(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> dict[str, ProveRow]:
@@ -747,6 +755,17 @@ def prove_summary(decisions: DecisionResult, result: ProveResult, now: dict[str,
     return out
 
 
+def _tested(job: ProveJob) -> list[str]:
+    """What the result is about, down to the versions of its dependencies as far as anyone knows them."""
+    if not job.name:
+        return []
+    held = [c for c in job.constraints if c != f"{job.name}=={job.version}"]
+    chose = {"pypi": "pip", "npm": "npm", "swiftpm": "Swift"}[job.template]
+    return [f"- Tested: {code(f'{job.name} {job.version}')}, repo at commit {code(job.sha[:10])}",
+            f"- Versions held for its dependencies, from the plan's whole list: {', '.join(map(code, held))}" if held else
+            f"- Its dependencies: whatever versions {chose} chose that day. Yours can differ"]
+
+
 def _step_line(name: str, s: StepResult) -> str:
     facts = [f"stopped at {s.reached}" if s.outcome != "pass" and s.reached != "none" else "",
              f"exit code {s.exit_code}" if s.exit_code is not None else "", f"{s.seconds:g} s" if s.seconds else ""]
@@ -771,10 +790,11 @@ def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str
         r = known.get(d.piece_id)
         out += ["", f"## {code(d.piece_id)}", ""]
         if r is None:
-            out.append("- The pick, package or version changed after it was tested. Plan and run it again."
+            out.append("- Not proven any more: the job, the pick or one of the versions changed after the test. Plan and run it again."
                        if d.piece_id in rows and rows[d.piece_id].smoke.reason != "no-result" else "- No result yet.")
             continue
         out += [f"- {md(r.note[:1].upper() + r.note[1:])}."] if r.note else []
+        out += _tested(r.job) if r.job else []
         out.append(_step_line("Our test", r.smoke))
         out += [_step_line(f"Our test, version {i}, since rewritten", s) for i, s in enumerate(r.repairs, 1)]
         if r.job is None:

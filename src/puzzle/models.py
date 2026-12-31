@@ -572,11 +572,11 @@ class StepResult(BaseModel):
 
 
 class ProveRow(BaseModel):
-    """What is known about one decision's pick. It counts only while the decision still has that pick,
-    package and version (prove.stands)."""
+    """What is known about one decision's pick. It counts only while nothing it was about has changed (prove.stands)."""
 
     piece_id: str
     pick: str | None = None
+    about: str = ""  # hash of the piece's text and of what there was to run for it. Empty: not known, so it never counts
     job: ProveJob | None = None  # what was run; None: there was nothing a spec could hold
     note: str = ""  # why no smoke test can run, in words
     smoke: StepResult
