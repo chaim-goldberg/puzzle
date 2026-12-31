@@ -937,7 +937,7 @@ def test_npm_test_verdicts(tmp_path, package, code):
 @pytest.mark.skipif(not NODE, reason="node is not installed")
 def test_a_long_npm_test_run_keeps_its_end(tmp_path):
     code, evidence = own(tmp_path, "smoke.mjs", NODE, package__json=npm_test("yes noise | head -c 3000000; echo; echo '7 passing'"))
-    assert (code, evidence) == (42, "npm test exited 0: 7 passed")
+    assert (code, evidence) == (42, "the test script exited 0: 7 passed")
 
 
 COUNTS = {

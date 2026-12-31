@@ -4,6 +4,8 @@ Run `20261216-002730-traps` · 2026-12-16 · plan `examples/pieces/traps.yaml` �
 
 **7 pieces: 2 depend · 1 adapt · 1 reference · 3 build**
 
+Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.
+
 | # | Piece | Size | Decision | Pick | License | Runner-up |
 |---|---|---|---|---|---|---|
 | `t1` | Make HTTP requests from a Node.js service | commodity | **adapt** | `mikeal/r2` ★ 4.4k | Apache-2.0 | `request/request` |
@@ -22,7 +24,7 @@ _commodity · javascript_
 
 **Decision: ADAPT** · `mikeal/r2` (★ 4.4k, Apache-2.0) · confidence 0.49 · decided by rules
 
-Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package registry marks it deprecated (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).
+Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package is marked deprecated in its registry (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).
 
 **License consequence:** Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.
 
@@ -83,7 +85,7 @@ Install: `npm i dayjs`
 | fit | 0.64 | 0.35 | lexical 0.39 (matched date, format); search rank #1 -&gt; 1.00 |
 | health | 0.84 | 0.2 | last push 1d ago; 358 contributors; issues closed in ~1082d (median of 5); latest release 121d ago |
 | popularity | 1.00 | 0.15 | 48,619 stars, above the 500 floor for this size |
-| adoption | 0.86 | 0.1 | 93,293 dependents of npm:dayjs@1.11.23; OpenSSF scorecard 5.2/10; published as npm:dayjs |
+| adoption | 0.86 | 0.1 | 93,293 dependents of the npm package deps.dev links to it; OpenSSF scorecard 5.2/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.072 forks per star looks normal (weak check) (only 0 stars in the recent events feed) |
 
@@ -120,7 +122,7 @@ Install: `uv add RapidFuzz`
 | fit | 0.79 | 0.35 | lexical 0.64 (matched fuzzy, string, match); search rank #1 -&gt; 1.00 |
 | health | 0.84 | 0.2 | last push 0d ago; 58 contributors; issues closed in ~1201d (median of 14); latest release 15d ago |
 | popularity | 0.96 | 0.15 | 4,246 stars, above the 500 floor for this size |
-| adoption | 0.87 | 0.1 | 5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz |
+| adoption | 0.87 | 0.1 | 5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10 |
 | license | 1.00 | 0.1 | MIT (permissive): Permissive: depend, copy or adapt, keeping the copyright and license notice. |
 | authenticity | 0.80 | 0.1 | stargazer dates unavailable; 0.050 forks per star looks normal (weak check) (only 6 stars in the recent events feed) |
 
@@ -259,7 +261,7 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
 - `DefinitelyTyped/DefinitelyTyped`: ★ 52k, NOASSERTION, score 0.090, `license-unclear`, `other-language`. The repository for high quality TypeScript type definitions.
 - `Zyphra/Zonos`: ★ 7.3k, Apache-2.0, score 0.077, `other-language`, `stale`. Zonos-v0.1 is a leading open-weight text-to-speech model trained on more than 200k hours…
 - `metabase/metabase`: ★ 51k, NOASSERTION, score 0.025, `license-unclear`, `other-language`. The easy-to-use open source Business Intelligence and Embedded Analytics tool that lets e…
-- `Nyr/openvpn-install`: ★ 21k, MIT, score 0.022, `other-language`. OpenVPN road warrior installer for Ubuntu, Debian, AlmaLinux, Rocky Linux, CentOS and Fed…
+- `Nyr/openvpn-install`: ★ 21k, MIT, score 0.022, `other-language`. Removed by Puzzle: this text talked about installing something.
 - `YarikMix/npm-test`: ★ 0, no license, score 0.014, `no-license`, `below-floor`
 - `i-voted-for-trump/is-even`: ★ 266, MIT, score 0.158, ineligible, `below-floor`, `dead`. I created this in 2014, when I was learning how to program.
 
@@ -304,8 +306,8 @@ Build this ourselves: Check whether a number is even in JavaScript. It is a comm
 | read | 0 | 0 | 21 | 128 | 0 | 0 / 0 | 19.0 |
 | decide | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
 | report | 0 | 0 | 0 | 0 | 0 | 0 / 0 | 0.0 |
-| verify | 0 | 0 | 0 | 12 | 0 | 0 / 0 | 0.0 |
-| **total** | **2** | **30** | **42** | **280** | **0** | **0 / 0** | **51.1** |
+| verify | 0 | 0 | 0 | 12 | 0 | 0 / 0 | 0.1 |
+| **total** | **2** | **30** | **42** | **280** | **0** | **0 / 0** | **51.2** |
 
 GitHub responses: 10.3 MB raw, trimmed to 50 KB before anything reached a model.
 

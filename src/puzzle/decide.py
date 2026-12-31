@@ -27,7 +27,7 @@ from .identity import (
     install_command,
     install_target,
     primary,
-    scrub,
+    printable,
     status_note,
     usable,
     why_no_package,
@@ -49,6 +49,7 @@ from .models import (
     ScoreResult,
     SizeClass,
 )
+from .prose import plan_text
 
 log = logging.getLogger(__name__)
 
@@ -139,7 +140,7 @@ def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, 
     are not held against the candidate when the read stage resolved the license better,
     but its non-license limits (superseded, far below the star floor) are re-applied."""
     lc = license_class_of(s, read)
-    lic_modes, why = licenses.license_modes(lc, policy)
+    lic_modes, why = licenses.license_modes(lc, policy, read.license.spdx if read and read.license else None)
     if s.allowed_modes:
         score_lic_modes, _ = licenses.license_modes(s.license_class, policy)
         removed_for_license = set(ALL_REUSE) - set(score_lic_modes)
@@ -266,37 +267,67 @@ class _Plan:
         self.prefs: list[Mode] = []
 
 
+def flagged(piece: Piece, s: CandidateScore, read: ReadReport | None) -> str:
+    """What the registries hold against the package this piece would install. The repo's other packages don't
+    count, unless it isn't known which one it would be."""
+    if read is None or not read.registry:
+        return ""
+    target = install_target(piece.language, s.full_name, read)
+    return "; ".join(f"{k} {v}" for k, v in read.registry.items() if target is None or k == f"{target.ecosystem}:{target.name}")
+
+
+def rules_for(ctx: Context, piece: Piece, s: CandidateScore, read: ReadReport | None,
+              policy: dict) -> tuple[list[Mode], str, str]:
+    """What this piece may use this candidate for: (modes, why the license allows them, what the registry holds
+    against its package). Every rule on a candidate alone is applied here, for a pick and for a merge (merge.py)."""
+    modes, why = allowed_modes_for(
+        s, read, policy, piece=piece, floor_ratio=float(ctx.cfg.get_path("score.floor_mode_ratio", 0.25) or 0.25),
+        min_license_confidence=float(_cfg(ctx, "min_license_confidence", MIN_LICENSE_CONFIDENCE)))
+    # the registry says the package is deprecated, or OSV that its current version is malware
+    problem = flagged(piece, s, read)
+    return [m for m in modes if m != Mode.DEPEND or not problem], why, problem
+
+
+def falls_short(ctx: Context, s: CandidateScore) -> list[str]:
+    """Why a candidate fits too badly to reuse. Empty when it clears the bar."""
+    min_fit, min_total = _cfg(ctx, "min_fit_to_reuse", 0.35), _cfg(ctx, "min_total_to_reuse", 0.40)
+    return ([f"best fit {fit_of(s):.2f} < {min_fit}"] if fit_of(s) < min_fit else []) \
+        + ([f"best total {s.total:.2f} < {min_total}"] if s.total < min_total else [])
+
+
+def modes_if_dependable(ctx: Context, piece: Piece, s: CandidateScore, read: ReadReport | None, policy: dict) -> list[Mode]:
+    """For a dependency this piece didn't pick itself: its modes, or nothing if the rules wouldn't let the piece
+    depend on it. A pick may still be unread, because verify checks it later. Here that is too late."""
+    if read is None or not s.eligible or falls_short(ctx, s):
+        return []
+    modes, _, _ = rules_for(ctx, piece, s, read, policy)
+    return modes if Mode.DEPEND in modes else []
+
+
 def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
                 reads: dict[int, ReadReport], policy: dict) -> _Plan:
     plan = _Plan()
-    min_fit = _cfg(ctx, "min_fit_to_reuse", 0.35)
-    min_total = _cfg(ctx, "min_total_to_reuse", 0.40)
     cands = sorted([s for s in scores if s.eligible], key=lambda s: s.total, reverse=True)
     plan.cands = cands
-    floor_ratio = float(ctx.cfg.get_path("score.floor_mode_ratio", 0.25) or 0.25)
-    min_conf = float(_cfg(ctx, "min_license_confidence", MIN_LICENSE_CONFIDENCE))
+    deprecated: dict[int, str] = {}
     for s in cands:
-        plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
-            s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
+        plan.allowed[s.repo_id], plan.license_why[s.repo_id], problem = rules_for(ctx, piece, s, reads.get(s.repo_id), policy)
+        if problem:
+            deprecated[s.repo_id] = problem
 
-    # Rule 0: the package registry says the package is deprecated -> no new dependency on it,
-    # and a healthy candidate that clears the reuse bar goes first
-    deprecated = {s.repo_id: "; ".join(f"{k} {v}" for k, v in reads[s.repo_id].registry.items())
-                  for s in cands if reads.get(s.repo_id) is not None and reads[s.repo_id].registry}
-    for rid in deprecated:
-        if Mode.DEPEND in plan.allowed[rid]:
-            plan.allowed[rid].remove(Mode.DEPEND)
+    # Rule 0: a package with a registry problem is no new dependency (rules_for), and a healthy candidate that
+    # clears the reuse bar goes first
     if cands and cands[0].repo_id in deprecated:
         top = cands[0]
-        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and fit_of(s) >= min_fit
-                    and s.total >= min_total), None)
+        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and not falls_short(ctx, s)), None)
         effect = f"{top.full_name}: {deprecated[top.repo_id]} -> no depend"
         if alt is not None:
             cands.remove(alt)
             cands.insert(0, alt)
-            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, not deprecated) goes first"
-            plan.notes.append(f"{top.full_name} scored highest, but its package registry marks it "
-                              f"deprecated ({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
+            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, no such problem) goes first"
+            what = "is listed as malware" if " malware: " in deprecated[top.repo_id] else "is marked deprecated in its registry"
+            plan.notes.append(f"{top.full_name} scored highest, but its package {what} "
+                              f"({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
         plan.trace.append(RuleStep(rule="0 registry status", effect=effect))
 
     # Rule 1: reuse threshold
@@ -308,15 +339,9 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.notes.append("No eligible candidate was found" + (f" ({n_all} failed hard gates)" if n_all else "") + ".")
         return plan
     best = cands[0]
-    bfit = fit_of(best)
-    if bfit < min_fit or best.total < min_total:
+    if why := falls_short(ctx, best):
         plan.below_threshold = True
         plan.runner_up = best
-        why = []
-        if bfit < min_fit:
-            why.append(f"best fit {bfit:.2f} < {min_fit}")
-        if best.total < min_total:
-            why.append(f"best total {best.total:.2f} < {min_total}")
         plan.trace.append(RuleStep(rule="1 reuse threshold",
                                    effect=f"{best.full_name}: {' and '.join(why)} -> build"))
         plan.notes.append(f"The closest candidate, {best.full_name}, falls short ({', '.join(why)}), "
@@ -325,7 +350,8 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
         plan.allowed = {s.repo_id: [Mode.REFERENCE] for s in cands}
         return plan
     plan.trace.append(RuleStep(rule="1 reuse threshold",
-                               effect=f"{best.full_name}: fit {bfit:.2f} >= {min_fit}, total {best.total:.2f} >= {min_total} -> reuse possible"))
+                               effect=f"{best.full_name}: fit {fit_of(best):.2f} >= {_cfg(ctx, 'min_fit_to_reuse', 0.35)}, "
+                                      f"total {best.total:.2f} >= {_cfg(ctx, 'min_total_to_reuse', 0.40)} -> reuse possible"))
 
     # Rule 2: license x policy
     top_allowed = plan.allowed[best.repo_id]
@@ -416,7 +442,7 @@ def license_consequence(mode: Mode, s: CandidateScore | None, read: ReadReport |
         return "Nothing borrowed: no third-party license obligations."
     lc = license_class_of(s, read)
     spdx = spdx_of(s, read, ctx)
-    _, why = licenses.license_modes(lc, policy)
+    _, why = licenses.license_modes(lc, policy, spdx)
     obl = licenses.obligations(spdx, mode)
     proj = f"project license {policy.get('project_license', '?')}, {policy.get('distribution', 'public')}"
     label = spdx or lc.value
@@ -709,10 +735,8 @@ def _finish(ctx: Context, piece: Piece, plan: _Plan, reads: dict[int, ReadReport
             else:
                 trace.append(RuleStep(rule="llm", effect="LLM agreed with the rules"))
             pick, runner = new_pick, new_runner
-            # it reads READMEs, so its prose can repeat an install command nobody proved
-            proven = {(i.ecosystem, i.name) for c in shown for i in usable(reads.get(c.repo_id))}
-            reason = scrub(str(llm_ans.get("reason") or "").strip(), proven) or None
-            extra_risks = [scrub(str(r), proven) for r in (llm_ans.get("risks") or []) if str(r).strip()]
+            reason = str(llm_ans.get("reason") or "").strip() or None
+            extra_risks = [str(r) for r in (llm_ans.get("risks") or []) if str(r).strip()]
             try:
                 confidence = round(min(max(float(llm_ans.get("confidence", confidence)), 0.0), 1.0), 2)
             except (TypeError, ValueError):
@@ -760,8 +784,9 @@ def decide(ctx: Context, pieces: PieceSet, scores: ScoreResult, reads: ReadResul
             futs = {p.id: ex.submit(_ask_llm, ctx, p, pl, read_by_id, policy) for p, pl in todo}
             for pid, f in futs.items():
                 answers[pid] = f.result()
-    decisions = []
+    decisions, plan = [], plan_text(pieces)
     for p, pl in plans:
         ans, shown, err = answers.get(p.id, (None, list(pl.cands[:3]), ""))
-        decisions.append(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err))
+        # printable: reasons, risks and the rule trace quote models and registries
+        decisions.append(printable(_finish(ctx, p, pl, read_by_id, policy, ans, shown, err), p.language, read_by_id, plan=plan))
     return DecisionResult(decisions=decisions, policy=policy)

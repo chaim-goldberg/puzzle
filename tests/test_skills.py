@@ -1,6 +1,11 @@
 """puzzle skills: list parsing, frontmatter, risk scan and per-capability decisions (all offline)."""
 
-from puzzle.models import LicenseClass
+from types import SimpleNamespace
+
+import pytest
+from test_license_text import OWNER, stored
+
+from puzzle.models import LicenseClass, Repo
 from puzzle.skills import (
     Capability,
     CapabilityMatches,
@@ -9,6 +14,7 @@ from puzzle.skills import (
     SkillMatch,
     decide_capability,
     fit_prompt,
+    inspect_skill,
     install_steps,
     merge_entries,
     parse_frontmatter,
@@ -168,3 +174,21 @@ def test_licensed_runner_up_beats_unlicensed_copy():
     cm.matches.append(SkillMatch(key=e2.key, name=e2.name, lexical=0.4, fit=0.72))
     d = decide_capability(CAP, cm, ins, ent, POLICY, SCFG)
     assert d.pick == e2.key and d.mode == "install" and "no license that allows reuse" in d.reason
+
+
+@pytest.mark.parametrize("claimed,text,spdx,cls", [
+    ("MIT", OWNER + stored("MIT"), "MIT", LicenseClass.PERMISSIVE),
+    (None, OWNER + stored("MIT"), "MIT", LicenseClass.PERMISSIVE),
+    # GitHub names the license it recognises and says nothing about the rest of the file
+    ("MIT", OWNER + stored("MIT") + "\n\nNot for commercial use.", None, LicenseClass.NONE),
+    ("Apache-2.0", "Pay us first.", None, LicenseClass.NONE),
+    ("MIT", "", None, LicenseClass.NONE),  # the text didn't come: nothing is proven
+    ("GPL-3.0", "", "GPL-3.0", LicenseClass.STRONG_COPYLEFT),
+])
+def test_a_skills_license_is_read_even_when_github_names_it(claimed, text, spdx, cls):
+    skill = "---\nname: x\n---\nDo x."
+    gh = SimpleNamespace(get_repo=lambda n: Repo(id=1, full_name=n, default_branch="main"), head_sha=lambda n, b: "0" * 40,
+                         tree=lambda n, b: ([{"path": "SKILL.md", "type": "blob"}], False), file_text=lambda n, p, b: skill,
+                         license_info=lambda n: {"spdx": claimed, "path": "LICENSE", "text": text})
+    ins = inspect_skill(SimpleNamespace(gh=gh), SkillEntry(repo="a/x", name="x"), {})
+    assert (ins.license_spdx, ins.license_class) == (spdx, cls), ins.license_source

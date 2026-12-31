@@ -67,7 +67,8 @@ The trap set has answers that aren't judgement calls: deprecated or sabotaged pa
 that must not be picked, and trivial pieces that should be built.
 
 The number that counts comes from a held-out exam nobody tunes to. Its pieces stay in a git-ignored folder;
-the repo gets its SHA-256 and totals only (`evals/exam/`). Puzzle writes its own queries for it.
+the repo gets its SHA-256 and totals only (`evals/exam/`). Puzzle writes its own queries for it. An exam can't use
+a repo that any file under `examples/` or `tests/fixtures/` names, and a copy of its seal stays beside it.
 
 ```bash
 uv run puzzle exam seal --exam private/holdout/exam-v1.yaml             # check it, freeze it, once
@@ -75,9 +76,13 @@ uv run puzzle exam run --exam private/holdout/exam-v1.yaml --label base # also: 
 uv run puzzle exam compare base my-change                               # better, worse or noise (sign test)
 ```
 
-A run needs a working LLM unless you say `--no-llm`, and stops (exit code 75) instead of falling back to rules
-when a usage limit hits; repeat the command with `--resume`. To grade decisions by hand,
-`puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
+A run needs a working LLM unless you say `--no-llm`. If the LLM, GitHub or a package registry stops answering, it
+stops without a score (exit code 75); repeat the command with `--resume`. The same goes for Ctrl-C, and when Puzzle
+breaks on three pieces in the same way. A piece they never answered about is listed as not graded, never as a miss.
+Each result names the exact models that answered, and `compare` gives no verdict when they differ. Warnings and
+errors go to `log.txt` beside the exam file.
+
+To grade decisions by hand, `puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
 (right, wrong or unsure), and `puzzle marks summary` counts it.
 
 ## The evidence store
@@ -94,15 +99,14 @@ Stars, licenses and releases move after a run. Track what a run recommended and 
 
 ```bash
 uv run puzzle watch add --run runs/<id>        # every pick and runner-up; or: add owner/name ...
-uv run puzzle watch backfill --run runs/<id>   # history starts at the run, not today
-uv run puzzle watch snapshot                   # two GitHub calls per repo (three the first time)
-uv run puzzle watch report --out report.md     # since the snapshot before, or --since 2026-12-16
+uv run puzzle watch snapshot                   # two GitHub calls per repo (three the first time), one per old name
+uv run puzzle watch report --out report.md     # since the last report, or look back with --since 2026-12-16
 ```
 
 The report puts the serious changes first (gone, archived, license, new owner, went quiet, new major
 release, unusual stars) and names the piece each one touches: [an example](docs/examples/watch-report.md).
-A call that fails is listed as not read, never as a change. Thresholds are under `watch:` in
-`config/puzzle.yaml`.
+A report starts where the last one ended, so no change falls in between. A call that fails is listed
+as not read, never as a change. Thresholds are under `watch:` in `config/puzzle.yaml`.
 
 Underneath is a general store for anything counted over time (`src/puzzle/series.py`), with CSV in and
 out. Columns: `subject,metric,at,kind,value,source`, where `kind` is `number`, `text` or `none`:
@@ -139,9 +143,12 @@ or, for one project, in its `.mcp.json` (absolute path: `~` isn't expanded there
 | `explain_piece` | why a saved run decided what it did, by run id |
 
 The caller is an LLM, so it writes the search words and judges fit; Puzzle calls no other model unless
-`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. When
-time or GitHub's rate limit runs out, the answer says what is missing instead of guessing. The tools only read, apart
-from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
+`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. Nothing that
+decides yes or no is older than `mcp.max_age_hours` (24), so the first repeat after a day takes longer; `as_of` dates
+the oldest fact. When anything goes unanswered (time, rate limits, a refusal, a locked store), the answer says "unknown"
+and what is missing instead of guessing. Packages are checked for npm, PyPI, crates.io, Go and Swift only: for other
+languages `depend` is unknown and the answer names the registry to look in. Private repos never appear, although your
+GitHub login can open them. The tools only read, apart from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
 `distribution`, or put `--config puzzle-policy.yaml` before `mcp`.
 
 ## Tests

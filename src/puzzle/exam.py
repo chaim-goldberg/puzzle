@@ -3,11 +3,13 @@
 The exam file is written by someone else and lives in a git-ignored folder. This module never
 prints or publishes anything that identifies a piece. The split:
 
-  beside the exam file (private)       runs/<stamp>-<label>/     run folders, state.json, log.txt
+  beside the exam file (private)       log.txt                   warnings and tracebacks of every command
+                                       runs/<stamp>-<label>/     run folders, state.json
                                        results/<stamp>-<label>.json   one row per piece
                                        store/puzzle.sqlite       the evidence store of exam runs
                                        store/answers.sqlite      ids of the repos the exam names
                                        sandbox/                  clones made while reading
+                                       SEAL.json                 the seal again: every checkout sees this one
   <paths.evals>/exam/ (published)      SEAL.json                 SHA-256 of the exam, and counts
                                        <stamp>-<label>.json/.md  aggregate scores
 
@@ -19,28 +21,29 @@ Outcomes, per piece:
                   (runeval.grade_piece decides; `built` = Puzzle said build although a good repo
                   exists, and `lost_at` keeps the stage that lost it)
   build piece     right-build | reference-only | forced-pick | trap
-  any             error: the piece has no gradable result. It stays in every denominator.
+  any             error: Puzzle broke on it. Counts as not correct. A few pieces broken in the same way are one
+                  cause, not a score: the run stops.
+                  unanswered: GitHub, a registry or the LLM never answered about it. In no share, never a miss.
 
-A run never turns into a rules-only run on its own. Puzzle's stages fall back to rules when the LLM
-fails, which would grade the rules and call it the LLM. So: the LLM must answer a tiny call before the
-run starts; a stage with a failed call is run again; if the LLM (or GitHub) is really down the run stops
-and `--resume` goes on from the last finished stage; if only one piece's call keeps failing, that piece
-is an error.
+Puzzle's stages carry on when a call fails: a failed search finds nothing, a failed rating is a rule's. That
+would grade the outage and call it Puzzle. So: the LLM must answer a tiny call before the run starts; a stage
+with a failed call is run again; if the service is really down, or left more than a few pieces unanswered,
+the run stops without a score, and `--resume` goes on from the last finished stage.
 """
 
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import hashlib
 import json
 import logging
-import math
+import os
 import re
 import subprocess
-import threading
 import time
 import traceback
-from collections import Counter, defaultdict
+from collections import Counter
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -49,40 +52,29 @@ from typing import Annotated, Any, Literal
 
 import typer
 import yaml
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, ValidationError
 
 from . import pipeline
 from .config import PROJECT_ROOT, Config, deep_merge, main_checkout, rel_path
 from .context import Context, make_context
 from .decompose import clean_topic, normalize_language
-from .evaluate import blind_queries, fused_rank, load_fixture
-from .llm import CachedLLM, LLMUnavailable, available
+from .evaluate import blind_queries, fused_rank
+from .exam_guard import CLONE, GITHUB, LLM, ExamError, ExamStopped, Failure, Guard
+from .exam_quiet import TEMPFAIL, hushed
+from .exam_report import UNANSWERED, compare_results, find_result, own_words, summarize, summary_markdown
+from .llm import LLMUnavailable
 from .models import CallStats, Mode, Piece, PieceSet, QuerySet, SearchResult, SizeClass, now_iso
-from .net import Response, classify
 from .runeval import grade_piece
 from .runstore import RunStore
 from .search.queries import STOPWORDS
 
-DEV_SET = PROJECT_ROOT / "tests" / "fixtures" / "testset.yaml"
+SRC = Path(__file__).parent
+# What Puzzle is tried and tuned on: any file here that names a repo. tests/test_exam_break.py checks that no
+# expectation is committed anywhere else
+DEV_FILES = ("examples/**/*.*", "tests/fixtures/**/*.y*ml")
+MADE_UP = "tests/fixtures/exam/"  # the exam of the tests
 STAGES = ("pieces", "search", "score", "read", "decide", "verify")
-TEMPFAIL = 75  # exit code of a run that stopped and can be resumed (sysexits EX_TEMPFAIL)
 CORRECT = {"pick", "acceptable", "right-build"}
-WRONG_ANSWER = ["not-found", "gated", "outranked", "decided-away", "built", "trap"]
-WRONG_BUILD = ["reference-only", "forced-pick", "trap"]
-LLM, GITHUB = "LLM", "GitHub"
-
-
-class ExamError(RuntimeError):
-    """A refusal. Its message is printed, so it never names a piece, a repo or a plan."""
-
-
-class ExamStopped(BaseException):
-    """The LLM or GitHub stopped answering. Not an Exception on purpose: the stages catch those and
-    fall back, which is right for a user's run and wrong for a measurement."""
-
-    def __init__(self, who: str, message: str):
-        super().__init__(message)
-        self.who = who
 
 
 # ---------------------------------------------------------------------------
@@ -92,8 +84,16 @@ class ExamStopped(BaseException):
 # ids become file names, repo names become URLs
 Slug = Annotated[str, BeforeValidator(str), Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")]
 RepoName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$")]
-Text = Annotated[str, Field(min_length=1)]
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 LABELS = ("project-fact", "objective", "ai-pick", "person")
+# As GitHub's language: filter spells them. A typo there finds nothing and says nothing
+LANGUAGES = frozenset("""
+    ada apex applescript assembly astro awk c c# c++ clojure cmake cobol coffeescript crystal css cuda cython d dart
+    dockerfile elixir elm emacs-lisp erlang f# fennel fortran gdscript gleam glsl go groovy hack haskell haxe hcl hlsl
+    html idris java javascript jinja json julia jupyter-notebook kotlin less lua makefile markdown matlab mdx metal
+    mojo nim nix objective-c objective-c++ ocaml odin pascal perl php powershell prolog purescript python qml r racket
+    raku reason ruby rust sass scala scheme scss shell solidity sql starlark svelte swift tcl tex typescript v vala
+    vhdl verilog vim-script visual-basic-.net vue webassembly wgsl yaml zig""".split())
 
 
 class ExamPlan(BaseModel):
@@ -151,6 +151,22 @@ def _shape_problem(err: dict) -> Problem:
     return f"{kind}: {err['type'].replace('_', ' ')}", f"{'.'.join(map(str, loc))}: {err['msg']}"
 
 
+class _RepeatedKey(yaml.MarkedYAMLError):
+    pass
+
+
+class _StrictLoader(yaml.SafeLoader):
+    """YAML keeps the last of two equal keys and says nothing: a second `answers:` would replace the first."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
+        seen = set()
+        for key, _ in node.value:
+            if (key.tag, key.value) in seen if isinstance(key, yaml.ScalarNode) else False:
+                raise _RepeatedKey(problem_mark=key.start_mark)
+            seen.add((key.tag, str(key.value)))
+        return super().construct_mapping(node, deep=deep)
+
+
 def load_exam(path: Path) -> tuple[Exam | None, str, list[Problem]]:
     """(exam or None, SHA-256 of the file's bytes, what is wrong with its shape)."""
     try:
@@ -159,10 +175,11 @@ def load_exam(path: Path) -> tuple[Exam | None, str, list[Problem]]:
         raise ExamError(f"can't read the exam file ({type(e).__name__})") from None
     sha = hashlib.sha256(raw).hexdigest()
     try:
-        data = yaml.safe_load(raw)
+        data = yaml.load(raw, _StrictLoader)  # noqa: S506 - a SafeLoader
     except (yaml.YAMLError, UnicodeDecodeError) as e:
         mark = getattr(e, "problem_mark", None)
-        raise ExamError("the exam is not valid YAML" + (f" (line {mark.line + 1})" if mark else "")) from None
+        what = "a key is written twice" if isinstance(e, _RepeatedKey) else "the exam is not valid YAML"
+        raise ExamError(what + (f" (line {mark.line + 1})" if mark else "")) from None
     try:
         return Exam.model_validate(data), sha, []
     except ValidationError as e:
@@ -177,20 +194,39 @@ def content_problems(exam: Exam) -> list[Problem]:
     for p in exam.pieces:
         if p.plan not in exam.plans:
             out.append(("unknown plan", f"{p.id}: {p.plan}"))
+        elif (lang := exam.language(p)) and lang.replace(" ", "-") not in LANGUAGES:
+            out.append(("unknown language", f"{p.id}: {lang}"))
         if p.answers and p.build:
             out.append(("both answers and build", p.id))
         if not p.answers and not p.build:
             out.append(("neither answers nor build", p.id))
         if p.acceptable and p.build:  # it would never be graded
             out.append(("acceptable on a build piece", p.id))
+    out += [("plan without pieces", plan) for plan in exam.plans if plan not in {p.plan for p in exam.pieces}]
     return out
 
 
-def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[str], dev_ids: set[int]) -> list[Problem]:
-    """Checks that need GitHub's numeric ids: a renamed repo is the same repo."""
-    out: list[Problem] = [("repo not found", n) for n, i in ids.items() if i is None]
-    dev = {n.lower() for n in dev_names}
-    out += [("also in the dev set", n) for n, i in ids.items() if n.lower() in dev or i in dev_ids]
+_REPO = re.compile(r"(?<![\w./@-])[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]*[A-Za-z0-9_-](?![\w/-])"
+                   r"|(?<=github\.com/)[A-Za-z0-9-]+/[A-Za-z0-9._-]*[A-Za-z0-9_-]")
+
+
+def dev_repos(root: Path = PROJECT_ROOT) -> dict[str, str]:
+    """Repo -> the file that names it, for everything Puzzle is tried on. The files are read as plain text, so an
+    answer, a trap, a reference and a remark count alike, whatever the layout. What only looks like a repo costs
+    one lookup."""
+    files = {f.relative_to(root).as_posix(): f for pattern in DEV_FILES for f in root.glob(pattern) if f.is_file()}
+    return {name.removesuffix(".git"): rel for rel, f in sorted(files.items()) if not rel.startswith(MADE_UP)
+            for name in _REPO.findall(f.read_text(errors="replace"))}
+
+
+def repo_problems(exam: Exam, ids: dict[str, int | None], dev: dict[str, str]) -> list[Problem]:
+    """Checks that need GitHub's numeric ids: a renamed repo is the same repo. `ids`: of the exam's and dev's repos."""
+    out: list[Problem] = [("repo not found", n) for n in exam.repo_names() if ids[n] is None]
+    used = {n.lower(): f for n, f in dev.items()} | {i: f for n, f in dev.items() if (i := ids[n])}
+    for kind, field in (("answer", "answers"), ("acceptable repo", "acceptable"), ("repo to avoid", "avoid")):
+        for n in sorted({n for p in exam.pieces for n in getattr(p, field)}, key=str.lower):
+            if where := used.get(n.lower()) or used.get(ids[n]):
+                out.append((f"{kind} also in the dev set", f"{n}: {where}"))
     for p in exam.pieces:
         good = {ids[n] for n in [*p.answers, *p.acceptable]} - {None}
         if good & {ids[n] for n in p.avoid}:
@@ -203,21 +239,24 @@ def repo_problems(exam: Exam, ids: dict[str, int | None], dev_names: Iterable[st
 # ---------------------------------------------------------------------------
 
 
-def git_ignores(path: Path) -> bool:
-    """Would git leave this path out of a commit? Outside a repo the answer is no: nothing protects it."""
-    path = path.resolve()
-    base = next(p for p in path.parents if p.is_dir())
-    return subprocess.run(["git", "-C", str(base), "check-ignore", "-q", "--", str(path)],
-                          capture_output=True).returncode == 0
+LOG, SEAL = "log.txt", "SEAL.json"
+
+
+def git_ignores(*paths: Path) -> bool:
+    """Would git leave all of these out of a commit? Outside a repo the answer is no: nothing protects them."""
+    names = {os.fsencode(p.resolve()) for p in paths}
+    base = next(p for p in paths[0].resolve().parents if p.is_dir())
+    p = subprocess.run(["git", "-C", str(base), "check-ignore", "-z", "--stdin"], input=b"\0".join(names) + b"\0",
+                       capture_output=True)
+    return p.returncode == 0 and set(p.stdout.split(b"\0")) - {b""} == names
 
 
 def require_private(exam_path: Path) -> Path:
     """The exam's folder, once git is known to ignore the exam and everything we will write beside it."""
     folder = exam_path.resolve().parent
-    for p in [exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", "error.txt", "seal-problems.txt"))]:
-        if not git_ignores(p):
-            raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
-                            "published. Keep the exam under private/.")
+    if not git_ignores(exam_path, *(folder / x for x in ("runs/x", "results/x", "store/x", "sandbox/x", LOG, SEAL, "seal-problems.txt"))):
+        raise ExamError("git does not ignore the exam file and the folders beside it, so they could be "
+                        "published. Keep the exam under private/.")
     return folder
 
 
@@ -239,139 +278,59 @@ def write_json(path: Path, obj: Any) -> None:
     tmp.replace(path)
 
 
-@contextlib.contextmanager
-def private_logs(path: Path):
-    """Send the package's warnings (they name pieces and repos) to a file instead of stderr."""
-    log = logging.getLogger("puzzle")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handler, propagate = logging.FileHandler(path, encoding="utf-8"), log.propagate
-    log.addHandler(handler)
-    log.propagate = False
-    try:
-        yield
-    finally:
-        log.removeHandler(handler)
-        log.propagate = propagate
-        handler.close()
-
-
-# ---------------------------------------------------------------------------
-# Outages
-# ---------------------------------------------------------------------------
-
-PING_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
-
-
-class Guard:
-    """Watches a context's LLM and GitHub calls: remembers what failed for good, and raises ExamStopped
-    after `limit` failures in a row.
-
-    Cached answers don't count as signs of life: a resumed run mixes them with fresh calls.
-    """
-
-    def __init__(self, ctx: Context, limit: int):
-        self.limit = max(1, limit)
-        self.failures: list[tuple[str, str]] = []  # (LLM | GITHUB, tag or URL)
-        self._streak: Counter[str] = Counter()
-        self._lock = threading.Lock()
-        self._log = logging.getLogger("puzzle.exam")
-        self._fast_model = ctx.cfg.get_path("llm.fast_model")
-        self._request = ctx.fetcher.request
-        ctx.fetcher.request = self.request  # type: ignore[method-assign]
-        self._llm: Any = None  # the backend itself, under any cache
-        if available(ctx.llm):
-            if isinstance(ctx.llm, CachedLLM):
-                self._llm = ctx.llm.inner
-                ctx.llm.inner = _WatchedLLM(self._llm, self)
-            else:
-                self._llm = ctx.llm
-                ctx.llm = _WatchedLLM(self._llm, self)
-
-    def note(self, who: str, what: str, ok: bool, why: str = "") -> None:
-        with self._lock:
-            if ok:
-                self._streak[who] = 0
-                return
-            self._log.warning("%s call failed: %s %s", who, what, why)
-            self.failures.append((who, what))
-            self._streak[who] += 1
-            if self._streak[who] >= self.limit:
-                raise ExamStopped(who, f"{self._streak[who]} {who} calls failed in a row")
-
-    def request(self, url: str, **kw: Any) -> Response:
-        resp = self._request(url, **kw)
-        if not resp.cached and classify(url) in ("search", "code_search", "core"):
-            self.note(GITHUB, url, not _is_down(resp), f"HTTP {resp.status}")
-        return resp
-
-    def outage(self, who: str) -> str | None:
-        """Ask for something tiny. None: it answers. Else why not; safe to print, no exam text was sent."""
-        if who == LLM and self._llm is not None:
-            try:
-                self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=self._fast_model, tag="exam-ping")
-            except Exception as e:  # noqa: BLE001 - an expired login, a usage limit, no `claude` binary
-                return f"the LLM does not answer: {type(e).__name__}: {e}"[:400]
-        if who == GITHUB:
-            resp = self._request("https://api.github.com/rate_limit", use_cache=False)
-            if _is_down(resp):
-                return f"GitHub does not answer: HTTP {resp.status}"
-        return None
-
-
-def _is_down(resp: Response) -> bool:
-    return resp.status >= 500 or resp.status == 429 or (
-        resp.status == 403 and any(x in resp.body.lower() for x in ("rate limit", "abuse")))
-
-
-class _WatchedLLM:
-    def __init__(self, inner: Any, guard: Guard):
-        self.inner, self.guard, self.name = inner, guard, inner.name
-
-    @property
-    def stats(self) -> CallStats:
-        return self.inner.stats
-
-    def complete_json(self, *a: Any, tag: str | None = None, **kw: Any) -> dict:
-        try:
-            out = self.inner.complete_json(*a, tag=tag, **kw)
-        except Exception as e:
-            self.guard.note(LLM, tag or "", False, f"{type(e).__name__}: {e}")
-            raise
-        self.guard.note(LLM, tag or "", True)
-        return out
-
-
 # ---------------------------------------------------------------------------
 # seal
 # ---------------------------------------------------------------------------
 
 
-def _resolve(ctx: Context, names: Iterable[str]) -> dict[str, int | None]:
-    return {n: ctx.gh.resolve_id(n) for n in names}
+def _repo_ids(cfg: Config, folder: Path, names: Iterable[str], ctx_kw: dict) -> dict[str, int | None]:
+    """Name -> repo id, or None if GitHub has no such repo, from the answers' own store: known since the seal,
+    whatever was renamed after it. If one lookup gets no answer there are no ids at all, since a check that was
+    skipped looks like a check that passed."""
+    ctx = open_context(cfg, folder, "answers.sqlite", **{**ctx_kw, "llm_backend": "none"})
+    guard = Guard(ctx, int(cfg.get_path("exam.stop_after_failures", 3)))
+    ids: dict[str, int | None] = {}
+    try:
+        for n in names:
+            try:
+                ids[n] = ctx.gh.resolve_id(n)
+            except Exception:
+                if not guard.failures:
+                    raise  # a bug, not an outage
+    finally:
+        ctx.close()
+    if guard.failures:
+        who = guard.failures[0].who
+        raise ExamStopped(who, f"{who} gave no answer to {len(guard.failures)} lookups")
+    return ids
 
 
-def seal_exam(cfg: Config, exam_path: Path, dev_set: Path = DEV_SET, **ctx_kw: Any) -> dict:
-    """Validate the exam and write SEAL.json. Never replaces the seal of a different exam."""
+def read_seals(cfg: Config, folder: Path) -> tuple[dict | None, dict | None]:
+    """(the published seal, its copy beside the exam). A checkout has its own published files, so without the copy
+    another one could seal a changed exam."""
+    published, copy = (json.loads(f.read_text()) if f.exists() else None for f in (published_dir(cfg) / SEAL, folder / SEAL))
+    if published and copy and published != copy:
+        raise ExamError(f"the published {SEAL} and its copy beside the exam differ: one of them was changed, or two "
+                        "checkouts sealed different exams. Nothing runs until that is sorted out.")
+    return published, copy
+
+
+def seal_exam(cfg: Config, exam_path: Path, dev: dict[str, str] | None = None, **ctx_kw: Any) -> dict:
+    """Validate the exam and write SEAL.json, here and beside the exam. Never replaces the seal of a different exam.
+    `dev`: the repos an exam may not use, see dev_repos."""
     folder = require_private(exam_path)
     exam, sha, problems = load_exam(exam_path)
-    seal_file = published_dir(cfg) / "SEAL.json"
-    if seal_file.exists():
-        old = json.loads(seal_file.read_text())
-        if old["sha256"] == sha:
-            return old
-        raise ExamError("a different exam is already sealed. A seal that can be replaced proves nothing: to start "
-                        "a new exam, delete SEAL.json in its own commit first.")
+    published, copy = read_seals(cfg, folder)
+    if old := published or copy:
+        if old["sha256"] != sha:
+            raise ExamError(f"a different exam is already sealed. A seal that can be replaced proves nothing: to start "
+                            f"a new exam, delete {SEAL} in its own commit first, and its copy beside the exam.")
+        return _write_seal(cfg, folder, old)
     if exam:
-        problems = content_problems(exam)
+        problems = content_problems(exam) + [("words every report uses", w) for w in _giveaways(exam, own_words(_floor(cfg)))]
     if exam and not problems:
-        dev = [n for e in load_fixture(dev_set)["pieces"] for n in [*(e.get("answers") or []), *(e.get("acceptable") or [])]]
-        ctx = open_context(cfg, folder, "answers.sqlite", **{**ctx_kw, "llm_backend": "none"})
-        try:
-            Guard(ctx, int(cfg.get_path("exam.stop_after_failures", 3)))
-            problems = repo_problems(exam, _resolve(ctx, exam.repo_names()), dev,
-                                     {i for i in _resolve(ctx, dev).values() if i})
-        finally:
-            ctx.close()
+        dev = dev_repos() if dev is None else dev
+        problems = repo_problems(exam, _repo_ids(cfg, folder, [*exam.repo_names(), *dev], ctx_kw), dev)
     details = folder / "seal-problems.txt"
     if problems or not exam:
         details.write_text("".join(f"{kind}: {detail}\n" for kind, detail in problems))
@@ -383,8 +342,18 @@ def seal_exam(cfg: Config, exam_path: Path, dev_set: Path = DEV_SET, **ctx_kw: A
             "plans": len(exam.plans), "by_size": {s.value: sizes[s.value] for s in SizeClass if sizes[s.value]},
             "by_label": {x: labels[x] for x in LABELS if labels[x]},
             "build": sum(p.build for p in exam.pieces), "traps": sum(bool(p.avoid) for p in exam.pieces)}
-    write_json(seal_file, seal)
+    return _write_seal(cfg, folder, seal)
+
+
+def _write_seal(cfg: Config, folder: Path, seal: dict) -> dict:
+    for f in (folder / SEAL, published_dir(cfg) / SEAL):
+        if not f.exists():
+            write_json(f, seal)
     return seal
+
+
+def _floor(cfg: Config) -> int:
+    return int(cfg.get_path("exam.min_cell", 5))
 
 
 # ---------------------------------------------------------------------------
@@ -431,7 +400,6 @@ def _digest(obj: Any) -> str:
 
 def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backend: str) -> dict:
     """What is being measured. Same facts = the same measurement, so a run may be resumed."""
-    src = Path(__file__).parent
     return {
         "exam_sha256": sha,
         "mode": "search-only" if search_only else "full",
@@ -440,21 +408,31 @@ def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backe
                                     "fast_model": cfg.get_path("llm.fast_model")},
         # paths and the exam's own reporting settings don't change what Puzzle does
         "config_sha256": _digest({k: v for k, v in cfg.items() if k not in ("paths", "exam")}),
-        "code_sha256": _digest({str(f.relative_to(src)): f.read_text() for f in sorted(src.rglob("*.py"))}),
+        "code_sha256": _digest({str(f.relative_to(SRC)): f.read_text() for f in sorted(SRC.rglob("*.py"))}),
     }
+
+
+class NoAnswer(RuntimeError):
+    """A service that works never answered a call of this stage. args: which services."""
+
+
+class _NoQuery(ValueError):
+    """The LLM answered, with nothing to search for."""
 
 
 class ExamRun:
     """One labelled run: its folder, its state, and the stages it still has to do.
 
     A plan is one unit of work. If a stage raises on a plan, the plan is split and every piece runs as
-    its own unit (cheap: answers and responses are cached), so only the culprit ends as an error.
+    its own unit (cheap: answers and responses are cached), so only the culprit ends without a result.
     """
 
     def __init__(self, folder: Path, exam: Exam, state: dict, ctx: Context, guard: Guard):
         self.dir, self.exam, self.state, self.ctx, self.guard = folder, exam, state, ctx, guard
         self.search_only = state["mode"] == "search-only"
         self.no_llm = state["graded_by"] == "rules"
+        self.max_ungraded = int(ctx.cfg.get_path("exam.max_ungraded", 3))
+        self.max_crashes = int(ctx.cfg.get_path("exam.stop_after_crashes", 3))
         self.log = logging.getLogger("puzzle.exam")
 
     def save(self) -> None:
@@ -463,13 +441,22 @@ class ExamRun:
     def unit(self, name: str) -> dict:
         return self.state["units"].setdefault(name, {"stages": [], "status": "open"})
 
+    def unit_of(self, p: ExamPiece) -> str:
+        """Its plan, or its own once the plan was split. No id contains a plus, so no plan is called that."""
+        return f"{p.plan}+{p.id}" if self.unit(p.plan)["status"] == "split" else p.plan
+
+    def reopen_unanswered(self) -> None:
+        for p in self.exam.pieces:
+            if self.state["unanswered"].pop(p.id, None):
+                self.unit(self.unit_of(p))["status"] = "open"
+
     # -- doing -----------------------------------------------------------------
 
     def run_plan(self, plan: str) -> None:
         pieces = [p for p in self.exam.pieces if p.plan == plan]
         if pieces and not self._run_unit(plan, pieces):
             for p in pieces:
-                self._run_unit(f"{plan}--{p.id}", [p])
+                self._run_unit(self.unit_of(p), [p])
 
     def _run_unit(self, name: str, pieces: list[ExamPiece]) -> bool:
         """False if the unit has to be split."""
@@ -487,46 +474,77 @@ class ExamRun:
                 self.log.warning("%s failed at %s\n%s", name, stage, traceback.format_exc())
                 unit["status"] = "split" if len(pieces) > 1 else "error"
                 if len(pieces) == 1:
-                    self.state["errors"][pieces[0].id] = f"{stage}: {type(e).__name__}: {e}"[:500]
+                    pid = pieces[0].id
+                    if isinstance(e, NoAnswer):
+                        self.state["unanswered"][pid] = f"{stage}: {', '.join(e.args)}"
+                    else:
+                        self._crashed(pid, stage, e)
             self.save()
+            if (n := len(self.state["unanswered"])) > self.max_ungraded:
+                raise ExamStopped("a service", f"{n} pieces got no answer, too many for a score")
         return unit["status"] != "split"
 
+    def _crashed(self, pid: str, stage: str, e: Exception) -> None:
+        """Puzzle broke on this piece, which counts as not correct. But a few pieces broken in the same way have one
+        cause, often outside Puzzle: then the run stops, and a resumed one does them again."""
+        ours = [f for f in traceback.extract_tb(e.__traceback__) if Path(f.filename).is_relative_to(SRC)]
+        cause = " ".join([type(e).__name__, *(f"{Path(f.filename).name}:{f.lineno}" for f in ours[-1:])])
+        self.state["errors"][pid] = f"{stage}: {type(e).__name__}: {e}"[:500]
+        self.state["causes"][pid] = cause
+        same = {p for p, c in self.state["causes"].items() if c == cause}
+        if len(same) < self.max_crashes:
+            return
+        for p in self.exam.pieces:
+            if p.id in same:
+                del self.state["errors"][p.id], self.state["causes"][p.id]
+                self.unit(self.unit_of(p)).update(status="open", stages=[])
+        self.save()
+        raise ExamStopped("Puzzle", f"Puzzle broke on {len(same)} pieces in the same way ({type(e).__name__} in the "
+                                    f"{stage} stage). {LOG}, beside the exam, says where")
+
     def _stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
+        if stage == "score" and store.file(pipeline.FIRST_PASS).exists():  # an earlier try may have escalated
+            store.file("search.json").write_text(store.file(pipeline.FIRST_PASS).read_text())
         if stage == "pieces":
             self._write_pieces(store, pieces)
         elif not store.load("pieces").pieces:  # type: ignore[attr-defined]
-            pass  # no piece of this plan got its queries
+            pass  # no usable queries for any piece of this plan
         elif stage == "decide":
             pipeline.stage_decide(self.ctx, store, False if self.no_llm else None)
         else:
             getattr(pipeline, f"stage_{stage}")(self.ctx, store)
 
     def _run_stage(self, store: RunStore, stage: str, pieces: list[ExamPiece]) -> None:
-        """Run a stage; if a call in it failed, run it once more (only what failed is asked again)."""
+        """Run a stage; if a call in it got no answer, run it once more (only what failed is asked again).
+
+        Still none? Then either the service is gone, and the run stops; or it answers other questions, and
+        this is about one piece. The plan is split to find out which one, and that piece stays unanswered.
+        """
         self.ctx.fetcher.tag = f"exam:{self.dir.name}:{store.run_id}:{stage}"
-        failed: list[tuple[str, str]] = []
+        lost: list[Failure] = []
         for _ in range(2):
-            raised: LLMUnavailable | None = None
-            seen = len(self.guard.failures)
+            seen, self.guard.losing = len(self.guard.failures), False
             with self._metered():
                 try:
                     self._stage(store, stage, pieces)
-                except LLMUnavailable as e:
-                    raised = e
-            failed = self.guard.failures[seen:]
-            if not failed and not raised:
+                except Exception:
+                    if len(self.guard.failures) == seen:
+                        raise  # a bug, not an outage
+                lost = self.guard.failures[seen:] or self._fallbacks(store, stage)
+            if not lost:
                 return
-        for who in sorted({w for w, _ in failed} | ({LLM} if raised else set())):
-            if why := self.guard.outage(who):
-                raise ExamStopped(who, why)
-        # It answers other questions, so this is about the piece. Its rules-only result is not the LLM's.
-        for who, what in failed:
-            self.state["unanswered"][who] = self.state["unanswered"].get(who, 0) + 1
-            for p in pieces:
-                if who == LLM and what in (f"fit-{p.id}", f"decide-{p.id}"):
-                    self.state["errors"][p.id] = f"{stage}: the LLM failed twice on this piece"
-        if raised:
-            raise raised
+        self.guard.check(lost)
+        raise NoAnswer(*sorted({f.who for f in lost}))
+
+    def _fallbacks(self, store: RunStore, stage: str) -> list[Failure]:
+        """What the stage itself wrote down about answers it had to do without."""
+        if stage in ("score", "decide") and not self.no_llm:
+            use = store.meta().llm.get(stage)
+            return [Failure(LLM, pid) for pid in (use.rules_only if use else [])]
+        if stage == "read" and store.has("read"):
+            return [Failure(GITHUB, CLONE) for r in store.load("read").reports  # type: ignore[attr-defined]
+                    if r.depth != "deep" and any(e.startswith("deep read: ") for e in r.errors)]  # the clone never came
+        return []
 
     @contextlib.contextmanager
     def _metered(self):
@@ -544,14 +562,16 @@ class ExamRun:
             spent.seconds = time.monotonic() - t0
             self.state["cost"] = CallStats(**self.state["cost"]).add(spent).model_dump()
             self.state["llm_cached"] += self.ctx.llm.stats.cached_calls - llm.cached_calls
-            for who, _ in self.guard.failures[seen:]:
-                self.state["failed"][who] = self.state["failed"].get(who, 0) + 1
+            for kind, names in self.guard.models.items():
+                self.state["models"][kind] = dict(Counter(self.state["models"].get(kind, {})) + names)
+            self.guard.models.clear()
+            self.state["failed"] = dict(Counter(self.state["failed"]) + Counter(f.who for f in self.guard.failures[seen:]))
             self.save()
 
     def _write_pieces(self, store: RunStore, pieces: list[ExamPiece]) -> None:
         plan_title = self.exam.plans[pieces[0].plan].title
 
-        def one(p: ExamPiece) -> Piece | str:
+        def one(p: ExamPiece) -> Piece | Exception:
             lang = self.exam.language(p)
             piece = Piece(id=p.id, title=p.title, size=p.size, language=lang,
                           queries=mechanical_queries(p.title, lang, p.language_strict))
@@ -560,9 +580,9 @@ class ExamRun:
             try:
                 qs = blind_queries(self.ctx, piece, plan_title)
                 if not qs.short:
-                    raise ValueError("empty short query")
+                    raise _NoQuery("empty short query")
             except Exception as e:  # noqa: BLE001 - no answer, or a malformed one
-                return f"queries: {type(e).__name__}: {e}"[:500]
+                return e
             if p.language_strict is not None:
                 qs.language_strict = p.language_strict and bool(lang)
             piece.queries = qs
@@ -572,8 +592,11 @@ class ExamRun:
             got = dict(zip([p.id for p in pieces], ex.map(one, pieces), strict=True))
         for pid, result in got.items():
             self.state["errors"].pop(pid, None)
-            if isinstance(result, str):
-                self.state["errors"][pid] = result
+            self.state["causes"].pop(pid, None)
+            if isinstance(result, (LLMUnavailable, _NoQuery)):  # the LLM's doing, not a crash
+                self.state["errors"][pid] = f"queries: {type(result).__name__}: {result}"[:500]
+            elif isinstance(result, Exception):
+                self._crashed(pid, "queries", result)
         store.save("pieces", PieceSet(plan_title=plan_title, pieces=[p for p in got.values() if isinstance(p, Piece)],
                                       source="exam:rules" if self.no_llm else "exam:llm"))
 
@@ -586,10 +609,11 @@ class ExamRun:
         row: dict[str, Any] = {"piece": p.id, "plan": p.plan, "size": p.size.value, "label": p.label,
                                "kind": "build" if p.build else "known answer", "trap": bool(p.avoid),
                                "outcome": "error", "correct": False}
+        if p.id in self.state["unanswered"]:
+            return {**row, "outcome": UNANSWERED, "correct": None, "error": self.state["unanswered"][p.id]}
         if p.id in self.state["errors"]:
             return {**row, "error": self.state["errors"][p.id]}
-        split = self.unit(p.plan)["status"] == "split"
-        store = RunStore(self.dir / (f"{p.plan}--{p.id}" if split else p.plan))
+        store = RunStore(self.dir / self.unit_of(p))
 
         def part(result: Any, field: str) -> Any:
             return next((x for x in getattr(result, field) if x.piece_id == p.id), None)
@@ -647,74 +671,95 @@ def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = Fa
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", label):
         raise ExamError("a label is 1-40 letters, digits, dots, dashes or underscores")
     folder = require_private(exam_path)
-    seal_file = published_dir(cfg) / "SEAL.json"
-    if not seal_file.exists():
-        raise ExamError("no SEAL.json: run `puzzle exam seal` first")
+    published, copy = read_seals(cfg, folder)
+    if not (published and copy):
+        raise ExamError(f"no {SEAL} {'beside the exam' if published else 'in this checkout'}: run `puzzle exam seal` first")
     exam, sha, _ = load_exam(exam_path)
-    if sha != json.loads(seal_file.read_text())["sha256"] or not exam:
+    if sha != published["sha256"] or not exam:
         raise ExamError("the file differs from the sealed exam (SHA-256 mismatch)")
+    if _giveaways(exam, label):
+        raise ExamError("not started: the label is published, and it contains words from the exam")
     backend = ctx_kw.get("llm_backend") or cfg.get_path("llm.backend", "claude-cli")
     no_llm = no_llm or backend == "none"
     ctx_kw["llm_backend"] = "none" if no_llm else backend
 
     setup = setup_facts(cfg, sha, search_only=search_only, no_llm=no_llm, backend=backend)
     run_dir = _find_run(folder / "runs", label) if resume else None
-    if run_dir:
-        state = json.loads((run_dir / "state.json").read_text())
-        if state.get("finished_at"):
-            say(f"{label} is already finished.")
-            return (published_dir(cfg) / f"{run_dir.name}.md").read_text()
-        _check_same_setup(state, setup)
-    else:
-        run_dir = folder / "runs" / f"{datetime.now():%Y%m%d-%H%M%S}-{label}"
-        state = {"label": label, "started_at": now_iso(), **setup, "commits": [], "dirty": False, "units": {},
-                 "errors": {}, "failed": {}, "unanswered": {}, "cost": CallStats().model_dump(), "llm_cached": 0}
+    run_dir = run_dir or folder / "runs" / f"{datetime.now():%Y%m%d-%H%M%S}-{label}"
+    with _locked(run_dir):
+        state_file = run_dir / "state.json"
+        if state_file.exists():
+            state = json.loads(state_file.read_text())
+            if state.get("finished_at"):
+                say(f"{label} is already finished.")
+                md = published_dir(cfg) / f"{run_dir.name}.md"  # not there: it was finished in another worktree
+                return md.read_text() if md.exists() else _publish(cfg, folder, run_dir.name, exam)
+            _check_same_setup(state, setup)
+        else:
+            state = {"label": label, "started_at": now_iso(), **setup, "commits": [], "dirty": False, "units": {},
+                     "errors": {}, "causes": {}, "unanswered": {}, "failed": {}, "models": {}, "cost": CallStats().model_dump(), "llm_cached": 0}
 
-    limit = int(cfg.get_path("exam.stop_after_failures", 3))
-    ctx = open_context(cfg, folder, **ctx_kw)
-    try:
-        guard = Guard(ctx, limit)
-        if not no_llm and (why := guard.outage(LLM)):
-            raise ExamError(f"not started, {why}. Fix that, or measure the rules alone with --no-llm.")
-        commit = _git("rev-parse", "HEAD")
-        state["commits"] += [commit] if commit not in state["commits"] else []
-        state["dirty"] |= bool(_git("status", "--porcelain", "--", "src", "config", "uv.lock"))
-        with private_logs(run_dir / "log.txt"):
-            ids = _answer_ids(cfg, folder, exam, limit, ctx_kw)
+        ctx = open_context(cfg, folder, **ctx_kw)
+        try:
+            guard = Guard(ctx, int(cfg.get_path("exam.stop_after_failures", 3)), _secrets(exam))
+            if not no_llm and (why := guard.llm_outage()):
+                raise ExamError(f"not started, {why}. Fix that, or measure the rules alone with --no-llm.")
+            commit = _git("rev-parse", "HEAD")
+            state["commits"] += [commit] if commit not in state["commits"] else []
+            state["dirty"] |= bool(_git("status", "--porcelain", "--", "src", "config", "uv.lock"))
+            ids = _answer_ids(cfg, folder, exam, ctx_kw)
             run = ExamRun(run_dir, exam, state, ctx, guard)
+            run.reopen_unanswered()
             run.save()
-            try:
-                for n, plan in enumerate(exam.plans, 1):
-                    run.run_plan(plan)
-                    say(f"  {n} of {len(exam.plans)} plans done")
-            except ExamStopped as e:  # the failed call's own message can quote the exam: ask again for a clean one
-                raise ExamStopped(e.who, (guard.outage(LLM) if e.who == LLM else None) or str(e)) from None
+            for n, plan in enumerate(exam.plans, 1):
+                run.run_plan(plan)
+                say(f"  {n} of {len(exam.plans)} plans done")
             rows = run.rows(ids)
-    finally:
-        ctx.close()
+        finally:
+            ctx.close()
 
-    floor = int(cfg.get_path("exam.min_cell", 5))
-    public = {"label": label, "started_at": state["started_at"], "finished_at": now_iso(), "commit": commit,
-              "commits": state["commits"], "dirty": state["dirty"], **setup, "summary": summarize(rows, state, floor)}
-    write_json(folder / "results" / f"{run_dir.name}.json", {**public, "rows": rows})
-    md = summary_markdown(public, floor)
-    if any(secret.lower() in (json.dumps(public) + md).lower() for secret in _secrets(exam)):
+        summary = summarize(rows, state, _floor(cfg))
+        write_json(folder / "results" / f"{run_dir.name}.json", {
+            "label": label, "started_at": state["started_at"], "finished_at": now_iso(), "commit": commit,
+            "commits": state["commits"], "dirty": state["dirty"], **setup, "models": state["models"],
+            "summary": summary, "rows": rows})
+        md = _publish(cfg, folder, run_dir.name, exam)
+        state["finished_at"] = now_iso()
+        run.save()
+        return md
+
+
+@contextlib.contextmanager
+def _locked(run_dir: Path):
+    """One process per run folder. The system drops the lock when the process ends, however it ends."""
+    run_dir.mkdir(parents=True, exist_ok=True)
+    with (run_dir / "lock").open("w") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise ExamError("this run is still going in another window") from None
+        try:
+            yield
+        finally:
+            if not (run_dir / "state.json").exists():  # refused before it began
+                (run_dir / "lock").unlink()
+                run_dir.rmdir()
+
+
+def _publish(cfg: Config, folder: Path, name: str, exam: Exam) -> str:
+    """Write the published half of a private result, all but its rows."""
+    public = json.loads((folder / "results" / f"{name}.json").read_text())
+    del public["rows"]
+    md = summary_markdown(public, _floor(cfg))
+    if _giveaways(exam, json.dumps(public, ensure_ascii=False) + md):
         raise ExamError("not published: the summary would contain words from the exam. It is with the private results.")
-    write_json(published_dir(cfg) / f"{run_dir.name}.json", public)
-    (published_dir(cfg) / f"{run_dir.name}.md").write_text(md)
-    state["finished_at"] = now_iso()
-    run.save()
+    write_json(published_dir(cfg) / f"{name}.json", public)
+    (published_dir(cfg) / f"{name}.md").write_text(md)
     return md
 
 
-def _answer_ids(cfg: Config, folder: Path, exam: Exam, limit: int, ctx_kw: dict) -> dict[str, int]:
-    """Name -> repo id, from the answers' own store: known since the seal, whatever was renamed after it."""
-    ctx = open_context(cfg, folder, "answers.sqlite", **{**ctx_kw, "llm_backend": "none"})
-    try:
-        Guard(ctx, limit)
-        ids = _resolve(ctx, exam.repo_names())
-    finally:
-        ctx.close()
+def _answer_ids(cfg: Config, folder: Path, exam: Exam, ctx_kw: dict) -> dict[str, int]:
+    ids = _repo_ids(cfg, folder, exam.repo_names(), ctx_kw)
     if missing := sum(i is None for i in ids.values()):
         raise ExamError(f"{missing} of the exam's repos can't be found on GitHub")
     return ids  # type: ignore[return-value]
@@ -728,198 +773,8 @@ def _secrets(exam: Exam) -> set[str]:
     return {w for w in words if len(w) > 5 and not w.isalpha()}
 
 
-# ---------------------------------------------------------------------------
-# Arithmetic
-# ---------------------------------------------------------------------------
-
-
-def wilson(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
-    """Wilson score interval for k of n (95% by default)."""
-    if not n:
-        return 0.0, 1.0
-    p, zz = k / n, z * z
-    mid = (p + zz / (2 * n)) / (1 + zz / n)
-    half = z * math.sqrt(p * (1 - p) / n + zz / (4 * n * n)) / (1 + zz / n)
-    return max(0.0, mid - half), min(1.0, mid + half)
-
-
-def sign_test(won: int, lost: int) -> float:
-    """Exact two-sided sign test: how likely is a split at least this lopsided if both sides are equal?"""
-    n = won + lost
-    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(won, lost) + 1)) / 2 ** n)
-
-
-def rate(rows: list[dict], hit: Callable[[dict], bool]) -> dict:
-    k, n = sum(map(hit, rows)), len(rows)
-    low, high = wilson(k, n)
-    return {"k": k, "n": n, "rate": round(k / n, 4) if n else None, "low": round(low, 4), "high": round(high, 4)}
-
-
-def pool(rows: list[dict], key: str, floor: int) -> dict[str, list[dict]]:
-    """Rows by row[key], groups under `floor` merged into one.
-
-    If the merged group is still too small, the next smallest joins it: a lone hidden group could be worked
-    out from the total. {} when that leaves no breakdown.
-    """
-    groups: dict[str, list[dict]] = defaultdict(list)
-    for r in rows:
-        groups[r[key]].append(r)
-    merged: list[str] = []
-    for k in sorted(groups, key=lambda k: (len(groups[k]), k)):
-        if len(groups[k]) < floor or (merged and sum(len(groups[m]) for m in merged) < floor):
-            merged.append(k)
-    out = {k: v for k, v in groups.items() if k not in merged}
-    if merged:
-        out[" + ".join(sorted(merged))] = [r for k in merged for r in groups[k]]
-    return out if len(out) > 1 else {}
-
-
-def mask(counts: dict[str, int], floor: int) -> dict[str, int | str]:
-    """Counts under `floor` as "<floor". If only one is hidden, the next smallest is blurred to "floor+" so
-    the total can't give it away."""
-    out: dict[str, int | str] = {k: v if v >= floor else f"<{floor}" for k, v in counts.items()}
-    shown = sorted((v, k) for k, v in counts.items() if v >= floor)
-    if len(counts) - len(shown) == 1 and shown:
-        out[shown[0][1]] = f"{floor}+"
-    return out
-
-
-def summarize(rows: list[dict], state: dict, floor: int) -> dict:
-    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked."""
-    full = state["mode"] == "full"
-    known = [r for r in rows if r["kind"] == "known answer"]
-    build = [r for r in rows if r["kind"] == "build"]
-    traps = [r for r in rows if r["trap"]]
-
-    def ok(r: dict) -> bool:
-        return bool(r["correct"])
-
-    def counts(part: list[dict], outcomes: list[str]) -> dict:
-        return mask({o: sum(r["outcome"] == o for r in part) for o in outcomes}, floor)
-
-    def top(k: int) -> Callable[[dict], bool]:
-        return lambda r: bool(r.get("first_rank") and r["first_rank"] <= k)
-
-    graded = rows if full else known
-    big_enough = len(graded) >= floor
-    by_kind = pool(rows, "kind", floor) if full else {}
-    detail = full and (len(by_kind) == 2 or not (known and build))  # else one kind is too small to talk about
-    cost = CallStats(**state["cost"])
-    live = cost.search_calls + cost.code_search_calls + cost.core_calls + cost.other_calls
-    out: dict[str, Any] = {
-        "pieces": len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
-        "correct": rate(rows, ok) if full else None,
-        "by_kind": {k: rate(v, ok) for k, v in by_kind.items()},
-        "by_size": {k: rate(v, ok) for k, v in pool(graded, "size", floor).items()} if big_enough else {},
-        "by_label": {k: rate(v, ok) for k, v in pool(graded, "label", floor).items()} if big_enough else {},
-        "found": None, "lost": None, "build": None, "traps": None,
-        "search": {f"top{k}": rate(known, top(k)) for k in (1, 5, 10)} if len(known) >= floor else None,
-        "cost": {"requests": live + cost.cached_calls, "live_requests": live, "cached_requests": cost.cached_calls,
-                 "search_requests": cost.search_calls + cost.code_search_calls,
-                 "llm_calls": cost.llm_calls, "llm_calls_cached": state["llm_cached"],
-                 "llm_input_tokens": cost.llm_input_tokens, "llm_output_tokens": cost.llm_output_tokens,
-                 "seconds": round(cost.seconds, 1)},
-        # failed: every call that failed, also those a second try or a resume put right. unanswered: the rest.
-        "llm_calls_failed": state["failed"].get(LLM, 0), "llm_calls_unanswered": state["unanswered"].get(LLM, 0),
-        "github_requests_failed": state["failed"].get(GITHUB, 0),
-        "github_requests_unanswered": state["unanswered"].get(GITHUB, 0),
-    }
-    if detail and len(known) >= floor:
-        right = [r for r in known if ok(r)]
-        out["found"] = {**counts(right, ["pick", "acceptable"]), "of these, decided as reference":
-                        mask({"n": sum(r["mode"] == "reference" for r in right)}, floor)["n"]}
-        out["lost"] = counts(known, WRONG_ANSWER)
-    if detail and len(build) >= floor:
-        out["build"] = counts(build, WRONG_BUILD)
-    if full and len(traps) >= floor:
-        out["traps"] = rate(traps, lambda r: r["outcome"] not in ("trap", "error"))
-    return out
-
-
-# ---------------------------------------------------------------------------
-# Reports
-# ---------------------------------------------------------------------------
-
-
-def _cells(r: dict) -> str:
-    return f"{r['k']} of {r['n']} | {r['rate']:.0%} | {r['low']:.0%} to {r['high']:.0%}"
-
-
-def summary_markdown(res: dict, floor: int) -> str:
-    s, c = res["summary"], res["summary"]["cost"]
-    full = res["mode"] == "full"
-    judge = f"LLM ({res['llm']['model']}, {res['llm']['fast_model']})" if res["llm"] else "rules only, no LLM"
-    L = [f"# Held-out exam: {res['label']}", "",
-         f"{res['finished_at'][:10]} · {'full pipeline' if full else 'search only'} · {judge} · commit "
-         f"`{res['commit'][:7]}`{' with uncommitted changes' if res['dirty'] else ''} · config "
-         f"`{res['config_sha256'][:12]}` · exam `{res['exam_sha256'][:12]}`", ""]
-    if full:
-        r = s["correct"]
-        L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
-              "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
-    if s["errors"]:
-        L += [f"**{s['errors']} of {s['pieces']} pieces ended in an error** and count as not correct.", ""]
-    L += [f"LLM calls that failed: {s['llm_calls_failed']}, never answered: {s['llm_calls_unanswered']}. GitHub requests "
-          f"that failed: {s['github_requests_failed']}, never answered: {s['github_requests_unanswered']}.", ""]
-    head = ["| | Pieces | Share | 95% interval |", "|---|---|---|---|"]
-    measure = "correct" if full else "known answer in the top 5"
-    for title, key in (("kind", "by_kind"), ("size", "by_size"), ("where the answer came from", "by_label")):
-        if s[key]:
-            L += [f"## By {title} ({measure})", "", *head, *(f"| {k} | {_cells(r)} |" for k, r in s[key].items()), ""]
-    if s["search"]:
-        L += ["## Search: where the known answer ranked, before escalation", "", *head,
-              *(f"| Top {k} | {_cells(s['search'][f'top{k}'])} |" for k in (1, 5, 10)), ""]
-    if s["traps"]:
-        L += ["## Traps", "", *head, f"| Avoided | {_cells(s['traps'])} |", ""]
-    for title, key in (("Known answer: found as", "found"), ("Known answer: lost at", "lost"),
-                       ("Build pieces: missed as", "build")):
-        if s[key]:
-            L += [f"## {title}", "", "| | Pieces |", "|---|---|", *(f"| {k} | {v} |" for k, v in s[key].items()), ""]
-    L += ["## Cost", "",
-          f"{c['requests']} requests ({c['search_requests']} new searches, {c['cached_requests']} from the cache), "
-          f"{c['llm_calls']} new LLM calls ({c['llm_calls_cached']} from the cache), {c['llm_input_tokens']:,} tokens in, "
-          f"{c['llm_output_tokens']:,} out, {c['seconds']:.0f} seconds.", "",
-          f"Groups under {floor} pieces are merged and counts under {floor} are hidden, so no single piece can be "
-          "worked out. The exam is private; `SEAL.json` holds its SHA-256.", ""]
-    return "\n".join(L)
-
-
-# ---------------------------------------------------------------------------
-# compare
-# ---------------------------------------------------------------------------
-
-
-def find_result(folder: Path, ref: str) -> dict:
-    """A private result by file or by label (the latest one)."""
-    path = Path(ref)
-    if not path.is_file():
-        hits = sorted(f for f in (folder / "results").glob("*.json") if f.stem[16:] == ref)
-        if not hits:
-            raise ExamError(f"no result labelled {ref}")
-        path = hits[-1]
-    try:
-        res = json.loads(path.read_text())
-    except (OSError, ValueError):
-        raise ExamError(f"{path.name} is not a result file") from None
-    if not isinstance(res, dict) or "rows" not in res:
-        raise ExamError("that file has no per-piece rows: compare needs the private results, not the published ones")
-    return res
-
-
-def compare_results(a: dict, b: dict, alpha: float = 0.05) -> dict:
-    """B against A, paired by piece. Counts only."""
-    if a["exam_sha256"] != b["exam_sha256"]:
-        raise ExamError("these results are from different exams")
-    if a["mode"] != b["mode"]:
-        raise ExamError("one result is search-only, the other is not: they measure different things")
-    ra, rb = ({r["piece"]: r for r in x["rows"] if r["correct"] is not None} for x in (a, b))
-    both = [(ra[k], rb[k]) for k in ra if k in rb]
-    won = sum(y["correct"] and not x["correct"] for x, y in both)
-    lost = sum(x["correct"] and not y["correct"] for x, y in both)
-    p = sign_test(won, lost)
-    return {"won": won, "lost": lost, "unchanged": len(both) - won - lost, "p": p,
-            "errors": sum("error" in (x["outcome"], y["outcome"]) for x, y in both),
-            "verdict": "noise" if p >= alpha else "better" if won > lost else "worse"}
+def _giveaways(exam: Exam, text: str) -> list[str]:
+    return sorted(w for w in _secrets(exam) if w.lower() in text.lower())
 
 
 # ---------------------------------------------------------------------------
@@ -932,27 +787,25 @@ _EXAM = typer.Option(..., "--exam", help="The exam YAML, in a folder git ignores
 
 @contextlib.contextmanager
 def _discreet(folder: Path):
-    """Print refusals; keep tracebacks, which can quote the exam, in the exam's folder."""
+    """Run a whole command hushed. Prints refusals; tracebacks, which can quote the exam, stay in its folder."""
     from rich.markup import escape
 
-    from .cli import console
-
-    try:
-        yield console
-    except ExamError as e:
-        console.print(f"[red]{escape(str(e))}[/red]")
-        raise typer.Exit(1) from None
-    except (ExamStopped, KeyboardInterrupt) as e:
-        console.print(f"[yellow]Stopped: {escape(str(e)) or 'interrupted'}. Nothing was graded. When it works again, "
-                      "repeat the command; `run` continues where it was with --resume.[/yellow]")
-        raise typer.Exit(TEMPFAIL) from None
-    except Exception as e:  # noqa: BLE001
-        where = ""
-        if folder.is_dir() and git_ignores(folder / "error.txt"):
-            (folder / "error.txt").write_text(traceback.format_exc())
-            where = " Details: error.txt, beside the exam file."
-        console.print(f"[red]Unexpected {type(e).__name__}.{where}[/red]")
-        raise typer.Exit(1) from None
+    log = folder / LOG if folder.is_dir() and git_ignores(folder / LOG) else None
+    with hushed(log) as console:
+        try:
+            yield console
+        except ExamError as e:
+            console.print(f"[red]{escape(str(e))}[/red]")
+            raise typer.Exit(1) from None
+        except (ExamStopped, KeyboardInterrupt) as e:
+            console.print(f"[yellow]Stopped: {escape(str(e)) or 'interrupted'}. Nothing was graded. When it works again, "
+                          "repeat the command; `run` continues where it was with --resume.[/yellow]")
+            raise typer.Exit(TEMPFAIL) from None
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger("puzzle.exam").exception("the command crashed")
+            where = f" Details: {LOG}, beside the exam file." if log else ""
+            console.print(f"[red]Unexpected {type(e).__name__}.{where}[/red]")
+            raise typer.Exit(1) from None
 
 
 def _cli_setup() -> tuple[Config, dict]:
@@ -998,8 +851,20 @@ def compare_cmd(a: str = typer.Argument(..., help="Label or private result file:
     folder = exam.resolve().parent if exam else main_checkout(PROJECT_ROOT) / cfg.get_path("exam.dir", "private/holdout")
     with _discreet(folder) as console:
         ra, rb = find_result(folder, a), find_result(folder, b)
-        r = compare_results(ra, rb, float(cfg.get_path("exam.alpha", 0.05)))
+        limit = int(cfg.get_path("exam.max_ungraded", 3))
+        r = compare_results(ra, rb, float(cfg.get_path("exam.alpha", 0.05)), limit)
         console.print(f"{rb['label']} against {ra['label']}: won {r['won']}, lost {r['lost']}, unchanged {r['unchanged']}")
-        console.print(f"sign test p = {r['p']:.4f}: [bold]{r['verdict']}[/bold]")
-        if r["errors"]:
-            console.print(f"[yellow]{r['errors']} pieces ended in an error in one of the two and count as not correct[/yellow]")
+        for n, what in ((r["errors"], "Puzzle broke on {} pieces, which count as not correct"),
+                        (r["ungraded"], "left out: {} pieces nobody answered about"),
+                        (r["missing"], "left out: {} pieces that are not in this result at all")):
+            for res, count in zip((ra, rb), n, strict=True):
+                if count:
+                    console.print(f"[yellow]{res['label']}: {what.format(count)}[/yellow]")
+        for change in r["models"]:
+            console.print(f"[yellow]not the same model: {change}[/yellow]")
+        if r["models"]:
+            console.print("[bold]no verdict[/bold]: the models differ, so this can be their doing. Run the baseline again.")
+        elif r["p"] is None:
+            console.print(f"[bold]no verdict[/bold]: more than {limit} pieces are left out. Repeat the run that lacks them.")
+        else:
+            console.print(f"sign test p = {r['p']:.4f}: [bold]{r['verdict']}[/bold]")

@@ -49,11 +49,11 @@ def test_times_are_stored_as_utc_to_the_second(given, stored):
 
 def test_a_bare_date_covers_its_whole_day_when_it_ends_a_range(s):
     s.record([obs("x:1", "n", T1, 1)])
-    assert s.at_or_before("x:1", "n", "2026-12-01").value == 1
-    assert s.at_or_before("x:1", "n", "2026-11-30") is None
+    assert s.state("x:1", "2026-12-01")["n"].value == 1
+    assert s.state("x:1", "2026-11-30") == {}
     assert [o.value for o in s.window("x:1", "n", "2026-12-01", "2026-12-01")] == [1]
     with pytest.raises(ValueError, match="not a date"):
-        s.at_or_before("x:1", "n", "last tuesday")
+        s.state("x:1", "last tuesday")
 
 
 def test_numbers_and_text_stay_what_they_were(s):
@@ -88,29 +88,20 @@ def test_append_only_same_again_is_a_no_op_and_a_different_value_is_refused(s):
 def test_bad_observations_are_refused(s, bad):
     with pytest.raises(ValueError):
         s.record([obs("x:ok", "n", T1, 1), bad])
-    assert s.subjects() == []
+    assert s.times() == []
 
 
-def test_changes_compare_the_state_at_two_dates(s):
+def test_the_baseline_is_the_state_at_a_date_or_the_first_value_after_it(s):
     s.record([obs("x:1", "stars", T1, 5), obs("x:1", "stars", T2, 7), obs("x:1", "stars", T3, 9),
-              obs("x:1", "license", T1, "MIT"), obs("x:1", "license", T3, None),
-              obs("x:1", "name", T1, "a/b"), obs("x:1", "name", T3, "a/b")])
-    got = {c.metric: (c.before.value, c.after.value) for c in s.changes("x:1", T1, T3)}
-    assert got == {"stars": (5, 9), "license": ("MIT", None)}
-    assert {c.metric for c in s.changes("x:1", T1, T2)} == {"stars"}
+              obs("x:1", "license", T1, None), obs("x:1", "forks", T3, 4)])
+    assert {m: (o.at, o.value) for m, o in s.baseline("x:1", T2).items()} == {
+        "stars": (T2, 7), "license": (T1, None), "forks": (T3, 4)}
 
 
-def test_a_metric_first_seen_after_since_is_compared_with_its_first_value(s):
-    s.record([obs("x:1", "stars", T1, 5), obs("x:1", "forks", T2, 1), obs("x:1", "forks", T3, 4),
-              obs("x:1", "issues", T3, 8)])
-    assert [(c.metric, c.before.at, c.after.value) for c in s.changes("x:1", T1, T3)] == [("forks", T2, 4)]
-
-
-def test_subjects_and_times_by_prefix(s):
+def test_times_by_prefix(s):
     s.record([obs("topic:a_b", "n", T1, 1), obs("topic:axb", "n", T2, 1), obs("repo:1", "n", T3, 1),
               obs("repo:1", "status", T1, 200)])
-    assert s.subjects("topic:") == ["topic:a_b", "topic:axb"]
-    assert s.subjects("topic:a_") == ["topic:a_b"]  # not a wildcard
+    assert s.times("topic:a_") == [T1]  # not a wildcard
     assert s.times("topic:") == [T1, T2]
     assert s.times() == [T1, T2, T3]
     assert s.times("repo:", "status") == [T1]
@@ -146,4 +137,4 @@ def test_a_bad_csv_imports_nothing(s, tmp_path, text, why):
     f.write_text(text)
     with pytest.raises(ValueError, match=why):
         s.import_csv(f)
-    assert s.subjects() == []
+    assert s.times() == []

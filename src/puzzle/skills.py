@@ -38,10 +38,11 @@ from pydantic import BaseModel, Field
 
 from . import signals
 from .context import Context
-from .licenses import classify_spdx, license_modes, match_license_text, obligations
+from .licenses import classify_spdx, license_modes, obligations, read_license_text
 from .llm import LLMLog, llm_warnings, rules_only_banner
 from .llm import available as llm_available
 from .models import LicenseClass, Mode, Piece, QuerySet, Repo, SizeClass, now_iso
+from .prose import Prose, plan_text
 from .runstore import RunStore
 
 # ---------------------------------------------------------------------------
@@ -532,22 +533,26 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     # license: the skill folder's own LICENSE first, then the repo's (GitHub detection, then text)
     lic_files = [f for f in files if "/" not in f and re.match(r"(?i)^(licen[cs]e|copying)(\.\w+)?$", f)]
     if entry.path and lic_files:
-        spdx, conf = match_license_text(ctx.gh.file_text(entry.repo, prefix + lic_files[0], branch) or "")
-        if spdx:
+        spdx, conf, _ = read_license_text(ctx.gh.file_text(entry.repo, prefix + lic_files[0], branch) or "")
+        if spdx and spdx != "NOASSERTION":
             ins.license_spdx, ins.license_source = spdx, f"{prefix}{lic_files[0]} (text match {conf:.2f})"
         else:
             ins.license_spdx, ins.license_source = None, f"{prefix}{lic_files[0]} (unrecognised terms)"
             ins.license_class = LicenseClass.SOURCE_AVAILABLE
     if not ins.license_source:
-        info = ctx.gh.license_info(entry.repo)
-        spdx = (info or {}).get("spdx")
-        if spdx and spdx != "NOASSERTION":
-            ins.license_spdx, ins.license_source = spdx, f"repo {info.get('path')} (GitHub)"
-        elif info and info.get("text"):
-            spdx, conf = match_license_text(info["text"])
-            ins.license_spdx = spdx
-            ins.license_source = f"repo {info.get('path')} (text match {conf:.2f})" if spdx \
-                else f"repo {info.get('path')} (unrecognised terms)"
+        info = ctx.gh.license_info(entry.repo) or {}
+        claimed, where = info.get("spdx"), f"repo {info.get('path')}"
+        spdx, conf, why = read_license_text(info.get("text") or "", claimed)
+        if spdx == "NOASSERTION":
+            ins.license_source = f"{where} (unrecognised terms: {why})"
+        elif spdx:
+            ins.license_spdx, ins.license_source = spdx, where + (" (GitHub)" if spdx == claimed else f" (text match {conf:.2f})")
+        elif claimed and classify_spdx(claimed) == LicenseClass.PERMISSIVE:
+            ins.license_source = f"{where} (GitHub says {claimed}, but the text could not be read: check it by hand)"
+        elif claimed and claimed != "NOASSERTION":
+            ins.license_spdx, ins.license_source = claimed, f"{where} (GitHub)"
+        elif info:
+            ins.license_source = f"{where} (unrecognised terms)"
         else:
             ins.license_source = "no LICENSE file (README claims are not a license)"
     if ins.license_source and ins.license_class != LicenseClass.SOURCE_AVAILABLE:
@@ -768,9 +773,10 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
     if capabilities_file and role:
         caps.role = role
     store = RunStore.create(runs_root or ctx.cfg.path("runs"), f"skills-{caps.role.splitlines()[0][:40]}")
+    prose = Prose(plan=plan_text(caps))  # no package is proven here, so descriptions and LLM comments may name no install command
     _save = lambda name, obj: store.file(name).write_text(  # noqa: E731
-        obj.model_dump_json(indent=2) if isinstance(obj, BaseModel) else
-        "[\n" + ",\n".join(o.model_dump_json(indent=2) for o in obj) + "\n]")
+        prose.clean(obj).model_dump_json(indent=2) if isinstance(obj, BaseModel) else
+        "[\n" + ",\n".join(prose.clean(o).model_dump_json(indent=2) for o in obj) + "\n]")
     _save("capabilities.json", caps)
     log(f"  {len(caps.capabilities)} capabilities: {', '.join(c.id for c in caps.capabilities)}")
     index = build_index(ctx, caps)

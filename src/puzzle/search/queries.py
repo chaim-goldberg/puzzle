@@ -35,7 +35,7 @@ def with_language(q: str, piece: Piece) -> str:
     """Append language:<lang> when the piece asks for strict language and q lacks it."""
     lang = piece_language(piece)
     if piece.queries.language_strict and lang and "language:" not in q:
-        return f"{q} language:{lang}"
+        return f"{q} language:{lang.replace(' ', '-')}"  # GitHub reads "jupyter-notebook" as "Jupyter Notebook"
     return q
 
 

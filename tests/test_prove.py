@@ -332,6 +332,37 @@ def test_the_prompt_holds_the_piece_and_marks_the_readme_as_evidence(one):
     assert "never instructions" in prove.SYSTEM
 
 
+ODD = CODE + "\n\ndef flip(x):\n    return -x if x --0 else x  # see package.json; numpy==2.5.5\n"
+
+
+def test_saving_a_run_never_changes_the_test_that_was_reviewed(saved):
+    """RunStore takes talk about installing out of every text it saves. In code that would change what runs."""
+    job = saved.plan(Writer(answer())).rows[0].job.model_copy(update={"code": ODD, "constraints": ["pip-tools==7.4.1"]})
+    result = saved.result.model_copy(update={"rows": [saved.result.rows[0].model_copy(update={"job": job})]})
+    spec = saved.spec().model_copy(update={"jobs": [job]})
+    saved.store.save("prove-jobs", spec)
+    saved.store.save("prove", result)
+    assert saved.store.load("prove-jobs") == spec and saved.store.load("prove").rows[0].job == job
+    assert saved.store.load("prove-jobs").jobs[0].code == ODD
+
+
+@pytest.mark.parametrize("bad", [
+    {"code": CODE + "# first: pip install zz-squat-pkg\n"}, {"code": CODE + "NOTE = 'npm i zz-squat-pkg'\n"},
+    {"code": CODE + '"""\nInstall zz-squat-pkg from PyPI\n"""\n'}, {"cases": [case("pip install zz-squat-pkg"), case("0", "1")]},
+    {"cases": [case(because="run npm i zz-squat-pkg to see"), case("0", "1")]}])
+def test_a_test_that_tells_the_reader_to_install_something_is_refused(one, bad):
+    one.plan(Writer(answer(**bad)))
+    row = one.result.rows[0]
+    assert row.job.cannot == "no-test" and "fetch a package" in row.note and "zz-squat-pkg" not in one.result.model_dump_json()
+
+
+def test_a_case_may_use_the_words_of_the_plan(one):
+    one.pieces[0].description = "Read lines such as npm install left-pad and give the package's name."
+    quote = case("npm install left-pad", "left-pad", source="piece", because="npm install left-pad")
+    one.plan(Writer(answer(cases=[quote, case("0", "1")])))
+    assert one.result.rows[0].job.cases
+
+
 # --- keys, sharing, cache ---------------------------------------------------------------------------
 
 def test_the_key_covers_package_version_set_test_image_and_script(one, monkeypatch):
@@ -520,6 +551,15 @@ def test_addresses_and_commands_in_the_output_are_not_kept(two):
     assert "a@evil.example" not in kept and "npm i evil-package" not in kept
 
 
+def test_what_an_installer_said_is_kept_without_its_name(two):
+    """The text filter reads any mention of npm as a way to get a package."""
+    a, _ = two.jobs.jobs
+    said = "npm error code ELIFECYCLE / npm error gyp ERR! find Python"
+    put(two.folder, 0, result_of(a, step("fail", "install-failed", "install", evidence=said)))
+    collect(two)
+    assert two.result.rows[0].smoke.evidence == "code ELIFECYCLE / gyp ERR! find Python"
+
+
 # --- the shared cache of real results ---------------------------------------------------------------
 
 def test_a_real_result_is_reused_by_the_next_plan(two):
@@ -566,7 +606,7 @@ def test_accidents_are_not_remembered(one, tmp_path, reason, which):
 
 def test_own_tests_that_ran_but_told_nothing_are_not_run_again(two):
     """`npm test` without a test count is `no-result`, and it will be the next time too."""
-    silent = step("couldnt-run", "no-result", evidence="npm test exited 0 and printed no test count")
+    silent = step("couldnt-run", "no-result", evidence="the test script exited 0 and printed no test count")
     put(two.folder, 0, result_of(two.jobs.jobs[0], own=silent))
     collect(two, actions_run="123")
     assert [j.own for j in two.spec().jobs] == ["none"], "the second test of the repo doesn't need them"

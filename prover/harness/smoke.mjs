@@ -83,13 +83,13 @@ async function own() {
   const closed = new Promise((done) => child.on("close", done));
   const status = await new Promise((done) => child.on("exit", done).on("error", () => done(127)));
   await Promise.race([closed, new Promise((done) => setTimeout(done, 2000))]); // a leftover child may hold the pipe
-  if (status === 126 || status === 127) finish(50, `npm test exited ${status}`);
+  if (status === 126 || status === 127) finish(50, `the test script exited ${status}`);
   const text = tail.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
   const passed = counts(text, PASSED);
-  if (!passed.length && !counts(text, FAILED).length) finish(53, `npm test exited ${status} and printed no test count`);
+  if (!passed.length && !counts(text, FAILED).length) finish(53, `the test script exited ${status} and printed no test count`);
   const most = Math.max(0, ...passed); // suites and files are counted too, and there are fewer of them
-  if (status !== 0) finish(51, `npm test exited ${status}: ${most} passed`);
-  finish(most ? 42 : 49, `npm test exited 0${most ? `: ${most} passed` : " but ran no tests"}`);
+  if (status !== 0) finish(51, `the test script exited ${status}: ${most} passed`);
+  finish(most ? 42 : 49, `the test script exited 0${most ? `: ${most} passed` : " but ran no tests"}`);
 }
 
 if (phase === "own") await own();

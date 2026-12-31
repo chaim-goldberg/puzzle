@@ -19,12 +19,12 @@ def test_db_repo_roundtrip_and_rename(tmp_path):
 
 def test_db_facts_documents_export(tmp_path):
     db = Database(tmp_path / "x.sqlite")
-    db.upsert_repo(Repo(id=2, full_name="a/b"))
+    db.upsert_repo(Repo(id=2, full_name="a/b", private=False))
     db.put_fact(2, "contributors", 42, "github:contributors")
     db.put_document(2, "readme", "README.md", "hello", "github:readme")
     assert db.get_fact(2, "contributors") == 42
     assert db.get_document(2, "readme", "README.md")["content"] == "hello"
-    n = db.export("facts", "csv", tmp_path / "facts.csv")
+    n, _ = db.export("facts", "csv", tmp_path / "facts.csv")
     assert n == 1 and "contributors" in (tmp_path / "facts.csv").read_text()
 
 
@@ -137,8 +137,22 @@ def test_license_modes_policy():
     assert license_modes(LicenseClass.NONE, pub)[0] == [Mode.REFERENCE]
 
 
+MIT_0 = ("MIT No Attribution\n\nCopyright 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of "
+         "this\nsoftware and associated documentation files (the \"Software\"), to deal in the Software\nwithout restriction, including "
+         "without limitation the rights to use, copy, modify,\nmerge, publish, distribute, sublicense, and/or sell copies of the Software, "
+         "and to\npermit persons to whom the Software is furnished to do so.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\"")
+
+
+def test_mit_0_needs_the_whole_grant():
+    assert match_license_text(MIT_0)[0] == "MIT-0"
+    # how paid licenses borrow the first words (remotion-dev/remotion does this)
+    for grant in ("to any person eligible for the Free License obtaining a copy", "to individuals and small teams"):
+        assert match_license_text(MIT_0.replace("to any person obtaining a copy", grant))[0] is None
+    assert match_license_text(MIT_0.replace("to do so.", "to do so, subject to the following conditions: pay us."))[0] is None
+
+
 def test_license_text_detection():
-    mit = "MIT License\n\nCopyright (c) 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person... The above copyright notice and this permission notice..."
+    mit = "MIT License\n\nCopyright (c) 2020 Jane Doe\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software... The above copyright notice and this permission notice..."
     assert match_license_text(mit)[0] == "MIT"
     assert copyright_lines(mit) == ["Copyright (c) 2020 Jane Doe"]
     assert spdx_headers("# SPDX-License-Identifier: Apache-2.0\nimport x") == ["Apache-2.0"]
@@ -238,3 +252,18 @@ def test_linked_worktree_finds_the_main_checkouts_store(tmp_path):
     assert main_checkout(wt) == wt, "a main checkout that no longer exists is ignored"
     (wt / ".git").write_text(f"gitdir: {main}/.git/modules/sub\n")
     assert main_checkout(wt) == wt, "a submodule is not a worktree"
+
+
+def test_an_older_store_learns_which_repos_are_private(tmp_path):
+    """Opened twice at once, too: both processes may try to add the column."""
+    path = tmp_path / "old.sqlite"
+    db = Database(path)
+    db.upsert_repo(Repo(id=1, full_name="a/b"))
+    db.execute("ALTER TABLE repos DROP COLUMN private")
+    db.close()
+    one, two = Database(path), Database(path)
+    assert one.get_repo(1).private is None  # not known, which is not the same as public
+    one.upsert_repo(Repo(id=1, full_name="a/b", private=False))
+    assert two.get_repo(1).private is False
+    two.upsert_repo(Repo(id=1, full_name="a/b"))  # a writer that doesn't know changes nothing
+    assert one.get_repo(1).private is False

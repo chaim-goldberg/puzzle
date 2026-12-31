@@ -187,7 +187,8 @@ def verify(ctx: Context, decisions: DecisionResult, reads: ReadResult, pieces: P
         seen.setdefault((eco, name), []).append(pid)
     for (eco, name), pids in seen.items():
         if len(pids) > 1:
-            result.notes.append(f"{eco}:{name} is the pick for {', '.join(pids)}: one dependency covers them")
+            unsure = " (unconfirmed)" if status.get((eco, name)) == PackageStatus.UNCONFIRMED else ""
+            result.notes.append(f"{eco}:{name}{unsure} is the pick for {', '.join(pids)}: one dependency covers them")
     if (ctx.cfg.get("external", {}) or {}).get("deps_dev", True) and vcfg.get("audit_licenses", True):
         for (eco, name), pids in seen.items():
             try:
@@ -227,7 +228,7 @@ def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None =
             if not d or d.mode != Mode.DEPEND or any(r.rule.startswith("verify:") for r in d.rule_trace):
                 continue  # already applied (verify rerun on the same decisions)
             if chk.published is False:
-                downgrade(d, f"{chk.ecosystem} package `{chk.package}` is not published, so it can't be installed",
+                downgrade(d, f"its {chk.ecosystem} package is not published, so it can't be installed",
                           "verify: unpublished package")
             elif chk.flagged:
                 why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} (copyleft/source-available)"
@@ -286,5 +287,6 @@ def verify_summary(v: VerifyResult) -> list[str]:
                        f"({len(r.resolved)} packages, wheels only).")
     for p in v.packages:
         if p.flagged and not any(c.piece_id == p.piece_id for c in v.changes):
-            out.append(f"`{p.piece_id}` ({p.ecosystem}:{p.package}) pulls in: " + "; ".join(p.flagged[:3]))
+            unsure = ", unconfirmed" if p.identity == PackageStatus.UNCONFIRMED else ""
+            out.append(f"`{p.piece_id}` ({p.ecosystem}:{p.package}{unsure}) pulls in: " + "; ".join(p.flagged[:3]))
     return out

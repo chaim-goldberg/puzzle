@@ -18,6 +18,7 @@
     "pieces": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -31,6 +32,7 @@
     "search": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 124,
@@ -44,6 +46,7 @@
     "score": {
       "search_calls": 2,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 30,
       "other_calls": 21,
       "cached_calls": 16,
@@ -57,6 +60,7 @@
     "read": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 21,
       "cached_calls": 128,
@@ -70,6 +74,7 @@
     "decide": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -78,11 +83,12 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0005860328674316406
+      "seconds": 0.005053281784057617
     },
     "report": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 0,
@@ -91,11 +97,12 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.0007748603820800781
+      "seconds": 0.0015497207641601562
     },
     "verify": {
       "search_calls": 0,
       "code_search_calls": 0,
+      "failed_searches": 0,
       "core_calls": 0,
       "other_calls": 0,
       "cached_calls": 12,
@@ -104,7 +111,16 @@
       "llm_calls": 0,
       "llm_input_tokens": 0,
       "llm_output_tokens": 0,
-      "seconds": 0.03819727897644043
+      "seconds": 0.1165919303894043
+    }
+  },
+  "llm": {
+    "decide": {
+      "asked": 0,
+      "failed": 0,
+      "reason": "",
+      "rules_only": [],
+      "from_scores": []
     }
   },
   "notes": [

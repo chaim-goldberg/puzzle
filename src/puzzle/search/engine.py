@@ -40,25 +40,28 @@ def parent_lookup(ctx: Context):
         if not fact:
             return None
         try:
-            ctx.gh.get_repo(int(fact["id"]))  # make sure the parent is in the store for scoring
+            parent = ctx.gh.get_repo(int(fact["id"]))  # also puts it in the store, for scoring
         except Exception:
-            pass
-        return int(fact["id"]), fact["full_name"]
+            parent = ctx.db.get_repo(int(fact["id"]))
+        return (parent.id, parent.full_name) if parent and not parent.private else None
 
     return lookup
 
 
-def run_strategies(ctx: Context, piece: Piece, strategies: list[str]) -> list[RunHits]:
+def run_strategies(ctx: Context, piece: Piece, strategies: list[str]) -> tuple[list[RunHits], list[str]]:
+    """-> (what was found, the strategies that did not finish). Only one that finished has answered, whatever stopped it."""
     runs: list[RunHits] = []
+    unfinished = list(strategies)
     for s in strategies:
         fn = STRATEGIES[s]
         try:
             out: list[QueryRun] = fn(ctx, piece)
         except Exception as e:
             log.warning("strategy %s failed for piece %s: %s", s, piece.id, e)
-            out = []
+            continue
         runs.extend(RunHits(s, r.query, r.repos) for r in out)
-    return runs
+        unfinished.remove(s)
+    return runs, unfinished
 
 
 def search_piece_full(ctx: Context, piece: Piece, strategy_set: str | None,
@@ -66,7 +69,7 @@ def search_piece_full(ctx: Context, piece: Piece, strategy_set: str | None,
     name, strategies = resolve_set(ctx, strategy_set)
     scfg = ctx.cfg.get("search", {})
     with ctx.fetcher.track() as stats:
-        runs = run_strategies(ctx, piece, strategies)
+        runs, unfinished = run_strategies(ctx, piece, strategies)
         weights = {s: strategy_weight(ctx, s) for s in strategies}
         cands = fuse(runs, weights, float(scfg.get("rrf_k", 10)),
                      drop_forks=bool(scfg.get("drop_forks", True)),
@@ -75,7 +78,8 @@ def search_piece_full(ctx: Context, piece: Piece, strategy_set: str | None,
                      split_multi_query=bool(scfg.get("split_multi_query", False)),
                      nominate_top=int(scfg.get("nominate_top", 0)),
                      keep_top=keep_top if keep_top is not None else int(scfg.get("keep_top", 10)))
-    return PieceSearch(piece_id=piece.id, strategies=strategies, candidates=cands, stats=stats)
+    stats.failed_searches = max(stats.failed_searches, len(unfinished))
+    return PieceSearch(piece_id=piece.id, strategies=strategies, candidates=cands, stats=stats, unfinished=unfinished)
 
 
 def search_piece(ctx: Context, piece: Piece, strategy_set: str) -> PieceSearch:

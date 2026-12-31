@@ -135,6 +135,7 @@ escalate:                    # adaptive search budget (escalate.py)
 read:
   top_n: 3                   # candidates read per piece
   readme_chars: 6000
+  max_license_files: 3       # besides the main one; a repo with more reads as unknown, not as permissive
   deep_top_n: 1              # how many per piece get a sparse clone + repo map (0 disables)
   max_clone_mb: 200
   repo_map_max_files: 60
@@ -171,11 +172,13 @@ verify:                      # metadata-only assembly check after decide (verify
   copyleft_confidence_cap: 0.4
 
 merge:                       # one dependency for several pieces (merge.py); `puzzle merge` runs it by hand
-  enabled: false             # part of every run once issue #3's exit test passes
+  enabled: false             # its exit test passed (#3); off until it's measured on the held-out exam
   dependency_cost: 0.15      # under half a rating step (0.33): a rule, not a tuned number
+  min_fit_rating: 2          # of 3, from the scoring stage: 2 = "does most of it", 1 = "a small part". No rating: no merge
   passes: 3                  # rating passes when the first one finds something
   readme_chars: 3000
   max_pieces: 3              # a repo rated high for more other pieces than this is not believed
+  max_steps: 50000000        # how long to look for the best combination (a few seconds); past it nothing is merged
 
 prove:                       # puzzle prove: run the picks on a throwaway GitHub machine (prove.py, prover/)
   enabled: true              # false: the commands refuse, and saved results change nothing
@@ -200,7 +203,10 @@ exam:                        # puzzle exam: the private held-out exam (exam.py)
   dir: private/holdout       # where `exam compare` finds results by label, in the main checkout
   min_cell: 5                # published groups and counts under this many pieces are merged or hidden
   alpha: 0.05                # `exam compare` calls a difference real below this p
-  stop_after_failures: 3     # LLM calls or GitHub requests failing in a row before a run stops, to be resumed
+  stop_after_failures: 3     # calls to one service failing in a row before checking whether it still answers at all
+  stop_after_crashes: 3      # pieces Puzzle breaks on in the same way before a run stops without a score
+  max_ungraded: 3            # with more pieces than this left out for lack of an answer, a run stops without a score
+                             # and `exam compare` gives no verdict
 
 llm:
   backend: claude-cli        # claude-cli | none | fixture
@@ -214,6 +220,9 @@ llm:
 
 mcp:                         # `puzzle mcp`: one-piece lookups for other agents (lookup.py, mcp_server.py)
   time_budget_seconds: 45    # per call; then it answers with the evidence it has (many clients give up at 60)
+  store_wait_seconds: 2      # wait this long for another process that is writing to the store
+  max_age_hours: 24          # nothing that decides yes or no may be older: repo status, license, latest version, deprecation,
+                             # advisories, search results. Health figures keep github.cache_ttl_hours
   candidates: 5              # repos returned by find_piece
   query_words: 3             # words kept per query: GitHub needs every word to match
   max_alternates: 3          # other phrasings searched per call
@@ -256,7 +265,6 @@ skills:                      # puzzle skills: role -> published agent skills (sk
 
 watch:                       # puzzle watch: snapshots of tracked repos and what changed (watch.py)
   stop_after_failures: 3     # repos in a row without an answer before a snapshot stops asking
-  baseline_min_days: 1       # with no --since, compare with the newest observations at least this old
   release_history: 30        # past releases asked for once, at a repo's first snapshot (0 = off, max 100)
   quiet_months: 12           # no push for this long: "went quiet"
   table_min_star_pct: 1.0    # a repo whose only change is fewer stars than this gets no table row

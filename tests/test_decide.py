@@ -1,3 +1,5 @@
+import pytest
+
 from conftest import proven
 from puzzle.decide import decide, install_hint
 from puzzle.identity import identify
@@ -241,9 +243,9 @@ def test_big_standard_depends_with_risks(ctx):
 
 
 def test_unconfirmed_package_is_usable_but_flagged(ctx):
-    rd = read("acme/colorful", pkgs={"pypi": "colourpy2"}, status="unconfirmed")
+    rd = read("acme/colorful", pkgs={"pypi": "colorful2"}, status="unconfirmed")
     d = run(ctx, piece(), [cand("acme/colorful", 0.8)], [rd])
-    assert d.mode == Mode.DEPEND and d.install_hint == "uv add colourpy2" and "unconfirmed" in d.install_note
+    assert d.mode == Mode.DEPEND and d.install_hint == "uv add colorful2" and "unconfirmed" in d.install_note
     assert any("unconfirmed" in r and "look-alike" in r for r in d.risks) and "unconfirmed" in d.reason
 
 
@@ -430,6 +432,41 @@ def test_registry_deprecated_top_pick_yields_to_healthy_runner_up(ctx):
             [dep, read("sindresorhus/ky", kb=60, pkgs={"npm": "ky"})])
     assert d.mode == Mode.DEPEND and d.pick == "sindresorhus/ky"
     assert "registry" in rules(d)
+
+
+def test_a_runner_up_that_fits_badly_does_not_go_first(ctx):
+    dep = read("request/request", kb=300, pkgs={"npm": "request"})
+    dep.registry = {"npm:request": "deprecated: see issue 3142"}
+    for bad in (cand("sindresorhus/ky", 0.6, fit=0.34), cand("sindresorhus/ky", 0.24, fit=0.6)):
+        d = run(ctx, piece(size=SizeClass.COMMODITY, language="javascript"), [cand("request/request", 0.8), bad],
+                [dep, read("sindresorhus/ky", kb=60, pkgs={"npm": "ky"})])
+        assert d.pick == "request/request" and d.mode != Mode.DEPEND
+
+
+def test_the_language_of_the_piece_decides_what_counts_as_a_package(ctx):
+    """A Go module installs from the repo's own path. The same repo is no dependency for a Python piece."""
+    for language, mode in (("go", Mode.DEPEND), ("python", Mode.ADAPT)):
+        assert run(ctx, piece(language=language), [cand("a/mod", 0.8)], [read("a/mod")]).mode == mode
+
+
+def test_malware_in_the_current_release_is_never_a_dependency(ctx):
+    hit, ok = read("acme/graphs", pkgs={"npm": "graphs"}), read("acme/clean", pkgs={"npm": "clean"})
+    hit.registry = {"npm:graphs": "malware: version 5.3.1, the one an install fetches now, is listed as malicious (MAL-2026-1)"}
+    p = piece(language="typescript")
+    d = run(ctx, p, [cand("acme/graphs", 0.9), cand("acme/clean", 0.8)], [hit, ok])
+    assert d.pick == "acme/clean" and "listed as malware" in d.reason and "MAL-2026-1" in d.reason
+    d = run(ctx, p, [cand("acme/graphs", 0.9)], [hit])
+    assert d.mode != Mode.DEPEND and d.install_hint is None
+
+
+@pytest.mark.parametrize(("flagged", "language", "depends"), [("npm", "python", True), ("npm", "javascript", False), ("pypi", "python", False)])
+def test_only_the_package_being_installed_is_checked(ctx, flagged, language, depends):
+    """A repo with a clean PyPI package and a flagged npm one stays a Python dependency (review of #11, item 6)."""
+    rep = read("acme/thing", kb=300, pkgs={"npm": "thing", "pypi": "thing"})
+    rep.registry = {f"{flagged}:thing": "deprecated: use other-thing"}
+    d = run(ctx, piece(size=SizeClass.COMMODITY, language=language), [cand("acme/thing", 0.8)], [rep])
+    assert (d.mode == Mode.DEPEND) is depends
+    assert ("0 registry status" in rules(d)) is not depends
 
 
 def test_registry_deprecated_alone_is_never_a_dependency(ctx):

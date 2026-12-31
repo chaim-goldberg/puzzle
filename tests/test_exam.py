@@ -5,9 +5,11 @@ the git-ignored private/holdout/ and no test may open it.
 """
 
 import base64
+import functools
 import hashlib
 import json
 import logging
+import os
 import re
 import sqlite3
 import subprocess
@@ -22,7 +24,9 @@ from typer.testing import CliRunner
 from puzzle.cli import app
 from puzzle.config import deep_merge, load_config
 from puzzle.context import make_context
-from puzzle.llm import LLMUnavailable, NoLLM
+from puzzle.db import Database
+from puzzle.exam import _git
+from puzzle.llm import LatestAnswer, LLMUnavailable, NoLLM
 from puzzle.models import CallStats, Candidate, CandidateScore, Decision, Mode, PieceScores, PieceSearch, now_iso
 from puzzle.net import RecordedTransport, Response
 
@@ -108,7 +112,7 @@ def test_limiter_dir_is_separate_from_the_store(tmp_path):
 
 
 def test_sign_test_known_values():
-    from puzzle.exam import sign_test
+    from puzzle.exam_report import sign_test
 
     assert sign_test(5, 0) == pytest.approx(0.0625)
     assert sign_test(9, 1) == pytest.approx(0.021484375)
@@ -119,7 +123,7 @@ def test_sign_test_known_values():
 
 
 def test_wilson_interval_known_values():
-    from puzzle.exam import wilson
+    from puzzle.exam_report import wilson
 
     # Newcombe 1998, table I, method 3 (score, no continuity correction)
     for k, n, low, high in [(81, 263, 0.2553, 0.3662), (15, 148, 0.0624, 0.1605), (0, 20, 0.0, 0.1611),
@@ -130,7 +134,7 @@ def test_wilson_interval_known_values():
 
 
 def test_small_groups_are_pooled_until_nobody_can_subtract_them_out():
-    from puzzle.exam import pool
+    from puzzle.exam_report import pool
 
     def groups(**sizes):
         return {k: len(v) for k, v in pool([{"g": k} for k, n in sizes.items() for _ in range(n)], "g", 5).items()}
@@ -142,7 +146,7 @@ def test_small_groups_are_pooled_until_nobody_can_subtract_them_out():
 
 
 def test_small_counts_are_masked():
-    from puzzle.exam import mask
+    from puzzle.exam_report import mask
 
     assert mask({"a": 9, "b": 7}, 5) == {"a": 9, "b": 7}
     assert mask({"a": 9, "b": 2, "c": 0}, 5) == {"a": 9, "b": "<5", "c": "<5"}
@@ -246,6 +250,7 @@ class StubLLM:
     def __init__(self, queries):
         self.queries, self.stats, self.tags = queries, CallStats(), []
         self.quota, self.broken, self.lock = None, {}, threading.Lock()
+        self.latest, self.versions = LatestAnswer(), {"sonnet": "claude-sonnet-1-0", "haiku": "claude-haiku-1-0"}
 
     def complete_json(self, prompt, schema, *, system=None, model=None, tag=None):
         with self.lock:
@@ -256,6 +261,7 @@ class StubLLM:
             self.tags.append(tag)
             self.stats.llm_calls += 1
             self.stats.llm_input_tokens += 100
+            self.latest.models = (self.versions[model or "sonnet"],)
             if tag in self.broken:
                 ans = self.broken[tag]
                 return ans() if callable(ans) else ans
@@ -272,6 +278,17 @@ class StubLLM:
                 "confidence": 0.8}
 
 
+@functools.cache
+def this_checkout(*args):
+    return _git(*args)
+
+
+class UnsyncedDatabase(Database):
+    def __init__(self, path):
+        super().__init__(path)
+        self.conn.execute("PRAGMA synchronous=OFF")
+
+
 class Lab:
     def __init__(self, root, monkeypatch):
         self.root = root
@@ -284,8 +301,13 @@ class Lab:
         self.llm = StubLLM(self.world["queries"])
         self.dir.mkdir(parents=True)
         self.exam.write_text((FIX / "exam" / "exam.yaml").read_text())
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        subprocess.run(["git", "init", "-q", "--template=", str(root)], check=True)
         (root / ".gitignore").write_text("private/\ndata/\n")
+        # three things that take most of the time and change no result: YAML parsed in Python, git asked again and
+        # again about this checkout, and every commit to a throwaway store forced to disk
+        monkeypatch.setattr(yaml, "SafeLoader", getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        monkeypatch.setattr("puzzle.exam._git", this_checkout)
+        monkeypatch.setattr("puzzle.context.Database", UnsyncedDatabase)
         self.config = root / "lab.yaml"
         self.set_config()
         monkeypatch.setattr("puzzle.context.make_transport", lambda *a, **k: self.github)
@@ -301,10 +323,33 @@ class Lab:
             "exam": {"dir": str(self.dir)}}, extra)))
 
     def cli(self, *args, code=0):
-        r = CliRunner().invoke(app, ["--config", str(self.config), "--offline", *map(str, args)])
-        self.console += r.output
+        """Run a command. Every exam command must also keep the exam to itself: see _leaks."""
+        logger, terminal = logging.getLogger(), self.root.parent / "terminal.txt"
+        handlers, logger.handlers = logger.handlers, []  # without pytest's, a warning goes to stderr as in real life
+        saved = [os.dup(1), os.dup(2)]
+        try:
+            with terminal.open("wb") as f:  # what bypasses sys.stdout: child processes, C code
+                os.dup2(f.fileno(), 1)
+                os.dup2(f.fileno(), 2)
+                r = CliRunner().invoke(app, ["--config", str(self.config), "--offline", *map(str, args)])
+        finally:
+            for fd, old in enumerate(saved, 1):
+                os.dup2(old, fd)
+                os.close(old)
+            logger.handlers = handlers
+        self.console += r.output + terminal.read_text(errors="replace")
+        leaks = self.leaks(r.output + terminal.read_text(errors="replace")) if "exam" in args else {}
+        assert not leaks, f"{args} leaks {leaks}"
         assert r.exit_code == code, f"exit {r.exit_code}: {r.output} {r.exception!r}"
         return r.output
+
+    def leaks(self, printed):
+        """Where something about the exam can be read: in what was printed, or in a file git would add."""
+        files = subprocess.run(["git", "-C", str(self.root), "ls-files", "-co", "--exclude-standard"], check=True,
+                               capture_output=True, text=True).stdout.splitlines()
+        files = [f for f in files if self.root / f != self.exam]  # a test may expose it, to be refused
+        texts = {"the terminal": printed, **{f: f + (self.root / f).read_text(errors="replace") for f in files}}
+        return {k: found for k, text in texts.items() if (found := [s for s in self.secrets() if s in text.lower()])}
 
     def seal(self, code=0):
         return self.cli("exam", "seal", "--exam", self.exam, code=code)
@@ -326,6 +371,7 @@ class Lab:
     def outcomes(self, label):
         return {r["piece"]: r["outcome"] for r in self.private(label)["rows"]}
 
+    @functools.cache  # noqa: B019 - of two fixture files
     def secrets(self):
         """Every string that identifies something in the exam or in what Puzzle found for it."""
         ex = yaml.safe_load((FIX / "exam" / "exam.yaml").read_text())
@@ -334,7 +380,7 @@ class Lab:
             out |= {p["id"], p["title"], p["evidence"], *p.get("answers", []), *p.get("acceptable", []), *p.get("avoid", [])}
         for r in yaml.safe_load((FIX / "exam" / "world.yaml").read_text())["repos"]:
             out |= {r["name"], *r["name"].split("/"), r["description"], str(r["id"])}
-        out |= {q["short"] for q in self.world["queries"].values()}
+        out |= {q["short"] for q in yaml.safe_load((FIX / "exam" / "world.yaml").read_text())["queries"].values()}
         return {s.lower() for s in out}
 
 
@@ -390,12 +436,13 @@ def test_seal_refuses_a_file_git_would_publish(lab):
     (lambda d: d["pieces"][0].update(answers=["not a repo"]), "piece answers"),
     (lambda d: d["pieces"][0].update(plan="zplan-nowhere"), "unknown plan"),
     (lambda d: d["pieces"][0].update(queries={"short": "charts"}), "unknown field"),
-    (lambda d: d["pieces"][0].update(answers=["tqdm/tqdm"]), "also in the dev set"),
+    (lambda d: d["pieces"][0].update(title="  \t "), "piece title"),
+    (lambda d: d["plans"]["zplan-tide"].update(title=" "), "plan title"),
+    (lambda d: d["pieces"][0].update(language="pyhton"), "unknown language"),
+    (lambda d: d["plans"].update({"zplan-none": {"title": "Nothing in it"}}), "plan without pieces"),
     (lambda d: d.update(version=2), "version"),
 ])
 def test_seal_names_the_kind_of_problem_but_not_the_piece(lab, change, kind):
-    lab.world["repos"].append({"id": 9200, "name": "tqdm/tqdm", "stars": 1, "language": "Python", "topics": [],
-                               "description": "x"})
     lab.edit(change)
     out = " ".join(lab.seal(code=1).split())
     assert kind in out
@@ -442,7 +489,7 @@ def test_full_run_grades_every_piece_and_keeps_details_with_the_exam(lab):
 
     pub = lab.public("base")
     s = pub["summary"]
-    assert s["pieces"] == 11 and s["errors"] == 0
+    assert s["pieces"] == 11 and s["errors"] == s["unanswered"] == 0
     assert (s["correct"]["k"], s["correct"]["n"]) == (8, 11)
     assert (s["correct"]["low"], s["correct"]["high"]) == pytest.approx((0.4344, 0.9025), abs=1e-3)
     assert {g: (r["k"], r["n"]) for g, r in s["by_kind"].items()} == {"known answer": (4, 6), "build": (4, 5)}
@@ -450,7 +497,7 @@ def test_full_run_grades_every_piece_and_keeps_details_with_the_exam(lab):
     assert s["traps"] is None, "one trap piece: its result would be public"
     assert (s["search"]["top5"]["k"], s["search"]["top5"]["n"]) == (4, 6)
     assert s["cost"]["llm_calls"] > 11 and s["cost"]["requests"] > 0 and s["cost"]["seconds"] >= 0
-    assert pub["graded_by"] == "llm" and s["llm_calls_failed"] == s["llm_calls_unanswered"] == 0
+    assert pub["graded_by"] == "llm" and s["llm_calls_failed"] == 0
     for key in ("commit", "dirty", "config_sha256", "code_sha256", "exam_sha256"):
         assert key in pub
     assert (lab.dir / "store" / "puzzle.sqlite").exists()
@@ -502,14 +549,15 @@ def test_a_piece_that_errors_is_counted_and_sinks_nobody_else(lab, monkeypatch):
         return real(ctx, piece, *a, **k)
 
     monkeypatch.setattr(engine, "search_piece_full", boom)
-    lab.llm.broken["blind-zq-tassel"] = {"nonsense": True}  # and one whose queries never get written
+    lab.llm.broken["blind-zq-tassel"] = {"nonsense": True}  # and one whose queries never get written: not Puzzle's fault
     lab.seal()
     lab.run("bumpy")
-    assert lab.outcomes("bumpy") == {**EXPECTED, "zq-chart": "error", "zq-tassel": "error"}
+    assert lab.outcomes("bumpy") == {**EXPECTED, "zq-chart": "error", "zq-tassel": "unanswered"}
     s = lab.public("bumpy")["summary"]
-    assert s["errors"] == 2 and (s["correct"]["k"], s["correct"]["n"]) == (6, 11)
+    assert (s["errors"], s["unanswered"], s["pieces"]) == (1, 1, 11)
+    assert (s["correct"]["k"], s["correct"]["n"]) == (6, 10), "a crash is a miss, a question nobody answered is not"
     assert "cannot search" in {r["piece"]: r for r in lab.private("bumpy")["rows"]}["zq-chart"]["error"]
-    # search-only counts it as a miss too
+    # search-only counts the crash as a miss too
     lab.run("bumpy-search", "--search-only")
     assert lab.public("bumpy-search")["summary"]["search"]["top10"] ["k"] == 3
 
@@ -528,6 +576,7 @@ def test_usage_limit_stops_the_run_and_resume_finishes_it(lab, monkeypatch):
         monkeypatch.setattr(pipeline, f"stage_{name}",
                             lambda ctx, store, *a, _n=name, _r=real, **k: (_r(ctx, store, *a, **k),
                                                                            stages.append((store.dir.name, _n)))[0])
+    lab.set_config(llm={"max_parallel": 1})  # a fixed order of calls, so that the numbers below are exact
     lab.seal()
     lab.llm.quota = 14  # enough for the first plan's queries and part of its fit ratings
     out = lab.run("cut", code=75)
@@ -544,7 +593,8 @@ def test_usage_limit_stops_the_run_and_resume_finishes_it(lab, monkeypatch):
     assert len(stages) == 9 and not done & set(stages), "the other 9 of 10 stages, once each"
     assert len(list((lab.dir / "runs").iterdir())) == 1, "resume continues the same run folder"
     s = lab.public("cut")["summary"]
-    assert s["llm_calls_failed"] >= 3 and s["llm_calls_unanswered"] == 0
+    assert s["llm_calls_failed"] == 2, "the one rating left to ask, on both tries"
+    assert s["unanswered"] == 0
     assert "already finished" in lab.run("cut", "--resume")
 
 
@@ -572,20 +622,21 @@ def test_one_failed_llm_call_is_asked_again(lab):
     lab.run("flaky")
     assert len(calls) == 2 and lab.outcomes("flaky")["zq-chart"] == "built"
     s = lab.public("flaky")["summary"]
-    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (1, 0, 0)
+    assert (s["llm_calls_failed"], s["unanswered"], s["errors"]) == (1, 0, 0)
 
 
 @pytest.mark.parametrize("tag", ["blind-zq-chart", "fit-zq-chart", "decide-zq-chart"])
-def test_a_piece_the_llm_never_answers_is_an_error_not_a_rules_result(lab, tag):
+def test_a_piece_the_llm_never_answers_is_neither_a_rules_result_nor_a_miss(lab, tag):
     def always():
         raise LLMUnavailable("claude-cli failed: no structured output")
 
     lab.llm.broken[tag] = always
     lab.seal()
     lab.run("stubborn")
-    assert lab.outcomes("stubborn") == {**EXPECTED, "zq-chart": "error"}
+    assert lab.outcomes("stubborn") == {**EXPECTED, "zq-chart": "unanswered"}
     s = lab.public("stubborn")["summary"]
-    assert (s["llm_calls_failed"], s["llm_calls_unanswered"], s["errors"]) == (2, 1, 1)
+    # asked twice with its plan and twice more on its own
+    assert (s["llm_calls_failed"], s["unanswered"], s["errors"]) == (4, 1, 0) and s["correct"]["n"] == 10
 
 
 @pytest.mark.parametrize("flags", [(), ("--search-only",)])
@@ -594,15 +645,15 @@ def test_run_refuses_to_start_without_a_working_llm(lab, flags):
     lab.llm.quota = 0
     out = " ".join(lab.run("nope", *flags, code=1).split())
     assert "not started" in out and "usage limit reached" in out and "--no-llm" in out
-    assert not (lab.dir / "runs").exists() and not lab.published.joinpath("nope").exists()
+    assert not list((lab.dir / "runs").glob("*")) and not lab.published.joinpath("nope").exists()
 
 
-@pytest.mark.parametrize("quota", [*range(1, 35, 3), 35])
+@pytest.mark.parametrize("quota", [*range(2, 36, 3), 36])
 def test_wherever_the_llm_dies_the_result_is_the_llms(lab, quota):
     """Halfway through any stage, even on its last call: stop, never publish the rules' decisions."""
     lab.seal()
     lab.llm.quota = quota
-    lab.run("dies", code=75)  # a clean run makes 36 calls: if that changes, so must the quotas above
+    lab.run("dies", code=75)  # a clean run makes 37 calls: if that changes, so must the quotas above
     assert not list(lab.published.glob("*-dies.*"))
     lab.llm.quota = None
     lab.run("dies", "--resume")
@@ -660,7 +711,7 @@ def test_compare_refuses_apples_and_oranges(lab):
 # ---------------------------------------------------------------------------
 
 
-def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplog):
+def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch):
     """The whole flow, errors and all, then grep every published file and everything printed."""
     from puzzle.search import engine
 
@@ -679,9 +730,14 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplo
         logging.getLogger("puzzle.search.engine").warning("strategy D failed for piece %s: %s", piece.id, piece.title)
         raise RuntimeError(f"{piece.id} {piece.title}")
 
-    monkeypatch.setattr(engine, "search_piece_full", warn_then_raise)
+    real = engine.search_piece_full
     lab.llm.broken["blind-zq-moon"] = lambda: {}[lab.world["repos"][1]["name"]]
-    lab.run("broken")
+    with monkeypatch.context() as m:
+        m.setattr(engine, "search_piece_full",
+                  lambda ctx, p, *a, **k: (warn_then_raise if p.id in ("zq-chart", "zq-dye") else real)(ctx, p, *a, **k))
+        lab.run("broken")
+        m.setattr(engine, "search_piece_full", warn_then_raise)
+        lab.run("all-broken", code=75)
     lab.seal()
 
     def crash(rows, *a, **k):
@@ -690,14 +746,13 @@ def test_nothing_about_the_exam_leaves_its_folder(lab, monkeypatch, capfd, caplo
     monkeypatch.setattr("puzzle.exam.summarize", crash)
     lab.run("crash", code=1)
 
-    printed = lab.console + "".join(capfd.readouterr()) + caplog.text  # without pytest, warnings go to stderr
     inside = [p for p in lab.dir.rglob("*") if p.is_file()]
     outside = [p for p in lab.root.rglob("*") if p.is_file() and p not in inside and ".git" not in p.parts]
     published = [p for p in lab.published.iterdir()]
     assert len(published) == 1 + 2 * 4, "the seal, and .json + .md of the four finished runs"
     secrets = lab.secrets()
     assert len(secrets) > 60
-    for where, text in [("console", printed)] + [(p.name, p.read_text(errors="replace")) for p in outside]:
+    for where, text in [("console", lab.console)] + [(p.name, p.read_text(errors="replace")) for p in outside]:
         found = [s for s in secrets if s in f"{where}\n{text}".lower()]
         assert not found, f"{where} leaks {found}"
     # the check itself works: the same strings are all over the private side

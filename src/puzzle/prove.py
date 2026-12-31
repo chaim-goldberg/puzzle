@@ -31,9 +31,10 @@ import typer
 
 from .config import PROJECT_ROOT, Config
 from .context import Context
-from .identity import ECOSYSTEM_BY_LANGUAGE, install_target, normalize, scrub, why_no_package
+from .identity import ECOSYSTEM_BY_LANGUAGE, install_target, normalize, why_no_package
 from .llm import LLMUnavailable, available, clean_error
 from .models import (
+    TRUST_NOTE,
     Decision,
     DecisionResult,
     Piece,
@@ -51,6 +52,7 @@ from .models import (
     now_iso,
 )
 from .net import NetError
+from .prose import Prose, plan_text
 from .report import code, md, short
 
 PROVER = PROJECT_ROOT / "prover"
@@ -213,6 +215,12 @@ class NoTest(Exception):
         self.reason = reason
 
 
+def _said(text: object) -> str:
+    """Words of a model or of tested code, for a public file: no addresses, logins or install commands. The text filter
+    takes every mention of npm for a command, so the prefix of npm's own error lines goes first."""
+    return Prose().text(re.sub(r"\bnpm (?:error|ERR!)\s*", "", clean_error(text)))
+
+
 def private_text(text: str) -> str | None:
     """What a public spec must not hold, if `text` holds it."""
     user = Path.home().name
@@ -274,6 +282,10 @@ def _prompt(piece: Piece, t: Target, modules: list[str], read: ReadReport, pcfg:
         "", "=== README ===", read.readme_excerpt[:int(pcfg["readme_chars"])]])
 
 
+def _job_text(piece: Piece) -> str:
+    return " ".join(f"{piece.title}. {piece.description}".lower().split())
+
+
 def _cases(raw: object, piece: Piece) -> tuple[list[ProveCase], str]:
     """The two cases and where their answers come from. Raises NoTest."""
     try:
@@ -283,26 +295,40 @@ def _cases(raw: object, piece: Piece) -> tuple[list[ProveCase], str]:
         said = []
     if len(said) != 2 or not all(math.isfinite(c.tolerance or 0) for c, _, _ in said):
         raise NoTest("the test didn't come with two cases")
-    job_text = " ".join(f"{piece.title}. {piece.description}".lower().split())
     where = []
     for _, source, because in said:
         if len(because) < 3:
             raise NoTest("the test doesn't say where its expected values come from")
-        if source == "piece" and because.lower() not in job_text:
+        if source == "piece" and because.lower() not in _job_text(piece):
             raise NoTest("the test quotes something the piece doesn't say")
         where.append(f"The piece says: {because}" if source == "piece" else f"By construction: {because}")
     return [c for c, _, _ in said], " / ".join(w[:480] for w in where)
 
 
-def _refusal(job: ProveJob) -> str | None:
+_WORDS_IN = {  # comments and strings: what a reader of the code takes as a sentence
+    "pypi": re.compile(r'''#[^\n]*|"""(?:\\.|.)*?"""|\'\'\'(?:\\.|.)*?\'\'\'|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*\'''', re.S),
+    "npm": re.compile(r"""//[^\n]*|/\*.*?\*/|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S),
+    "swiftpm": re.compile(r'''//[^\n]*|/\*.*?\*/|"""(?:\\.|.)*?"""|"(?:\\.|[^"\\\n])*"''', re.S)}
+
+
+def _tells_to_install(job: ProveJob, piece: Piece) -> bool:
+    """Does the test talk about getting a package? RunStore cuts such text everywhere else, but it leaves a test alone."""
+    said = [x.removeprefix("The piece says: ") for x in (job.expected_from or "").split(" / ")]
+    said += [x for c in job.cases for x in (c.input, c.expected)]
+    prose = Prose(plan=[*plan_text(piece), *(x for x in said if x.lower() in _job_text(piece))])  # the user's own words pass
+    return any(map(prose.bad, said + (_WORDS_IN[job.template].findall(job.code) if job.code else [])))
+
+
+def _refusal(job: ProveJob, piece: Piece) -> str | None:
     """Why the runner would refuse this job, or it must not be published."""
     run_one = runner()
     try:
         run_one.validate_job(job.model_dump(mode="json"), "the test")
     except run_one.Refused as e:
         return str(e)
-    held = private_text(_free_text(job))
-    return f"the test holds {held}" if held else None
+    if held := private_text(_free_text(job)):
+        return f"the test holds {held}"
+    return "it tells the reader to fetch a package" if _tells_to_install(job, piece) else None
 
 
 def _free_text(job: ProveJob) -> str:
@@ -339,7 +365,7 @@ def write_smoke(ctx: Context, piece: Piece, t: Target, read: ReadReport) -> Prov
     cases, expected_from = _cases(said.get("cases"), piece)
     job = _job(ctx.cfg, piece.id, t, product=products.get(str(module)), import_name=module, code=said["code"], cases=cases,
                expected_from=expected_from)
-    refusal = _refusal(job)
+    refusal = _refusal(job, piece)
     if refusal:
         raise NoTest(f"the test was refused: {refusal}")
     return job
@@ -394,7 +420,7 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
                 raise NoTest(t.cannot[1], t.cannot[0])
             job = write_smoke(ctx, by_piece[d.piece_id], t, by_id[d.pick_repo_id])  # type: ignore[index]
         except NoTest as e:
-            note = scrub(clean_error(e), set())
+            note = _said(e)
             job = _job(ctx.cfg, d.piece_id, Target(t.pick, t.sha, own=t.own), cannot=e.reason)
         return _recall(ctx, ProveRow(piece_id=d.piece_id, pick=d.pick, job=job, note=note, smoke=WAITING,
                                      own=NO_OWN if job.own == "none" else WAITING))
@@ -463,8 +489,7 @@ def _read_result(path: Path, job: ProveJob) -> dict | None:
 
 
 def _step(said: dict) -> StepResult:
-    """Output of tested code ends up in a public file: no addresses, logins or install commands."""
-    return StepResult(**{**said, "evidence": scrub(clean_error(said["evidence"]), set()) if said["evidence"] else ""})
+    return StepResult(**{**said, "evidence": _said(said["evidence"]) if said["evidence"] else ""})
 
 
 def collect(spec: ProveSpec, result: ProveResult, folder: Path, actions_run: str | None = None) -> None:
@@ -533,7 +558,7 @@ def _repaired(ctx: Context, piece: Piece, r: ProveRow, read: ReadReport) -> Prov
         return None
     new = job.model_copy(update={"code": code})
     new.key = _key(new, pcfg["images"])
-    return None if _refusal(new) else new
+    return None if _refusal(new, piece) else new
 
 
 def repair(ctx: Context, result: ProveResult, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
@@ -658,7 +683,7 @@ def _step_line(name: str, s: StepResult) -> str:
 def prove_markdown(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | str]) -> str:
     """PROVE.md. Package output, test code and repo text are untrusted: only ever shown as code."""
     known, rows = _standing(decisions, result, now), {r.piece_id: r for r in result.rows}
-    out = ["# Do the picks work?", "",
+    out = ["# Do the picks work?", "", TRUST_NOTE, "",
            "Each pick's published package was installed on a throwaway machine and given one small test for our use. "
            "A pass means that test passed. It isn't a security review, and a failure can be our test's fault.", "",
            *[f"- {x}" for x in prove_summary(decisions, result, now)], "",

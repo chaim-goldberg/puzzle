@@ -126,20 +126,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of npm:@tt-a1i/archify-dsh@1.2.0; published as npm:@tt-a1i/archify-dsh",
+              "detail": "0 dependents of the npm package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "1.2.0",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "npm:@tt-a1i/archify-dsh",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@tt-a1i/archify-dsh",
-                    "versions": 9
-                  }
-                ]
+                "registry": "npm",
+                "packages": 1
               }
             },
             {
@@ -317,11 +310,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -495,20 +487,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of pypi:codeboarding@0.16.0; published as pypi:codeboarding",
+              "detail": "0 dependents of the PyPI package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "0.16.0",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "pypi:codeboarding",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "codeboarding",
-                    "versions": 41
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -2258,40 +2243,13 @@
               "name": "adoption",
               "value": 1.0,
               "weight": 0.1,
-              "detail": "published as npm:@trycua/cua; dependents unknown (best effort)",
+              "detail": "deps.dev links a package on npm to it; dependents unknown (best effort)",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "npm:@trycua/cua",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@trycua/cua-driver-linux-arm64-gnu",
-                    "versions": 167
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@trycua/cua-driver-win32-x64-msvc",
-                    "versions": 167
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@trycua/cua-driver-win32-arm64-msvc",
-                    "versions": 166
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@trycua/cua-driver-darwin-x64",
-                    "versions": 165
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@trycua/cua-driver",
-                    "versions": 164
-                  }
-                ]
+                "registry": "npm",
+                "packages": 16
               }
             },
             {
@@ -3887,11 +3845,10 @@
               "detail": "OpenSSF scorecard 3.3/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 3.3,
                 "maintained": 8,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -4063,11 +4020,10 @@
               "detail": "OpenSSF scorecard 2.9/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 2.9,
                 "maintained": 10,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -4239,11 +4195,10 @@
               "detail": "OpenSSF scorecard 3.4/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 3.4,
                 "maintained": 6,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -5823,40 +5778,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of cargo:cargo_fframes@1.4.4; published as cargo:cargo_fframes",
+              "detail": "0 dependents of the crates.io package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "1.4.4",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "cargo:cargo_fframes",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@fframes/editor",
-                    "versions": 333
-                  },
-                  {
-                    "system": "CARGO",
-                    "name": "webvtt_parser",
-                    "versions": 188
-                  },
-                  {
-                    "system": "CARGO",
-                    "name": "fframes_native_player",
-                    "versions": 126
-                  },
-                  {
-                    "system": "CARGO",
-                    "name": "cargo_fframes",
-                    "versions": 124
-                  },
-                  {
-                    "system": "CARGO",
-                    "name": "fframes_dylib",
-                    "versions": 45
-                  }
-                ]
+                "registry": "cargo",
+                "packages": 6
               }
             },
             {
@@ -6025,40 +5953,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of npm:@ohos-ports/remotion-cli@4.0.507-beta.5; published as npm:@ohos-ports/remotion-cli",
+              "detail": "0 dependents of the npm package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "4.0.507-beta.5",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "npm:@ohos-ports/remotion-cli",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@remotion/babel-loader",
-                    "versions": 540
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@remotion/animation-utils",
-                    "versions": 446
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@remotion/animated-emoji",
-                    "versions": 352
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@ohos-ports/remotion-compositor-openharmony-arm64-musl",
-                    "versions": 3
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@ohos-ports/remotion-cli",
-                    "versions": 2
-                  }
-                ]
+                "registry": "npm",
+                "packages": 9
               }
             },
             {
@@ -7474,25 +7375,13 @@
               "name": "adoption",
               "value": 0.6947,
               "weight": 0.1,
-              "detail": "83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets",
+              "detail": "83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10",
               "evidence": {
                 "dependents": 83,
-                "dependents_version": "2.15.0",
                 "scorecard": 5.8,
                 "maintained": 10,
-                "primary_package": "pypi:beets",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "beets",
-                    "versions": 66
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "beets-notify",
-                    "versions": 2
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -7661,20 +7550,13 @@
               "name": "adoption",
               "value": 0.4542,
               "weight": 0.1,
-              "detail": "1 dependents of pypi:picard@3.0.6; OpenSSF scorecard 6.8/10; published as pypi:picard",
+              "detail": "1 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 6.8/10",
               "evidence": {
                 "dependents": 1,
-                "dependents_version": "3.0.6",
                 "scorecard": 6.8,
                 "maintained": 10,
-                "primary_package": "pypi:picard",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "picard",
-                    "versions": 37
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -7839,25 +7721,13 @@
               "name": "adoption",
               "value": 0.2857,
               "weight": 0.1,
-              "detail": "0 dependents of pypi:make-a-wrapped@1.0.0; published as pypi:make-a-wrapped",
+              "detail": "0 dependents of the PyPI package deps.dev links to it",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "1.0.0",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "pypi:make-a-wrapped",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "make-a-wrapped",
-                    "versions": 3
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "make-a-wrapped",
-                    "versions": 2
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -9233,20 +9103,13 @@
               "name": "adoption",
               "value": 1.0,
               "weight": 0.1,
-              "detail": "1,537 dependents of pypi:tinytag@2.3.3; published as pypi:tinytag",
+              "detail": "1,537 dependents of the PyPI package deps.dev links to it",
               "evidence": {
                 "dependents": 1537,
-                "dependents_version": "2.3.3",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "pypi:tinytag",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "tinytag",
-                    "versions": 11
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -9421,20 +9284,13 @@
               "name": "adoption",
               "value": 0.928,
               "weight": 0.1,
-              "detail": "1,254 dependents of pypi:mutagen@1.48.1; OpenSSF scorecard 7.6/10; published as pypi:mutagen",
+              "detail": "1,254 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 7.6/10",
               "evidence": {
                 "dependents": 1254,
-                "dependents_version": "1.48.1",
                 "scorecard": 7.6,
                 "maintained": 10,
-                "primary_package": "pypi:mutagen",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "mutagen",
-                    "versions": 28
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -9929,20 +9785,13 @@
               "name": "adoption",
               "value": 0.4542,
               "weight": 0.1,
-              "detail": "1 dependents of pypi:picard@3.0.6; OpenSSF scorecard 6.8/10; published as pypi:picard",
+              "detail": "1 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 6.8/10",
               "evidence": {
                 "dependents": 1,
-                "dependents_version": "3.0.6",
                 "scorecard": 6.8,
                 "maintained": 10,
-                "primary_package": "pypi:picard",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "picard",
-                    "versions": 37
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -10106,20 +9955,13 @@
               "name": "adoption",
               "value": 0.7556,
               "weight": 0.1,
-              "detail": "427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa",
+              "detail": "427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10",
               "evidence": {
                 "dependents": 427,
-                "dependents_version": "0.11.0",
                 "scorecard": 3.9,
                 "maintained": 10,
-                "primary_package": "pypi:librosa",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "librosa",
-                    "versions": 47
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -11363,20 +11205,13 @@
               "name": "adoption",
               "value": 0.7556,
               "weight": 0.1,
-              "detail": "427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa",
+              "detail": "427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10",
               "evidence": {
                 "dependents": 427,
-                "dependents_version": "0.11.0",
                 "scorecard": 3.9,
                 "maintained": 10,
-                "primary_package": "pypi:librosa",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "librosa",
-                    "versions": 47
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -11543,11 +11378,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -11708,25 +11542,13 @@
               "name": "adoption",
               "value": 0.6947,
               "weight": 0.1,
-              "detail": "83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets",
+              "detail": "83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10",
               "evidence": {
                 "dependents": 83,
-                "dependents_version": "2.15.0",
                 "scorecard": 5.8,
                 "maintained": 10,
-                "primary_package": "pypi:beets",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "beets",
-                    "versions": 66
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "beets-notify",
-                    "versions": 2
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -11893,20 +11715,13 @@
               "name": "adoption",
               "value": 0.329,
               "weight": 0.1,
-              "detail": "0 dependents of pypi:omnizart@0.6.3; OpenSSF scorecard 4.3/10; published as pypi:omnizart",
+              "detail": "0 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 4.3/10",
               "evidence": {
                 "dependents": 0,
-                "dependents_version": "0.6.3",
                 "scorecard": 4.3,
                 "maintained": 10,
-                "primary_package": "pypi:omnizart",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "omnizart",
-                    "versions": 19
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -13285,17 +13100,10 @@
               "detail": "OpenSSF scorecard 2.9/10; packages naming this repo as source do not match its name (likely republished copies)",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 2.9,
                 "maintained": 0,
-                "primary_package": null,
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "pydejavu-rollong",
-                    "versions": 4
-                  }
-                ]
+                "registry": null,
+                "packages": 1
               }
             },
             {
@@ -13473,30 +13281,13 @@
               "name": "adoption",
               "value": 0.652,
               "weight": 0.1,
-              "detail": "OpenSSF scorecard 4.2/10; published as nuget:soundfingerprinting; dependents unknown (best effort)",
+              "detail": "OpenSSF scorecard 4.2/10; deps.dev links a package on NuGet to it; dependents unknown (best effort)",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 4.2,
                 "maintained": 10,
-                "primary_package": "nuget:soundfingerprinting",
-                "packages": [
-                  {
-                    "system": "NUGET",
-                    "name": "soundfingerprinting.emy",
-                    "versions": 275
-                  },
-                  {
-                    "system": "NUGET",
-                    "name": "soundfingerprinting",
-                    "versions": 177
-                  },
-                  {
-                    "system": "NUGET",
-                    "name": "soundfingerprinting.audio.naudio",
-                    "versions": 15
-                  }
-                ]
+                "registry": "nuget",
+                "packages": 3
               }
             },
             {
@@ -13668,35 +13459,13 @@
               "name": "adoption",
               "value": 0.677,
               "weight": 0.1,
-              "detail": "43 dependents of pypi:funasr@1.4.29; published as pypi:funasr",
+              "detail": "43 dependents of the PyPI package deps.dev links to it",
               "evidence": {
                 "dependents": 43,
-                "dependents_version": "1.4.29",
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": "pypi:funasr",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "funasr",
-                    "versions": 118
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "funasr-onnx",
-                    "versions": 10
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "funasr-torch",
-                    "versions": 4
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "langchain-funasr",
-                    "versions": 1
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 4
               }
             },
             {
@@ -15595,20 +15364,13 @@
               "name": "adoption",
               "value": 0.868,
               "weight": 0.1,
-              "detail": "5,374 dependents of pypi:rapidfuzz@3.14.7; OpenSSF scorecard 5.6/10; published as pypi:rapidfuzz",
+              "detail": "5,374 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.6/10",
               "evidence": {
                 "dependents": 5374,
-                "dependents_version": "3.14.7",
                 "scorecard": 5.6,
                 "maintained": 10,
-                "primary_package": "pypi:rapidfuzz",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "rapidfuzz",
-                    "versions": 45
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -15781,25 +15543,13 @@
               "name": "adoption",
               "value": 0.748,
               "weight": 0.1,
-              "detail": "473 dependents of pypi:thefuzz@0.22.1; OpenSSF scorecard 3.4/10; published as pypi:thefuzz",
+              "detail": "473 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.4/10",
               "evidence": {
                 "dependents": 473,
-                "dependents_version": "0.22.1",
                 "scorecard": 3.4,
                 "maintained": 0,
-                "primary_package": "pypi:thefuzz",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "thefuzz",
-                    "versions": 4
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "f-bomb",
-                    "versions": 1
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -17556,25 +17306,13 @@
               "name": "adoption",
               "value": 0.6947,
               "weight": 0.1,
-              "detail": "83 dependents of pypi:beets@2.15.0; OpenSSF scorecard 5.8/10; published as pypi:beets",
+              "detail": "83 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 5.8/10",
               "evidence": {
                 "dependents": 83,
-                "dependents_version": "2.15.0",
                 "scorecard": 5.8,
                 "maintained": 10,
-                "primary_package": "pypi:beets",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "beets",
-                    "versions": 66
-                  },
-                  {
-                    "system": "PYPI",
-                    "name": "beets-notify",
-                    "versions": 2
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 2
               }
             },
             {
@@ -17746,20 +17484,13 @@
               "name": "adoption",
               "value": 0.4542,
               "weight": 0.1,
-              "detail": "1 dependents of pypi:picard@3.0.6; OpenSSF scorecard 6.8/10; published as pypi:picard",
+              "detail": "1 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 6.8/10",
               "evidence": {
                 "dependents": 1,
-                "dependents_version": "3.0.6",
                 "scorecard": 6.8,
                 "maintained": 10,
-                "primary_package": "pypi:picard",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "picard",
-                    "versions": 37
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -17929,11 +17660,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -18556,20 +18286,13 @@
               "name": "adoption",
               "value": 0.7556,
               "weight": 0.1,
-              "detail": "427 dependents of pypi:librosa@0.11.0; OpenSSF scorecard 3.9/10; published as pypi:librosa",
+              "detail": "427 dependents of the PyPI package deps.dev links to it; OpenSSF scorecard 3.9/10",
               "evidence": {
                 "dependents": 427,
-                "dependents_version": "0.11.0",
                 "scorecard": 3.9,
                 "maintained": 10,
-                "primary_package": "pypi:librosa",
-                "packages": [
-                  {
-                    "system": "PYPI",
-                    "name": "librosa",
-                    "versions": 47
-                  }
-                ]
+                "registry": "pypi",
+                "packages": 1
               }
             },
             {
@@ -19204,11 +18927,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -19385,11 +19107,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -21639,25 +21360,13 @@
               "name": "adoption",
               "value": 0.6232,
               "weight": 0.1,
-              "detail": "150 dependents of npm:3d-force-graph@1.80.3; OpenSSF scorecard 2.0/10; published as npm:3d-force-graph",
+              "detail": "150 dependents of the npm package deps.dev links to it; OpenSSF scorecard 2.0/10",
               "evidence": {
                 "dependents": 150,
-                "dependents_version": "1.80.3",
                 "scorecard": 2,
                 "maintained": 0,
-                "primary_package": "npm:3d-force-graph",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "3d-force-graph",
-                    "versions": 692
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "3d-force-graph-fixed",
-                    "versions": 4
-                  }
-                ]
+                "registry": "npm",
+                "packages": 2
               }
             },
             {
@@ -21831,40 +21540,13 @@
               "name": "adoption",
               "value": 0.6986,
               "weight": 0.1,
-              "detail": "151 dependents of npm:@antv/g6@5.1.1; OpenSSF scorecard 4.5/10; published as npm:@antv/g6",
+              "detail": "151 dependents of the npm package deps.dev links to it; OpenSSF scorecard 4.5/10",
               "evidence": {
                 "dependents": 151,
-                "dependents_version": "5.1.1",
                 "scorecard": 4.5,
                 "maintained": 2,
-                "primary_package": "npm:@antv/g6",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "@antv/g6",
-                    "versions": 814
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@antv/g6-pc",
-                    "versions": 130
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@antv/g6-core",
-                    "versions": 122
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@antv/g6-element",
-                    "versions": 120
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "@antv/g6-plugin",
-                    "versions": 118
-                  }
-                ]
+                "registry": "npm",
+                "packages": 30
               }
             },
             {
@@ -24980,11 +24662,10 @@
               "detail": "OpenSSF scorecard 3.8/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 3.8,
                 "maintained": 10,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -25152,40 +24833,13 @@
               "name": "adoption",
               "value": 0.6717,
               "weight": 0.1,
-              "detail": "53 dependents of npm:electron-builder@26.18.0; OpenSSF scorecard 6.1/10; published as npm:electron-builder",
+              "detail": "53 dependents of the npm package deps.dev links to it; OpenSSF scorecard 6.1/10",
               "evidence": {
                 "dependents": 53,
-                "dependents_version": "26.18.0",
                 "scorecard": 6.1,
                 "maintained": 10,
-                "primary_package": "npm:electron-builder",
-                "packages": [
-                  {
-                    "system": "NPM",
-                    "name": "app-builder-lib",
-                    "versions": 57
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "dmg-builder",
-                    "versions": 57
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "electron-builder",
-                    "versions": 57
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "electron-builder-squirrel-windows",
-                    "versions": 57
-                  },
-                  {
-                    "system": "NPM",
-                    "name": "electron-forge-maker-appimage",
-                    "versions": 57
-                  }
-                ]
+                "registry": "npm",
+                "packages": 30
               }
             },
             {
@@ -25359,11 +25013,10 @@
               "detail": "OpenSSF scorecard 7.3/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 7.3,
                 "maintained": 10,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -26920,11 +26573,10 @@
               "detail": "OpenSSF scorecard 3.5/10; no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": 3.5,
                 "maintained": 7,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -27099,11 +26751,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -27280,11 +26931,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -29029,11 +28679,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {
@@ -29217,11 +28866,10 @@
               "detail": "no registry package built from this repo",
               "evidence": {
                 "dependents": null,
-                "dependents_version": null,
                 "scorecard": null,
                 "maintained": null,
-                "primary_package": null,
-                "packages": []
+                "registry": null,
+                "packages": 0
               }
             },
             {

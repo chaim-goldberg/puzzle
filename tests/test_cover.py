@@ -6,7 +6,8 @@ import time
 
 import pytest
 
-from puzzle.cover import solve_cover
+from puzzle.config import load_config
+from puzzle.cover import TooManyChoices, solve_cover
 
 
 def total(value, cost, pick):
@@ -87,3 +88,35 @@ def test_fast_enough_for_a_big_plan(pieces, repos):
         t0 = time.perf_counter()
         solve_cover(value, {f"r{i}": 0.15 for i in range(repos)})
         assert time.perf_counter() - t0 < 1.0, density
+
+
+def test_it_gives_up_instead_of_taking_minutes():
+    """40 dependencies that could all replace each other took 84 seconds. The limit counts steps, not seconds, so
+    the same plan ends the same way on every computer."""
+    limit = load_config()["merge"]["max_steps"]
+    rng = random.Random(1)
+    value, cost = random_case(rng, 40, 40, 0.5, (0.0, 1 / 3, 2 / 3, 7 / 9, 8 / 9, 1.0))
+    t0 = time.perf_counter()
+    with pytest.raises(TooManyChoices):
+        solve_cover(value, {r: 0.15 for r in cost}, max_steps=limit)
+    assert time.perf_counter() - t0 < 20
+
+
+def test_the_limit_never_changes_an_answer():
+    rng = random.Random(11)
+    gave_up = 0
+    for _ in range(300):
+        value, cost = random_case(rng, 5, 5, 0.6, (0.0, 1 / 3, 2 / 3, 1.0))
+        try:
+            assert solve_cover(value, cost, max_steps=60) == solve_cover(value, cost)
+        except TooManyChoices:
+            gave_up += 1
+    assert 0 < gave_up < 300
+
+
+@pytest.mark.parametrize("pieces", [5, 10, 20])
+def test_the_limit_leaves_room_for_real_plans(pieces):
+    """Each piece has its own pick, and every pick does three other jobs too: more overlap than any plan so far."""
+    limit = load_config()["merge"]["max_steps"]
+    value = {f"p{i}": {f"r{i}": 1.0} | {f"r{(i + k) % pieces}": 1.0 for k in (1, 2, 3)} for i in range(pieces)}
+    solve_cover(value, {f"r{i}": 0.15 for i in range(pieces)}, max_steps=limit)
