@@ -504,6 +504,16 @@ def test_network_goes_off_after_install_and_before_the_package_loads(normal, ind
     assert order == ["install", "cut", "check", "tested", "tested", "gone", "install", "cut", "check", "tested", "gone"]
 
 
+@pytest.mark.parametrize("code,tail,want", [
+    (127, "npm error code 127\nnpm error path /tmp/prove/node_modules/x\nnpm error command failed\nnpm error sh: 1: cmake: not found\n",
+     ("fail", "install-failed")),  # npm passes the code of a package's script on: something it needs is missing
+    (126, "npm error code 126\nnpm error command failed\n", ("fail", "install-failed")),
+    (127, "exec: npm: not found\n", ("couldnt-run", "infra")), (137, "npm error command failed\n", ("couldnt-run", "infra"))])
+def test_a_script_that_misses_a_command_is_not_our_machinery(fakes, code, tail, want):
+    fakes.rules(["npm install", {"code": code, "out": tail}])
+    assert verdict(fakes.run(NPM, own="none")["smoke"])[:2] == want
+
+
 @pytest.mark.parametrize("rule", [["docker inspect", {"out": '{"bridge": {}}'}], ["docker inspect", {"code": 1}],
                                   ["network disconnect", {"code": 1}]])
 def test_nothing_loads_unless_the_network_is_known_to_be_off(fakes, rule):

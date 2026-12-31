@@ -15,6 +15,9 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 
 ## Running it
 
+Proving is off by default. To switch it on, put `prove: {enabled: true}` in a file of your own and start every command
+below with `puzzle --config <that file> prove`.
+
 1. `puzzle prove plan --run <run>` writes a spec, `prove-jobs.json`, in the run's folder. Read it, then put it at
    `prover/jobs.json` on a branch named `sandbox/<something>` and push it.
 2. The workflow checks the spec, runs the three canaries, and only then runs one machine per job. Without a
@@ -23,7 +26,15 @@ where that's possible. It does this on a throwaway GitHub-hosted machine with no
 4. `puzzle prove collect --run <run> --from <folder> --actions-run <id>` reads them into the report.
    `puzzle prove repair` then lets the LLM fix the code of its own failing tests once, for a second round.
 
-A green job means "it ran", not "it passed". The verdict is in the result. A spec is public once pushed.
+A green job means "it ran", not "it passed". The verdict is in the result.
+
+**A spec is public once pushed.** So one is only written for a run inside this repo that git doesn't ignore, and only
+with repos GitHub says are public. When git or GitHub gives no answer, that counts as a no.
+
+**A result counts only for exactly what was tested:** this job, run by the same runner scripts as in your checkout
+(`collect` says which files it ignored, and why), and in the report only while the piece's text, the pick, its commit,
+package, version and the versions held for its dependencies stay the same. For npm, and for Python picks without
+`puzzle verify`, nobody knows which dependency versions were installed, and PROVE.md says so.
 
 `run_one.py` and `canary.py` refuse to run anything unless `GITHUB_ACTIONS` is `true` and `RUNNER_ENVIRONMENT` is
 `github-hosted`. No option lifts that.
@@ -94,10 +105,10 @@ catch mistakes, not an attacker: a tested package that could write result.json c
 **fail:** `install-failed`, `load-failed`, `wrong-result`, `raised` (an error or an early exit),
 `tests-failed` (own tests only).
 
-**couldnt-run:** `no-package` (none was found, or the registry has no such version for our machine), `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
+**couldnt-run:** `no-package` (none was found, or the registry has no such version, of it or of something it needs, for our machine), `no-test` (the plan has no test of ours for it), `no-tests` (the repo has none of its
 own), `build-failed` (own tests couldn't be built or collected),
 `needs-service`, `needs-gui`, `needs-browser`, `timeout`, `unsupported` (wrong platform, missing system
-library, newer Swift), `unknown` (the plan doesn't know its commit or exact version), `no-runner` (we can't test this kind of
+library, newer Swift), `unknown` (the plan doesn't know its commit or exact version, or GitHub didn't say that the repo is public), `no-runner` (we can't test this kind of
 package yet), `test-wrong` (our test code or a name in the plan is at fault), `infra` (our machinery, a registry outage,
 out of memory), `no-result` (nothing usable came back, or `npm test` printed no test count).
 

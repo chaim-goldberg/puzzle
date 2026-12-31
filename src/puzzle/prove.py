@@ -39,6 +39,7 @@ from .models import (
     TRUST_NOTE,
     Decision,
     DecisionResult,
+    Mode,
     Piece,
     PieceSet,
     ProveCase,
@@ -499,6 +500,23 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
     return ProveResult(rows=rows)
 
 
+def leave_out_private(ctx: Context, rows: list[ProveRow]) -> None:
+    """A spec names its picks in public, so only repos GitHub says are public go in. Not known counts as private."""
+    known: dict[str, bool] = {}
+    for r in rows:
+        if r.job is None or r.smoke.reason != "no-result":  # only waiting jobs go into a spec
+            continue
+        if r.job.pick not in known:
+            try:
+                repo = ctx.gh.get_repo(r.job.pick)
+            except NetError:
+                repo = None
+            known[r.job.pick] = repo is not None and repo.private is False
+        if not known[r.job.pick]:
+            r.job, r.note = None, "GitHub didn't say that this repo is public"
+            r.smoke, r.own = StepResult(outcome="couldnt-run", reason="unknown"), NO_OWN
+
+
 def make_spec(cfg: Config, run_id: str, rows: list[ProveRow]) -> ProveSpec | None:
     """The jobs still waiting for a result: one per distinct test, and each repo's own tests once."""
     seen, asked, jobs = set(), {_repo_tests(r.job) for r in rows if r.job and not _waiting(r.own)}, []
@@ -706,12 +724,20 @@ def unproven(decisions: DecisionResult, result: ProveResult, now: dict[str, Targ
 
 WORDS = {
     "install-failed": "it didn't install", "load-failed": "it installed but didn't load",
-    "wrong-result": "it gave a wrong answer", "raised": "it stopped with an error", "tests-failed": "some of them fail",
+    "wrong-result": "it gave a wrong answer", "raised": "it stopped with an error", "tests-failed": "some of them fail, but they ran without a network",
     "no-package": "no package to install", "no-test": "no test was written", "no-tests": "none to run",
     "build-failed": "they couldn't be built", "needs-service": "it needs another service", "needs-gui": "it needs a display",
     "needs-browser": "it needs a browser", "timeout": "it ran out of time", "unsupported": "not possible on the test machine",
-    "unknown": "its commit or version isn't known", "no-runner": "Puzzle can't test it yet", "test-wrong": "our test was wrong", "infra": "the test machine had a problem", "no-result": "no result",
+    "unknown": "its commit, its version or whether it's public isn't known",
+     "no-runner": "Puzzle can't test it yet", "test-wrong": "our test was wrong",
+    "infra": "the test machine had a problem", "no-result": "no result",
 }
+
+
+def _words(s: StepResult) -> str:
+    if s.reason == "no-package" and s.reached == "install":  # there is a package, and the installer looked for it
+        return "the registry has no version of it, or of something it needs, for the test machine"
+    return WORDS[str(s.reason)]
 
 
 def apply_prove(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot], pcfg: dict) -> DecisionResult:
@@ -723,9 +749,11 @@ def apply_prove(decisions: DecisionResult, result: ProveResult, now: dict[str, T
         if r is None or r.job is None or r.smoke.outcome != "fail" or any(s.rule.startswith("prove:") for s in d.rule_trace):
             continue
         ours = r.smoke.reached == "use"
+        if not ours and d.mode != Mode.DEPEND:  # nobody is going to install it
+            continue
         cap = float(pcfg["use_fail_cap" if ours else "install_fail_cap"])
-        what = f"{r.job.name} {r.job.version}"
-        said = WORDS[str(r.smoke.reason)]
+        what = f"version {r.job.version} of its package"  # by its name, `pip-tools` would read like an instruction and be cut
+        said = _words(r.smoke)
         d.risks.append(f"Tried in our small test for this job, {what} failed: {said}. The test itself can be wrong, so "
                        "check the test in PROVE.md first." if ours else
                        f"Tried on a clean machine, {what} failed: {said}. See PROVE.md.")
@@ -744,7 +772,7 @@ def _package(r: ProveRow) -> str:
 
 
 def _verdict(s: StepResult) -> str:
-    return "pass" if s.outcome == "pass" else f"{'fail' if s.outcome == 'fail' else 'could not run'}: {WORDS[str(s.reason)]}"
+    return "pass" if s.outcome == "pass" else f"{'fail' if s.outcome == 'fail' else 'could not run'}: {_words(s)}"
 
 
 def prove_summary(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> list[str]:
@@ -753,9 +781,9 @@ def prove_summary(decisions: DecisionResult, result: ProveResult, now: dict[str,
     n = Counter(r.smoke.outcome for r in known.values())
     out = [f"{n['pass']} passed, {n['fail']} failed, {n['couldnt-run']} couldn't run"
            + (f", {len(missing)} not proven" if missing else "") + " (one small test per pick)."]
-    out += [f"`{pid}`: {code(_package(r))} failed: {WORDS[str(r.smoke.reason)]}." for pid, r in known.items()
+    out += [f"`{pid}`: {code(_package(r))} failed: {_words(r.smoke)}." for pid, r in known.items()
             if r.smoke.outcome == "fail"]
-    why = {pid: WORDS[str(r.smoke.reason)] for pid, r in known.items() if r.smoke.outcome == "couldnt-run"}
+    why = {pid: _words(r.smoke) for pid, r in known.items() if r.smoke.outcome == "couldnt-run"}
     out += [f"Couldn't run, {w}: {', '.join(code(p) for p in why if why[p] == w)}." for w in dict.fromkeys(why.values())]
     if missing:
         out.append(f"No result for the pick as it is now: {', '.join(map(code, missing))}.")
@@ -878,8 +906,7 @@ def plan_cmd(run: Path | None = _RUN_OPTION):
             _say(f"Read {store.shown_path()}/prove-jobs.json first: it becomes public. Then copy it to prover/jobs.json on a "
                  "branch called sandbox/<name>, push that, download the results (`gh run download <id> --dir <folder>`) and "
                  f"run `puzzle prove collect --run {store.shown_path()} --from <folder> --actions-run <id>`.")
-        else:
-            pipeline.stage_report(ctx, store)
+        pipeline.stage_report(ctx, store)  # what it said about an earlier plan is void now
 
 
 @prove_app.command("collect")
@@ -911,6 +938,9 @@ def repair_cmd(run: Path | None = _RUN_OPTION):
 
     with _run(run) as (ctx, store):
         changed = pipeline.stage_prove_repair(ctx, store)
+        pipeline.stage_report(ctx, store)
+        if ctx.llm_log.failed:
+            _say(f"For {len(ctx.llm_log.failed)} of {ctx.llm_log.asked} tests the LLM failed: {_said(ctx.llm_log.failed[-1])}")
         if changed:
             _say(f"Rewrote the test for {', '.join(changed)}. prove-jobs.json now holds only what has to run again; read it, "
                  "run it and collect as before.")

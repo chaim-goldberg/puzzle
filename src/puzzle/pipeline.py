@@ -310,21 +310,20 @@ def _prove_input(ctx: Context, store: RunStore) -> tuple:
     return store.load("pieces"), store.load("decide"), _reads(ctx, store), store.load("verify") if store.has("verify") else None
 
 
-def _save_prove(ctx: Context, store: RunStore, result: ProveResult, llm_stage: str) -> ProveSpec | None:
+def _save_prove(ctx: Context, store: RunStore, result: ProveResult) -> ProveSpec | None:
     """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused.
-    The only place that writes a spec."""
-    from .prove import make_spec, require_public
+    The only place that writes a spec, so both rules on what may become public are checked here."""
+    from .prove import leave_out_private, make_spec, require_public
 
     require_public(store.file("prove-jobs.json"))
+    leave_out_private(ctx, result.rows)
     run_id = store.run_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", store.run_id) else slugify(store.run_id)
     spec = make_spec(ctx.cfg, run_id, result.rows)
     if spec:
         store.save("prove-jobs", spec)
     else:
         store.file("prove-jobs.json").unlink(missing_ok=True)
-    store.save("prove", result)
-    if ctx.llm_log.asked:
-        _save_llm_use(store, llm_stage, ctx.llm_log.use([]))  # nothing was left to rules: no test is no proof
+    store.save("prove", result)  # LLM trouble is told by the commands and in the notes: no pick rests on these calls
     return spec
 
 
@@ -336,7 +335,7 @@ def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, P
     ctx.llm_log = LLMLog()
     result, stats = _tracked(ctx, lambda: plan(ctx, *found))
     result.stats = stats  # kept here, not in run.json: planning alone must not change the report
-    spec = _save_prove(ctx, store, result, "prove")
+    spec = _save_prove(ctx, store, result)
     if spec is None:  # everything is known already
         result.collected_at = now_iso()
         store.save("prove", result)
@@ -374,7 +373,7 @@ def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
     changed, stats = _tracked(ctx, lambda: repair(ctx, result, *found))
     if changed:
         result.stats = result.stats.add(stats)
-        _save_prove(ctx, store, result, "prove-repair")
+        _save_prove(ctx, store, result)
     return changed
 
 
@@ -430,6 +429,8 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     report_md += f"\n## Proof\n\n{proof.section}\n"
     if proof.page:
         store.write_text("PROVE.md", proof.page)
+    else:
+        store.file("PROVE.md").unlink(missing_ok=True)  # an older page would contradict the report
     title, _, body = report_md.partition("\n")
     fix = f"Fix the cause, then run `puzzle run --resume {store.shown_path()} --start-at score`."
     banner = rules_only_banner(meta, store.shown_path(), fix)

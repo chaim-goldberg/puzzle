@@ -15,7 +15,7 @@ from test_decide import piece, read, rid
 
 from conftest import put_fixture
 from puzzle import prove
-from puzzle.config import load_config
+from puzzle.config import DEFAULT_CONFIG, load_config
 from puzzle.llm import NoLLM
 from puzzle.models import (
     CallStats,
@@ -120,6 +120,7 @@ class World:
 def world(synth_ctx, tmp_path, monkeypatch):
     monkeypatch.setattr(prove.runner(), "PICKS_ON", prove.runner().PICKS_ON)
     synth_ctx.llm = NoLLM()
+    synth_ctx.cfg["prove"]["enabled"] = True  # off in the config
     w = World(synth_ctx)
     w.results = tmp_path / "made-up"
     return w
@@ -855,9 +856,9 @@ def test_a_repair_that_does_not_help_keeps_the_first_result(one, tmp_path, said)
 
 # --- what a proof does to a decision ----------------------------------------------------------------
 
-def proved(world, smoke=None, tmp="r", **kw):
+def proved(world, smoke=None, tmp="r", module="tenacity", **kw):
     """Plan with one good test, then collect one made-up result."""
-    world.plan(Writer(answer()))
+    world.plan(Writer(answer(module=module, code=CODE.replace("tenacity", module))))
     world.jobs, world.folder = world.spec(), world.results / tmp
     put(world.folder, 0, result_of(world.jobs.jobs[0], smoke, **kw))
     collect(world)
@@ -877,7 +878,7 @@ def test_a_failed_proof_adds_a_risk_and_caps_confidence_but_keeps_the_pick(one, 
     proved(one, smoke)
     before = one.decisions[0].model_copy(deep=True)
     (d,) = shown(one).decisions
-    assert d.confidence == cap and len(d.risks) == 1 and "tenacity 9.1.0" in d.risks[0]
+    assert d.confidence == cap and len(d.risks) == 1 and "version 9.1.0 of its package" in d.risks[0]
     assert [r.rule for r in d.rule_trace] == ["prove: failed smoke test"]
     same = {"mode", "pick", "pick_repo_id", "runner_up", "install_hint", "install_note", "reason", "allowed_modes"}
     assert d.model_dump(include=same) == before.model_dump(include=same)
@@ -899,6 +900,40 @@ def test_our_test_is_named_as_a_suspect_when_only_our_test_failed(one):
 def test_only_a_failed_smoke_test_changes_a_decision(one, smoke, own):
     proved(one, smoke, own=own)
     assert shown(one) == one.parts[1]
+
+
+@pytest.mark.parametrize("mode", [Mode.COPY, Mode.ADAPT, Mode.REFERENCE])
+def test_a_failed_install_says_nothing_against_a_pick_nobody_installs(one, mode):
+    one.decisions[0].mode = mode
+    for smoke in (INSTALL, LOAD):
+        proved(one, smoke)
+        assert shown(one) == one.parts[1]
+    assert shown(proved(one, step("fail", "wrong-result"))).decisions[0].risks  # it doesn't do the job either way
+
+
+def test_a_missing_version_is_told_apart_from_a_missing_package(one, world):
+    proved(one, step("couldnt-run", "no-package", "install", evidence="ERROR: No matching distribution found for numpy==2.5.5"))
+    now = prove.targets(one.ctx.cfg, *one.parts)
+    said = prove.prove_markdown(one.parts[1], one.result, now)
+    assert "the registry has no version of it, or of something it needs, for the test machine" in said
+    assert "no package to install" not in said
+
+
+def test_own_tests_that_fail_are_said_to_have_run_offline(one):
+    said = prove.prove_markdown(one.parts[1], proved(one, own=step("fail", "tests-failed")).result, prove.targets(one.ctx.cfg, *one.parts))
+    assert "some of them fail, but they ran without a network" in said
+
+
+@pytest.mark.parametrize("name", ["pip-tools", "npm-run-all", "poetry-core"])
+def test_a_risk_is_not_cut_because_of_the_package_name(world, name):
+    """RunStore and the report take out what reads like an instruction to install something."""
+    from puzzle.prose import Prose
+
+    world.add("retry", "o/x", name=name, version="7.4.1", files=["x/__init__.py", "setup.py"])
+    proved(world.resolved(f"{name}==7.4.1"), INSTALL, module="x")
+    d = shown(world).decisions[0]
+    for said in (*d.risks, *(s.effect for s in d.rule_trace)):
+        assert "7.4.1" in said and Prose().text(said) == said
 
 
 def test_applying_the_same_results_twice_changes_nothing(one):
@@ -931,7 +966,7 @@ def other_pick(w, repo="o/other", name="other"):
     (lambda w: None, True),
     (lambda w: setattr(w.decisions[0], "mode", Mode.ADAPT), True)])
 def test_a_proof_counts_only_for_exactly_what_was_tested(one, change, counts):
-    proved(one, INSTALL)
+    proved(one, step("fail", "raised"))
     change(one)
     assert bool(shown(one).decisions[0].risks) == counts
     assert (prove.unproven(one.parts[1], one.result, prove.targets(one.ctx.cfg, *one.parts))[:1] == ["retry"]) == (not counts)
@@ -1053,6 +1088,8 @@ def saved(one, tmp_path, monkeypatch):
     (repo / ".gitignore").write_text("private/\n")
     monkeypatch.setattr(prove, "PROJECT_ROOT", repo)
     one.add("own", None, mode=Mode.BUILD)
+    put_fixture(one.ctx.fx, GITHUB_REPO, {"id": rid("jd/tenacity"), "full_name": "jd/tenacity", "private": False})
+    one.ctx.gh.get_repo("jd/tenacity")  # as the read stage does
 
     def store(where="runs/a-run"):
         s = RunStore(repo / where)  # an absolute `where` is a place outside it
@@ -1068,6 +1105,30 @@ def saved(one, tmp_path, monkeypatch):
     one.make_store, one.store, one.results, one.pipe = store, store(), tmp_path / "results", pipeline
     one.results.mkdir()
     return one
+
+
+GITHUB_REPO = "https://api.github.com/repos/jd/tenacity"
+
+
+@pytest.mark.parametrize("status,body", [
+    (404, {"message": "Not Found"}), (200, {"id": 1000, "full_name": "jd/tenacity", "private": True}),
+    (200, {"id": 1000, "full_name": "jd/tenacity"}), (None, None)], ids=["gone", "private", "not said", "no answer"])
+@pytest.mark.parametrize("when", ["plan", "repair"])
+def test_a_pick_not_known_to_be_public_goes_into_no_spec(saved, when, status, body):
+    """Decision 76: the GitHub login can see private repos, and a spec would name them in public."""
+    if when == "repair":
+        run_stages(saved, step("fail", "raised"), Writer(answer(), {"code": FIXED}))
+    for f in saved.ctx.fx.iterdir():
+        if json.loads(f.read_text())["key"].endswith("repos/jd/tenacity") or "/repos/jd/tenacity" in f.read_text()[:300]:
+            f.unlink()
+    saved.ctx.db.execute("DELETE FROM http_cache")
+    if status:
+        put_fixture(saved.ctx.fx, GITHUB_REPO, body, status)
+    saved.ctx.llm = Writer(answer() if when == "plan" else {"code": FIXED})
+    (saved.pipe.stage_prove_plan if when == "plan" else saved.pipe.stage_prove_repair)(saved.ctx, saved.store)
+    assert not saved.store.has("prove-jobs")
+    row = saved.store.load("prove").rows[0]
+    assert row.job is None and row.smoke.reason == "unknown" and "public" in row.note
 
 
 def files(store):
@@ -1090,7 +1151,23 @@ def test_plan_writes_a_spec_the_runner_loads(saved):
     loaded = run_one.load_spec(saved.store.file("prove-jobs.json"))
     assert [j["piece_id"] for j in loaded["jobs"]] == ["retry"] and loaded["run_id"] == "a-run"
     assert {r.piece_id for r in saved.store.load("prove").rows} == {"retry", "own"}
-    assert saved.store.meta().llm["prove"].asked == 1
+
+
+def test_a_failed_llm_call_in_proving_is_told_there_and_nowhere_else(saved, monkeypatch):
+    """The picks rest on nothing that proving asked the LLM, so the board must not warn about them."""
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    never = files(saved.store)
+    saved.ctx.llm = Writer(RuntimeError("login expired"))
+    code, said = cli(saved, "plan", monkeypatch=monkeypatch)
+    assert code == 0 and "login expired" in said
+    assert files(saved.store) == never and "LLM failed" not in never["board.html"]
+
+
+def test_repair_says_when_the_llm_failed(saved, monkeypatch):
+    run_stages(saved, step("fail", "raised"))
+    saved.ctx.llm = Writer(RuntimeError("login expired for someone@example.com"))
+    code, said = cli(saved, "repair", monkeypatch=monkeypatch)
+    assert code == 0 and "the LLM failed" in said and "login expired" in said and "example.com" not in said
 
 
 @pytest.mark.parametrize("where", ["private/a-run", "private/holdout/runs/a-run"])
@@ -1167,7 +1244,7 @@ def test_repair_writes_no_spec_for_a_run_that_is_private_by_now(saved, tmp_path)
 def test_the_place_that_writes_specs_checks_for_itself(saved):
     store = saved.make_store("private/b-run")
     with pytest.raises(prove.ProveError, match="public"):
-        saved.pipe._save_prove(saved.ctx, store, saved.plan(Writer(answer())), "prove")
+        saved.pipe._save_prove(saved.ctx, store, saved.plan(Writer(answer())))
     assert not store.has("prove-jobs") and not store.has("prove")
 
 
@@ -1198,8 +1275,9 @@ def test_off_means_the_commands_refuse_and_old_results_do_nothing(saved):
     on = files(saved.store)
     assert "didn't install" in on["REPORT.md"] and "didn't install" in on["board.html"] and on != never
     saved.ctx.cfg["prove"]["enabled"] = False
+    assert saved.store.file("PROVE.md").exists()
     saved.pipe.stage_report(saved.ctx, saved.store)
-    assert files(saved.store) == never
+    assert files(saved.store) == never and not saved.store.file("PROVE.md").exists()
     for stage in (lambda: saved.pipe.stage_prove_plan(saved.ctx, saved.store),
                   lambda: saved.pipe.stage_prove_repair(saved.ctx, saved.store),
                   lambda: saved.pipe.stage_prove_collect(saved.ctx, saved.store, saved.results, None)):
@@ -1213,6 +1291,19 @@ def test_a_plan_alone_does_not_change_the_report(saved):
     saved.pipe.stage_prove_plan(saved.ctx, saved.store)
     saved.pipe.stage_report(saved.ctx, saved.store)
     assert files(saved.store) == never
+
+
+@pytest.mark.parametrize("command", ["plan", "repair"])
+def test_the_report_follows_a_new_plan_and_a_repair(saved, monkeypatch, command):
+    run_stages(saved, step("fail", "raised"), Writer(answer(), {"code": FIXED}))
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    assert "1 failed" in saved.store.file("REPORT.md").read_text()
+    if command == "plan":
+        saved.ctx.llm = Writer(answer(code=FIXED))
+    assert cli(saved, command, monkeypatch=monkeypatch)[0] == 0
+    report, page = saved.store.file("REPORT.md").read_text(), saved.store.file("PROVE.md")
+    assert "1 failed" not in report.split("## Proof")[1]
+    assert "Not run" in report and not page.exists() if command == "plan" else "No result yet" in page.read_text()
 
 
 def test_reporting_and_collecting_again_changes_nothing(saved):
@@ -1286,14 +1377,19 @@ def test_explain_shows_the_failed_proof(saved, monkeypatch):
     from puzzle import cli as c
 
     run_stages(saved, INSTALL)
-    out = CliRunner().invoke(c.app, ["explain", "retry", "--run", str(saved.store.dir)])
+    on = saved.results / "on.yaml"
+    on.write_text("prove: {enabled: true}\n")
+    out = CliRunner().invoke(c.app, ["--config", str(on), "explain", "retry", "--run", str(saved.store.dir)])
     assert "prove: failed smoke test" in out.output
+    out = CliRunner().invoke(c.app, ["--config", str(DEFAULT_CONFIG), "explain", "retry", "--run", str(saved.store.dir)])
+    assert out.exit_code == 0 and "prove:" not in out.output
 
 
 # --- the numbers in config --------------------------------------------------------------------------
 
 def test_the_config_is_what_the_runner_accepts(ctx):
     pcfg = ctx.cfg["prove"]
-    assert pcfg["enabled"] and pcfg["repair_rounds"] == 1
+    assert pcfg["enabled"] is False, "running other people's code is something to switch on"
+    assert pcfg["repair_rounds"] == 1
     canary = json.loads((ROOT / "prover" / "canary.json").read_text())
     assert pcfg["images"] == canary["images"]  # the images the canaries were shut in are the ones we use

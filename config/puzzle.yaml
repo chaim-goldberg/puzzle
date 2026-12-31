@@ -181,7 +181,7 @@ merge:                       # one dependency for several pieces (merge.py); `pu
   max_steps: 50000000        # how long to look for the best combination (a few seconds); past it nothing is merged
 
 prove:                       # puzzle prove: run the picks on a throwaway GitHub machine (prove.py, prover/)
-  enabled: true              # false: the commands refuse, and saved results change nothing
+  enabled: false             # false: the commands refuse, and saved results change nothing
   own_tests: true            # also run each repo's own tests; shown, never held against the pick
   repair_rounds: 1           # how often the LLM may fix the code of its own failing test (never the cases)
   install_fail_cap: 0.4      # confidence cap when the package doesn't install or load

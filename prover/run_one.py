@@ -360,7 +360,8 @@ class Trail:
         if done.timed_out:
             raise Stop("couldnt-run", "timeout")
         if done.code:
-            reason = "infra" if done.code in INFRA else excuse(done.tail)
+            script = done.code in (125, 126, 127) and NPM_SCRIPT.search(done.tail)  # npm passes its script's code on
+            reason = "infra" if done.code in INFRA and not script else excuse(done.tail)
             if reason == "no-package" and blame[0] != "fail":  # own tests: something they need is missing, not the pick
                 reason = None
             raise Stop(*(("couldnt-run", reason) if reason else blame))
