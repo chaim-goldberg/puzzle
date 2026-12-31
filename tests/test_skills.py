@@ -6,6 +6,7 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from test_license_text import OWNER, stored
 
 from puzzle.models import LicenseClass, Repo
@@ -16,6 +17,7 @@ from puzzle.skills import (
     SkillInspection,
     SkillMatch,
     decide_capability,
+    draft_skill,
     fit_prompt,
     inspect_skill,
     install_steps,
@@ -340,3 +342,50 @@ def test_the_steps_hold_no_comment():
     steps, _, _ = _steps({**SKILL, "LICENSE": "x"})
     assert all("#" not in s for s in steps)
     assert shlex.split(steps[1]) == ["cp", "-R", "/tmp/tdd-src/skills/tdd", "~/.claude/skills/tdd"]
+
+
+# --- drafts are valid YAML -------------------------------------------------------
+
+
+def _front(text):
+    """The frontmatter as a standard parser sees it, and what follows it."""
+    lines = text.split("\n")
+    end = lines.index("---", 1)
+    assert lines[0] == "---"
+    return yaml.safe_load("\n".join(lines[1:end])), "\n".join(lines[end + 1:])
+
+
+HARD = ["Use when x: y", "Use when\nit has\n---\nlines", "it's \"quoted\"", "Use when # not a comment", "- a list", "{a: b}", "[x", "@at", "%tag",
+        "*star", "&amp", "!bang", "yes", "123", "null", "2026-12-31", " spaces ", "trailing:", "a\ttab", "| pipe", "> fold", "\u2028 line", "日本語: 技能",
+        "word " * 60, "...", "---", ""]
+
+
+@pytest.mark.parametrize("text", HARD)
+def test_a_draft_has_valid_frontmatter_whatever_the_llm_wrote(text):
+    said = {"name": "write-tests", "description": text, "body": "# Do it\n\n---\n\nname: not this"}
+    ctx = SimpleNamespace(llm=SimpleNamespace(name="stub"), ask=lambda *a, **k: said)
+    draft = draft_skill(ctx, "a role", CAP, use_llm=True)
+    meta, body = _front(draft)
+    assert list(meta) == ["name", "description"] and meta["name"] == "write-tests"
+    assert meta["description"] == (text or "Use when write tests first.")
+    assert body.strip() == said["body"]
+    assert parse_frontmatter(draft) == meta  # and Puzzle reads it as everyone else does
+
+
+@pytest.mark.parametrize("text", [t for t in HARD if t])
+def test_the_template_draft_has_valid_frontmatter_too(text):
+    cap = Capability(id="tdd", title=f"X {text}", description=text)
+    meta, _ = _front(draft_skill(SimpleNamespace(llm=None), "a role", cap, use_llm=False))
+    assert meta == {"name": "tdd", "description": f"Use when x {text}: {text}"}
+
+
+@pytest.mark.parametrize("name", ["yes", "123", "null", "1e3", "2026-12-31"])
+def test_a_drafts_name_stays_text(name):
+    llm = SimpleNamespace(llm=SimpleNamespace(name="stub"), ask=lambda *a, **k: {"name": name, "description": "d", "body": "b"})
+    assert _front(draft_skill(llm, "r", CAP, use_llm=True))[0]["name"] == name
+    assert _front(draft_skill(SimpleNamespace(llm=None), "r", Capability(id=name, title="T"), use_llm=False))[0]["name"] == name
+
+
+def test_an_ordinary_draft_reads_as_before():
+    draft = draft_skill(SimpleNamespace(llm=None), "r", CAP, use_llm=False)
+    assert draft.startswith("---\nname: tdd\ndescription: Use when write tests first.\n---\n\n# Write tests first\n")

@@ -730,7 +730,9 @@ def draft_skill(ctx: Context, role: str, cap: Capability, use_llm: bool) -> str:
             desc, body = str(ans.get("description") or desc), str(ans.get("body") or body)
         except Exception:  # the template draft stands; the report says so
             pass
-    return f"---\nname: {name}\ndescription: {desc}\n---\n\n{body.strip()}\n"
+    # a serializer, because the description is free text: "Use when x: y" written as it is breaks the YAML
+    front = yaml.safe_dump({"name": name, "description": desc}, sort_keys=False, allow_unicode=True, width=float("inf"))
+    return f"---\n{front}---\n\n{body.strip()}\n"
 
 
 # ---------------------------------------------------------------------------
