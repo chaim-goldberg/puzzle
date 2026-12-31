@@ -249,3 +249,18 @@ skills:                      # puzzle skills: role -> published agent skills (sk
   strong_fit: 0.7            # install as is at or above, adapt below
   close_fit_margin: 0.12     # a reusable runner-up this close beats an unlicensed top match
   free_only: true            # a skill needing an API key / account is reference only (brief: free tools only)
+
+watch:                       # puzzle watch: snapshots of tracked repos and what changed (watch.py)
+  stop_after_failures: 3     # repos in a row without an answer before a snapshot stops asking
+  release_history: 30        # past releases asked for once, at a repo's first snapshot (0 = off, max 100)
+  quiet_months: 12           # no push for this long: "went quiet"
+  table_min_star_pct: 1.0    # a repo whose only change is fewer stars than this gets no table row
+  stars:                     # growth is unusual only if it beats the repo's own pace AND the tracked group
+    min_days: 3              # over a shorter period a pace means little
+    min_gain: 50
+    own_ratio: 3.0           # times its own earlier stars a day
+    group_ratio: 3.0         # times the median growth (% a day) of the other tracked repos
+    min_history_days: 14     # recorded history needed for "own pace"; else the average since creation
+    min_group: 5             # repos needed for a group median
+    min_loss: 20
+    loss_pct: 1.0

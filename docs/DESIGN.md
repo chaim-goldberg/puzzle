@@ -432,6 +432,12 @@ What changes one level down:
     grades a moved piece like any pick and lists moves on their own line. Two test plans went from 5 to 4
     dependencies and Music Mapper kept all of its own. It stays off until it is measured on the held-out exam.
     Known limit: Rich has a rating of exactly 2, so one lower vote would keep `tqdm`.
+69. **A snapshot says "unknown" when it didn't get an answer, never "no change"** (`puzzle watch`). Growth counts as
+    unusual only if it beats the repo's own earlier pace and the median of the tracked group. A report starts where
+    the last one ended, so every change is news once. Three failures in a row stop a snapshot; the next one reads
+    every repo again. A repo's first snapshot also asks for its past releases; star counts start at the first
+    snapshot. If a name now leads to another repo, the report says so. A repo that
+    went private counts as gone, even if the maintainer's login can still open it. Nothing runs on a schedule yet.
 70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
     versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
     commands for proven packages are set aside first, and any other sentence about getting a package goes.
@@ -446,7 +452,7 @@ What changes one level down:
     package is shown as unconfirmed or the license as unknown, with the reason, instead of trusting weaker
     sources. Malware flags count only for the package that would be installed.
 73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
-    printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
+    printed as the repo's own. The count stays, the name goes.
 74. **An exam piece nobody could answer is not a miss** (`exam_guard.py`). A search that GitHub, a registry or
     the LLM never answered makes the piece `unanswered`, and it counts in no share. More than 3 of those
     (`exam.max_ungraded`) means no score is published, and `compare` gives no verdict. A crash in Puzzle still

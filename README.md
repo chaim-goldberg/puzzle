@@ -93,6 +93,28 @@ uv run puzzle db repo prisma/prisma      # old names resolve; every fact shows s
 uv run puzzle db export repos --fmt csv
 ```
 
+## Watch for changes
+
+Stars, licenses and releases move after a run. Track what a run recommended and see what changed:
+
+```bash
+uv run puzzle watch add --run runs/<id>        # every pick and runner-up; or: add owner/name ...
+uv run puzzle watch snapshot                   # two GitHub calls per repo (three the first time), one per old name
+uv run puzzle watch report --out report.md     # since the last report, or look back with --since 2026-12-16
+```
+
+The report puts the serious changes first (gone, archived, license, new owner, went quiet, new major
+release, unusual stars) and names the piece each one touches: [an example](docs/examples/watch-report.md).
+A report starts where the last one ended, so no change falls in between. A call that fails is listed
+as not read, never as a change. Thresholds are under `watch:` in `config/puzzle.yaml`.
+
+Underneath is a general store for anything counted over time (`src/puzzle/series.py`), with CSV in and
+out. Columns: `subject,metric,at,kind,value,source`, where `kind` is `number`, `text` or `none`:
+
+```python
+Series(db).record([Obs("topic:retry-libraries", "mentions_per_week", "2026-12-21", 4, "my-feed")])
+```
+
 ## Use it from another project
 
 The `/puzzle` Claude Code skill lives in `.claude/skills/puzzle/SKILL.md`. Copy

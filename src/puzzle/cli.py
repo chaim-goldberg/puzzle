@@ -17,11 +17,13 @@ from .context import Context, make_context
 from .exam import exam_app
 from .marks import marks_app
 from .runstore import STAGE_ORDER, RunStore, latest_run
+from .watch import app as watch_app
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
                   help="Puzzle: find what to reuse for each piece of a plan.")
 db_app = typer.Typer(no_args_is_help=True, help="Inspect and export the evidence store.")
 app.add_typer(db_app, name="db")
+app.add_typer(watch_app, name="watch")
 console = Console()
 
 _STATE: dict = {}
