@@ -6,6 +6,19 @@ branches and PRs are now allowed: see `AGENTS.md`).
 
 Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `AGENTS.md`.
 
+## Wave 1, in `main` since Dec 31, 2026
+
+PRs #1, #10, #13, #14, #15, #17, #18, #19, #21 and #22 are merged. [PR #23](https://github.com/chaim-goldberg/puzzle/pull/23) has the fixes from Codex's review of them.
+
+| Piece | State |
+|---|---|
+| Lookup server (#7), snapshots (#8), package names (#11), LLM warnings (#12) | done |
+| Shared dependencies (#3) | done, off by default until it's measured on the exam |
+| Held-out exam (#2) | the runner is done. Seal and run the baseline on `main` once [PR #23](https://github.com/chaim-goldberg/puzzle/pull/23) is in: `--resume` refuses other code |
+| Test sandbox and `puzzle prove` (#4) | done, off by default; nothing has run on GitHub yet |
+
+Next: package extras in install lines (#16), then finding the part inside a repo (#5).
+
 ## Status (Dec 16, 2026): round 2 complete, in PR #1
 
 Repo: https://github.com/chaim-goldberg/puzzle (public since Dec 16). `main` has the first
