@@ -31,6 +31,7 @@ from __future__ import annotations
 import posixpath
 import re
 import shlex
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -115,7 +116,9 @@ class SkillInspection(BaseModel):
     license_source: str = ""
     license_class: LicenseClass = LicenseClass.UNKNOWN
     bring: dict[str, str] = Field(default_factory=dict)  # license and NOTICE files outside the folder -> their name in the copy
-    license_by_hand: str = ""  # a license file outside the folder that the install steps can't copy
+    by_hand: dict[str, str] = Field(default_factory=dict)  # such files the install steps don't copy -> why not
+    links: list[str] = Field(default_factory=list)  # links the install steps would copy, wherever they point
+    files_cut: bool = False  # GitHub's list of the repo's files is not complete
     stars: int = 0
     pushed_at: str | None = None
     archived: bool = False
@@ -154,11 +157,18 @@ _HEADING = re.compile(r"^(#{2,4})\s+(.*?)\s*$")
 _BYLINE = re.compile(r"\s*\*?\s*By \[@[^\]]+\]\([^)]*\)\s*\*?\s*$")
 _GH = re.compile(r"^https?://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/(?:tree|blob)/[^/]+(?:/(.*?))?)?/?(?:#.*)?$")
 _SAFE_PART = re.compile(r"[\w .,+@()-]+")
+_MAX_NAME = 251  # bytes: a file system allows 255, and the clone's folder adds "-src"
+_LINK = "120000"  # git's file mode for one
 
 
 def _safe_path(path: str) -> bool:
     """A path from someone else's repo that may go into a command, quoted: plain names only, none of them . or .."""
-    return all(_SAFE_PART.fullmatch(part) and part not in (".", "..") for part in path.split("/"))
+    return all(_SAFE_PART.fullmatch(part) and part not in (".", "..") and len(part.encode()) <= _MAX_NAME for part in path.split("/"))
+
+
+def _fold(path: str) -> str:
+    """The same for every path a Mac takes for the same file: NOTICE and notice, an accent written in one way or another."""
+    return unicodedata.normalize("NFD", path).casefold()
 
 
 def _safe_repo(repo: str) -> bool:
@@ -529,7 +539,7 @@ def match(ctx: Context, caps: CapabilitySet, index: SkillIndex, use_llm: bool = 
 # ---------------------------------------------------------------------------
 
 
-def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | None, list[dict]]]) -> SkillInspection:
+def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | None, list[dict], bool]]) -> SkillInspection:
     ins = SkillInspection(key=entry.key, repo=entry.repo, path=entry.path)
     repo = ctx.gh.get_repo(entry.repo)
     if repo is None:
@@ -539,8 +549,8 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     branch = repo.default_branch or "main"
     if entry.repo not in trees:
         sha = ctx.gh.head_sha(entry.repo, branch)
-        trees[entry.repo] = (sha, ctx.gh.tree(entry.repo, sha or branch)[0])
-    ins.head_sha, tree = trees[entry.repo]
+        trees[entry.repo] = (sha, *ctx.gh.tree(entry.repo, sha or branch))
+    ins.head_sha, tree, ins.files_cut = trees[entry.repo]
     ref = ins.head_sha or branch  # what is read here is what the steps check out
     prefix = f"{entry.path}/" if entry.path else ""
     files = [t["path"][len(prefix):] for t in tree if t["type"] == "blob" and t["path"].startswith(prefix)]
@@ -586,16 +596,22 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
             ins.license_source = "no LICENSE file (README claims are not a license)"
     if ins.license_source and ins.license_class != LicenseClass.SOURCE_AVAILABLE:
         ins.license_class = classify_spdx(ins.license_spdx) if ins.license_spdx else LicenseClass.NONE
+    links = {t["path"]: _fold(t["path"]) for t in tree if t.get("mode") == _LINK}
+    folder = _fold(entry.path)
+    ins.links = [p for p, at in links.items() if not folder or f"{at}/".startswith(f"{folder}/") or folder.startswith(f"{at}/")][:20]
     if entry.path:  # the steps copy this folder alone, so its terms and the repo's notices have to come along
         blobs = [t["path"] for t in tree if t["type"] == "blob"]
-        ins.license_by_hand = next((p for p in outside if p not in blobs or not _safe_path(p)), "")
-        outside = [p for p in outside if p != ins.license_by_hand] + [p for p in blobs if re.fullmatch(r"(?i)notice(\.\w+)?", p)]
-        taken = {f.split("/")[0].lower() for f in files}  # a Mac takes NOTICE and notice for the same file
-        for p in outside:
+        taken = {_fold(f.split("/")[0]) for f in files}
+        for p in [*outside, *(b for b in blobs if re.fullmatch(r"(?i)notice(\.\w+)?", b))]:
+            why = ("it is not in the repo at this commit" if p not in blobs else "it is a link" if _fold(p) in links.values()
+                   else "" if _safe_path(p) else "its name isn't safe to paste")
+            if why:
+                ins.by_hand[p] = why
+                continue
             name = posixpath.basename(p)
-            while name.lower() in taken:
+            while _fold(name) in taken:
                 name = f"repo-{name}"
-            taken.add(name.lower())
+            taken.add(_fold(name))
             ins.bring[p] = name
     return ins
 
@@ -609,7 +625,7 @@ def inspect(ctx: Context, matches: list[CapabilityMatches], index: SkillIndex) -
         for m in cm.matches[:top]:
             if m.fit >= min_fit and m.key not in want:
                 want.append(m.key)
-    trees: dict[str, tuple[str | None, list[dict]]] = {}
+    trees: dict[str, tuple[str | None, list[dict], bool]] = {}
     out = []
     for k in want:
         try:
@@ -637,26 +653,45 @@ def why_no_steps(entry: SkillEntry, ins: SkillInspection) -> str:
         return "its repo has a name GitHub doesn't allow"
     if entry.path and not _safe_path(entry.path):
         return "its folder has a name that isn't safe to paste into a shell"
+    if ins.marketplace:  # Claude Code copies a plugin itself, without the links that lead out of the marketplace
+        return ""
     name = _install_name(entry, ins)
-    if not ins.marketplace and (not name or name.startswith(".")):  # `..` would be ~/.claude itself
+    if not name or name.startswith("."):  # `..` would be ~/.claude itself
         return "the name it gives itself can't be a folder name"
+    if len(name.encode()) > _MAX_NAME:
+        return "the name it gives itself is too long for a folder"
+    if ins.links:  # copied into ~/.claude/skills, ../../../.ssh/id_rsa is the user's own key
+        return f"it has links in it ({_shown(', '.join(ins.links[:3]))}), and a link can point at any file on your computer"
+    if ins.files_cut:
+        return "GitHub's list of the repo's files is cut short, so links in the folder can't be ruled out"
     return ""
 
 
 def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
+    """The lines to paste, together one command. Whatever is in here must do nothing else in zsh or bash, also when
+    it is a line for Claude Code: no placeholder (`<the plugin>` is a redirect) and no comment (zsh takes it for arguments)."""
     if why_no_steps(entry, ins):
         return []
-    name = _install_name(entry, ins)
     if ins.marketplace:
-        return [f"/plugin marketplace add {entry.repo}",
-                f"/plugin install <the plugin that contains {entry.path or 'this skill'}>  "
-                f"(names are in {entry.repo}/.claude-plugin/marketplace.json)"]
+        return [f"/plugin marketplace add {entry.repo}"]
+    name = _install_name(entry, ins)
     clone, dest = f"/tmp/{name}-src", f"~/.claude/skills/{name}"
     src = f"{clone}/{entry.path}" if entry.path else clone
     sha = f" && git -C {clone} checkout {ins.head_sha[:12]}" if ins.head_sha else ""
-    # no comments in here: pasted into zsh, a Mac's shell, they become arguments
-    return [f"git clone https://github.com/{entry.repo}.git {clone}{sha}", f"cp -R {shlex.quote(src)} {dest}",
-            *(f"cp -n {shlex.quote(f'{clone}/{path}')} {dest}/{shlex.quote(as_name)}" for path, as_name in ins.bring.items())]
+    lines = [f"git clone https://github.com/{entry.repo}.git {clone}{sha}",
+             f"mkdir -p ~/.claude/skills && cp -RP {shlex.quote(src)} {dest}",  # -P: a link stays one, nothing it points at is copied
+             *(f"cp -nRP {shlex.quote(f'{clone}/{path}')} {dest}/{shlex.quote(as_name)}" for path, as_name in ins.bring.items())]
+    return [f"{line} &&" for line in lines[:-1]] + lines[-1:]  # a step that fails stops the rest
+
+
+def _plugin_note(ins: SkillInspection) -> str:
+    """What the steps for a marketplace leave open. The folder's name is a stranger's, so it stays out of them."""
+    return (f"With the marketplace added, /plugin install the plugin that contains {_shown(ins.path) or 'this skill'}: "
+            f"its name is in .claude-plugin/marketplace.json in {_shown(ins.repo)}.")
+
+
+def _block(steps: list[str]) -> list[str]:
+    return ["```" if steps[0].startswith("/plugin") else "```bash", *steps, "```"]
 
 
 def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[str, SkillInspection],
@@ -685,7 +720,8 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
         # same rule as the repo pipeline: a reusable runner-up this close beats a top match that may
         # only be read (lists often host unlicensed copies of skills published elsewhere)
         alt = next((m for m in cands[1:] if m.fit >= best.fit - margin
-                    and _licensed_mode(inspections[m.key], m.fit, strong, policy) != "reference"), None)
+                    and _licensed_mode(inspections[m.key], m.fit, strong, policy) != "reference"
+                    and not (free_only and inspections[m.key].needs_account)), None)
         if alt is not None:
             why = ("may be used only unchanged by Puzzle's license rules, and it isn't close enough for that"
                    if _unchanged_ok(inspections[best.key], policy) else "has no license that allows reuse")
@@ -722,8 +758,10 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
     steps = install_steps(entry, ins) if mode in ("install", "adapt") else []
     if mode in ("install", "adapt") and not steps:
         reason += f" No install steps: {why_no_steps(entry, ins)}. Copy it by hand if you trust it."
-    if steps and ins.license_by_hand and not ins.marketplace:
-        risks.append("the steps don't copy its license file: add it by hand")
+    elif steps and ins.marketplace:
+        reason += f" {_plugin_note(ins)}"
+    elif steps:
+        risks += [f"the steps don't copy the repo's {_shown(p)}, because {why}: look at it and add it by hand" for p, why in ins.by_hand.items()]
     return SkillDecision(capability_id=cap.id, mode=mode, pick=best.key, runner_up=runner,
                          reason=(reason + swap_note).strip(), install=steps,
                          license_consequence=consequence, risks=risks)
@@ -797,7 +835,7 @@ def report(caps: CapabilitySet, index: SkillIndex, matches: list[CapabilityMatch
         cap = by_cap[d.capability_id]
         lines += [f"### {cap.title} -> {d.mode}", "", d.reason, ""]
         if d.install:
-            lines += ["Install (Puzzle never runs these; read the skill first):", "", "```bash", *d.install, "```", ""]
+            lines += ["Install (Puzzle never runs these; read the skill first):", "", *_block(d.install), ""]
         if d.license_consequence:
             lines += [f"License: {d.license_consequence}", ""]
         if d.risks:
@@ -889,7 +927,9 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
     kit_lines = ["# Kit", "", "Install steps for the skills to reuse, then drafts for the ones to write.", ""]
     for d in decisions:
         if d.mode in ("install", "adapt"):
-            how = ["```bash", *d.install, "```"] if d.install else [d.reason]
+            how = _block(d.install) if d.install else [d.reason]
+            if d.install and inspections[d.pick].marketplace:
+                how = [_plugin_note(inspections[d.pick]), "", *how]
             kit_lines += [f"## {d.capability_id}: {d.mode} {_shown(d.pick or '')}", "", *how, ""]
         elif d.mode in ("build", "avoid"):
             kit_lines += [f"## {d.capability_id}: write it", "", f"Draft: `{d.capability_id}/SKILL.md`", ""]

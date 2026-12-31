@@ -2,6 +2,7 @@
 
 import os
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,6 +29,7 @@ from puzzle.skills import (
     parse_github_url,
     parse_list,
     scan_skill,
+    why_no_steps,
 )
 
 LIST = "ComposioHQ/awesome-claude-skills"
@@ -169,7 +171,7 @@ def test_install_steps_whole_repo_skill():
     e = SkillEntry(repo="s/claude-epub-skill", name="Markdown to EPUB")
     ins = SkillInspection(key=e.key, repo=e.repo, path="", frontmatter={"name": "epub"})
     steps = install_steps(e, ins)
-    assert steps[1].startswith("cp -R /tmp/epub-src ~/.claude/skills/epub")
+    assert steps[1].endswith("cp -RP /tmp/epub-src ~/.claude/skills/epub")
 
 
 def test_licensed_runner_up_beats_unlicensed_copy():
@@ -253,15 +255,17 @@ SHA = "5" * 40
 MIT_TEXT = OWNER + stored("MIT")
 
 
-def _repo(files, *, license_path="LICENSE", later=None, sha=SHA):
-    """A stand-in for GitHub: `files` is the repo at the pinned commit, `later` what the branch holds by now."""
+def _repo(files, *, license_path="LICENSE", later=None, sha=SHA, links=(), cut=False):
+    """A stand-in for GitHub: `files` is the repo at the pinned commit, `later` what the branch holds by now. `links`: which of
+    them are links; None is a tree saved without modes."""
     def at(ref):
         return files if ref == (sha or "main") else (later or {})
 
     info = {"spdx": "MIT", "path": license_path, "text": MIT_TEXT} if license_path else None
     return SimpleNamespace(gh=SimpleNamespace(
         get_repo=lambda n: Repo(id=1, full_name=n, default_branch="main"), head_sha=lambda n, b: sha,
-        tree=lambda n, ref: ([{"path": p, "type": "blob"} for p in at(ref)], False),
+        tree=lambda n, ref: ([{"path": p, "type": "blob"} | ({} if links is None else {"mode": "120000" if p in links else "100644"})
+                              for p in at(ref)], cut),
         file_text=lambda n, p, ref: at(ref).get(p), license_info=lambda n: info))
 
 
@@ -274,18 +278,41 @@ def _steps(files, path="skills/tdd", **kw):
     return install_steps(e, ins), ins, e
 
 
-def _installed(tmp_path, files, steps):
-    """Runs the copy steps on a stand-in clone with a throwaway home. Returns {file: text} of the installed skill."""
-    clone, home = tmp_path / "tdd-src", tmp_path / "home"
-    for p, text in files.items():
-        (clone / p).parent.mkdir(parents=True, exist_ok=True)
-        (clone / p).write_text(text)
-    (home / ".claude" / "skills").mkdir(parents=True)
-    for step in steps[1:]:
-        assert "/tmp/tdd-src/" in step
-        subprocess.run(["/bin/sh", "-c", step.replace("/tmp/", f"{tmp_path}/")], check=True, cwd=tmp_path,
-                       env={"HOME": str(home), "PATH": os.defpath})
-    root = home / ".claude" / "skills"
+GIT = """#!/bin/sh
+[ "$1" = clone ] || exit 0
+[ -e "$3" ] && exit 128
+cp -RP "$FAKE_REPO" "$3"
+"""
+SHELLS = [pytest.param(cmd, id=cmd[0], marks=pytest.mark.skipif(not shutil.which(cmd[0]), reason=f"no {cmd[0]} here"))
+          for cmd in (["zsh", "-f", "-i", "-s"], ["bash", "--noprofile", "--norc", "-i"])]
+
+
+def _paste(tmp_path, steps, shell=("sh",), files=None, links=None, old=None):
+    """Types the steps into a shell, in a folder of its own with a throwaway home and a `git` that hands out `files`.
+    /tmp is a folder in there too. Returns that folder and every path in it that is new."""
+    room = tmp_path / f"room{len(list(tmp_path.iterdir()))}"
+    for d in ("home", "bin", "work", "tmp", "repo"):
+        (room / d).mkdir(parents=True)
+    for where, content in (("repo", files or {}), ("tmp", old or {})):
+        for p, text in content.items():
+            (room / where / p).parent.mkdir(parents=True, exist_ok=True)
+            (room / where / p).write_text(text)
+    for p, target in (links or {}).items():
+        (room / "repo" / p).symlink_to(target)
+    (room / "bin" / "git").write_text(GIT)
+    (room / "bin" / "git").chmod(0o755)
+    before = set(room.rglob("*"))
+    typed = "\n".join(steps).replace("/tmp/", f"{room}/tmp/") + "\n"
+    subprocess.run(list(shell), input=typed, text=True, cwd=room / "work", timeout=60, capture_output=True, start_new_session=True,
+                   env={"HOME": str(room / "home"), "PATH": f"{room / 'bin'}:{os.defpath}", "FAKE_REPO": str(room / "repo"),
+                        "HISTFILE": "/dev/null"})
+    return room, {str(p.relative_to(room)) for p in set(room.rglob("*")) - before}
+
+
+def _installed(tmp_path, files, steps, **kw):
+    """{file: text} of the installed skill after pasting the steps."""
+    room, _ = _paste(tmp_path, steps, files=files, **kw)
+    root = room / "home" / ".claude" / "skills"
     assert [p.name for p in root.iterdir()] == ["tdd"]
     return {str(p.relative_to(root / "tdd")): p.read_text() for p in root.rglob("*") if p.is_file()}
 
@@ -324,7 +351,7 @@ def test_the_names_come_from_the_pinned_commit(tmp_path):
     assert SHA[:12] in steps[0] and set(_installed(tmp_path, then, steps)) == {"SKILL.md", "LICENSE", "NOTICE"}
     # no commit to pin: the clone is the branch as it is, and so are the names
     steps, ins, _ = _steps(then, sha=None)
-    assert "checkout" not in steps[0] and any(s.endswith("/LICENSE") for s in steps)
+    assert "checkout" not in steps[0] and any("/tdd/LICENSE" in s for s in steps)
 
 
 @pytest.mark.parametrize("path", ["LICENSE", "LICENSE-$(touch x)"])
@@ -334,7 +361,7 @@ def test_a_license_file_the_steps_cannot_copy_is_said(path):
     assert len(steps) == 2 and "touch" not in " ".join(steps)
     cm = CapabilityMatches(capability_id="tdd", matches=[SkillMatch(key=e.key, name="tdd", lexical=0.5, fit=0.9)])
     d = decide_capability(CAP, cm, {e.key: ins}, {e.key: e}, POLICY, SCFG)
-    assert d.mode == "install" and any("license" in r and "by hand" in r for r in d.risks)
+    assert d.mode == "install" and any("LICENSE" in r and "by hand" in r for r in d.risks)
     ins.marketplace = True  # a plugin is not copied by these steps
     assert not decide_capability(CAP, cm, {e.key: ins}, {e.key: e}, POLICY, SCFG).risks
 
@@ -343,7 +370,7 @@ def test_the_steps_hold_no_comment():
     """zsh, the shell on a Mac, takes a comment typed after a command as more arguments: cp then fails."""
     steps, _, _ = _steps({**SKILL, "LICENSE": "x"})
     assert all("#" not in s for s in steps)
-    assert shlex.split(steps[1]) == ["cp", "-R", "/tmp/tdd-src/skills/tdd", "~/.claude/skills/tdd"]
+    assert shlex.split(steps[1])[4:9] == ["cp", "-RP", "/tmp/tdd-src/skills/tdd", "~/.claude/skills/tdd", "&&"]
 
 
 # --- drafts are valid YAML -------------------------------------------------------
@@ -434,17 +461,21 @@ def test_an_unusual_but_harmless_folder_is_quoted(tmp_path):
     path = "my skills (new)/\u6280\u80fd, v2.1 @work"
     files = {f"{path}/SKILL.md": "---\nname: tdd\n---\nx", "LICENSE": "the terms"}
     steps, _, _ = _steps(files, path=path)
-    assert shlex.split(steps[1]) == ["cp", "-R", f"/tmp/tdd-src/{path}", "~/.claude/skills/tdd"]
+    assert shlex.split(steps[1])[4:8] == ["cp", "-RP", f"/tmp/tdd-src/{path}", "~/.claude/skills/tdd"]
     assert set(_installed(tmp_path, files, steps)) == {"SKILL.md", "LICENSE"}
 
 
-def test_an_ordinary_skill_gets_the_steps_it_always_got():
+def test_the_steps_of_an_ordinary_skill():
     d = decide_capability(CAP, *_pick(), POLICY, SCFG)
-    assert d.install == [f"git clone https://github.com/o/skills.git /tmp/tdd-src && git -C /tmp/tdd-src checkout {SHA[:12]}",
-                         "cp -R /tmp/tdd-src/skills/tdd ~/.claude/skills/tdd"]
+    assert d.install == [f"git clone https://github.com/o/skills.git /tmp/tdd-src && git -C /tmp/tdd-src checkout {SHA[:12]} &&",
+                         "mkdir -p ~/.claude/skills && cp -RP /tmp/tdd-src/skills/tdd ~/.claude/skills/tdd"]
+
+
+def test_a_plugins_folder_is_named_beside_the_steps_not_in_them():
     d = decide_capability(CAP, *_pick(marketplace=True), POLICY, SCFG)
-    assert d.install == ["/plugin marketplace add o/skills", "/plugin install <the plugin that contains skills/tdd>  "
-                                                             "(names are in o/skills/.claude-plugin/marketplace.json)"]
+    assert d.install == ["/plugin marketplace add o/skills"]
+    assert "/plugin install" in d.reason and "contains skills/tdd" in d.reason and ".claude-plugin/marketplace.json" in d.reason
+    assert "contains this skill" in decide_capability(CAP, *_pick("", marketplace=True), POLICY, SCFG).reason
 
 
 @pytest.mark.parametrize("kind", [{}, {"marketplace": True}, {"lc": LicenseClass.NONE}, {"fit": 0.2}, {"risk": "high"}])
@@ -487,3 +518,158 @@ def test_a_capability_id_must_be_a_folder_name(tmp_path, cid):
 def test_the_example_roles_still_load():
     roles = sorted((Path(__file__).parent.parent / "examples" / "roles").glob("*.yaml"))
     assert roles and all(load_capabilities(f).capabilities for f in roles)
+
+
+# --- pasting the steps ---------------------------------------------------------------
+
+RUNS = ["$(touch PWNED)", "`touch PWNED`", "a;touch PWNED", "a&touch PWNED", "a&&touch PWNED", "a|touch PWNED", "a\ntouch PWNED\n", "a\rtouch PWNED",
+        "x .(e,touch PWNED,)", "x .(e:touch PWNED:)", "*(e,touch PWNED,)", "(touch PWNED)", "x >PWNED", "x<(touch PWNED)", "=(touch PWNED)",
+        "x' ;touch PWNED;'", 'x" ;touch PWNED;"', "x\\", "x #", "~", "{a,PWNED}", "x PWNED", "-t PWNED", "@(touch PWNED)", "x (+touch)", "=touch",
+        "${PWNED:=x}", "!touch"]
+
+
+def _hostile(where, evil):
+    """A skill with `evil` as its folder, as its name, or in the name of the repo's license file: (steps, the repo's files)."""
+    folder = f"skills/{evil}" if where in ("folder", "plugin") else "skills/tdd"
+    lic = f"LICENSE-{evil}" if where == "license" else "LICENSE"
+    files = {f"{folder}/SKILL.md": f"---\n{yaml.safe_dump({'name': evil if where == 'name' else 'tdd'})}---\nx", lic: "the terms"}
+    if where == "plugin":
+        files[".claude-plugin/marketplace.json"] = "{}"
+    steps, _, _ = _steps(files, path=folder, license_path=lic)
+    return steps, files
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize("where", ["folder", "plugin", "name", "license"])
+def test_pasting_the_steps_does_nothing_but_install_the_skill(tmp_path, where, shell):
+    done, copied = set(), 0
+    for evil in RUNS:
+        steps, files = _hostile(where, evil)
+        if tuple(steps) in done or not steps:
+            continue
+        done.add(tuple(steps))
+        _, new = _paste(tmp_path, steps, shell, files)
+        copies = {p for p in new if p.startswith(("tmp/", "home/.claude/skills/"))}
+        assert new - copies <= {"home/.claude", "home/.claude/skills"}, (evil, steps)
+        assert len({p.split("/")[3] for p in copies if p.startswith("home/")}) == len({p.split("/")[1] for p in copies if p.startswith("tmp/")}), evil
+        copied += bool(copies)
+    assert done and bool(copied) == (where != "plugin")
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+@pytest.mark.parametrize("marketplace", [False, True])
+def test_pasting_what_the_report_and_the_kit_show(synth_ctx, tmp_path, monkeypatch, shell, marketplace):
+    from puzzle import skills as sk
+
+    path = "skills/x .(e,touch PWNED,)"
+    cm, ins, ent = _pick(path, marketplace=marketplace)
+    caps = tmp_path / "caps.yaml"
+    caps.write_text("role: tester\ncapabilities:\n  - id: tdd\n    title: Write tests first\n")
+    monkeypatch.setattr(sk, "build_index", lambda ctx, caps: sk.SkillIndex(entries=list(ent.values())))
+    monkeypatch.setattr(sk, "match", lambda *a, **k: [cm])
+    monkeypatch.setattr(sk, "inspect", lambda *a: list(ins.values()))
+    store = sk.run_skills(synth_ctx, "", caps, use_llm=False, runs_root=tmp_path / "runs", log=lambda _: None)
+    for name in ("SKILLS_REPORT.md", "kit/README.md"):
+        text = store.file(name).read_text()
+        around, *blocks = text.split("```")
+        assert len(blocks) == 2
+        _, new = _paste(tmp_path, blocks[0].split("\n")[1:], shell, {f"{path}/SKILL.md": "x"})
+        assert not any(p.startswith("work/") for p in new) and (not marketplace or new == set()), name
+        if marketplace:  # which plugin to pick is said before the block
+            assert path in around and "marketplace.json" in around, name
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_a_step_that_fails_stops_the_rest(tmp_path, shell):
+    steps, files = _hostile("folder", "tdd")
+    _, new = _paste(tmp_path, steps, shell, files, old={"tdd-src/skills/tdd/SKILL.md": "from somebody else",
+                                                        "../home/.claude/skills/other/SKILL.md": "x"})
+    assert not any(p.startswith("home/") for p in new)  # the clone failed: what lay there is not installed
+
+
+def test_a_name_too_long_for_a_folder_gets_no_steps(tmp_path):
+    for long in ("x" * 300, "\u6280" * 90):  # 90 letters, 270 bytes
+        d = decide_capability(CAP, *_pick(name=long), POLICY, SCFG)
+        assert d.install == [] and "No install steps" in d.reason and "too long" in d.reason
+    assert decide_capability(CAP, *_pick(name="x" * 200), POLICY, SCFG).install
+    f = tmp_path / "caps.yaml"
+    f.write_text(yaml.safe_dump({"role": "r", "capabilities": [{"id": "x" * 300, "title": "T"}]}))
+    with pytest.raises(ValueError, match="folder name"):
+        load_capabilities(f)
+
+
+# --- links ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path,license_path", [("NOTICE", "LICENSE"), ("LICENSE", "LICENSE"), ("notice", "LICENSE")])
+def test_a_link_at_the_repo_root_is_never_brought_along(tmp_path, path, license_path):
+    files = {**SKILL, "LICENSE": "the terms", "NOTICE": "the notice", path: "x"}  # on a Mac, notice and NOTICE are one file
+    steps, ins, e = _steps(files, license_path=license_path, links=[path])
+    assert not any(s.count(path) or s.count(path.upper()) for s in steps) and path in ins.by_hand
+    cm = CapabilityMatches(capability_id="tdd", matches=[SkillMatch(key=e.key, name="tdd", lexical=0.5, fit=0.9)])
+    d = decide_capability(CAP, cm, {e.key: ins}, {e.key: e}, POLICY, SCFG)
+    assert d.install == steps and any(path in r and "link" in r and "by hand" in r for r in d.risks)
+
+
+@pytest.mark.parametrize("link", ["skills/tdd/ref.md", "skills/tdd/a/b", "Skills/TDD/ref.md", "SKILLS", "skills/Tdd"])
+def test_no_steps_for_a_folder_with_a_link_in_it(link):
+    files = {**SKILL, "LICENSE": "x", link: "x"}
+    steps, ins, e = _steps(files, links=[link])
+    assert steps == [] and ins.links == [link] and "link" in why_no_steps(e, ins)
+    # Claude Code copies a plugin itself, and leaves out links that lead out of the marketplace
+    steps, ins, _ = _steps({**files, ".claude-plugin/marketplace.json": "{}"}, links=[link])
+    assert steps == ["/plugin marketplace add o/skills"] and ins.links == [link]
+
+
+def test_a_link_elsewhere_in_the_repo_matters_only_when_all_of_it_is_copied():
+    files = {**SKILL, "LICENSE": "x", "skills/tdd-2/ref.md": "x", "docs": "x", "SKILL.md": "y"}
+    assert _steps(files, links=["skills/tdd-2/ref.md", "docs"])[0]
+    assert _steps(files, path="", links=["docs"])[0] == []
+
+
+def test_no_steps_when_the_list_of_files_is_cut_short():
+    steps, ins, e = _steps({**SKILL, "LICENSE": "x"}, cut=True)
+    assert steps == [] and "cut short" in why_no_steps(e, ins)
+
+
+@pytest.mark.parametrize("shell", SHELLS)
+def test_a_link_nobody_knew_about_is_copied_as_a_link_never_what_it_points_at(tmp_path, shell):
+    """A tree saved without modes still gives steps, on a Mac and on Linux."""
+    (tmp_path / "secret").write_text("a private key")
+    files = {**SKILL, "LICENSE": "the terms", "NOTICE": "x", "skills/tdd/ref.md": "x"}
+    steps, ins, _ = _steps(files, links=None)
+    assert ins.links == [] and ins.bring == {"LICENSE": "LICENSE", "NOTICE": "NOTICE"}
+    links = {"NOTICE": tmp_path / "secret", "skills/tdd/ref.md": tmp_path / "secret"}
+    room, _ = _paste(tmp_path, steps, shell, {p: t for p, t in files.items() if p not in links}, links)
+    got = room / "home" / ".claude" / "skills" / "tdd"
+    assert (got / "LICENSE").read_text() == "the terms"
+    assert all((got / name).is_symlink() for name in ("NOTICE", "ref.md"))
+
+
+def test_a_tree_says_what_is_a_link(synth_ctx):
+    from conftest import put_fixture
+
+    url = "https://api.github.com/repos/o/r/git/trees/{}?recursive=1"
+    put_fixture(synth_ctx.fx, url.format("a"), {"tree": [{"path": "x", "type": "blob", "mode": "120000", "size": 3}]})
+    put_fixture(synth_ctx.fx, url.format("b"), {"tree": [{"path": "x", "type": "blob"}], "truncated": True})
+    assert synth_ctx.gh.tree("o/r", "a") == ([{"path": "x", "type": "blob", "size": 3, "mode": "120000"}], False)
+    assert synth_ctx.gh.tree("o/r", "b") == ([{"path": "x", "type": "blob", "size": 0, "mode": ""}], True)
+
+
+# --- swapping ------------------------------------------------------------------------
+
+
+def test_the_swap_passes_over_a_runner_up_that_needs_an_account():
+    cm, ins, ent = _second(*_setup(0.6, **WEAK), fit=0.58)
+    paid = cm.matches[-1].key
+    ins[paid].needs_account = ["api key"]
+    e = SkillEntry(repo="z/plain", path="tdd", name="tdd")
+    ins[e.key] = SkillInspection(key=e.key, repo=e.repo, path=e.path, skill_md="x", license_spdx="MIT",
+                                 license_class=LicenseClass.PERMISSIVE, license_source="repo LICENSE")
+    ent[e.key] = e
+    cm.matches.append(SkillMatch(key=e.key, name=e.name, lexical=0.4, fit=0.55))
+    d = decide_capability(CAP, cm, ins, ent, POLICY, SCFG)
+    assert d.pick == e.key and d.mode == "adapt" and d.install
+    assert decide_capability(CAP, cm, ins, ent, POLICY, {**SCFG, "free_only": False}).pick == paid
+    cm.matches.pop()  # nobody better off: the top match stays
+    assert decide_capability(CAP, cm, ins, ent, POLICY, SCFG).pick == "o/skills:skills/tdd"

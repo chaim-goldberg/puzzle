@@ -156,11 +156,11 @@ class GitHub:
         }
 
     def tree(self, full_name: str, ref: str) -> tuple[list[dict], bool]:
-        """Recursive file tree at ref: [{path, type, size}], truncated flag."""
+        """Recursive file tree at ref: [{path, type, size, mode}], truncated flag. Mode 120000 is a link; "" is not known."""
         data = self.f.get_json(f"{API}/repos/{full_name}/git/trees/{urllib.parse.quote(ref)}?recursive=1", cache_kind="content")
         if not data:
             return [], False
-        items = [{"path": t["path"], "type": t["type"], "size": t.get("size", 0)} for t in data.get("tree", [])]
+        items = [{"path": t["path"], "type": t["type"], "size": t.get("size", 0), "mode": t.get("mode") or ""} for t in data.get("tree", [])]
         return items, bool(data.get("truncated"))
 
     def head_sha(self, full_name: str, branch: str) -> str | None:
