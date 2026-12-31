@@ -347,15 +347,15 @@ def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, P
 
 def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run: str | None) -> tuple[list[str], list[str]]:
     """Returns the pieces that still have no result, and the summary."""
-    from .prove import collect, prove_summary, remember, targets, unproven
+    from .prove import collect, load_saved, prove_summary, remember, targets, unproven
 
     found = _prove_input(ctx, store)
     if not store.has("prove"):
         raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
-    result: ProveResult = store.load("prove")  # type: ignore[assignment]
+    result: ProveResult = load_saved(store, "prove")
     ignored: dict[int, str] = {}
     if store.has("prove-jobs"):
-        ignored = collect(store.load("prove-jobs"), result, folder, actions_run)  # type: ignore[arg-type]
+        ignored = collect(load_saved(store, "prove-jobs"), result, folder, actions_run)
         remember(ctx.db, result)
         store.save("prove", result)
     now = targets(ctx.cfg, *found)
@@ -365,13 +365,13 @@ def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run
 
 def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
     """Returns the pieces whose test was rewritten and has to run again."""
-    from .prove import repair, require_public
+    from .prove import load_saved, repair, require_public
 
     found = _prove_input(ctx, store)
     require_public(store)
     if not store.has("prove"):
         raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
-    result: ProveResult = store.load("prove")  # type: ignore[assignment]
+    result: ProveResult = load_saved(store, "prove")
     ctx.llm_log = LLMLog()
     changed, stats = _tracked(ctx, lambda: repair(ctx, result, *found))
     if changed:
@@ -384,7 +384,7 @@ def shown_decisions(cfg: Config, store: RunStore, pieces: PieceSet, decisions: D
     """The decisions with failed proofs held against them, as the report and `puzzle explain` show them."""
     from .prove import show
 
-    return show(cfg, store.load("prove") if store.has("prove") else None, pieces, decisions, reads,  # type: ignore[arg-type]
+    return show(cfg, store, pieces, decisions, reads,
                 store.load("verify") if store.has("verify") else None)  # type: ignore[arg-type]
 
 

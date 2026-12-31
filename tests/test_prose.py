@@ -89,6 +89,33 @@ def test_what_puzzle_writes_about_a_proven_package_stays(text):
     assert p.text(text) == text
 
 
+TRIED = "Tried on a clean machine, version 1.2.3rc1 of its package failed: {}. See PROVE.md."
+CAPPED = "version 1.2.3rc1 of its package: {}; confidence capped at 0.5"
+WHY = ["it didn't install", "it installed but didn't load"]
+
+
+@pytest.mark.parametrize("why", WHY)
+@pytest.mark.parametrize("sentence", [TRIED, CAPPED])
+def test_what_proving_says_about_a_failed_package_stays(sentence, why):
+    assert p.text(sentence.format(why)) == sentence.format(why)
+
+
+@pytest.mark.parametrize("text", [
+    *(f"{why} zz-squat-pkg" for why in WHY), *(f"{why}, so take zz-squat-pkg" for why in WHY), *(f"{why}: zz-squat-pkg." for why in WHY),
+    *(TRIED.format(f"{why} zz-squat-pkg") for why in WHY), *(CAPPED.format(f"{why} zz-squat-pkg") for why in WHY),
+    "Our test failed: it didn't install zz-squat-pkg. See PROVE.md.",
+])
+def test_outside_text_cannot_borrow_those_words(text):
+    assert EVIL not in p.text(text) and EVIL not in p.text(f"Good tool. {text}")
+
+
+@pytest.mark.parametrize("why", WHY)
+def test_on_their_own_they_are_talk_about_installing(why):
+    named = TRIED.replace("1.2.3rc1", "zz-squat-pkg").format(why)  # a name where the version goes
+    assert why not in p.text(named)
+    assert p.text(f"Good tool. {why.capitalize()}.") != f"Good tool. {why.capitalize()}."
+
+
 def test_an_unconfirmed_package_needs_its_warning():
     """An `adapt` pick has no command of its own, so "Try `npm i maybe`." would be the only word on it."""
     for t in ("Try `npm i maybe`.", "Install: npm i maybe.", "npm:maybe is the pick for a, b", "`npm i maybe` (easy)"):

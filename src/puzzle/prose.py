@@ -51,7 +51,10 @@ _OWN = re.compile("|".join((
     rf"\b{_REG}(?:, {_REG}){{0,3}} (?=could not be asked\b|answered HTTP\b)", rf"\b(?:un)?published on (?:the )?{_REG}(?: registry)?(?![\w:/-])",
     rf"\bsomeone else's on {_REG}(?:, {_REG}){{0,3}}(?![\w:/-])", rf"\bnot a (?:well-formed|valid) {_REG} name\b",
     rf"\b(?:check|checks|recorded) {_REG} package(?:s|(?= name is malformed))\b", rf"\b{_REG} is not a registry Puzzle checks\b",
-    rf"\bits {_REG} package is not published\b", r"\bit didn't install\b", r"\bit installed but didn't load\b",
+    rf"\bits {_REG} package is not published\b",
+    # prove.py, about the package a pick was tested with. The whole sentence: "it didn't install" alone is anyone's
+    r"\bTried on a clean machine, version \d[\w.+!-]{0,99} of its package failed: it (?:didn't install|installed but didn't load)(?=\. See PROVE\.md\.)",
+    r"\bversion \d[\w.+!-]{0,99} of its package: it (?:didn't install|installed but didn't load)(?=; confidence capped at \d)",
     # not only ours, but a count of users is no way to get a package
     rf"(?<![\w,.])\d[\d,.]{{0,20}}[km]? {_REG} (?:dependents|downloads)\b", rf"\b{_REG} package has (?=\d[\d,.]{{0,20}}[km]? (?:dependents|downloads)\b)",
 )), re.I)

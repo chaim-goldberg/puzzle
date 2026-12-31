@@ -441,7 +441,7 @@ def test_a_case_may_use_the_words_of_the_plan(one):
 
 # --- keys, sharing, cache ---------------------------------------------------------------------------
 
-def test_the_key_covers_package_version_set_test_image_and_script(one, monkeypatch):
+def test_the_key_covers_package_version_set_test_image_limits_and_script(one, monkeypatch):
     def key(**cfg):
         one.plan()
         return one.result.rows[0].job.key
@@ -456,6 +456,8 @@ def test_the_key_covers_package_version_set_test_image_and_script(one, monkeypat
     one.resolved("numpy==2.6.0", "tenacity==9.1.1")
     keys.append(key())
     one.ctx.cfg["prove"]["images"]["pypi"] = "python:3.12-bookworm@sha256:" + "0" * 64
+    keys.append(key())
+    one.ctx.cfg["prove"]["limits"]["smoke"] += 1
     keys.append(key())
     monkeypatch.setattr(prove, "script_hash", lambda: "changed")
     keys.append(key())
@@ -768,6 +770,28 @@ def test_a_spec_edited_after_planning_is_refused(two):
     two.jobs.jobs[0].code += "# edited"
     with pytest.raises(prove.ProveError, match="plan"):
         collect(two)
+
+
+@pytest.mark.parametrize("part,change", [("images", {"pypi": "python:3.12-slim@sha256:" + "0" * 64}), ("limits", {"smoke": 1}), ("limits", {"memory_gb": 1})])
+def test_other_images_or_limits_than_planned_are_refused(two, part, change):
+    """prove-jobs.json edited before the push: the runner hashes what it got, so its result fits the edited file."""
+    before = [r.model_copy(deep=True) for r in two.result.rows]
+    two.jobs = two.jobs.model_copy(deep=True)
+    setattr(two.jobs, part, getattr(two.jobs, part) | change)
+    for i, job in enumerate(two.jobs.jobs):
+        put(two.folder, i, {**result_of(job), "job_hash": run_one.job_hash(job.model_dump(mode="json"), two.jobs.model_dump(mode="json"))})
+    with pytest.raises(prove.ProveError, match="isn't what was planned"):
+        collect(two, actions_run="123")
+    assert two.result.rows == before
+
+
+def test_an_image_no_job_uses_may_differ(two):
+    """All jobs here are Python: another Node image changes nothing they ran in. The runner's hash still has to fit."""
+    two.jobs = two.jobs.model_copy(deep=True)
+    two.jobs.images["npm"] = "node:24-slim@sha256:" + "0" * 64
+    for i, job in enumerate(two.jobs.jobs):
+        put(two.folder, i, {**result_of(job), "job_hash": run_one.job_hash(job.model_dump(mode="json"), two.jobs.model_dump(mode="json"))})
+    assert collect(two) == {"retry": PASS, "retry-2": PASS}
 
 
 def test_addresses_and_commands_in_the_output_are_not_kept(two):
@@ -1569,6 +1593,59 @@ def test_off_means_the_commands_refuse_and_old_results_do_nothing(saved):
             stage()
 
 
+BROKEN = ["", "{", "[]", '{"rows": [{"pick": 1}]}', "\udcff", None]
+
+
+def damage(saved, stage, text):
+    f = saved.store.file(f"{stage}.json")
+    f.unlink(missing_ok=True)
+    f.mkdir() if text is None else f.write_bytes(text.encode(errors="surrogateescape"))
+
+
+@pytest.mark.parametrize("text", BROKEN, ids=["empty", "cut off", "a list", "wrong fields", "no text", "a folder"])
+def test_a_broken_result_file_never_stops_the_report(saved, monkeypatch, text):
+    from typer.testing import CliRunner
+
+    from puzzle import cli as c
+
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    never = files(saved.store)
+    run_stages(saved, INSTALL)
+    damage(saved, "prove", text)
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    report = saved.store.file("REPORT.md").read_text()
+    assert "prove.json" in report and "puzzle prove plan" in report and "metadata only" in report and "1 failed" not in report
+    assert not saved.store.file("PROVE.md").exists()
+    for stage in (lambda: saved.pipe.stage_prove_repair(saved.ctx, saved.store),
+                  lambda: saved.pipe.stage_prove_collect(saved.ctx, saved.store, saved.results, None)):
+        with pytest.raises(prove.ProveError, match="prove.json.*puzzle prove plan"):
+            stage()
+    saved.ctx.cfg["prove"]["enabled"] = False
+    saved.pipe.stage_report(saved.ctx, saved.store)
+    assert files(saved.store) == never
+    out = CliRunner().invoke(c.app, ["--config", str(DEFAULT_CONFIG), "explain", "retry", "--run", str(saved.store.dir)])
+    assert out.exit_code == 0 and not out.exception
+
+
+@pytest.mark.parametrize("text", BROKEN[:-1])
+def test_a_new_plan_replaces_broken_files(saved, text):
+    run_stages(saved, INSTALL)
+    damage(saved, "prove", text)
+    damage(saved, "prove-jobs", text)
+    saved.ctx.llm = Writer(answer())
+    assert saved.pipe.stage_prove_plan(saved.ctx, saved.store)[0]
+    assert saved.store.load("prove").rows and saved.store.load("prove-jobs").jobs
+
+
+@pytest.mark.parametrize("text", BROKEN)
+def test_a_broken_spec_is_a_message_too(saved, text):
+    saved.ctx.llm = Writer(answer())
+    saved.pipe.stage_prove_plan(saved.ctx, saved.store)
+    damage(saved, "prove-jobs", text)
+    with pytest.raises(prove.ProveError, match="prove-jobs.json.*puzzle prove plan"):
+        saved.pipe.stage_prove_collect(saved.ctx, saved.store, saved.results, None)
+
+
 def test_a_plan_alone_does_not_change_the_report(saved):
     saved.pipe.stage_report(saved.ctx, saved.store)
     never = files(saved.store)
@@ -1604,6 +1681,30 @@ def test_reporting_and_collecting_again_changes_nothing(saved):
 def test_collect_without_a_plan_says_so(saved):
     with pytest.raises(prove.ProveError, match="puzzle prove plan"):
         saved.pipe.stage_prove_collect(saved.ctx, saved.store, saved.results, None)
+
+
+@pytest.mark.parametrize("change", ["images", "limits", "scripts"])
+def test_repair_after_the_setup_changed_asks_for_a_new_plan(saved, monkeypatch, change):
+    """The spec has one set of images: a test still waiting from the plan would run in another one than its key says."""
+    saved.add("other", "a/b", name="other")
+    put_fixture(saved.ctx.fx, "https://api.github.com/repos/a/b", {"id": rid("a/b"), "full_name": "a/b", "private": False})
+    saved.store = saved.make_store("runs/two")
+    saved.ctx.llm = Writer(by_piece={"retry": answer(), "other": answer(module="other", code=CODE.replace("tenacity", "other"))})
+    spec, _ = saved.pipe.stage_prove_plan(saved.ctx, saved.store)
+    assert len(spec.jobs) == 2
+    put(saved.results, 0, result_of(spec.jobs[0], step("fail", "raised")))
+    saved.pipe.stage_prove_collect(saved.ctx, saved.store, saved.results, None)
+    if change == "scripts":
+        monkeypatch.setattr(prove, "script_hash", lambda: "changed")
+    elif change == "images":
+        saved.ctx.cfg["prove"]["images"]["pypi"] = "python:3.12-bookworm@sha256:" + "0" * 64
+    else:
+        saved.ctx.cfg["prove"]["limits"]["smoke"] += 1
+    before = {f.name: f.read_bytes() for f in saved.store.dir.iterdir()}
+    saved.ctx.llm = Writer({"code": FIXED})
+    with pytest.raises(prove.ProveError, match="puzzle prove plan"):
+        saved.pipe.stage_prove_repair(saved.ctx, saved.store)
+    assert {f.name: f.read_bytes() for f in saved.store.dir.iterdir()} == before
 
 
 def test_repair_writes_a_spec_with_only_the_rewritten_test(saved):

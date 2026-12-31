@@ -480,18 +480,18 @@ def write_smoke(ctx: Context, piece: Piece, t: Target, read: ReadReport) -> Prov
 # ---------------------------------------------------------------------------
 
 
-def _key(job: ProveJob, images: dict[str, str]) -> str:
-    """Equal keys: the same package, version, set, test, own tests, image and script."""
+def _key(job: ProveJob, images: dict[str, str], limits: dict[str, int]) -> str:
+    """Equal keys: the same package, version, set, test, own tests, image, limits and script."""
     about = job.model_dump(mode="json", exclude={"piece_id", "key", "expected_from"})
     used = [images.get(job.template), images.get({"pytest": "pypi", "npm-test": "npm"}.get(job.own, ""))]
-    return hashlib.sha256(json.dumps([about, used, script_hash()], sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([about, used, limits, script_hash()], sort_keys=True).encode()).hexdigest()
 
 
 def _job(cfg: Config, piece_id: str, t: Target, **test: Any) -> ProveJob:
     mac = t.template == "swiftpm" or t.own == "swift-test"
     job = ProveJob(piece_id=piece_id, pick=t.pick, sha=t.sha, runner="macos" if mac else "linux", template=t.template,
                    name=t.name, version=t.version, constraints=list(t.constraints), own=t.own, **test)
-    return job.model_copy(update={"key": _key(job, cfg["prove"]["images"])})
+    return job.model_copy(update={"key": _key(job, cfg["prove"]["images"], cfg["prove"]["limits"])})
 
 
 WAITING = StepResult(outcome="couldnt-run", reason="no-result")
@@ -569,16 +569,18 @@ def leave_out_private(ctx: Context, rows: list[ProveRow]) -> None:
 
 def make_spec(cfg: Config, run_id: str, rows: list[ProveRow]) -> ProveSpec | None:
     """The jobs still waiting for a result: one per distinct test, and each repo's own tests once."""
+    pcfg = cfg["prove"]
     seen, asked, jobs = set(), {_repo_tests(r.job) for r in rows if r.job and not _waiting(r.own)}, []
     for r in rows:
         if r.job is None or r.smoke.reason != "no-result" or r.job.key in seen:
             continue
+        if _key(r.job, pcfg["images"], pcfg["limits"]) != r.job.key:
+            raise ProveError("the images, the limits or the runner have changed since this was planned; run `puzzle prove plan` again")
         seen.add(r.job.key)
         jobs.append(r.job.model_copy(update={"own": "none"} if _repo_tests(r.job) in asked else {}, deep=True))
         asked.add(_repo_tests(r.job))
     if not jobs:
         return None
-    pcfg = cfg["prove"]
     spec = ProveSpec(run_id=run_id, images=dict(pcfg["images"]), limits=dict(pcfg["limits"]), jobs=jobs)
     held = private_text("\n".join([run_id, *map(_free_text, jobs)]))
     if held:
@@ -643,8 +645,9 @@ def collect(spec: ProveSpec, result: ProveResult, folder: Path, actions_run: str
         if r.job:
             rows.setdefault(r.job.key, []).append(r)
     for i, job in enumerate(spec.jobs):
-        if not any(r.job.model_copy(update={"own": job.own}) == job for r in rows.get(job.key, [])):  # type: ignore[union-attr]
-            raise ProveError(f"job {i} of prove-jobs.json isn't what was planned; run `puzzle prove plan` again")
+        if not any(r.job.model_copy(update={"own": job.own}) == job and _key(r.job, spec.images, spec.limits) == job.key  # type: ignore[union-attr, arg-type]
+                   for r in rows.get(job.key, [])):
+            raise ProveError(f"job {i} of prove-jobs.json, its image or its limits isn't what was planned; run `puzzle prove plan` again")
 
     claims = Counter(_claimed_key(p) for p in folder.glob("result-*/result.json"))
     as_sent, came, ignored = spec.model_dump(mode="json"), {}, {}
@@ -722,7 +725,7 @@ def _repaired(ctx: Context, piece: Piece, r: ProveRow, read: ReadReport) -> Prov
     if code == job.code or not isinstance(code, str):
         return None
     new = job.model_copy(update={"code": code})
-    new.key = _key(new, pcfg["images"])
+    new.key = _key(new, pcfg["images"], pcfg["limits"])
     return None if _refusal(new, piece) else new
 
 
@@ -904,11 +907,25 @@ class Shown(NamedTuple):
     page: str | None  # PROVE.md
 
 
-def show(cfg: Config, result: ProveResult | None, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
+def load_saved(store: RunStore, stage: str) -> Any:
+    """prove.json or prove-jobs.json. One that got cut off or edited is worth no more than none."""
+    try:
+        return store.load(stage)
+    except (OSError, ValueError):
+        raise ProveError(f"{stage}.json can't be read; run `puzzle prove plan` again") from None
+
+
+def show(cfg: Config, store: RunStore, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult,
          verify: VerifyResult | None) -> Shown:
-    """How the report presents the decisions. Off or never run: as they are, and it says so."""
-    if result is None or not result.collected_at or not cfg.get_path("prove.enabled", False):
-        return Shown(decisions, "Not run: the picks were checked by their metadata only.", None)
+    """How the report presents the decisions. Off, never run or unreadable: as they are, and it says so."""
+    result, unread = None, ""
+    if cfg.get_path("prove.enabled", False) and store.has("prove"):
+        try:
+            result = load_saved(store, "prove")
+        except ProveError as e:
+            unread = f" No test result counts: {e}."
+    if result is None or not result.collected_at:
+        return Shown(decisions, f"Not run: the picks were checked by their metadata only.{unread}", None)
     now = targets(cfg, pieces, decisions, reads, verify)
     lines = prove_summary(decisions, result, now)
     return Shown(apply_prove(decisions, result, now, cfg["prove"]), "\n".join(f"- {x}" for x in lines) + "\n\nDetails: PROVE.md",
@@ -940,7 +957,8 @@ def _run(run: Path | None) -> Iterator[tuple[Context, Any]]:
 
 @prove_app.command("plan")
 def plan_cmd(run: Path | None = _RUN_OPTION):
-    """Write prove-jobs.json: one small test per pick, for the runner in prover/."""
+    """Write prove-jobs.json: one small test per pick, for the runner in prover/. It becomes public, so the plan has to
+    be a file in this repo that git doesn't ignore."""
     from . import pipeline
     from .cli import _say
 
