@@ -605,3 +605,21 @@ def test_scoring_and_deciding_ask_our_gpl_version_too():
     assert allowed_modes_for(apache, None, ours)[0] == [Mode.REFERENCE]
     assert allowed_modes_for(mit, read("Apache-2.0"), ours)[0] == [Mode.REFERENCE]
     assert Mode.COPY in allowed_modes_for(apache, read("MIT"), ours)[0], "GitHub's label was wrong, so it isn't held against it"
+
+
+def test_code_in_another_language_stays_uncopyable_when_our_gpl_version_can_take_it_after_all():
+    """GitHub says Apache-2.0, the files say `Apache-2.0 OR MIT`: the license is fine then, the language still isn't."""
+    from puzzle.decide import allowed_modes_for
+    from puzzle.licenses import classify_spdx
+    from puzzle.models import CandidateScore, LicenseFinding, Mode, ReadReport, ScorePart
+
+    for ours, github in (("GPL-2.0-only", "Apache-2.0"), ("MIT", "LGPL-3.0")):  # the second was so before the GPL rule
+        policy = {"project_license": ours, "distribution": "public"}
+        v, detail, ev, lc, modes = signals.license_part(github, policy)
+        s = CandidateScore(piece_id="p", repo_id=1, full_name="a/one", total=0.5, license_class=lc, flags=["other-language"],
+                           allowed_modes=[m for m in modes if m != Mode.COPY],
+                           parts=[ScorePart(name="license", value=v, weight=1, detail=detail, evidence=ev)])
+        files = LicenseFinding(spdx="Apache-2.0 OR MIT", license_class=classify_spdx("Apache-2.0 OR MIT"), source="file", confidence=1.0)
+        got, why = allowed_modes_for(s, ReadReport(repo_id=1, full_name="a/one", license=files), policy)
+        assert Mode.ADAPT in got and Mode.COPY not in got, github
+        assert "Copy is off" in why and "language" in why

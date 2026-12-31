@@ -832,35 +832,37 @@ def test_what_a_real_report_says_is_in_the_made_up_ones(lab, monkeypatch):
         assert said <= known, said - known
 
 
-@pytest.mark.parametrize("mode", ["full", "search-only"])
-@pytest.mark.parametrize("outcome", ["pick", "not-found", "error"])
-def test_too_few_graded_pieces_get_no_score(mode, outcome):
-    """"1 of 1" says how that piece went, and so does "Puzzle broke on 1 of 1"."""
-    from puzzle.exam_report import UNANSWERED, summarize, summary_markdown
-    from puzzle.models import CallStats
-
-    def said(outcomes):
-        rows = [{"kind": "known answer", "size": "commodity", "label": "objective", "trap": False, "outcome": o,
-                 "correct": o == "pick", "mode": "depend", "first_rank": 1} for o in outcomes]
-        s = summarize(rows, {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, 5)
-        return s, summary_markdown({"label": "x", "finished_at": "2026-12-31", "mode": mode, "llm": None, "commit": "c" * 40, "dirty": False,
-                                    "config_sha256": "", "exam_sha256": "", "summary": s}, 5)
-
-    for others in ([], [UNANSWERED] * 9, ["pick"] * 3):
-        s, md = said([outcome, *others])
-        assert (s, md) == said(["not-found", *others]), "the same report whatever became of the piece"
-        assert s["correct"] is None and "No score" in md and "%" not in md and "broke" not in md
-    s, md = said([outcome] * 5)
-    assert "No score" not in md and s["errors"] == 5 * (outcome == "error") and (mode == "search-only" or s["correct"]["n"] == 5)
-
-
-def test_a_run_with_too_few_pieces_publishes_no_score(lab):
+@pytest.mark.parametrize("flags", [(), ("--search-only",), ("--no-llm",)])
+def test_a_run_with_too_few_graded_pieces_is_not_published(lab, flags):
+    """"1 of 1" says how that piece went, and so do its cost, the models that were asked and how long it took."""
     lab.set_config(exam={"min_cell": 50})
     lab.seal()
-    assert "No score: fewer than 50 pieces were graded" in lab.run("few")
-    s = lab.public("few")["summary"]
-    assert s["correct"] is None and s["errors"] == "<50" and not s["by_kind"] and s["search"] is None
-    assert lab.outcomes("few") == EXPECTED, "all of it is with the private results"
+    for resume in ((), ("--resume",)):
+        out = flat(lab.run("few", *flags, *resume))
+        assert "Not published: fewer than 50 pieces were graded" in out and "published /" not in out and "evals" not in out
+        assert not re.search(r"correct|broke|request|token|\bof (?!2 plans)\d|%", out.lower()), out
+    assert not list(lab.published.glob("*few*")), "no file at all"
+    assert len(lab.private("few")["rows"]) == 11 and lab.private("few")["summary"]["cost"], "all of it is with the private results"
+    if not flags:
+        assert lab.outcomes("few") == EXPECTED
+
+
+def test_only_graded_pieces_count_when_a_run_is_too_few_to_publish(lab):
+    lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
+    lab.set_config(exam={"min_cell": 11})
+    lab.seal()
+    assert "Not published" in lab.run("ten") and lab.outcomes("ten")["zq-ruler"] == "unanswered"
+    lab.set_config(exam={"min_cell": 10})
+    lab.run("ten", "--resume")
+    assert lab.public("ten")["summary"]["correct"]["n"] == 10
+
+
+@pytest.mark.parametrize("answer", [[], "ok", {}, {"ok": "yes"}])
+def test_a_model_that_answers_but_not_json_starts_no_run(lab, answer):
+    lab.seal()
+    lab.llm.broken["exam-ping"] = answer
+    out = flat(lab.run("odd", code=1))
+    assert "not started" in out and "not the JSON" in out and not list(lab.published.glob("*odd*"))
 
 
 def test_a_changed_data_file_is_a_different_setup(tmp_path, monkeypatch):

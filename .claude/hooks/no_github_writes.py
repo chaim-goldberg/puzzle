@@ -86,8 +86,8 @@ def blocked(command: str) -> str | None:
             i = 0
             while i < len(args) and args[i].startswith("-"):
                 i += 2 if args[i] in GIT_VALUE_FLAGS else 1
-            if args[i:i + 1] == ["push"]:
-                return "git push"
+            if args[i:i + 1] in (["push"], ["send-pack"]):
+                return f"git {args[i]}"
         elif tool == "gh":
             rest = [a for a in args if not a.startswith("-")]
             if not rest:

@@ -507,13 +507,15 @@ What changes one level down:
 86. **A signed build proves the version it is on, not the next one** (`identity.py`). When deps.dev hasn't seen the
     registry's latest version, an older version's attestation used to confirm the package, although the latest is what
     gets installed and the package may have changed hands. Now the latest is judged by its page and the repo's manifest;
-    without those it is "not checked". An older version signed by a stranger still counts against the package.
-87. **An exam run with too few graded pieces publishes no score** (`exam_report.py`). "1 of 1" says how that piece went, and
-    so does "Puzzle broke on 1 of 1". Under `exam.min_cell` graded pieces, both are hidden; the private results keep them. A
+    without those it is "not checked", and the search for the repo's other packages goes on. An older version signed by a
+    stranger still counts against the package.
+87. **An exam run with too few graded pieces isn't published at all** (`exam.py`). "1 of 1" says how that piece went, and so
+    do the run's cost, its models and its length. Under `exam.min_cell` graded pieces, only the private results have it. A
     cut run can also no longer resume after a license template or the language list changed: they decide as much as code does.
-88. **The GPL-version rule is asked everywhere a license is** (`watch.py`, `skills.py`, `signals.py`, `decide.py`). A published
+88. **The GPL-version rule is asked wherever a license decides something** (`licenses.gpl_clash`). A published
     GPL-2.0-only project can't take Apache-2.0 code, although both that and MIT are "permissive". Only the final decision
-    knew; now the watch report, skill picks and scores do too. Nothing changes for projects that aren't GPL.
+    knew; now scores, skill picks, the check of a pick's own dependencies and the watch report do too. Nothing changes for
+    projects that aren't GPL.
 
 ## Where I departed from the brief, and why
 

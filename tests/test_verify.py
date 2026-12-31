@@ -54,6 +54,24 @@ def test_audit_flags_gpl_dependency_of_mit_library(synth_ctx):
     assert audit_package(synth_ctx, "p", "pypi", "mitlib", {"allow_gpl_dependencies": True}).flagged == []
 
 
+def test_audit_flags_a_dependency_our_gpl_version_cannot_take(synth_ctx):
+    _graph(synth_ctx.fx)
+    put_fixture(synth_ctx.fx, f"{DD}/PYPI/packages/okdep/versions/3.0", {"licenses": ["Apache-2.0"]})
+    ours = {"project_license": "GPL-2.0-only", "distribution": "public", "allow_gpl_dependencies": True}
+    flagged = audit_package(synth_ctx, "p", "pypi", "mitlib", ours).flagged
+    assert flagged == [f"{x} (can't be combined with GPL-2.0-only)" for x in ("gpldep 2.0: GPL-3.0-only", "okdep 3.0: Apache-2.0")]
+    assert audit_package(synth_ctx, "p", "pypi", "mitlib", {**ours, "distribution": "private"}).flagged == []
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "mitlib"}))])
+    for policy, says, not_says in (({"project_license": "MIT"}, "(copyleft/source-available)", "okdep"),
+                                   (ours, "(licenses our GPL version can't take)", "copyleft")):
+        synth_ctx.cfg["policy"] = policy
+        dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1)])
+        checked = verify(synth_ctx, dr, rr)
+        assert apply_verify(dr, checked) and not apply_verify(dr, checked), "a second look adds nothing"
+        said = dr.decisions[0].license_consequence
+        assert "gpldep 2.0" in said and says in said and not_says not in said
+
+
 def test_verify_offline_skips_resolution_and_reports(synth_ctx):
     _graph(synth_ctx.fx)
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.DEPEND, 2)])

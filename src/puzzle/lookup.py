@@ -55,6 +55,7 @@ from .identity import (
     ECOSYSTEMS,
     install_command,
     install_target,
+    not_answered,
     not_vouched_for,
     primary,
     printable,
@@ -71,7 +72,6 @@ from .models import (
     LicenseClass,
     LicenseFinding,
     Mode,
-    PackageStatus,
     Piece,
     PieceSearch,
     PieceSet,
@@ -617,7 +617,7 @@ class _Call:
         if len(self.fetcher.problems) == before:  # a step can also fail after its request was answered
             for e in raw.errors:
                 self.failed(f"{s.full_name}: {e}", "package" if e.startswith(about_package) else "core")
-            if any(i.status == PackageStatus.UNKNOWN for i in raw.identities or []):
+            if any(not_answered(i) for i in raw.identities or []):
                 self.failed(f"{s.full_name}: package identity", "package")
         lost = self.fetcher.problems[before:]
         if any(resource in ("core", "store") for _, resource, _ in lost):  # any file may hold other license terms

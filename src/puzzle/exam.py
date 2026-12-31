@@ -669,7 +669,7 @@ def _check_same_setup(old: dict, new: dict) -> None:
 
 def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = False, no_llm: bool = False,
              resume: bool = False, say: Callable[[str], None] = print, **ctx_kw: Any) -> str:
-    """Run Puzzle on the sealed exam, grade it, publish aggregates. Returns the published markdown."""
+    """Run Puzzle on the sealed exam, grade it, publish aggregates. Returns the published markdown, or why there is none."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", label):
         raise ExamError("a label is 1-40 letters, digits, dots, dashes or underscores")
     folder = require_private(exam_path)
@@ -748,11 +748,18 @@ def _locked(run_dir: Path):
                 run_dir.rmdir()
 
 
+NOT_PUBLISHED = "Not published"
+
+
 def _publish(cfg: Config, folder: Path, name: str, exam: Exam) -> str:
-    """Write the published half of a private result, all but its rows."""
+    """Write the published half of a private result, all but its rows. Nothing at all when few pieces were graded: "1 of 1"
+    says how that piece went, and so do the run's cost, its models and its length."""
     public = json.loads((folder / "results" / f"{name}.json").read_text())
-    del public["rows"]
-    md = summary_markdown(public, _floor(cfg))
+    floor = _floor(cfg)
+    if sum(r["outcome"] not in (UNANSWERED, "not graded") for r in public.pop("rows")) < max(floor, 1):
+        return (f"{NOT_PUBLISHED}: fewer than {floor} pieces were graded, so few that the report would show how single ones went. "
+                "It is with the private results.")
+    md = summary_markdown(public, floor)
     if _giveaways(exam, json.dumps(public, ensure_ascii=False) + md):
         raise ExamError("not published: the summary would contain words from the exam. It is with the private results.")
     write_json(published_dir(cfg) / f"{name}.json", public)
@@ -841,7 +848,8 @@ def run_cmd(
         cfg, kw = _cli_setup()
         md = run_exam(cfg, exam, label, search_only=search_only, no_llm=no_llm, resume=resume, say=console.print, **kw)
         console.print(md)
-        console.print(f"[green]published[/green] {rel_path(published_dir(cfg))}")
+        if not md.startswith(NOT_PUBLISHED):
+            console.print(f"[green]published[/green] {rel_path(published_dir(cfg))}")
 
 
 @exam_app.command("compare")

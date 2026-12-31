@@ -107,7 +107,7 @@ def spdx_of(s: CandidateScore, read: ReadReport | None, ctx: Context | None = No
 def score_restrictions(s: CandidateScore, floor_ratio: float = 0.25) -> dict[Mode, str]:
     """Modes the scoring stage removed for reasons other than the license, recomputed from
     its flags and gates (score.py: superseded -> no depend; far below the star floor -> no
-    depend). Needed because the scorer's allowed_modes mix these with its license view."""
+    depend; another language -> no copy). Needed because the scorer's allowed_modes mix these with its license view."""
     out: dict[Mode, str] = {}
     gates = {g.name: g for g in s.gates}
     sup = gates.get("superseded")
@@ -123,6 +123,8 @@ def score_restrictions(s: CandidateScore, floor_ratio: float = 0.25) -> dict[Mod
             pass
         if far:
             out.setdefault(Mode.DEPEND, f"far below the star floor (under {floor_ratio:g}x), so not as a dependency")
+    if "other-language" in s.flags:
+        out[Mode.COPY] = "its source is in another language, so port it or study it"
     return out
 
 

@@ -296,6 +296,11 @@ def make_llm(cfg: dict, backend: str | None = None) -> LLM:
     raise ValueError(f"unknown llm backend {backend}")
 
 
+def not_ok(out: Any) -> str | None:
+    """Why an answer to "reply {"ok": true}" is one that no stage could use."""
+    return None if isinstance(out, dict) and isinstance(out.get("ok"), bool) else "the answer was not the JSON that was asked for"
+
+
 def probe(llm: LLM) -> str | None:
     """One tiny real call. None when the LLM answers, else the reason it can't."""
     inner = getattr(llm, "inner", None) or llm  # past the cache: a cached answer proves nothing
@@ -304,9 +309,8 @@ def probe(llm: LLM) -> str | None:
         out = inner.complete_json('Reply {"ok": true}.', schema, tag="probe")
     except LLMUnavailable as e:
         return clean_error(str(e).removeprefix("claude-cli failed: "))
-    if not (isinstance(out, dict) and isinstance(out.get("ok"), bool)):  # it answers, but no stage could use it
-        return clean_error(f"the answer was not the JSON that was asked for: {str(out)[:80]}")
-    return None
+    why = not_ok(out)
+    return clean_error(f"{why}: {str(out)[:80]}") if why else None
 
 
 def available(llm: LLM) -> bool:

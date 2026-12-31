@@ -270,6 +270,11 @@ def _declaring(read: ReadReport, ecosystem: str, name: str) -> list[Manifest]:
     return sorted(found, key=lambda m: (m.path.count("/"), m.path))
 
 
+def not_answered(i: PackageIdentity) -> bool:
+    """Not known because someone didn't answer. The other way: the registry did, and the proof is on an older version."""
+    return i.status == UNKNOWN and i.source == "none"
+
+
 def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> PackageIdentity:
     """Does the package `name` belong to the repo in `read`? Never raises."""
     manifests = _declaring(read, ecosystem, name)
@@ -339,7 +344,7 @@ def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> Packa
         return result(WRONG, "registry", says, declares)
     older = ["an attestation names this repo, but for an older version than the latest"] if signed == "older" else []
     if older and not public:
-        return result(UNKNOWN, "none", says, declares, *older)
+        return result(UNKNOWN, "registry", says, declares, *older)
     if link == "error" or signed == "error" and not public:
         return result(UNKNOWN, "none", says, declares, *(["deps.dev could not be asked"] if signed == "error" else []))
     if public:  # the registry page names no repo
@@ -477,7 +482,7 @@ def published_names(ctx: Context, read: ReadReport) -> list[PackageIdentity]:
         return next(x for x in read.manifests if x.path == path)
 
     def down(eco: str) -> bool:  # don't keep asking a registry that isn't answering
-        return any(i.ecosystem == eco and i.status == UNKNOWN for i in out.values())
+        return any(i.ecosystem == eco and not_answered(i) for i in out.values())
 
     def settle(eco: str) -> None:
         for m in public(eco):
@@ -659,9 +664,13 @@ def why_no_package(language: str | None, read: ReadReport | None) -> str:
                 "but this is not a full list and the main one may be missing: look on the repo's own page")
     if registry := unchecked_registry(language):
         return f"Puzzle does not check {registry} packages: find the name on the repo's own page"
-    unknown = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if i.status == UNKNOWN})
+    unknown = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if not_answered(i)})
     if unknown:
         return f"its package was not checked ({', '.join(unknown)} could not be asked); rerun from read"
+    older = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if i.status == UNKNOWN})
+    if older:
+        return (f"nothing proves that the latest version on {', '.join(older)} is this repo's: only an older version is signed as "
+                "built here. Look for the install line on the repo's own page")
     named = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities})
     if named:
         return (f"no installable package was found for it: the name(s) it uses are private, unpublished, too general or "
