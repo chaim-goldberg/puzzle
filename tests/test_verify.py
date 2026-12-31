@@ -1,5 +1,6 @@
 """Stage 6b verify: depend packages, transitive license audit (synthetic deps.dev), uv resolution (live)."""
 
+import itertools
 import os
 
 import pytest
@@ -95,6 +96,97 @@ def test_transitive_copyleft_warns_by_default_and_blocks_when_asked():
     dr2 = DecisionResult(decisions=[_depend("2a")])
     apply_verify(dr2, VerifyResult(packages=[chk]), {"transitive_copyleft": "block"})
     assert dr2.decisions[0].mode == Mode.ADAPT
+
+
+GPL = "mutagen 1.48.1: GPL-2.0-or-later (strong_copyleft)"
+
+
+def _check(eco="pypi", *, flagged=(), published=True, package="x"):
+    return PackageCheck(piece_id="p", piece_ids=["p"], ecosystem=eco, package=package, flagged=list(flagged), published=published)
+
+
+def _applied(checks, vcfg=None, unproven=None, allowed=(Mode.DEPEND, Mode.REFERENCE)):
+    dr = DecisionResult(decisions=[_depend("p", allowed)])
+    changes = apply_verify(dr, VerifyResult(packages=list(checks), unproven=unproven or {}), vcfg)
+    return dr.decisions[0], changes
+
+
+def test_a_warning_does_not_hide_a_later_unpublished_package():
+    d, changes = _applied([_check(flagged=[GPL]), _check("npm", published=False)])
+    assert d.mode == Mode.REFERENCE and d.install_hint is None and Mode.DEPEND not in d.allowed_modes
+    assert [c.after for c in changes] == ["reference"]
+    assert "not published" in changes[0].why and "mutagen" in changes[0].why  # every check counts
+
+
+@pytest.mark.parametrize("policy", ["warn", "block"])
+def test_the_order_of_the_checks_does_not_matter(policy):
+    checks = [_check(flagged=[GPL]), _check("npm", published=False), _check("cargo", flagged=["gpldep 2.0: GPL-3.0 (strong_copyleft)"]),
+              _check("go")]
+    seen = {(d.model_dump_json(), tuple(c.model_dump_json() for c in changes))
+            for order in itertools.permutations(checks)
+            for d, changes in [_applied(order, {"transitive_copyleft": policy})]}
+    assert len(seen) == 1
+
+
+def test_two_warnings_are_both_kept():
+    d, changes = _applied([_check(flagged=[GPL]), _check("npm", flagged=["gpldep 2.0: GPL-3.0 (strong_copyleft)"])])
+    assert d.mode == Mode.DEPEND and d.confidence == 0.4 and [c.after for c in changes] == ["depend (review)"]
+    for text in (" ".join(d.risks), d.license_consequence, changes[0].why):
+        assert "mutagen" in text and "gpldep" in text
+
+
+def test_blocking_after_a_run_that_only_warned():
+    v = VerifyResult(packages=[_check(flagged=[GPL])])
+    dr = DecisionResult(decisions=[_depend("p")])
+    apply_verify(dr, v, {"transitive_copyleft": "warn"})
+    changes = apply_verify(dr, v, {"transitive_copyleft": "block"})
+    d = dr.decisions[0]
+    assert [c.after for c in changes] == ["adapt"] and d.mode == Mode.ADAPT and d.install_hint is None
+    assert len([r for r in d.risks if "mutagen" in r]) == 1  # said once, not once per run
+    assert apply_verify(dr, v, {"transitive_copyleft": "block"}) == []
+
+
+@pytest.mark.parametrize("policy", ["warn", "block"])
+def test_applying_the_same_checks_again_changes_nothing(policy):
+    v = VerifyResult(packages=[_check(flagged=[GPL]), _check("npm", flagged=["gpldep 2.0: GPL-3.0 (strong_copyleft)", GPL]),
+                               _check(flagged=[GPL])])
+    dr = DecisionResult(decisions=[_depend("p")])
+    assert len(apply_verify(dr, v, {"transitive_copyleft": policy})) == 1
+    once = dr.model_dump_json()
+    assert apply_verify(dr, v, {"transitive_copyleft": policy}) == [] and dr.model_dump_json() == once
+
+
+def _run_from_before(store, warned):
+    """A run whose verify warned about `warned`, as Puzzle wrote it before every check counted."""
+    why = f"pulls in {', '.join(warned)} (copyleft/source-available)"
+    d = _depend("p")
+    d.rule_trace.append(RuleStep(rule="verify: transitive copyleft", effect=f"{why}; confidence capped at 0.4"))
+    d.risks.append(why)
+    d.license_consequence += f" Transitively {why}: check these before distributing."
+    d.confidence, d.install_hint = 0.4, "uv add mitlib"
+    store.save("read", ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "mitlib"}))]))
+    store.save("decide", DecisionResult(decisions=[d]))
+
+
+# the dependency's version may have moved on since, and prose.py cuts a name like npm out of the stored text
+@pytest.mark.parametrize("dep,warned", [("gpldep", "gpldep 2.0"), ("gpldep", "gpldep 1.9"), ("npm", "npm 2.0")])
+def test_a_run_from_before_reruns_without_a_second_warning(synth_ctx, tmp_path, dep, warned):
+    from puzzle.pipeline import stage_verify
+    from puzzle.runstore import RunStore
+
+    fx = synth_ctx.fx
+    put_fixture(fx, "https://pypi.org/pypi/mitlib/json", {"info": {}})
+    put_fixture(fx, f"{DD}/PYPI/packages/mitlib", {"versions": [{"versionKey": {"version": "1.0"}, "isDefault": True}]})
+    put_fixture(fx, f"{DD}/PYPI/packages/mitlib/versions/1.0:dependencies", {"nodes": [
+        {"versionKey": {"name": dep, "version": "2.0"}, "relation": "DIRECT"}]})
+    put_fixture(fx, f"{DD}/PYPI/packages/{dep}/versions/2.0", {"licenses": ["GPL-3.0-only"]})
+    store = RunStore.create(tmp_path / "runs", "t")
+    _run_from_before(store, [warned])
+    before = store.file("decisions.json").read_text()
+    for _ in range(2):
+        v = stage_verify(synth_ctx, store)
+        assert v.packages[0].flagged and v.changes == []
+        assert store.file("decisions.json").read_text() == before
 
 
 def test_unknown_registry_answer_changes_nothing():
