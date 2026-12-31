@@ -565,7 +565,7 @@ ACCIDENTS = ("infra", "timeout")  # like no result at all, they say nothing abou
 def _claimed_key(path: Path) -> str | None:
     """The key a result file claims to be about, however wrong the rest of it is."""
     try:
-        said = runner().read_json(path) if not path.parent.is_symlink() else None
+        said = runner().read_json(path)
     except runner().Refused:
         return None
     key = said.get("key") if isinstance(said, dict) else None
@@ -637,7 +637,7 @@ def collect(spec: ProveSpec, result: ProveResult, folder: Path, actions_run: str
                 took = True
             elif not _waiting(old) and old != NO_OWN:
                 kept = True
-        if took and not (kept and r.actions_run == actions_run):  # one Actions run answers for the whole row, or none does
+        if took:  # one Actions run answers for the whole row, or none does
             r.actions_run = None if kept else actions_run
     result.collected_at = now_iso()
     return ignored
