@@ -669,6 +669,9 @@ def test_a_row_mixed_from_two_runs_is_not_reused_by_other_plans(two, tmp_path):
     collect(two)
     row = two.result.rows[0]
     assert (row.smoke.outcome, row.own.outcome, row.actions_run) == ("pass", "pass", None)
+    put(two.folder, 0, result_of(a, own=step("couldnt-run", "timeout")))
+    collect(two, actions_run="456")
+    assert two.result.rows[0].own.outcome == "pass" and two.result.rows[0].actions_run is None  # those ran elsewhere
 
 
 def test_a_result_that_turns_up_twice_counts_as_none(two):
@@ -991,6 +994,7 @@ def test_a_reason_why_it_could_not_run_goes_when_things_change(one, start, then)
     then(one, was)
     if one.decisions[0].pick == "o/other":
         one.reads[-1].head_sha = None  # the same reason, for another repo
+        one.decisions.pop()  # the other piece, which was never planned
     assert not stands(one)
 
 
@@ -1118,11 +1122,17 @@ def forget(saved):
     saved.ctx.db.execute("DELETE FROM http_cache")
 
 
+@pytest.mark.parametrize("status,body", [
+    (None, None), (500, "oops"), (429, "slow down"), (403, {"message": "API rate limit exceeded"}), (200, "<html>please log in</html>")],
+    ids=["offline", "down", "too many", "limit", "login page"])
 @pytest.mark.parametrize("when", ["plan", "repair"])
-def test_no_answer_from_github_writes_no_spec_and_takes_nothing_away(saved, when):
+def test_no_answer_from_github_writes_no_spec_and_takes_nothing_away(saved, when, status, body):
     if when == "repair":
         run_stages(saved, step("fail", "raised"))
     forget(saved)
+    if status:
+        put_fixture(saved.ctx.fx, GITHUB_REPO, body, status)
+    saved.ctx.fetcher.backoff = 0
     before = {f.name: f.read_bytes() for f in saved.store.dir.iterdir()}
     saved.ctx.llm = Writer(answer() if when == "plan" else {"code": FIXED})
     with pytest.raises(prove.ProveError, match="public.*try again"):
@@ -1146,6 +1156,23 @@ def test_a_pick_not_known_to_be_public_goes_into_no_spec(saved, when, status, bo
     assert not saved.store.has("prove-jobs")
     row = saved.store.load("prove").rows[0]
     assert row.job is None and row.smoke.reason == "unknown" and "public" in row.note
+
+
+def test_only_jobs_that_go_into_the_spec_are_looked_up(saved):
+    """A result from before a repo went private stays: nothing of it is published."""
+    run_stages(saved, step("fail", "raised"))
+    forget(saved)
+    rows = saved.store.load("prove").rows
+    before = [r.model_copy(deep=True) for r in rows]
+    prove.leave_out_private(saved.ctx, rows)  # would raise: GitHub doesn't answer
+    assert rows == before
+
+
+def test_a_git_that_stops_answering_halfway_is_a_no(saved, monkeypatch):
+    real = prove._git
+    for code in (128, None):
+        monkeypatch.setattr(prove, "_git", lambda where, *a, code=code: (code, []) if a[0] == "check-ignore" else real(where, *a))
+        assert refused(saved, saved.store)
 
 
 def files(store):

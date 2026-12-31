@@ -14,6 +14,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -1121,6 +1122,21 @@ def test_a_good_result_is_left_alone(tmp_path, capsys):
 def test_missing_oversized_or_wrong_results_become_no_result(tmp_path, capsys, content):
     r = _seal(tmp_path, capsys, content)
     assert verdict(r["smoke"]) == verdict(r["own"]) == ("couldnt-run", "no-result", "none")
+
+
+def test_a_pipe_in_place_of_the_result_keeps_nobody_waiting(tmp_path):
+    os.mkfifo(tmp_path / "result.json")
+    said = []
+
+    def read():
+        with pytest.raises(run_one.Refused) as e:
+            run_one.read_result(tmp_path / "result.json", IN_FILE["jobs"][0], IN_FILE)
+        said.append(str(e.value))
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    reader.join(5)
+    assert said == ["there is no file"]
 
 
 def test_the_job_hash_covers_every_field_and_the_spec_around_it():

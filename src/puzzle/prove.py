@@ -33,6 +33,8 @@ import typer
 
 from .config import PROJECT_ROOT, Config
 from .context import Context
+from .exam_guard import no_answer
+from .github import API
 from .identity import ECOSYSTEM_BY_LANGUAGE, install_target, normalize, why_no_package
 from .llm import LLMUnavailable, available, clean_error
 from .models import (
@@ -500,20 +502,30 @@ def plan(ctx: Context, pieces: PieceSet, decisions: DecisionResult, reads: ReadR
     return ProveResult(rows=rows)
 
 
+def _is_public(ctx: Context, pick: str) -> bool:
+    """Not said counts as private. No answer at all is an outage: ProveError."""
+    try:
+        repo = ctx.gh.get_repo(pick)
+        if repo is not None:
+            return repo.private is False
+        # private, gone, or no answer. The first two are free to ask again: a 404 is cached
+        outage = bool(no_answer(ctx.fetcher.request(f"{API}/repos/{pick}", cache_kind="repo")))
+    except (NetError, ValueError):
+        outage = True
+    if outage:
+        raise ProveError(f"GitHub didn't answer whether {pick} is public, and the spec would name it. Nothing was changed; "
+                         "try again later")
+    return False
+
+
 def leave_out_private(ctx: Context, rows: list[ProveRow]) -> None:
-    """A spec names its picks in public, so only repos GitHub says are public go in. Not known counts as private.
-    No answer at all is an outage: ProveError, and nothing changes."""
+    """A spec names its picks in public, so only repos GitHub says are public go in."""
     known: dict[str, bool] = {}
     for r in rows:
         if r.job is None or r.smoke.reason != "no-result":  # only waiting jobs go into a spec
             continue
         if r.job.pick not in known:
-            try:
-                repo = ctx.gh.get_repo(r.job.pick)
-            except NetError:
-                raise ProveError(f"GitHub didn't answer whether {r.job.pick} is public, and the spec would name it. Nothing was "
-                                 "changed; try again later") from None
-            known[r.job.pick] = repo is not None and repo.private is False
+            known[r.job.pick] = _is_public(ctx, r.job.pick)
         if not known[r.job.pick]:
             r.job, r.note = None, "GitHub didn't say that this repo is public"
             r.smoke, r.own = StepResult(outcome="couldnt-run", reason="unknown"), NO_OWN
@@ -708,7 +720,7 @@ def repair(ctx: Context, result: ProveResult, pieces: PieceSet, decisions: Decis
 
 def stands(r: ProveRow, t: Target | Cannot | None) -> bool:
     """Is this row about exactly what there is to run today? See _about."""
-    return t is not None and bool(r.about) and r.about == t.about
+    return t is not None and r.about == t.about
 
 
 def _standing(decisions: DecisionResult, result: ProveResult, now: dict[str, Target | Cannot]) -> dict[str, ProveRow]:
