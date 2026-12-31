@@ -793,8 +793,8 @@ REPORT_FILES = ("REPORT.md", "ASSEMBLY.md", "board.html", "THIRD_PARTY_NOTICES.m
 
 
 @pytest.fixture
-def saved(one, tmp_path):
-    """The plan of `one` as a finished run in a git repo that ignores private/."""
+def saved(one, tmp_path, monkeypatch):
+    """The plan of `one` as a finished run in a git repo that ignores private/. It stands in for Puzzle's own."""
     from puzzle import pipeline
     from puzzle.models import PieceScores, PieceSearch, ScoreResult, SearchResult
     from puzzle.runstore import RunStore
@@ -803,10 +803,11 @@ def saved(one, tmp_path):
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     (repo / ".gitignore").write_text("private/\n")
+    monkeypatch.setattr(prove, "PROJECT_ROOT", repo)
     one.add("own", None, mode=Mode.BUILD)
 
     def store(where="runs/a-run"):
-        s = RunStore(repo / where)
+        s = RunStore(repo / where)  # an absolute `where` is a place outside it
         s.dir.mkdir(parents=True)
         pieces, decisions, reads, verify = one.parts
         for stage, obj in (("pieces", pieces), ("decide", decisions), ("read", reads), ("verify", verify),
@@ -847,17 +848,86 @@ def test_plan_writes_a_spec_the_runner_loads(saved):
 @pytest.mark.parametrize("where", ["private/a-run", "private/holdout/runs/a-run"])
 def test_plan_refuses_a_run_git_ignores(saved, where):
     store = saved.make_store(where)
-    with pytest.raises(prove.ProveError, match="git ignores"):
+    with pytest.raises(prove.ProveError, match="public"):
         saved.pipe.stage_prove_plan(saved.ctx, store)
     assert not store.has("prove-jobs") and not store.has("prove")
     assert saved.ctx.llm.stats.llm_calls == 0
+
+
+def git(*args, cwd):
+    subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@example.invalid", *args], cwd=cwd, check=True, capture_output=True)
+
+
+def refused(saved, store):
+    """`plan` says no before it asks the LLM anything, and leaves no spec."""
+    saved.ctx.llm = Writer(answer())
+    with pytest.raises(prove.ProveError, match="public"):
+        saved.pipe.stage_prove_plan(saved.ctx, store)
+    return not store.has("prove-jobs") and not store.has("prove") and saved.ctx.llm.prompts == []
+
+
+def test_a_run_outside_any_repo_is_refused(saved, tmp_path, monkeypatch):
+    store = saved.make_store(tmp_path / "clients" / "x")
+    assert refused(saved, store)
+    monkeypatch.setenv("GIT_DIR", str(prove.PROJECT_ROOT / ".git"))  # as in a git hook: it would answer for any folder
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    assert refused(saved, store)
+
+
+def test_a_run_in_another_repo_is_refused_also_when_that_lies_inside_ours(saved, tmp_path):
+    for other in (tmp_path / "other", prove.PROJECT_ROOT / "runs" / "other"):
+        other.mkdir()
+        git("init", "-q", cwd=other)
+        assert refused(saved, saved.make_store(other / "a-run"))
+
+
+def test_another_worktree_of_this_repo_is_this_repo(saved, tmp_path):
+    git("commit", "-q", "--allow-empty", "-m", "x", cwd=prove.PROJECT_ROOT)
+    git("worktree", "add", "-q", str(tmp_path / "tree"), cwd=prove.PROJECT_ROOT)
+    saved.ctx.llm = Writer(answer())
+    assert saved.pipe.stage_prove_plan(saved.ctx, saved.make_store(tmp_path / "tree" / "runs" / "a-run"))[0]
+
+
+@pytest.mark.parametrize("trouble", ["missing", "broken", "silent"])
+def test_if_git_cannot_answer_the_answer_is_no(saved, tmp_path, monkeypatch, trouble):
+    (tmp_path / "bin").mkdir()
+    if trouble != "missing":
+        (tmp_path / "bin" / "git").write_text("#!/bin/sh\nexit " + ("128" if trouble == "broken" else "0") + "\n")
+        (tmp_path / "bin" / "git").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"))
+    assert refused(saved, saved.store)
+
+
+def test_the_name_of_a_private_folder_in_other_letters_is_no_way_in(saved):
+    saved.make_store("private/b-run")
+    same = type(saved.store)(prove.PROJECT_ROOT / "PRIVATE" / "b-run")
+    if not same.dir.exists():
+        pytest.skip("this disk tells upper and lower case apart")
+    assert refused(saved, same)
+
+
+def test_repair_writes_no_spec_for_a_run_that_is_private_by_now(saved, tmp_path):
+    run_stages(saved, step("fail", "raised"), Writer(answer(), {"code": FIXED}))
+    moved = saved.store.dir.rename(tmp_path / "moved")
+    store = type(saved.store)(moved)
+    before = {f.name: f.read_bytes() for f in moved.iterdir()}
+    with pytest.raises(prove.ProveError, match="public"):
+        saved.pipe.stage_prove_repair(saved.ctx, store)
+    assert {f.name: f.read_bytes() for f in moved.iterdir()} == before and len(saved.ctx.llm.prompts) == 1
+
+
+def test_the_place_that_writes_specs_checks_for_itself(saved):
+    store = saved.make_store("private/b-run")
+    with pytest.raises(prove.ProveError, match="public"):
+        saved.pipe._save_prove(saved.ctx, store, saved.plan(Writer(answer())), "prove")
+    assert not store.has("prove-jobs") and not store.has("prove")
 
 
 def test_a_link_to_a_private_run_is_refused_too(saved):
     hidden = saved.make_store("private/b-run")
     link = saved.store.dir.parent / "b-run"
     link.symlink_to(hidden.dir)
-    with pytest.raises(prove.ProveError, match="git ignores"):
+    with pytest.raises(prove.ProveError, match="public"):
         saved.pipe.stage_prove_plan(saved.ctx, type(saved.store)(link))
 
 

@@ -17,7 +17,9 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import re
+import subprocess
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -219,6 +221,32 @@ def _said(text: object) -> str:
     """Words of a model or of tested code, for a public file: no addresses, logins or install commands. The text filter
     takes every mention of npm for a command, so the prefix of npm's own error lines goes first."""
     return Prose().text(re.sub(r"\bnpm (?:error|ERR!)\s*", "", clean_error(text)))
+
+
+def _git(folder: Path, *args: str) -> tuple[int | None, list[str]]:
+    """(exit code, lines). No code when git couldn't be asked. GIT_DIR and the like would make it answer for another repo."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        done = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, env=env, timeout=30)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None, []
+    return done.returncode, done.stdout.splitlines()
+
+
+def require_public(spec: Path) -> None:
+    """A spec becomes public, so its run has to lie where git would publish it anyway: in this repo (any worktree of
+    it) and not ignored. When git doesn't clearly say so, the answer is no."""
+    def repo(folder: Path) -> str | None:
+        code, said = _git(folder, "rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--git-common-dir")
+        return said[1] if code == 0 and len(said) == 2 and said[0] == "true" else None
+
+    spec = spec.resolve()
+    ours = repo(PROJECT_ROOT)
+    if ours is None or repo(spec.parent) != ours:
+        raise ProveError("the spec of a test run becomes public, and this run isn't in Puzzle's own repo (or git couldn't "
+                         "tell). Only a run in the repo, usually under runs/, can be proven")
+    if _git(spec.parent, "check-ignore", "--quiet", "--", str(spec))[0] != 1:  # 0: ignored, 128: it doesn't know
+        raise ProveError("the spec of a test run becomes public, and git ignores this run's folder, so it is private")
 
 
 def private_text(text: str) -> str | None:

@@ -311,9 +311,11 @@ def _prove_input(ctx: Context, store: RunStore) -> tuple:
 
 
 def _save_prove(ctx: Context, store: RunStore, result: ProveResult, llm_stage: str) -> ProveSpec | None:
-    """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused."""
-    from .prove import make_spec
+    """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused.
+    The only place that writes a spec."""
+    from .prove import make_spec, require_public
 
+    require_public(store.file("prove-jobs.json"))
     run_id = store.run_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", store.run_id) else slugify(store.run_id)
     spec = make_spec(ctx.cfg, run_id, result.rows)
     if spec:
@@ -327,12 +329,10 @@ def _save_prove(ctx: Context, store: RunStore, result: ProveResult, llm_stage: s
 
 
 def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, ProveResult]:
-    from .exam import git_ignores
-    from .prove import plan
+    from .prove import plan, require_public
 
     found = _prove_input(ctx, store)
-    if git_ignores(store.file("prove-jobs.json")):
-        raise ProveError("git ignores this run's folder, so it is private, and the spec of a test run becomes public")
+    require_public(store.file("prove-jobs.json"))  # _save_prove asks again; here it saves the LLM calls
     ctx.llm_log = LLMLog()
     result, stats = _tracked(ctx, lambda: plan(ctx, *found))
     result.stats = stats  # kept here, not in run.json: planning alone must not change the report
@@ -361,9 +361,10 @@ def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run
 
 def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
     """Returns the pieces whose test was rewritten and has to run again."""
-    from .prove import repair
+    from .prove import repair, require_public
 
     found = _prove_input(ctx, store)
+    require_public(store.file("prove-jobs.json"))
     if not store.has("prove"):
         raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
     result: ProveResult = store.load("prove")  # type: ignore[assignment]
