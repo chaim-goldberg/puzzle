@@ -187,6 +187,29 @@ llm:
   cache_hours: 720
   fixture_dir: tests/fixtures/llm
 
+mcp:                         # `puzzle mcp`: one-piece lookups for other agents (lookup.py, mcp_server.py)
+  time_budget_seconds: 45    # per call; then it answers with the evidence it has (many clients give up at 60)
+  store_wait_seconds: 2      # wait this long for another process that is writing to the store
+  max_age_hours: 24          # nothing that decides yes or no may be older: repo status, license, latest version, deprecation,
+                             # advisories, search results. Health figures keep github.cache_ttl_hours
+  candidates: 5              # repos returned by find_piece
+  query_words: 3             # words kept per query: GitHub needs every word to match
+  max_alternates: 3          # other phrasings searched per call
+  repo_text_chars: 160       # a repo's own words are cut to this
+  llm: false                 # the caller is an LLM and judges fit itself; true: Puzzle's judge rates fit too (slower)
+  find:                      # merged over this file for find_piece: fewer requests than a full run
+    github: {retries: 1, backoff_seconds: 2}
+    search:
+      alternates_by_size: {big_standard: 3, big_unusual: 3, small_focused: 3, commodity: 3}  # the caller chose them: run them
+    score:
+      finalists_for_deep_checks: 3
+      llm_fit_samples: 1
+      fake_star: {enabled: false}   # ~14 requests per repo: check_repo does it for the one that matters
+    read: {top_n: 3, deep_top_n: 0}  # no clones
+  check:                     # merged over this file for check_repo
+    github: {retries: 1, backoff_seconds: 2}
+    score: {finalists_for_deep_checks: 1}
+
 skills:                      # puzzle skills: role -> published agent skills (skills.py)
   lists:                     # curated lists: discovery only, never a source of rights (none has a LICENSE file)
     - ComposioHQ/awesome-claude-skills

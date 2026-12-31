@@ -140,7 +140,7 @@ def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, 
     are not held against the candidate when the read stage resolved the license better,
     but its non-license limits (superseded, far below the star floor) are re-applied."""
     lc = license_class_of(s, read)
-    lic_modes, why = licenses.license_modes(lc, policy)
+    lic_modes, why = licenses.license_modes(lc, policy, read.license.spdx if read and read.license else None)
     if s.allowed_modes:
         score_lic_modes, _ = licenses.license_modes(s.license_class, policy)
         removed_for_license = set(ALL_REUSE) - set(score_lic_modes)
@@ -267,7 +267,7 @@ class _Plan:
         self.prefs: list[Mode] = []
 
 
-def _flagged(piece: Piece, s: CandidateScore, read: ReadReport | None) -> str:
+def flagged(piece: Piece, s: CandidateScore, read: ReadReport | None) -> str:
     """What the registries hold against the package this piece would install. The repo's other packages don't
     count, unless it isn't known which one it would be."""
     if read is None or not read.registry:
@@ -291,7 +291,7 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
 
     # Rule 0: the registry says the package is deprecated, or OSV that its current version is malware
     # -> no new dependency on it, and a healthy candidate that clears the reuse bar goes first
-    deprecated = {s.repo_id: why for s in cands if (why := _flagged(piece, s, reads.get(s.repo_id)))}
+    deprecated = {s.repo_id: why for s in cands if (why := flagged(piece, s, reads.get(s.repo_id)))}
     for rid in deprecated:
         if Mode.DEPEND in plan.allowed[rid]:
             plan.allowed[rid].remove(Mode.DEPEND)
@@ -426,7 +426,7 @@ def license_consequence(mode: Mode, s: CandidateScore | None, read: ReadReport |
         return "Nothing borrowed: no third-party license obligations."
     lc = license_class_of(s, read)
     spdx = spdx_of(s, read, ctx)
-    _, why = licenses.license_modes(lc, policy)
+    _, why = licenses.license_modes(lc, policy, spdx)
     obl = licenses.obligations(spdx, mode)
     proj = f"project license {policy.get('project_license', '?')}, {policy.get('distribution', 'public')}"
     label = spdx or lc.value

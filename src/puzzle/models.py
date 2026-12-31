@@ -117,6 +117,7 @@ class Repo(BaseModel):
     archived: bool = False
     is_fork: bool = False
     is_template: bool = False
+    private: bool | None = None  # None: stored before this was kept, so not known to be public
     pushed_at: str | None = None
     created_at: str | None = None
     default_branch: str | None = None
@@ -181,6 +182,7 @@ class PieceSearch(BaseModel):
     strategies: list[str]
     candidates: list[Candidate]  # ranked, dropped ones at the end
     stats: CallStats = Field(default_factory=CallStats)
+    unfinished: list[str] = Field(default_factory=list)  # strategies that ended in an error: what they would have found is not known
 
 
 class SearchResult(BaseModel):
@@ -319,6 +321,7 @@ class ReadReport(BaseModel):
     depth: str = "shallow"  # "shallow" (API only) | "deep" (sparse clone in sandbox/)
     tokens_estimate: int = 0  # rough tokens of everything we pulled into context
     vulns: list[str] = Field(default_factory=list)  # OSV advisories for the package: "ID: summary"
+    vulns_checked: list[str] = Field(default_factory=list)  # "npm:name" of each package OSV answered for: no line in `vulns` means none known
     registry: dict[str, str] = Field(default_factory=dict)  # "npm:request" -> "deprecated: ..." (registry says so)
     fetched_at: str = Field(default_factory=now_iso)
     errors: list[str] = Field(default_factory=list)

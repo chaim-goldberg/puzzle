@@ -90,7 +90,7 @@ See `src/puzzle/models.py`; it is the single source of truth. Key shapes:
 (README/LICENSE/manifest/tree/repomap text with sha + source + date) · `facts`
 (JSON facts with source + date: contributors, stargazer sample, scorecard,
 dependents, fork parent…) · `http_cache` · `api_calls` (every call, cached or not,
-for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table.
+for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table, without repos not known to be public.
 
 ## Stage notes
 
@@ -409,6 +409,12 @@ What changes one level down:
     Known gap: if a repo declares a name it never published, a squatter who links back to it passes.
 65. **Recorded registry replies hide email addresses.** npm lists every maintainer's address, and
     fixtures are committed.
+66. **The lookup server answers with evidence and lets the caller judge** (`lookup.py`, `puzzle mcp`). The
+    calling agent is an LLM already, so Puzzle's own judge is off there by default. Each call has 45
+    seconds; what didn't get an answer in time is listed as missing. If part of a search failed and
+    nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
+    because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
+    Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
 70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
     versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
     commands for proven packages are set aside first, and any other sentence about getting a package goes.
@@ -424,6 +430,17 @@ What changes one level down:
     sources. Malware flags count only for the package that would be installed.
 73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
     printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
+75. **An answer Puzzle didn't get is never an answer** (`lookup.py`). A search counts as answered only when it
+    finished, whatever stopped it. If any request fails while a repo is read, `depend` is unknown, and an
+    unknown answer is never `complete`. Registries Puzzle can't check (Maven, RubyGems, Packagist, NuGet) give
+    unknown too, never yes or no. Facts that decide yes or no are at most 24 hours old, and each answer shows
+    the date of the oldest one. That costs time: a repeated search takes about 23 seconds after a day.
+76. **Private repos are dropped in every run, and never stored or exported.** The GitHub login can see the
+    maintainer's own private repos, so a link from npm could have put one in a public report. A repo whose
+    visibility isn't known counts as private.
+77. **GPL versions have to fit each other.** A GPL-2.0-only project can't take in GPL-3.0, LGPL-3.0 or Apache-2.0
+    code. The table follows gnu.org's list. Nothing changes for MIT, Apache-2.0 or proprietary projects.
+    (74 belongs to the exam branch.)
 
 ## Where I departed from the brief, and why
 

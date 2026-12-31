@@ -365,12 +365,12 @@ def db_calls(tag: str | None = None):
 @db_app.command("export")
 def db_export(table: str, fmt: str = typer.Option("csv", help="csv | json"),
               out: Path | None = typer.Option(None)):
-    """Export a table (repos, repo_names, documents, facts, api_calls) to CSV or JSON."""
+    """Export a table (repos, repo_names, documents, facts, api_calls) to CSV or JSON. Only repos known to be public."""
     ctx = ctx_from_state()
     try:
         out = out or PROJECT_ROOT / "data" / "export" / f"{table}.{fmt}"
-        n = ctx.db.export(table, fmt, out)
-        console.print(f"wrote {n} rows to {out}")
+        n, left_out = ctx.db.export(table, fmt, out)
+        console.print(f"wrote {n} rows to {out}" + (f"; left out {left_out} about repos not known to be public" if left_out else ""))
     finally:
         ctx.close()
 
@@ -432,6 +432,22 @@ def check():
     console.print(f"      policy: {cfg.get('policy')}")
     if not ok:
         raise typer.Exit(1)
+
+
+@app.command()
+def mcp():
+    """Serve find_piece, check_repo and explain_piece to other agents (MCP over stdio; needs the `mcp` extra)."""
+    try:
+        from .mcp_server import serve
+    except ModuleNotFoundError as e:
+        if (e.name or "").split(".")[0] not in ("mcp", "mcp_types"):
+            raise
+        # stderr: stdout belongs to the protocol
+        typer.echo("The MCP server needs the optional `mcp` extra. Start it with "
+                   "`uv run --project <puzzle folder> --extra mcp puzzle mcp`.", err=True)
+        raise typer.Exit(1) from None
+    use_llm = bool(load_config(_STATE.get("config")).get_path("mcp.llm", False))
+    serve(lambda: ctx_from_state(tag="mcp", llm=None if use_llm else "none"))
 
 
 def main() -> None:
