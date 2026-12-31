@@ -745,7 +745,8 @@ def test_every_committed_expectation_is_in_a_file_the_seal_checks():
 
     names = subprocess.run(["git", "ls-files", "*.y*ml", "*.json", "*.csv", "*.toml"], cwd=ROOT, check=True,
                            capture_output=True, text=True).stdout.split()
-    names = [n for n in names if not n.startswith(("tests/fixtures/http/", "runs/", MADE_UP))]
+    # prover/: `expected` is what a function returns there, not a repo to pick
+    names = [n for n in names if not n.startswith(("tests/fixtures/http/", "runs/", "prover/", MADE_UP))]
     field = re.compile(r"""^[\s{-]*["']?(answers?|acceptable|avoid|references?|expect(ed)?)["']?\s*:.*""", re.M)
     checked = set(dev_repos().values())
     for name in names:

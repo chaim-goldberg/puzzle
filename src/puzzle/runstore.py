@@ -11,6 +11,8 @@ runs/<run-id>/
   merge.json            MergeResult     (merge; counts only while decisions.json names it)
   puzzle-ledger.json    Ledger          (ledger)
   THIRD_PARTY_NOTICES.md, REPORT.md, ASSEMBLY.md, board.html   (report)
+  prove-jobs.json       ProveSpec       (prove plan: what the throwaway runner gets)
+  prove.json, PROVE.md  ProveResult     (prove: what is known about each pick)
 """
 
 from __future__ import annotations
@@ -31,6 +33,8 @@ from .models import (
     Ledger,
     MergeResult,
     PieceSet,
+    ProveResult,
+    ProveSpec,
     ReadResult,
     RunMeta,
     ScoreResult,
@@ -50,6 +54,8 @@ STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "verify": ("verify.json", VerifyResult),
     "merge": ("merge.json", MergeResult),
     "ledger": ("puzzle-ledger.json", Ledger),
+    "prove-jobs": ("prove-jobs.json", ProveSpec),  # run by hand, so not in STAGE_ORDER
+    "prove": ("prove.json", ProveResult),
 }
 
 STAGE_ORDER = ["pieces", "search", "score", "read", "decide", "verify", "merge", "ledger", "report"]

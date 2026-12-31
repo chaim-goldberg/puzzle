@@ -16,6 +16,7 @@ from .config import PROJECT_ROOT, load_config
 from .context import Context, make_context
 from .exam import exam_app
 from .marks import marks_app
+from .prove import prove_app
 from .runstore import STAGE_ORDER, RunStore, latest_run
 from .watch import app as watch_app
 
@@ -66,6 +67,7 @@ def resolve_run(run: Path | None) -> RunStore:
 
 app.add_typer(exam_app, name="exam")
 app.add_typer(marks_app, name="marks")
+app.add_typer(prove_app, name="prove")
 
 
 # ---------------------------------------------------------------------------
@@ -228,7 +230,13 @@ def explain(piece: str = typer.Argument(..., help="Piece id"),
                 t.add_row(s.full_name, f"{s.total:.3f}", "yes" if s.eligible else "no", parts, failed, ", ".join(s.flags))
             console.print(t)
     if store.has("decide"):
-        d = next((x for x in store.load("decide").decisions if x.piece_id == piece), None)  # type: ignore[attr-defined]
+        decisions = store.load("decide")
+        if store.has("prove") and store.has("read"):
+            from .pipeline import shown_decisions
+
+            cfg = load_config(_STATE.get("config"))
+            decisions = shown_decisions(cfg, store, pieces, decisions, store.load("read")).decisions  # type: ignore[arg-type]
+        d = next((x for x in decisions.decisions if x.piece_id == piece), None)  # type: ignore[attr-defined]
         if d:
             console.print(f"[bold]{d.mode.value.upper()}[/bold] {d.pick or ''} (runner-up {d.runner_up or '-'}) by {d.decided_by}")
             console.print(d.reason)

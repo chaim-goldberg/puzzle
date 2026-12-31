@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/chaim-goldberg/puzzle/blob/main/prover/schema.json",
+  "title": "Prover job spec and result",
+  "description": "The contract between `puzzle prove` (writes specs, reads results) and prover/run_one.py (runs one job). run_one.py validates against this file, so a pattern lives here and nowhere else. Patterns must match the whole string: in Python use re.fullmatch, because $ also matches before a trailing newline.",
+  "$ref": "#/$defs/spec",
+  "$defs": {
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "run_id", "images", "limits", "jobs"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "run_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"},
+        "images": {
+          "description": "Official images only, pinned by digest.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pypi", "npm"],
+          "properties": {
+            "pypi": {"type": "string", "pattern": "^python:[a-z0-9][a-z0-9.-]{0,60}@sha256:[0-9a-f]{64}$"},
+            "npm": {"type": "string", "pattern": "^node:[a-z0-9][a-z0-9.-]{0,60}@sha256:[0-9a-f]{64}$"}
+          }
+        },
+        "limits": {
+          "description": "Seconds per step, and memory per container.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["install", "smoke", "own", "memory_gb"],
+          "properties": {
+            "install": {"type": "integer", "minimum": 1, "maximum": 900},
+            "smoke": {"type": "integer", "minimum": 1, "maximum": 600},
+            "own": {"type": "integer", "minimum": 1, "maximum": 1200},
+            "memory_gb": {"type": "integer", "minimum": 1, "maximum": 14}
+          }
+        },
+        "jobs": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"$ref": "#/$defs/job"}}
+      }
+    },
+    "job": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["piece_id", "pick", "sha", "runner", "template", "name", "version", "constraints", "product",
+                   "import_name", "code", "cases", "expected_from", "cannot", "own", "key"],
+      "properties": {
+        "piece_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"},
+        "pick": {"$ref": "#/$defs/repo"},
+        "sha": {"description": "Commit the own tests run at.", "type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "runner": {"enum": ["linux", "macos"]},
+        "template": {"enum": ["pypi", "npm", "swiftpm", "none"]},
+        "name": {"type": ["string", "null"], "maxLength": 214},
+        "version": {"type": ["string", "null"], "maxLength": 64},
+        "constraints": {
+          "description": "pypi only: the resolved set, as name==version.",
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "maxLength": 180,
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98}[A-Za-z0-9])?==(?:[0-9]{1,4}!)?[0-9]{1,10}(?:\\.[0-9]{1,10}){0,5}(?:(?:a|b|rc)[0-9]{1,6})?(?:\\.post[0-9]{1,6})?(?:\\.dev[0-9]{1,10})?$"
+          }
+        },
+        "product": {"description": "swiftpm only: the library product.", "type": ["string", "null"], "maxLength": 100},
+        "import_name": {"type": ["string", "null"], "maxLength": 214},
+        "code": {
+          "description": "Source text defining use(input) -> string. pypi: `def use(input)`; npm: an ES module with `export function use(input)`, may be async; swiftpm: `func use(_ input: String) throws -> String`, may be async.",
+          "type": ["string", "null"],
+          "maxLength": 8000
+        },
+        "cases": {
+          "type": "array",
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["input", "expected", "tolerance"],
+            "properties": {
+              "input": {"type": "string", "maxLength": 2000},
+              "expected": {"type": "string", "maxLength": 2000},
+              "tolerance": {"type": ["number", "null"], "minimum": 0}
+            }
+          }
+        },
+        "expected_from": {"description": "Where the expected values came from. For people; never used by the runner.", "type": ["string", "null"], "maxLength": 1000},
+        "cannot": {
+          "description": "Set when the planner already knows a smoke test can't run. The runner records it and skips the smoke test.",
+          "enum": ["no-package", "no-test", "needs-service", "needs-gui", "needs-browser", "unsupported", "unknown", "no-runner", "test-wrong", null]
+        },
+        "own": {"enum": ["pytest", "npm-test", "swift-test", "none"]},
+        "key": {"description": "Cache key chosen by the planner; echoed in the result.", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"template": {"const": "pypi"}}},
+          "then": {
+            "properties": {
+              "runner": {"const": "linux"},
+              "name": {"type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,98}[A-Za-z0-9])?$"},
+              "version": {"type": "string", "pattern": "^(?:[0-9]{1,4}!)?[0-9]{1,10}(?:\\.[0-9]{1,10}){0,5}(?:(?:a|b|rc)[0-9]{1,6})?(?:\\.post[0-9]{1,6})?(?:\\.dev[0-9]{1,10})?$"},
+              "product": {"const": null},
+              "import_name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}(?:\\.[A-Za-z_][A-Za-z0-9_]{0,99}){0,5}$"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"template": {"const": "npm"}}},
+          "then": {
+            "properties": {
+              "runner": {"const": "linux"},
+              "name": {"type": "string", "pattern": "^(?:@[a-z0-9][a-z0-9._-]{0,99}/)?[a-z0-9][a-z0-9._-]{0,99}$"},
+              "version": {"type": "string", "pattern": "^[0-9]{1,10}\\.[0-9]{1,10}\\.[0-9]{1,10}(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,40})?$"},
+              "constraints": {"maxItems": 0},
+              "product": {"const": null},
+              "import_name": {"type": "string", "pattern": "^(?:@[a-z0-9][a-z0-9._-]{0,99}/)?[a-z0-9][a-z0-9._-]{0,99}(?:/[A-Za-z0-9_][A-Za-z0-9_.-]{0,60}){0,4}$"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"template": {"const": "swiftpm"}}},
+          "then": {
+            "description": "name is the repository, owner/repo, and must equal pick.",
+            "properties": {
+              "runner": {"const": "macos"},
+              "name": {"$ref": "#/$defs/repo"},
+              "version": {"type": "string", "pattern": "^[0-9]{1,10}\\.[0-9]{1,10}\\.[0-9]{1,10}(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,40})?$"},
+              "constraints": {"maxItems": 0},
+              "product": {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$"},
+              "import_name": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"template": {"const": "none"}}},
+          "then": {
+            "properties": {
+              "name": {"const": null},
+              "version": {"const": null},
+              "constraints": {"maxItems": 0},
+              "product": {"const": null},
+              "import_name": {"const": null},
+              "code": {"const": null},
+              "cases": {"maxItems": 0},
+              "cannot": {"type": "string"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"cannot": {"const": null}}},
+          "then": {"properties": {"code": {"type": "string", "minLength": 1}, "cases": {"minItems": 2}}}
+        },
+        {
+          "if": {"properties": {"own": {"enum": ["pytest", "npm-test"]}}},
+          "then": {"properties": {"runner": {"const": "linux"}}}
+        },
+        {
+          "if": {"properties": {"own": {"const": "swift-test"}}},
+          "then": {"properties": {"runner": {"const": "macos"}}}
+        }
+      ]
+    },
+    "repo": {
+      "description": "GitHub owner/repo. The runner builds the URL itself.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\\.{1,2}$)[A-Za-z0-9._][A-Za-z0-9._-]{0,99}$"
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "piece_id", "key", "job_hash", "scripts_hash", "smoke", "own", "isolation"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "piece_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$"},
+        "key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "job_hash": {"description": "Of the job as it ran, with the spec's images and limits.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "scripts_hash": {"description": "Of run_one.py, schema.json and harness/ as they ran.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "smoke": {"$ref": "#/$defs/step"},
+        "own": {"$ref": "#/$defs/step"},
+        "isolation": {"enum": ["docker", "sandbox-exec", "none"]}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "reason", "reached", "exit_code", "seconds", "evidence"],
+      "properties": {
+        "outcome": {"enum": ["pass", "fail", "couldnt-run"]},
+        "reason": {"type": ["string", "null"]},
+        "reached": {"description": "The step it was in when it stopped. Own tests use none, install (fetch and build) and use (tests ran).", "enum": ["none", "install", "load", "use"]},
+        "exit_code": {"description": "Exit code of the last command, or null if there was none.", "type": ["integer", "null"], "minimum": -255, "maximum": 255},
+        "seconds": {"type": "number", "minimum": 0, "maximum": 100000},
+        "evidence": {"description": "Untrusted text from the tested code: printable ASCII, no backticks or pipes. Show it in a code span.", "type": "string", "maxLength": 300, "pattern": "^[ -_a-{}~]*$"}
+      },
+      "allOf": [
+        {"if": {"properties": {"outcome": {"const": "pass"}}}, "then": {"properties": {"reason": {"const": null}}}},
+        {"if": {"properties": {"outcome": {"const": "fail"}}}, "then": {"properties": {"reason": {"enum": ["install-failed", "load-failed", "wrong-result", "raised", "tests-failed"]}}}},
+        {"if": {"properties": {"outcome": {"const": "couldnt-run"}}}, "then": {"properties": {"reason": {"enum": ["no-package", "no-test", "no-tests", "build-failed", "needs-service", "needs-gui", "needs-browser", "timeout", "unsupported", "unknown", "no-runner", "test-wrong", "infra", "no-result"]}}}}
+      ]
+    }
+  }
+}

@@ -93,5 +93,9 @@ it touches search, score or decide → reviewer → fixes → PR. Two failed rou
 means stop, write down what was learned and pick another approach. The agents are defined in
 `.claude/agents/`.
 
+Each worker runs as its own session, started by the lead and nested under it, so the maintainer can open
+any of them and follow along. A session that writes code gets its own worktree. The role files in
+`.claude/agents/` say how each role works: a worker session reads its own first.
+
 The board has one editor, the team lead. Other sessions report through their PR description or a
 comment on their issue.

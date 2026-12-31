@@ -1,0 +1,5 @@
+; Added to offline.sb while packages are fetched, and only then. Each Package.swift runs under these rules too,
+; so what it can read it can also send: the home folder stays shut.
+; Only HTTPS and name lookups, plus the file a binary package is downloaded to.
+(allow network-outbound (remote tcp "*:443") (literal "/private/var/run/mDNSResponder"))
+(allow file-write* (require-all (subpath (param "USERTMP")) (regex #"/CFNetworkDownload_[A-Za-z0-9]+\.tmp$")))

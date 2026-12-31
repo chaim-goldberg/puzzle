@@ -1,0 +1,4 @@
+import Foundation
+import {{MODULE}}
+
+_exit(42)

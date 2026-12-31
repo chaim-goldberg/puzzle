@@ -1,0 +1,12 @@
+// swift-tools-version:5.9
+import PackageDescription
+
+let package = Package(
+    name: "Prove",
+    platforms: [.macOS("26.0")],
+    dependencies: [.package(url: "https://github.com/{{REPO}}.git", exact: "{{VERSION}}")],
+    targets: [
+        .executableTarget(name: "ProveLoad", dependencies: [.product(name: "{{PRODUCT}}", package: "{{PACKAGE}}")]),
+        .executableTarget(name: "ProveSmoke", dependencies: [.product(name: "{{PRODUCT}}", package: "{{PACKAGE}}")]),
+    ]
+)

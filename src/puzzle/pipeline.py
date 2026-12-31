@@ -6,9 +6,11 @@ so `run_stage(store, "decide")` works on a run made yesterday.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from pathlib import Path
 
+from .config import Config
 from .context import Context
 from .llm import LLMLog, clean_error, llm_warnings, rules_only_banner
 from .models import (
@@ -18,11 +20,15 @@ from .models import (
     LLMUse,
     MergeResult,
     PieceSet,
+    ProveResult,
+    ProveSpec,
     ReadResult,
     ScoreResult,
     SearchResult,
     VerifyResult,
+    now_iso,
 )
+from .prove import ProveError, Shown
 from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
@@ -141,15 +147,18 @@ def run_warnings(store: RunStore) -> list[str]:
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
                     pieces_path: str | Path | None = None) -> PieceSet:
-    from .decompose import decompose, load_pieces
+    from .decompose import decompose, load_pieces, plan_file
 
     if pieces_path:
         pieces, stats = _tracked(ctx, lambda: load_pieces(pieces_path))
+        if pieces.made_from or Path(pieces_path).suffix != ".json":  # saved pieces that don't name their plan: still unknown
+            pieces.made_from.append(plan_file(pieces_path))
     else:
         plan_path = Path(plan_path or store.meta().plan_path)
-        text = plan_path.read_text()
+        made, text = plan_file(plan_path), plan_path.read_text()
         title = store.meta().plan_title
         pieces, stats = _tracked(ctx, lambda: decompose(ctx, text, title, str(plan_path)))
+        pieces.made_from = [made]
     store.save("pieces", pieces, stats)
     return pieces
 
@@ -219,7 +228,8 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     scores = store.load("score")
     reads = _reads(ctx, store)
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
-    _drop(store, "verify.json", "VERIFY.md")  # about the old decisions; rerun verify
+    # about the old decisions; rerun verify. prove.json may stay: a proof counts only for the pick it was about
+    _drop(store, "verify.json", "VERIFY.md", "PROVE.md")
     store.save("decide", result, stats)
     _forget_merge(store)  # last: until the old decisions are gone it holds the picks they replaced
     use = ctx.llm_log.use(p for p, why in ctx.llm_log.about.items() if why)  # one call per piece
@@ -294,6 +304,90 @@ def stage_merge(ctx: Context, store: RunStore) -> MergeResult:
     return result
 
 
+def _prove_input(ctx: Context, store: RunStore) -> tuple:
+    if not ctx.cfg.get_path("prove.enabled", False):
+        raise ProveError("proving is switched off: prove.enabled is false in the config")
+    missing = [s for s in ("pieces", "read", "decide") if not store.has(s)]
+    if missing:
+        raise ProveError(f"this run has no {', '.join(missing)} output yet: run it through decide first")
+    return store.load("pieces"), store.load("decide"), _reads(ctx, store), store.load("verify") if store.has("verify") else None
+
+
+def _save_prove(ctx: Context, store: RunStore, result: ProveResult) -> ProveSpec | None:
+    """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused.
+    The only place that writes a spec, so the rules on what may become public are checked here."""
+    from .prove import leave_out_private, make_spec, require_public
+
+    require_public(store)
+    leave_out_private(ctx, result.rows)
+    started = re.match(r"\d{8}-\d{6}(?![^-])", store.run_id)  # the rest is the title, or what someone made of it
+    spec = make_spec(ctx.cfg, started.group() if started else "run", result.rows)
+    if spec:
+        store.save("prove-jobs", spec)
+    else:
+        store.file("prove-jobs.json").unlink(missing_ok=True)
+    store.save("prove", result)  # LLM trouble is told by the commands and in the notes: no pick rests on these calls
+    return spec
+
+
+def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, ProveResult]:
+    from .prove import plan, require_public
+
+    found = _prove_input(ctx, store)
+    require_public(store)  # _save_prove asks again; here it saves the LLM calls
+    ctx.llm_log = LLMLog()
+    result, stats = _tracked(ctx, lambda: plan(ctx, *found))
+    result.stats = stats  # kept here, not in run.json: planning alone must not change the report
+    spec = _save_prove(ctx, store, result)
+    if spec is None:  # everything is known already
+        result.collected_at = now_iso()
+        store.save("prove", result)
+    return spec, result
+
+
+def stage_prove_collect(ctx: Context, store: RunStore, folder: Path, actions_run: str | None) -> tuple[list[str], list[str]]:
+    """Returns the pieces that still have no result, and the summary."""
+    from .prove import collect, load_saved, prove_summary, remember, targets, unproven
+
+    found = _prove_input(ctx, store)
+    if not store.has("prove"):
+        raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
+    result: ProveResult = load_saved(store, "prove")
+    ignored: dict[int, str] = {}
+    if store.has("prove-jobs"):
+        ignored = collect(load_saved(store, "prove-jobs"), result, folder, actions_run)
+        remember(ctx.db, result)
+        store.save("prove", result)
+    now = targets(ctx.cfg, *found)
+    return unproven(found[1], result, now), [*(f"result-{i} doesn't count: {why}" for i, why in ignored.items()),
+                                             *prove_summary(found[1], result, now)]
+
+
+def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
+    """Returns the pieces whose test was rewritten and has to run again."""
+    from .prove import load_saved, repair, require_public
+
+    found = _prove_input(ctx, store)
+    require_public(store)
+    if not store.has("prove"):
+        raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
+    result: ProveResult = load_saved(store, "prove")
+    ctx.llm_log = LLMLog()
+    changed, stats = _tracked(ctx, lambda: repair(ctx, result, *found))
+    if changed:
+        result.stats = result.stats.add(stats)
+        _save_prove(ctx, store, result)
+    return changed
+
+
+def shown_decisions(cfg: Config, store: RunStore, pieces: PieceSet, decisions: DecisionResult, reads: ReadResult) -> Shown:
+    """The decisions with failed proofs held against them, as the report and `puzzle explain` show them."""
+    from .prove import show
+
+    return show(cfg, store, pieces, decisions, reads,
+                store.load("verify") if store.has("verify") else None)  # type: ignore[arg-type]
+
+
 def stage_report(ctx: Context, store: RunStore) -> Ledger:
     from .board import board_html
     from .ledger import build_ledger, notices_markdown
@@ -305,6 +399,8 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     scores = store.load("score")
     reads = _reads(ctx, store)
     decisions = store.load("decide")
+    proof = shown_decisions(ctx.cfg, store, pieces, decisions, reads)  # type: ignore[arg-type]
+    decisions = proof.decisions
     meta = store.meta()
 
     def go():
@@ -333,6 +429,11 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
         lines = verify_summary(store.load("verify"))  # type: ignore[arg-type]
         if lines:
             report_md += "\n## Assembly check\n\n" + "\n".join(f"- {x}" for x in lines) + "\n\nDetails: VERIFY.md\n"
+    report_md += f"\n## Proof\n\n{proof.section}\n"
+    if proof.page:
+        store.write_text("PROVE.md", proof.page)
+    else:
+        store.file("PROVE.md").unlink(missing_ok=True)  # an older page would contradict the report
     title, _, body = report_md.partition("\n")
     fix = f"Fix the cause, then run `puzzle run --resume {store.shown_path()} --start-at score`."
     banner = rules_only_banner(meta, store.shown_path(), fix)

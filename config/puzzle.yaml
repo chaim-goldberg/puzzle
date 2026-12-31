@@ -180,6 +180,19 @@ merge:                       # one dependency for several pieces (merge.py); `pu
   max_pieces: 3              # a repo rated high for more other pieces than this is not believed
   max_steps: 50000000        # how long to look for the best combination (a few seconds); past it nothing is merged
 
+prove:                       # puzzle prove: run the picks on a throwaway GitHub machine (prove.py, prover/)
+  enabled: false             # false: the commands refuse, and saved results change nothing
+  own_tests: true            # also run each repo's own tests; shown, never held against the pick
+  repair_rounds: 1           # how often the LLM may fix the code of its own failing test (never the cases)
+  install_fail_cap: 0.4      # confidence cap when the package doesn't install or load
+  use_fail_cap: 0.5          # when our test fails: a weaker sign, the test may be at fault
+  readme_chars: 6000         # shown to the LLM that writes the test
+  map_chars: 2000            # of the repo's function and class names
+  limits: {install: 600, smoke: 300, own: 900, memory_gb: 6}  # seconds per step; GB per container
+  images:                    # official images, pinned by digest
+    pypi: python:3.12-bookworm@sha256:1881c05f01b230414fa4b1fc23f0ac4890a34d1ebdfddbf8e06324dc0bf02ff3
+    npm: node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
   distribution: public       # public (shipping/publishing counts as distribution) | private

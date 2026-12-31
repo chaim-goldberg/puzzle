@@ -89,6 +89,33 @@ def test_what_puzzle_writes_about_a_proven_package_stays(text):
     assert p.text(text) == text
 
 
+TRIED = "Tried on a clean machine, version 1.2.3rc1 of its package failed: {}. See PROVE.md."
+CAPPED = "version 1.2.3rc1 of its package: {}; confidence capped at 0.5"
+WHY = ["it didn't install", "it installed but didn't load"]
+
+
+@pytest.mark.parametrize("why", WHY)
+@pytest.mark.parametrize("sentence", [TRIED, CAPPED])
+def test_what_proving_says_about_a_failed_package_stays(sentence, why):
+    assert p.text(sentence.format(why)) == sentence.format(why)
+
+
+@pytest.mark.parametrize("text", [
+    *(f"{why} zz-squat-pkg" for why in WHY), *(f"{why}, so take zz-squat-pkg" for why in WHY), *(f"{why}: zz-squat-pkg." for why in WHY),
+    *(TRIED.format(f"{why} zz-squat-pkg") for why in WHY), *(CAPPED.format(f"{why} zz-squat-pkg") for why in WHY),
+    "Our test failed: it didn't install zz-squat-pkg. See PROVE.md.",
+])
+def test_outside_text_cannot_borrow_those_words(text):
+    assert EVIL not in p.text(text) and EVIL not in p.text(f"Good tool. {text}")
+
+
+@pytest.mark.parametrize("why", WHY)
+def test_on_their_own_they_are_talk_about_installing(why):
+    named = TRIED.replace("1.2.3rc1", "zz-squat-pkg").format(why)  # a name where the version goes
+    assert why not in p.text(named)
+    assert p.text(f"Good tool. {why.capitalize()}.") != f"Good tool. {why.capitalize()}."
+
+
 def test_an_unconfirmed_package_needs_its_warning():
     """An `adapt` pick has no command of its own, so "Try `npm i maybe`." would be the only word on it."""
     for t in ("Try `npm i maybe`.", "Install: npm i maybe.", "npm:maybe is the pick for a, b", "`npm i maybe` (easy)"):
@@ -184,7 +211,7 @@ def test_quick_on_hostile_text(text):
 
 # names, ids, dates and numbers in words: not sentences, and planting there would only break the run
 IDENTIFIERS = {
-    "Piece.id", "Piece.language", "Piece.depends_on", "PieceSet.plan_path", "PieceSet.source", "PieceSearch.piece_id", "PieceSearch.strategies",
+    "Piece.id", "Piece.language", "Piece.depends_on", "PieceSet.plan_path", "PieceSet.source", "PlanFile.path", "PlanFile.sha256", "PieceSearch.piece_id", "PieceSearch.strategies",
     "SearchResult.strategy_set", "Candidate.full_name", "StrategyHit.strategy", "StrategyHit.query", "ScorePart.name", "Gate.name",
     "CandidateScore.piece_id", "CandidateScore.full_name", "PieceScores.piece_id", "ScoreResult.formula", "ReadReport.full_name", "ReadReport.head_sha",
     "ReadReport.default_branch", "ReadReport.depth", "ReadReport.repo_map_method", "ReadReport.package_names", "PackageIdentity.ecosystem",
@@ -194,7 +221,11 @@ IDENTIFIERS = {
     "LLMUse.from_scores", "VerifyChange.piece_id", "PackageCheck.piece_id", "PackageCheck.piece_ids", "PackageCheck.ecosystem", "PackageCheck.package",
     "ResolveCheck.ecosystem", "LedgerEntry.piece_id", "Repo.full_name", "DecisionResult.policy",
     "CoverRating.piece_id", "CoverRating.full_name", "MergeChange.piece_id", "MergeChange.shared_with",
+    "ProveSpec.run_id", "ProveSpec.images", "ProveRow.piece_id", "ProveRow.pick", "ProveRow.isolation", "ProveRow.actions_run",
+    "StepResult.outcome", "StepResult.reason", "StepResult.reached",
 }
+# A test is saved as it was reviewed. One that talks about installing is refused before that (test_prove.py)
+REVIEWED = {f"{m.__name__}.{f}" for m in (models.ProveJob, models.ProveCase) for f in m.model_fields}
 
 
 # The user's own plan is never touched (test_plan_text.py), so nothing is planted there
@@ -275,10 +306,12 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
                                  changes=[models.VerifyChange(piece_id="tempo", before="depend", after="adapt", why="x")], unproven={"tempo": "x"})
     merge = models.MergeResult(notes=["x"], ratings=[models.CoverRating(piece_id="tempo", repo_id=1, full_name="a/b", quote="x", rejected="x")],
                                changes=[models.MergeChange(piece_id="tempo", before="a/b", after="c/d", shared_with=["tempo"], rating=3, quote="x")])
-    for obj in (*loaded.values(), meta, verify, merge):
+    step = models.StepResult(outcome="fail", reason="raised", reached="use", evidence="x")
+    prove = models.ProveResult(rows=[models.ProveRow(piece_id="tempo", pick="a/b", note="x", smoke=step, own=step.model_copy(), repairs=[step.model_copy()])])
+    for obj in (*loaded.values(), meta, verify, merge, prove):
         plant(obj, words, seen)
     # a run edited by hand, or saved by an older version: report and board clean what they load
-    for stage, obj in {**loaded, "verify": verify, "merge": merge}.items():
+    for stage, obj in {**loaded, "verify": verify, "merge": merge, "prove": prove}.items():
         (run / STAGE_FILES[stage][0]).write_text(obj.model_dump_json())
     (run / "run.json").write_text(meta.model_dump_json())
     assert EVIL in (run / "reads.json").read_text() and EVIL in (run / "scores.json").read_text()
@@ -292,7 +325,7 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
     repos = load_repos(ctx.db, sr, sc, rr, dr)
     out = {"report": report_markdown(ps, sr, sc, rr, dr, ledger, meta, repos=repos), "plan": assembly_markdown(ps, dr, rr, ledger),
            "board": board_html(ps, sr, sc, rr, dr, meta, repos=repos)}
-    for stage, obj in {**loaded, "verify": verify, "merge": merge, "ledger": ledger}.items():
+    for stage, obj in {**loaded, "verify": verify, "merge": merge, "prove": prove, "ledger": ledger}.items():
         store.save(stage, obj)
     store.save_meta(meta)
     out["check"] = verify_markdown(store.load("verify"))
@@ -304,7 +337,7 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
         assert EVIL not in plain(text), (name, [text[max(0, m.start() - 160):m.end() + 40] for m in re.finditer(EVIL, text)][:3])
     # nothing was skipped: every text field a stage can save was planted or is a listed identifier
     stages = [m for _, m in STAGE_FILES.values()] + [models.RunMeta]
-    missing = {f for m in stages for f in text_fields(m)} - seen - IDENTIFIERS - PLAN
+    missing = {f for m in stages for f in text_fields(m)} - seen - IDENTIFIERS - PLAN - REVIEWED
     assert {f for f in missing if not f.endswith(("_at", "date")) and not f.startswith("QuerySet.")} == set()
 
 

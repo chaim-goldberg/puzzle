@@ -52,6 +52,9 @@ _OWN = re.compile("|".join((
     rf"\bsomeone else's on {_REG}(?:, {_REG}){{0,3}}(?![\w:/-])", rf"\bnot a (?:well-formed|valid) {_REG} name\b",
     rf"\b(?:check|checks|recorded) {_REG} package(?:s|(?= name is malformed))\b", rf"\b{_REG} is not a registry Puzzle checks\b",
     rf"\bits {_REG} package is not published\b",
+    # prove.py, about the package a pick was tested with. The whole sentence: "it didn't install" alone is anyone's
+    r"\bTried on a clean machine, version \d[\w.+!-]{0,99} of its package failed: it (?:didn't install|installed but didn't load)(?=\. See PROVE\.md\.)",
+    r"\bversion \d[\w.+!-]{0,99} of its package: it (?:didn't install|installed but didn't load)(?=; confidence capped at \d)",
     # not only ours, but a count of users is no way to get a package
     rf"(?<![\w,.])\d[\d,.]{{0,20}}[km]? {_REG} (?:dependents|downloads)\b", rf"\b{_REG} package has (?=\d[\d,.]{{0,20}}[km]? (?:dependents|downloads)\b)",
 )), re.I)
@@ -160,7 +163,8 @@ def repo_names(obj: Any) -> list[str]:
 _PLAN = {"PieceSet", "Piece", "QuerySet", "CapabilitySet", "Capability"}
 _EXACT = {*((kind, None) for kind in _PLAN), ("RunMeta", "plan_title"), ("RunMeta", "plan_path"), ("Ledger", "project"),
           ("LedgerEntry", "component"), ("SkillsResult", "role"), ("StrategyHit", "query"),
-          ("SkillDecision", "install"), ("SkillDecision", "reason")}  # built from repo names and numbers, no outside sentence
+          ("SkillDecision", "install"), ("SkillDecision", "reason"),  # built from repo names and numbers, no outside sentence
+          ("ProveJob", None)}  # code that runs as it was reviewed. prove.py refuses one that talks about installing
 # Only something that looks like a command goes. Code symbols and folder names are full of these words, a
 # copyright line has to be kept as written, and a model drafts a skill from the user's own role.
 _LENIENT = {("LedgerEntry", "copyright"), ("LicenseFinding", "copyright_lines"), ("RepoMapEntry", "symbols"),

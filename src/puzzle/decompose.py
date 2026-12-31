@@ -15,6 +15,7 @@ language qualifiers moved out of the query text into QuerySet.language.
 from __future__ import annotations
 
 import difflib
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -22,9 +23,10 @@ from typing import Any
 
 import yaml
 
+from .config import rel_path
 from .context import Context
 from .llm import LLMUnavailable, available
-from .models import Piece, PieceSet, QuerySet, SizeClass
+from .models import Piece, PieceSet, PlanFile, QuerySet, SizeClass
 
 # ---------------------------------------------------------------------------
 # Prompt
@@ -554,6 +556,10 @@ def _parse_friendly(data: Any, name: str) -> PieceSet:
     if data.get("skipped"):
         ps.skipped = _as_list(data["skipped"])
     return ps
+
+
+def plan_file(path: str | Path) -> PlanFile:
+    return PlanFile(path=rel_path(path), sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest())
 
 
 def load_pieces(path: str | Path) -> PieceSet:

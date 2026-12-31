@@ -1,5 +1,6 @@
 """A run that asked for the LLM and didn't get it must say so (issue #12)."""
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -11,7 +12,8 @@ from puzzle import cli
 from puzzle import skills as sk
 from puzzle.config import load_config
 from puzzle.context import make_context
-from puzzle.llm import ClaudeCLI, FixtureLLM, LLMUnavailable, NoLLM, clean_error, llm_warnings, probe
+from puzzle.db import Database
+from puzzle.llm import CachedLLM, ClaudeCLI, FixtureLLM, LLMUnavailable, NoLLM, clean_error, llm_warnings, probe
 from puzzle.models import CallStats
 from puzzle.pipeline import run_all, stage_decide, stage_report, stage_score
 from puzzle.runstore import RunStore, latest_run
@@ -413,6 +415,27 @@ def test_claude_cli_raises_a_clean_reason(monkeypatch):
     with pytest.raises(LLMUnavailable) as e:
         ClaudeCLI().complete_json("x", {})
     assert "spawn failed" in str(e.value) and "qzuser" not in str(e.value) and "hunter2" not in str(e.value)
+
+
+def test_claude_cli_leaves_personal_notes_at_home(tmp_path):
+    """Without this, `claude -p` puts the user's CLAUDE.md and memory into every prompt, and answers end up in public files."""
+    fake = tmp_path / "claude"
+    fake.write_text("#!/bin/sh\nprintf '{\"structured_output\": {\"safe\": \"%s\", \"home\": \"%s\"}}' \"$CLAUDE_CODE_SAFE_MODE\" \"${HOME:+kept}\"\n")
+    fake.chmod(0o755)
+    assert ClaudeCLI(binary=str(fake)).complete_json("x", {}) == {"safe": "1", "home": "kept"}  # it still has to find its login
+
+
+def test_an_answer_given_with_personal_notes_is_not_reused(tmp_path):
+    """The key of an answer cached before `claude -p` ran without them: model, system, schema, prompt."""
+    db = Database(tmp_path / "s.sqlite")
+    inner, answers = StubLLM(), iter([{"a": "new"}, {"a": "newer"}])
+    inner.complete_json = lambda *a, **kw: next(answers)
+    llm = CachedLLM(inner, db, model="sonnet")
+    old = hashlib.sha256(json.dumps(["sonnet", None, {}, "x"], sort_keys=True).encode()).hexdigest()
+    db.cache_put(f"llm:{old}", "llm://claude-cli/", 200, {}, json.dumps({"a": "old"}), 720)
+    assert llm.complete_json("x", {}) == {"a": "new"} == llm.complete_json("x", {}), "asked once, then cached"
+    llm.forget("x", {})
+    assert llm.complete_json("x", {}) == {"a": "newer"}, "and forget() finds the same key"
 
 
 def test_probe_tells_working_from_broken(monkeypatch):

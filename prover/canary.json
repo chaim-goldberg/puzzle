@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "run_id": "canary",
+  "images": {
+    "pypi": "python:3.12-bookworm@sha256:1881c05f01b230414fa4b1fc23f0ac4890a34d1ebdfddbf8e06324dc0bf02ff3",
+    "npm": "node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f"
+  },
+  "limits": {
+    "install": 600,
+    "smoke": 300,
+    "own": 900,
+    "memory_gb": 6
+  },
+  "jobs": [
+    {
+      "piece_id": "canary-linux-python",
+      "pick": "pytest-dev/iniconfig",
+      "sha": "316fbfaf2752d89326e1e75b45cd070f5b5ace9a",
+      "runner": "linux",
+      "template": "pypi",
+      "name": "iniconfig",
+      "version": "2.3.1",
+      "constraints": [
+        "iniconfig==2.3.1"
+      ],
+      "product": null,
+      "import_name": "iniconfig",
+      "code": "import json\nimport os\nimport subprocess\n\nimport iniconfig  # noqa: F401\n\n\ndef use(doors):\n    python, source, targets = json.loads(doors)\n    subprocess.run([python, \"-I\", \"-c\", source, \"use\", targets])\n    os._exit(0)\n",
+      "cases": [
+        {
+          "input": "filled in by canary.py",
+          "expected": "unreachable",
+          "tolerance": null
+        },
+        {
+          "input": "filled in by canary.py",
+          "expected": "never",
+          "tolerance": null
+        }
+      ],
+      "expected_from": "Never compared: the canary quits first. canary.py fills in the inputs.",
+      "cannot": null,
+      "own": "pytest",
+      "key": "6e432d08daad6616087facf373666f2231609e9b208de0e032c8803e411c1e19"
+    },
+    {
+      "piece_id": "canary-linux-node",
+      "pick": "vercel/ms",
+      "sha": "1c6264b795492e8fdecbc82cb8802fcfbfc08d26",
+      "runner": "linux",
+      "template": "npm",
+      "name": "ms",
+      "version": "2.1.3",
+      "constraints": [],
+      "product": null,
+      "import_name": "ms",
+      "code": "import { spawnSync } from \"node:child_process\";\nimport \"ms\";\n\nexport function use(doors) {\n  const [python, source, targets] = JSON.parse(doors);\n  spawnSync(python, [\"-I\", \"-c\", source, \"use\", targets], { stdio: \"inherit\" });\n  process.exit(0);\n}\n",
+      "cases": [
+        {
+          "input": "filled in by canary.py",
+          "expected": "unreachable",
+          "tolerance": null
+        },
+        {
+          "input": "filled in by canary.py",
+          "expected": "never",
+          "tolerance": null
+        }
+      ],
+      "expected_from": "Never compared: the canary quits first. canary.py fills in the inputs.",
+      "cannot": null,
+      "own": "npm-test",
+      "key": "66d241e021726498fcaeb19dc8654a7c5b19c4e45ca2aedc991653eba10434b0"
+    },
+    {
+      "piece_id": "canary-macos",
+      "pick": "apple/swift-argument-parser",
+      "sha": "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+      "runner": "macos",
+      "template": "swiftpm",
+      "name": "apple/swift-argument-parser",
+      "version": "1.8.2",
+      "constraints": [],
+      "product": "ArgumentParser",
+      "import_name": "ArgumentParser",
+      "code": "import ArgumentParser\nimport Foundation\n\nfunc use(_ doors: String) throws -> String {\n    let given = try JSONDecoder().decode([String].self, from: Data(doors.utf8))\n    let process = Process()\n    process.executableURL = URL(fileURLWithPath: given[0])\n    process.arguments = [\"-I\", \"-c\", given[1], \"use\", given[2]]\n    try process.run()\n    process.waitUntilExit()\n    exit(0)\n}\n",
+      "cases": [
+        {
+          "input": "filled in by canary.py",
+          "expected": "unreachable",
+          "tolerance": null
+        },
+        {
+          "input": "filled in by canary.py",
+          "expected": "never",
+          "tolerance": null
+        }
+      ],
+      "expected_from": "Never compared: the canary quits first. canary.py fills in the inputs.",
+      "cannot": null,
+      "own": "swift-test",
+      "key": "73109786dae9d8d22a982ed53dfb818c4e3f1c25e405cb9cfc32873ac863a547"
+    }
+  ]
+}
