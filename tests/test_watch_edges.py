@@ -453,7 +453,8 @@ def test_a_snapshot_cut_off_halfway_then_run_again(synth_ctx):
     assert "**3 need a look**, 1 barely changed" in md and "`o/r1`" not in section(md, "Archived") and "ot read" not in md
 
 
-def test_adding_a_repo_whose_answer_is_broken_fails_for_that_one(synth_ctx):
+def test_adding_a_repo_whose_answer_is_broken_fails_for_that_one(synth_ctx, monkeypatch):
+    monkeypatch.setattr("puzzle.net.time.sleep", lambda s: None)
     put_fixture(synth_ctx.fx, f"{API}/repos/a/one", "<html>")
     put_repo(synth_ctx, 2, "b/two")
     added, failed = add_repos(synth_ctx, ["a/one", "b/two"])

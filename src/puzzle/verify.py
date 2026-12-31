@@ -14,7 +14,8 @@ and what they drag in, using only metadata:
 3. apply    the findings to the decisions (`apply_verify`): a depend pick with no package proven to
             be the repo's (identity.py), or whose name is not published, can't be installed, so it
             becomes adapt (if the license allows) or reference; copyleft deep in the graph adds a risk and caps the
-            confidence, and blocks depend only when `verify.transitive_copyleft: block`.
+            confidence, and blocks depend only when `verify.transitive_copyleft: block`. All findings about
+            a pick count, and the strongest one decides.
 
 Nothing is installed and nothing third-party is executed, so this is safe to run anywhere.
 What it cannot tell you is whether the code works; that needs tests in a real sandbox
@@ -23,6 +24,7 @@ What it cannot tell you is whether the code works; that needs tests in a real sa
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import tempfile
@@ -48,8 +50,10 @@ from .models import (
     VerifyResult,
 )
 from .net import RecordedTransport
+from .prose import CUT, GONE, Prose
 
 COPYLEFT = {LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT}
+COPYLEFT_RULE = "verify: transitive copyleft"
 
 
 def _q(s: str) -> str:
@@ -201,46 +205,71 @@ def verify(ctx: Context, decisions: DecisionResult, reads: ReadResult, pieces: P
     return result
 
 
+def _dependencies(warning: str) -> list[str]:
+    """The dependencies a copyleft warning names, without their versions: those move on between runs."""
+    named = re.match(r"pulls in (.+?) \(", warning)
+    return [x.rsplit(" ", 1)[0] for x in named[1].split(", ")] if named else []
+
+
+def _already_warned(d: Decision, warning: str) -> bool:
+    """Does the decision's trace hold this copyleft warning? In a saved run prose.py may have cut it short: then
+    it is the same one if it starts the same and this one is cut short there too."""
+    now, kept = _dependencies(warning), _dependencies(Prose().text(warning))
+    for step in d.rule_trace:
+        if step.rule == COPYLEFT_RULE:
+            then = _dependencies(step.effect)
+            cut = CUT in step.effect or step.effect == GONE
+            if now[:len(then)] == then and then[:len(kept)] == kept if cut else set(now) <= set(then):
+                return True
+    return False
+
+
 def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None = None) -> list[VerifyChange]:
-    """Let the assembly check change the decisions it found problems with. Mutates `decisions`."""
+    """Let the assembly check change the decisions it found problems with. Mutates `decisions`.
+
+    Every check of a pick counts and the strongest outcome wins, in whatever order the checks come. What an
+    earlier run already wrote into a decision is not written again."""
     vcfg = vcfg or {}
     block_copyleft = str(vcfg.get("transitive_copyleft", "warn")) == "block"
     cap = float(vcfg.get("copyleft_confidence_cap", 0.4))
-    by_piece: dict[str, Decision] = {d.piece_id: d for d in decisions.decisions}
-    changes: list[VerifyChange] = []
-
-    def downgrade(d: Decision, why: str, rule: str) -> None:
-        new = Mode.ADAPT if Mode.ADAPT in d.allowed_modes else Mode.REFERENCE
-        changes.append(VerifyChange(piece_id=d.piece_id, before=d.mode.value, after=new.value, why=why))
-        d.rule_trace.append(RuleStep(rule=rule, effect=f"{why} -> {new.value}"))
-        d.risks.append(why)
-        d.mode, d.install_hint, d.install_note = new, None, None
-        d.allowed_modes = [m for m in d.allowed_modes if m != Mode.DEPEND]
-        d.confidence = round(min(d.confidence, 0.5), 2)
-
-    for pid, why in v.unproven.items():
-        d = by_piece.get(pid)
-        if d and d.mode == Mode.DEPEND:
-            downgrade(d, why, "verify: package identity")
-    for chk in v.packages:
+    checks: dict[str, list[PackageCheck]] = {}
+    for chk in sorted(v.packages, key=lambda c: (c.ecosystem, c.package)):
         for pid in chk.piece_ids or [chk.piece_id]:
-            d = by_piece.get(pid)
-            if not d or d.mode != Mode.DEPEND or any(r.rule.startswith("verify:") for r in d.rule_trace):
-                continue  # already applied (verify rerun on the same decisions)
+            checks.setdefault(pid, []).append(chk)
+    changes: list[VerifyChange] = []
+    for d in decisions.decisions:
+        if d.mode != Mode.DEPEND:
+            continue
+        blocks: dict[str, str] = {}  # why it can't stay a dependency -> the rule that says so
+        warnings: list[str] = []
+        if d.piece_id in v.unproven:
+            blocks[v.unproven[d.piece_id]] = "verify: package identity"
+        for chk in checks.get(d.piece_id, []):
             if chk.published is False:
-                downgrade(d, f"its {chk.ecosystem} package is not published, so it can't be installed",
-                          "verify: unpublished package")
-            elif chk.flagged:
+                blocks[f"its {chk.ecosystem} package is not published, so it can't be installed"] = "verify: unpublished package"
+            if chk.flagged:
                 why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} (copyleft/source-available)"
                 if block_copyleft:
-                    downgrade(d, why, "verify: transitive copyleft")
-                else:
-                    changes.append(VerifyChange(piece_id=pid, before="depend", after="depend (review)", why=why))
-                    d.rule_trace.append(RuleStep(rule="verify: transitive copyleft",
-                                                 effect=f"{why}; confidence capped at {cap}"))
-                    d.risks.append(why)
-                    d.license_consequence += f" Transitively {why}: check these before distributing."
-                    d.confidence = round(min(d.confidence, cap), 2)
+                    blocks[why] = COPYLEFT_RULE
+                elif why not in warnings and not _already_warned(d, why):
+                    warnings.append(why)
+        if not blocks and not warnings:
+            continue
+        after = "depend (review)"
+        for why in warnings:
+            d.rule_trace.append(RuleStep(rule=COPYLEFT_RULE, effect=f"{why}; confidence capped at {cap}"))
+            d.license_consequence += f" Transitively {why}: check these before distributing."
+            d.confidence = round(min(d.confidence, cap), 2)
+        if blocks:
+            new = Mode.ADAPT if Mode.ADAPT in d.allowed_modes else Mode.REFERENCE
+            after = new.value
+            d.rule_trace += [RuleStep(rule=rule, effect=f"{why} -> {after}") for why, rule in blocks.items()]
+            d.mode, d.install_hint, d.install_note = new, None, None
+            d.allowed_modes = [m for m in d.allowed_modes if m != Mode.DEPEND]
+            d.confidence = round(min(d.confidence, 0.5), 2)
+        found = [*blocks, *warnings]
+        d.risks += [why for why in found if why not in d.risks]
+        changes.append(VerifyChange(piece_id=d.piece_id, before="depend", after=after, why="; ".join(found)))
     return changes
 
 
