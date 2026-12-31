@@ -312,7 +312,7 @@ def require_public(store: RunStore) -> None:
         if why:
             raise ProveError(f"{refusal}{made.path}, which this run's pieces were made from, {why}")
     said = _plain_words(f"{Path(pieces.made_from[0].path).stem} {texts[0].decode(errors='replace')}")
-    if pieces.source.startswith("llm:") and _plain_words(pieces.plan_title) not in said:  # the LLM saw it with the plan
+    if _plain_words(pieces.plan_title) not in said:  # the LLM saw it with the plan
         raise ProveError(f"{refusal}this run's title was typed by hand: it isn't in the plan. Run the plan without --title")
 
 

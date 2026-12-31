@@ -1419,11 +1419,15 @@ def elsewhere(saved, tmp_path, what):
     if what == "one of two private":
         plan.rename(repo / "private" / "b.md")
         return [plan_file(repo / "private" / "b.md"), good]
+    if what == "the other of two private":
+        plan.rename(repo / "private" / "b.md")
+        return [good, plan_file(repo / "private" / "b.md")]
     return [said]
 
 
 NOT_PUBLIC = ["nothing said", "private", "in capitals", "outside", "a link outside", "a link to a private one", "a folder linked outside",
-              "in another repo", "gone", "a folder now", "moved", "another text by now", "a namesake", "one of two private"]
+              "in another repo", "gone", "a folder now", "moved", "another text by now", "a namesake", "one of two private",
+              "the other of two private"]
 
 
 @pytest.mark.parametrize("what", NOT_PUBLIC)
@@ -1550,6 +1554,14 @@ def test_a_title_typed_by_hand_must_be_in_the_plan(saved, title, text, ok):
     else:
         with pytest.raises(prove.ProveError, match="title"):
             prove.require_public(store)
+
+
+def test_a_typed_title_is_found_again_in_a_run_made_from_that_one(saved):
+    first, _ = split(saved, title="Acme merger")  # its pieces.json says "Acme merger", the plan doesn't
+    again = RunStore.create(prove.PROJECT_ROOT / "runs", "again", first.file("pieces.json"))
+    saved.pipe.stage_decompose(saved.ctx, again, None, first.file("pieces.json"))
+    with pytest.raises(prove.ProveError, match="title"):
+        prove.require_public(again)
 
 
 @pytest.mark.parametrize("name,want", [("20261231-101530-acme-merger", "20261231-101530"), ("20261231-101530", "20261231-101530"),
