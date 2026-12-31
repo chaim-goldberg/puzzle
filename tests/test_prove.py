@@ -4,6 +4,7 @@ Nothing here runs a package or a container. The LLM is a stub and results are ma
 """
 
 import copy
+import hashlib
 import importlib.util
 import json
 import random
@@ -16,6 +17,7 @@ from test_decide import piece, read, rid
 from conftest import put_fixture
 from puzzle import prove
 from puzzle.config import DEFAULT_CONFIG, load_config
+from puzzle.decompose import plan_file
 from puzzle.llm import NoLLM
 from puzzle.models import (
     CallStats,
@@ -23,10 +25,12 @@ from puzzle.models import (
     DecisionResult,
     Mode,
     PieceSet,
+    PlanFile,
     ReadResult,
     ResolveCheck,
     VerifyResult,
 )
+from puzzle.runstore import RunStore
 
 ROOT = Path(__file__).resolve().parent.parent
 _mod = importlib.util.spec_from_file_location("run_one_for_prove", ROOT / "prover" / "run_one.py")
@@ -1084,13 +1088,16 @@ def saved(one, tmp_path, monkeypatch):
     """The plan of `one` as a finished run in a git repo that ignores private/. It stands in for Puzzle's own."""
     from puzzle import pipeline
     from puzzle.models import PieceScores, PieceSearch, ScoreResult, SearchResult
-    from puzzle.runstore import RunStore
 
     repo = tmp_path / "checkout"
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     (repo / ".gitignore").write_text("private/\n")
+    for d in ("private", "plans"):
+        (repo / d).mkdir()
+    (repo / "plans" / "retry.md").write_text(PLAN)
     monkeypatch.setattr(prove, "PROJECT_ROOT", repo)
+    monkeypatch.setattr("puzzle.config.PROJECT_ROOT", repo)
     one.add("own", None, mode=Mode.BUILD)
     put_fixture(one.ctx.fx, GITHUB_REPO, {"id": rid("jd/tenacity"), "full_name": "jd/tenacity", "private": False})
     one.ctx.gh.get_repo("jd/tenacity")  # as the read stage does
@@ -1099,6 +1106,7 @@ def saved(one, tmp_path, monkeypatch):
         s = RunStore(repo / where)  # an absolute `where` is a place outside it
         s.dir.mkdir(parents=True)
         pieces, decisions, reads, verify = one.parts
+        pieces.made_from = [plan_file(repo / "plans" / "retry.md")]
         for stage, obj in (("pieces", pieces), ("decide", decisions), ("read", reads), ("verify", verify),
                            ("search", SearchResult(strategy_set="t", pieces=[PieceSearch(piece_id=p.id, strategies=[], candidates=[])
                                                                        for p in pieces.pieces])),
@@ -1112,6 +1120,7 @@ def saved(one, tmp_path, monkeypatch):
 
 
 GITHUB_REPO = "https://api.github.com/repos/jd/tenacity"
+PLAN = "# T\n\nRetry a flaky call up to five times.\n"
 
 
 def forget(saved):
@@ -1193,7 +1202,7 @@ def test_plan_writes_a_spec_the_runner_loads(saved):
     saved.ctx.llm = Writer(answer())
     spec, result = saved.pipe.stage_prove_plan(saved.ctx, saved.store)
     loaded = run_one.load_spec(saved.store.file("prove-jobs.json"))
-    assert [j["piece_id"] for j in loaded["jobs"]] == ["retry"] and loaded["run_id"] == "a-run"
+    assert [j["piece_id"] for j in loaded["jobs"]] == ["retry"] and loaded["run_id"] == "run"
     assert {r.piece_id for r in saved.store.load("prove").rows} == {"retry", "own"}
 
 
@@ -1298,6 +1307,203 @@ def test_a_link_to_a_private_run_is_refused_too(saved):
     link.symlink_to(hidden.dir)
     with pytest.raises(prove.ProveError, match="public"):
         saved.pipe.stage_prove_plan(saved.ctx, type(saved.store)(link))
+
+
+# --- a public spec needs a public plan --------------------------------------------------------------
+
+def came_from(saved, *files):
+    """The run says its pieces were made from these."""
+    pieces = saved.store.load("pieces")
+    pieces.made_from = [f if isinstance(f, PlanFile) else plan_file(f) for f in files]
+    saved.store.save("pieces", pieces)
+
+
+def elsewhere(saved, tmp_path, what):
+    """A plan git doesn't publish, or nobody knows about any more, and what the run says of it."""
+    repo = prove.PROJECT_ROOT
+    good, plan = repo / "plans" / "retry.md", repo / "plans" / "b.md"
+    if what == "nothing said":
+        return []
+    if what in ("private", "in capitals"):
+        plan = repo / "private" / "b.md"
+    if what in ("outside", "a link outside", "a folder linked outside"):
+        plan = tmp_path / "clients" / "b.md"
+        plan.parent.mkdir()
+    if what == "in another repo":
+        plan = repo / "plans" / "other" / "b.md"
+        plan.parent.mkdir()
+        git("init", "-q", cwd=plan.parent)
+    plan.write_text(PLAN)
+    said = plan_file(plan)
+    if what == "in capitals":
+        said.path = "PRIVATE/b.md"
+    if what == "a link outside":
+        (repo / "plans" / "link.md").symlink_to(plan)
+        said = plan_file(repo / "plans" / "link.md")
+        said.path = "plans/link.md"
+    if what == "a link to a private one":
+        plan.rename(repo / "private" / "b.md")
+        plan.symlink_to(repo / "private" / "b.md")
+    if what == "a folder linked outside":
+        (repo / "plans" / "clients").symlink_to(plan.parent)
+        said.path = "plans/clients/b.md"
+    if what == "gone":
+        plan.unlink()
+    if what == "a folder now":
+        plan.unlink()
+        plan.mkdir()
+    if what == "moved":
+        plan.rename(repo / "private" / "c.md")
+    if what == "another text by now":
+        plan.write_text(PLAN + "More.\n")
+    if what == "a namesake":  # `puzzle run retry.md` in another folder
+        said.path, said.sha256 = "plans/retry.md", "0" * 64
+    if what == "one of two private":
+        plan.rename(repo / "private" / "b.md")
+        return [plan_file(repo / "private" / "b.md"), good]
+    return [said]
+
+
+NOT_PUBLIC = ["nothing said", "private", "in capitals", "outside", "a link outside", "a link to a private one", "a folder linked outside",
+              "in another repo", "gone", "a folder now", "moved", "another text by now", "a namesake", "one of two private"]
+
+
+@pytest.mark.parametrize("what", NOT_PUBLIC)
+def test_a_plan_that_is_not_public_gets_no_spec(saved, tmp_path, what):
+    """The run's own folder is public: `puzzle run private/plan.md` writes to runs/."""
+    came_from(saved, *elsewhere(saved, tmp_path, what))
+    assert refused(saved, saved.store)
+
+
+@pytest.mark.parametrize("what", NOT_PUBLIC)
+def test_repair_asks_about_the_plan_too(saved, tmp_path, what):
+    run_stages(saved, step("fail", "raised"), Writer(answer(), {"code": FIXED}))
+    came_from(saved, *elsewhere(saved, tmp_path, what))
+    before = {f.name: f.read_bytes() for f in saved.store.dir.iterdir()}
+    with pytest.raises(prove.ProveError, match="public"):
+        saved.pipe.stage_prove_repair(saved.ctx, saved.store)
+    assert {f.name: f.read_bytes() for f in saved.store.dir.iterdir()} == before and len(saved.ctx.llm.prompts) == 1
+
+
+def test_the_place_that_writes_specs_asks_about_the_plan_itself(saved, tmp_path):
+    came_from(saved, *elsewhere(saved, tmp_path, "private"))
+    with pytest.raises(prove.ProveError, match="public"):
+        saved.pipe._save_prove(saved.ctx, saved.store, saved.plan(Writer(answer())))
+    assert not saved.store.has("prove-jobs") and not saved.store.has("prove")
+
+
+def test_a_public_plan_may_be_a_link_or_named_in_full(saved):
+    repo = prove.PROJECT_ROOT
+    (repo / "plans" / "link.md").symlink_to(repo / "plans" / "retry.md")
+    text = plan_file(repo / "plans" / "retry.md")
+    for path in ("plans/link.md", str(repo / "plans" / "retry.md")):
+        came_from(saved, text.model_copy(update={"path": path}))
+        prove.require_public(saved.store)
+
+
+@pytest.mark.parametrize("code", [0, 128, None])
+def test_a_git_that_says_nothing_about_the_plan_is_a_no(saved, monkeypatch, code):
+    real = prove._git
+    monkeypatch.setattr(prove, "_git", lambda where, *a: (code, []) if a[0] == "check-ignore" and a[-1].endswith("retry.md") else real(where, *a))
+    assert refused(saved, saved.store)
+
+
+@pytest.mark.parametrize("what,why", [("private", "private/b.md.*ignored"), ("outside", "b.md.*isn't in"), ("gone", "plans/b.md.*can't be read"),
+                                      ("another text by now", "plans/b.md.*another text")])
+def test_the_refusal_says_which_file_and_why(saved, tmp_path, what, why):
+    came_from(saved, *elsewhere(saved, tmp_path, what))
+    with pytest.raises(prove.ProveError, match=why):
+        prove.require_public(saved.store)
+
+
+PIECES = """plan: T
+pieces:
+  - {id: retry, title: Piece retry, query: retry, language: python}
+"""
+SPLIT = {"plan_title": "T", "skipped": [], "pieces": [{
+    "id": "retry", "title": "Piece retry", "size": "small_focused", "short": "retry", "alternates": [], "topics": [], "long": "", "language": "python",
+    "language_strict": True, "why": "", "description": "Retry a flaky call up to five times.", "central": False, "depends_on": []}]}
+
+
+def split(saved, text=PLAN, where="plans/new.md", title=None, name=None):
+    """`puzzle run <where>` up to its pieces."""
+    f = prove.PROJECT_ROOT / where
+    f.write_text(text)
+    saved.ctx.llm = Writer(SPLIT)
+    store = RunStore.create(prove.PROJECT_ROOT / "runs", title or f.stem, f)
+    pieces = saved.pipe.stage_decompose(saved.ctx, store, *((None, f) if f.suffix in (".yaml", ".json") else (f,)))
+    return store, pieces
+
+
+@pytest.mark.parametrize("name,text", [("new.md", PLAN), ("new.yaml", PIECES)])
+def test_a_run_remembers_what_its_pieces_were_made_from(saved, name, text):
+    store, _ = split(saved, text, f"plans/{name}")
+    assert store.load("pieces").made_from == [PlanFile(path=f"plans/{name}", sha256=hashlib.sha256(text.encode()).hexdigest())]
+    prove.require_public(store)
+    store, _ = split(saved, text, f"private/{name}")
+    with pytest.raises(prove.ProveError, match="public"):
+        prove.require_public(store)
+
+
+def test_a_second_plan_in_the_same_run_counts(saved):
+    """`puzzle decompose OTHER.md --run RUN`, or --resume with another plan: run.json still names the first."""
+    store, _ = split(saved)
+    (prove.PROJECT_ROOT / "private" / "b.md").write_text(PLAN)
+    saved.pipe.stage_decompose(saved.ctx, store, prove.PROJECT_ROOT / "private" / "b.md")
+    assert store.meta().plan_path.endswith("plans/new.md")
+    with pytest.raises(prove.ProveError, match="public"):
+        prove.require_public(store)
+
+
+def test_pieces_of_another_run_bring_their_plan_along(saved):
+    for where, public in (("plans", True), ("private", False)):
+        for name, text in (("a.md", PLAN), ("a.yaml", PIECES)):
+            first, _ = split(saved, text, f"{where}/{name}")
+            again = RunStore.create(prove.PROJECT_ROOT / "runs", f"again {where} {name}", first.file("pieces.json"))
+            made = saved.pipe.stage_decompose(saved.ctx, again, None, first.file("pieces.json")).made_from
+            assert [m.path for m in made] == [f"{where}/{name}", f"runs/{first.run_id}/pieces.json"]
+            if public:
+                prove.require_public(again)
+            else:
+                with pytest.raises(prove.ProveError, match="public"):
+                    prove.require_public(again)
+
+
+def test_saved_pieces_that_name_no_plan_stay_without_one(saved):
+    """From before Puzzle kept that. Loading them again must not make them public."""
+    first, _ = split(saved, PIECES, "private/a.yaml")
+    old = json.loads(first.file("pieces.json").read_text())
+    del old["made_from"]
+    first.file("pieces.json").write_text(json.dumps(old))
+    again = RunStore.create(prove.PROJECT_ROOT / "runs", "again", first.file("pieces.json"))
+    assert saved.pipe.stage_decompose(saved.ctx, again, None, first.file("pieces.json")).made_from == []
+    with pytest.raises(prove.ProveError, match="decompose"):  # says how to put it right
+        prove.require_public(again)
+
+
+@pytest.mark.parametrize("title,text,ok", [
+    (None, PLAN, True), ("new", PLAN, True), ("New!", PLAN, True), ("A flaky call", PLAN, True), ("Acme merger", PLAN, False),
+    ("new for Acme", PLAN, False), ("Acme", PLAN + "Pacmen\n", False), ("\u0410\u043a\u043c\u0435", PLAN, False), ("Acme", PIECES, True)])
+def test_a_title_typed_by_hand_must_be_in_the_plan(saved, title, text, ok):
+    """`--title` goes into the prompt that writes the pieces. Hand-written pieces never see it."""
+    store, _ = split(saved, text, "plans/new." + ("yaml" if text == PIECES else "md"), title)
+    if ok:
+        prove.require_public(store)
+    else:
+        with pytest.raises(prove.ProveError, match="title"):
+            prove.require_public(store)
+
+
+@pytest.mark.parametrize("name,want", [("20261231-101530-acme-merger", "20261231-101530"), ("20261231-101530", "20261231-101530"),
+                                       ("acme-merger", "run"), ("20261231-1015301-acme", "run"), ("a b", "run")])
+def test_the_name_of_a_run_stays_out_of_its_spec(saved, name, want):
+    """It holds the title, or whatever the folder was renamed to."""
+    saved.store.dir.rename(saved.store.dir.parent / name)
+    store = RunStore(saved.store.dir.parent / name)
+    saved.ctx.llm = Writer(answer())
+    saved.pipe.stage_prove_plan(saved.ctx, store)
+    assert run_one.load_spec(store.file("prove-jobs.json"))["run_id"] == want
+    assert "acme" not in store.file("prove-jobs.json").read_text()
 
 
 def test_a_proof_from_before_the_versions_changed_is_not_held_against_the_pick(saved):

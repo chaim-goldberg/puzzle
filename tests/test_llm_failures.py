@@ -415,6 +415,14 @@ def test_claude_cli_raises_a_clean_reason(monkeypatch):
     assert "spawn failed" in str(e.value) and "qzuser" not in str(e.value) and "hunter2" not in str(e.value)
 
 
+def test_claude_cli_leaves_personal_notes_at_home(tmp_path):
+    """Without this, `claude -p` puts the user's CLAUDE.md and memory into every prompt, and answers end up in public files."""
+    fake = tmp_path / "claude"
+    fake.write_text("#!/bin/sh\nprintf '{\"structured_output\": {\"safe\": \"%s\", \"home\": \"%s\"}}' \"$CLAUDE_CODE_SAFE_MODE\" \"${HOME:+kept}\"\n")
+    fake.chmod(0o755)
+    assert ClaudeCLI(binary=str(fake)).complete_json("x", {}) == {"safe": "1", "home": "kept"}  # it still has to find its login
+
+
 def test_probe_tells_working_from_broken(monkeypatch):
     assert probe(dead()) == AUTH_ERROR
     ok = json.dumps({"structured_output": {"ok": True}, "usage": {}})

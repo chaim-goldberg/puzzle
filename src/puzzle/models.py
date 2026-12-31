@@ -90,9 +90,17 @@ class Piece(BaseModel):
     notes: str = ""
 
 
+class PlanFile(BaseModel):
+    """A file pieces were made from, and which text it held then."""
+
+    path: str  # relative to Puzzle's folder when inside it
+    sha256: str
+
+
 class PieceSet(BaseModel):
     plan_title: str
     plan_path: str | None = None
+    made_from: list[PlanFile] = Field(default_factory=list)  # the plan first; empty: not known
     pieces: list[Piece]
     source: str = "yaml"  # "yaml" | "llm:<backend>"
     created_at: str = Field(default_factory=now_iso)

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import threading
@@ -160,11 +161,14 @@ class ClaudeCLI:
             "--disable-slash-commands",
             "--no-session-persistence",
         ]
+        # without the user's CLAUDE.md and memory: answers go into files that may become public. As a variable, so a
+        # `claude` too old to know it still answers
+        env = {**os.environ, "CLAUDE_CODE_SAFE_MODE": "1"}
         t0 = time.time()
         last_err = ""
         for _attempt in range(2):
             try:
-                p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=self.timeout)
+                p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=self.timeout, env=env)
             except subprocess.TimeoutExpired:
                 last_err = "timeout"
                 continue

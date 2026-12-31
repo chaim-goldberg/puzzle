@@ -59,6 +59,7 @@ from .models import (
 from .net import NetError
 from .prose import Prose, plan_text
 from .report import code, md, short
+from .runstore import RunStore
 
 PROVER = PROJECT_ROOT / "prover"
 OWN_TESTS = {"pypi": "pytest", "npm": "npm-test", "swiftpm": "swift-test"}
@@ -266,20 +267,49 @@ def _git(folder: Path, *args: str) -> tuple[int | None, list[str]]:
     return done.returncode, done.stdout.splitlines()
 
 
-def require_public(spec: Path) -> None:
-    """A spec becomes public, so its run has to lie where git would publish it anyway: in this repo (any worktree of
-    it) and not ignored. When git doesn't clearly say so, the answer is no."""
+def _not_public(file: Path) -> str | None:
+    """Why git wouldn't publish this file, if it wouldn't. When it doesn't clearly say, it wouldn't."""
     def repo(folder: Path) -> str | None:
         code, said = _git(folder, "rev-parse", "--path-format=absolute", "--is-inside-work-tree", "--git-common-dir")
         return said[1] if code == 0 and len(said) == 2 and said[0] == "true" else None
 
-    spec = spec.resolve()
     ours = repo(PROJECT_ROOT)
-    if ours is None or repo(spec.parent) != ours:
-        raise ProveError("the spec of a test run becomes public, and this run isn't in Puzzle's own repo (or git couldn't "
-                         "tell). Only a run in the repo, usually under runs/, can be proven")
-    if _git(spec.parent, "check-ignore", "--quiet", "--", str(spec))[0] != 1:  # 0: ignored, 128: it doesn't know
-        raise ProveError("the spec of a test run becomes public, and git ignores this run's folder, so it is private")
+    if ours is None or repo(file.parent) != ours:  # another worktree of this repo is this repo
+        return "isn't in Puzzle's own repo (or git couldn't tell)"
+    if _git(file.parent, "check-ignore", "--quiet", "--", str(file))[0] != 1:  # 0: ignored, 128: it doesn't know
+        return "is ignored by git, so it is private"
+    return None
+
+
+def _plain_words(text: str) -> str:
+    return f" {' '.join(re.findall(r'[^\W_]+', text.lower()))} "
+
+
+def require_public(store: RunStore) -> None:
+    """A spec becomes public, so everything in it has to be public already: the run's folder, and the text of every
+    file its pieces were made from. What isn't known about them is a no."""
+    refusal = "the spec of a test run becomes public, and "
+    if why := _not_public(store.file("prove-jobs.json").resolve()):
+        raise ProveError(f"{refusal}this run {why}. Only a run in the repo, usually under runs/, can be proven")
+    pieces: PieceSet = store.load("pieces")  # type: ignore[assignment]
+    if not pieces.made_from:
+        raise ProveError(f"{refusal}this run doesn't say which plan its pieces were made from. Make them again from the plan "
+                         f"or the pieces file: `puzzle decompose <plan> --run {store.shown_path()}`, or `--pieces <file>`")
+    texts = []
+    for made in pieces.made_from:
+        try:
+            file = (PROJECT_ROOT / made.path).resolve(strict=True)
+            why = _not_public(file)
+            texts.append(b"" if why else file.read_bytes())
+        except (OSError, RuntimeError, ValueError):
+            why = "can't be read (a relative path counts from Puzzle's folder)"
+        if not why and hashlib.sha256(texts[-1]).hexdigest() != made.sha256:
+            why = "holds another text by now"
+        if why:
+            raise ProveError(f"{refusal}{made.path}, which this run's pieces were made from, {why}")
+    said = _plain_words(f"{Path(pieces.made_from[0].path).stem} {texts[0].decode(errors='replace')}")
+    if pieces.source.startswith("llm:") and _plain_words(pieces.plan_title) not in said:  # the LLM saw it with the plan
+        raise ProveError(f"{refusal}this run's title was typed by hand: it isn't in the plan. Run the plan without --title")
 
 
 def private_text(text: str) -> str | None:

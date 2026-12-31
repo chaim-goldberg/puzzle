@@ -29,7 +29,7 @@ from .models import (
     now_iso,
 )
 from .prove import ProveError, Shown
-from .runstore import STAGE_ORDER, RunStore, slugify
+from .runstore import STAGE_ORDER, RunStore
 
 FIRST_PASS = "search.first.json"  # search before escalation (see stage_score)
 
@@ -147,15 +147,18 @@ def run_warnings(store: RunStore) -> list[str]:
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
                     pieces_path: str | Path | None = None) -> PieceSet:
-    from .decompose import decompose, load_pieces
+    from .decompose import decompose, load_pieces, plan_file
 
     if pieces_path:
         pieces, stats = _tracked(ctx, lambda: load_pieces(pieces_path))
+        if pieces.made_from or Path(pieces_path).suffix != ".json":  # saved pieces that don't name their plan: still unknown
+            pieces.made_from.append(plan_file(pieces_path))
     else:
         plan_path = Path(plan_path or store.meta().plan_path)
-        text = plan_path.read_text()
+        made, text = plan_file(plan_path), plan_path.read_text()
         title = store.meta().plan_title
         pieces, stats = _tracked(ctx, lambda: decompose(ctx, text, title, str(plan_path)))
+        pieces.made_from = [made]
     store.save("pieces", pieces, stats)
     return pieces
 
@@ -312,13 +315,13 @@ def _prove_input(ctx: Context, store: RunStore) -> tuple:
 
 def _save_prove(ctx: Context, store: RunStore, result: ProveResult) -> ProveSpec | None:
     """Write the jobs that still need a result, then the result. Nothing is written if the spec is refused.
-    The only place that writes a spec, so both rules on what may become public are checked here."""
+    The only place that writes a spec, so the rules on what may become public are checked here."""
     from .prove import leave_out_private, make_spec, require_public
 
-    require_public(store.file("prove-jobs.json"))
+    require_public(store)
     leave_out_private(ctx, result.rows)
-    run_id = store.run_id if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", store.run_id) else slugify(store.run_id)
-    spec = make_spec(ctx.cfg, run_id, result.rows)
+    started = re.match(r"\d{8}-\d{6}(?![^-])", store.run_id)  # the rest is the title, or what someone made of it
+    spec = make_spec(ctx.cfg, started.group() if started else "run", result.rows)
     if spec:
         store.save("prove-jobs", spec)
     else:
@@ -331,7 +334,7 @@ def stage_prove_plan(ctx: Context, store: RunStore) -> tuple[ProveSpec | None, P
     from .prove import plan, require_public
 
     found = _prove_input(ctx, store)
-    require_public(store.file("prove-jobs.json"))  # _save_prove asks again; here it saves the LLM calls
+    require_public(store)  # _save_prove asks again; here it saves the LLM calls
     ctx.llm_log = LLMLog()
     result, stats = _tracked(ctx, lambda: plan(ctx, *found))
     result.stats = stats  # kept here, not in run.json: planning alone must not change the report
@@ -365,7 +368,7 @@ def stage_prove_repair(ctx: Context, store: RunStore) -> list[str]:
     from .prove import repair, require_public
 
     found = _prove_input(ctx, store)
-    require_public(store.file("prove-jobs.json"))
+    require_public(store)
     if not store.has("prove"):
         raise ProveError("nothing was planned for this run: run `puzzle prove plan` first")
     result: ProveResult = store.load("prove")  # type: ignore[assignment]

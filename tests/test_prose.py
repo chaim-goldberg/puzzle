@@ -184,7 +184,7 @@ def test_quick_on_hostile_text(text):
 
 # names, ids, dates and numbers in words: not sentences, and planting there would only break the run
 IDENTIFIERS = {
-    "Piece.id", "Piece.language", "Piece.depends_on", "PieceSet.plan_path", "PieceSet.source", "PieceSearch.piece_id", "PieceSearch.strategies",
+    "Piece.id", "Piece.language", "Piece.depends_on", "PieceSet.plan_path", "PieceSet.source", "PlanFile.path", "PlanFile.sha256", "PieceSearch.piece_id", "PieceSearch.strategies",
     "SearchResult.strategy_set", "Candidate.full_name", "StrategyHit.strategy", "StrategyHit.query", "ScorePart.name", "Gate.name",
     "CandidateScore.piece_id", "CandidateScore.full_name", "PieceScores.piece_id", "ScoreResult.formula", "ReadReport.full_name", "ReadReport.head_sha",
     "ReadReport.default_branch", "ReadReport.depth", "ReadReport.repo_map_method", "ReadReport.package_names", "PackageIdentity.ecosystem",
