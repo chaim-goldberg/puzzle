@@ -832,6 +832,63 @@ def test_what_a_real_report_says_is_in_the_made_up_ones(lab, monkeypatch):
         assert said <= known, said - known
 
 
+@pytest.mark.parametrize("mode", ["full", "search-only"])
+@pytest.mark.parametrize("outcome", ["pick", "not-found", "error"])
+def test_too_few_graded_pieces_get_no_score(mode, outcome):
+    """"1 of 1" says how that piece went, and so does "Puzzle broke on 1 of 1"."""
+    from puzzle.exam_report import UNANSWERED, summarize, summary_markdown
+    from puzzle.models import CallStats
+
+    def said(outcomes):
+        rows = [{"kind": "known answer", "size": "commodity", "label": "objective", "trap": False, "outcome": o,
+                 "correct": o == "pick", "mode": "depend", "first_rank": 1} for o in outcomes]
+        s = summarize(rows, {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, 5)
+        return s, summary_markdown({"label": "x", "finished_at": "2026-12-31", "mode": mode, "llm": None, "commit": "c" * 40, "dirty": False,
+                                    "config_sha256": "", "exam_sha256": "", "summary": s}, 5)
+
+    for others in ([], [UNANSWERED] * 9, ["pick"] * 3):
+        s, md = said([outcome, *others])
+        assert (s, md) == said(["not-found", *others]), "the same report whatever became of the piece"
+        assert s["correct"] is None and "No score" in md and "%" not in md and "broke" not in md
+    s, md = said([outcome] * 5)
+    assert "No score" not in md and s["errors"] == 5 * (outcome == "error") and (mode == "search-only" or s["correct"]["n"] == 5)
+
+
+def test_a_run_with_too_few_pieces_publishes_no_score(lab):
+    lab.set_config(exam={"min_cell": 50})
+    lab.seal()
+    assert "No score: fewer than 50 pieces were graded" in lab.run("few")
+    s = lab.public("few")["summary"]
+    assert s["correct"] is None and s["errors"] == "<50" and not s["by_kind"] and s["search"] is None
+    assert lab.outcomes("few") == EXPECTED, "all of it is with the private results"
+
+
+def test_a_changed_data_file_is_a_different_setup(tmp_path, monkeypatch):
+    """The license templates and the language list decide as much as the code does."""
+    import shutil
+
+    from puzzle import exam
+
+    copy = tmp_path / "puzzle"
+    shutil.copytree(exam.SRC, copy)
+    monkeypatch.setattr(exam, "SRC", copy)
+
+    def fingerprint():
+        return exam.setup_facts(load_config(None), "0" * 64, search_only=False, no_llm=True, backend="x")["code_sha256"]
+
+    seen = [fingerprint()]
+    for f in ("license_texts/MIT.txt", "languages.txt", "exam.py"):
+        (copy / f).write_text((copy / f).read_text() + "\n")
+        seen.append(fingerprint())
+    (copy / "license_texts" / "New-1.0.txt").write_text("x")
+    seen.append(fingerprint())
+    assert len(set(seen)) == 5
+    (copy / "__pycache__").mkdir(exist_ok=True)
+    (copy / "__pycache__" / "exam.cpython-312.pyc").write_bytes(b"\xff\x00")
+    (copy / ".DS_Store").write_bytes(b"\xff\x00")
+    assert fingerprint() == seen[-1], "what Python and Finder leave behind is no change"
+
+
 def test_a_label_that_names_a_piece_is_refused_before_the_run(lab):
     lab.seal()
     r = lab.dir / "runs"

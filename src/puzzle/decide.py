@@ -140,9 +140,10 @@ def allowed_modes_for(s: CandidateScore, read: ReadReport | None, policy: dict, 
     are not held against the candidate when the read stage resolved the license better,
     but its non-license limits (superseded, far below the star floor) are re-applied."""
     lc = license_class_of(s, read)
-    lic_modes, why = licenses.license_modes(lc, policy, read.license.spdx if read and read.license else None)
+    scored = next((p.evidence.get("spdx") for p in s.parts if p.name == "license" and p.evidence), None)  # GitHub's label
+    lic_modes, why = licenses.license_modes(lc, policy, read.license.spdx if read and read.license else scored)
     if s.allowed_modes:
-        score_lic_modes, _ = licenses.license_modes(s.license_class, policy)
+        score_lic_modes, _ = licenses.license_modes(s.license_class, policy, scored)
         removed_for_license = set(ALL_REUSE) - set(score_lic_modes)
         score_ok = set(s.allowed_modes) | removed_for_license
         allowed = [m for m in lic_modes if m in score_ok]

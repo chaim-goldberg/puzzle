@@ -470,7 +470,7 @@ def popularity_part(stars: int, floor: int) -> tuple[float, str, dict]:
 def license_part(spdx: str | None, policy: dict) -> tuple[float, str, dict, LicenseClass, list[Mode]]:
     """Value from how many reuse modes the license leaves open under the project's policy."""
     lc = classify_spdx(spdx)
-    modes, why = license_modes(lc, policy)
+    modes, why = license_modes(lc, policy, spdx)
     if lc == LicenseClass.NONE:
         v = 0.1
     elif lc == LicenseClass.UNKNOWN:

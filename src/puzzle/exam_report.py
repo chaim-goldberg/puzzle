@@ -73,8 +73,8 @@ def mask(counts: dict[str, int], floor: int) -> dict[str, int | str]:
 
 
 def summarize(rows: list[dict], state: dict, floor: int) -> dict:
-    """Aggregates only. A rate needs a group of at least `floor` pieces; outcome counts under it are masked.
-    Unanswered pieces are counted once, and are in no rate."""
+    """Aggregates only. A rate needs a group of at least `floor` pieces, the overall one too; outcome counts under it
+    are masked. Unanswered pieces are counted once, and are in no rate."""
     full, pieces = state["mode"] == "full", len(rows)
     rows = [r for r in rows if r["outcome"] != UNANSWERED]
     known = [r for r in rows if r["kind"] == "known answer"]
@@ -91,14 +91,16 @@ def summarize(rows: list[dict], state: dict, floor: int) -> dict:
         return lambda r: bool(r.get("first_rank") and r["first_rank"] <= k)
 
     graded = rows if full else known
-    big_enough = len(graded) >= floor
+    big_enough = len(graded) >= max(floor, 1)
     by_kind = pool(rows, "kind", floor) if full else {}
     detail = full and (len(by_kind) == 2 or not (known and build))  # else one kind is too small to talk about
     cost = CallStats(**state["cost"])
     live = cost.search_calls + cost.code_search_calls + cost.core_calls + cost.other_calls
     out: dict[str, Any] = {
-        "pieces": pieces, "unanswered": pieces - len(rows), "errors": sum(r["outcome"] == "error" for r in rows),
-        "correct": rate(rows, ok) if full else None,
+        "pieces": pieces, "unanswered": pieces - len(rows), "too_few_for_a_score": not big_enough,
+        # among a few pieces, how many broke says as much about each as a score would
+        "errors": sum(r["outcome"] == "error" for r in rows) if big_enough else f"<{floor}",
+        "correct": rate(rows, ok) if full and big_enough else None,
         "by_kind": {k: rate(v, ok) for k, v in by_kind.items()},
         "by_size": {k: rate(v, ok) for k, v in pool(graded, "size", floor).items()} if big_enough else {},
         "by_label": {k: rate(v, ok) for k, v in pool(graded, "label", floor).items()} if big_enough else {},
@@ -151,11 +153,14 @@ def summary_markdown(res: dict, floor: int) -> str:
          f"`{res['config_sha256'][:12]}` · exam `{res['exam_sha256'][:12]}`", ""]
     if answered:
         L += [f"Models that answered: {answered}.", ""]
-    if full:
+    if s["too_few_for_a_score"]:
+        L += [f"**No score: fewer than {floor} pieces were graded.** So few would show how single pieces went. "
+              "The results are with the private ones.", ""]
+    elif full:
         r = s["correct"]
         L += [f"**Correct: {r['k']} of {r['n']} ({r['rate']:.0%}, 95% interval {r['low']:.0%} to {r['high']:.0%}).** "
               "It picked the known answer or an acceptable one, or said build where nothing fits.", ""]
-    if s["errors"]:
+    if s["errors"] and not s["too_few_for_a_score"]:
         L += [f"**Puzzle broke on {s['errors']} of {s['pieces']} pieces.** They count as not correct.", ""]
     if s["unanswered"]:
         L += [f"**{s['unanswered']} of {s['pieces']} pieces are not graded**, because GitHub, a registry or the LLM "
@@ -195,17 +200,16 @@ def own_words(floor: int) -> str:
                  "size": size, "label": labels[n % 4], "mode": "reference", "first_rank": 1}
                 for o in outcomes for n in range(max(4, floor)) for size in sizes]
 
+    every = [*rows("known answer", ["pick", "acceptable", *WRONG_ANSWER, "error", UNANSWERED]), *rows("build", ["right-build", *WRONG_BUILD])]
     out = []
     for mode in ("full", "search-only"):
-        for llm in (True, False):
+        for llm, pieces in ((True, every), (False, every), (False, rows("known answer", [UNANSWERED]))):  # the last has no score
             result = {"label": "", "finished_at": now_iso(), "mode": mode, "dirty": True, "commit": "unknown", "commits": [],
                       "llm": {"backend": "", "model": "", "fast_model": ""} if llm else None, "config_sha256": "",
                       "code_sha256": "", "exam_sha256": "", "graded_by": "", "started_at": "",
                       "models": {k: {} for k in KINDS.values()} if llm else {}}
             result["summary"] = summarize(
-                [*rows("known answer", ["pick", "acceptable", *WRONG_ANSWER, "error", UNANSWERED]),
-                 *rows("build", ["right-build", *WRONG_BUILD])],
-                {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, floor)
+                pieces, {"mode": mode, "cost": CallStats().model_dump(), "llm_cached": 0, "failed": {}}, floor)
             out += [json.dumps(result), summary_markdown(result, floor)]
     return "\n".join(out)
 

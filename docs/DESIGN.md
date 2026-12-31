@@ -508,6 +508,12 @@ What changes one level down:
     registry's latest version, an older version's attestation used to confirm the package, although the latest is what
     gets installed and the package may have changed hands. Now the latest is judged by its page and the repo's manifest;
     without those it is "not checked". An older version signed by a stranger still counts against the package.
+87. **An exam run with too few graded pieces publishes no score** (`exam_report.py`). "1 of 1" says how that piece went, and
+    so does "Puzzle broke on 1 of 1". Under `exam.min_cell` graded pieces, both are hidden; the private results keep them. A
+    cut run can also no longer resume after a license template or the language list changed: they decide as much as code does.
+88. **The GPL-version rule is asked everywhere a license is** (`watch.py`, `skills.py`, `signals.py`, `decide.py`). A published
+    GPL-2.0-only project can't take Apache-2.0 code, although both that and MIT are "permissive". Only the final decision
+    knew; now the watch report, skill picks and scores do too. Nothing changes for projects that aren't GPL.
 
 ## Where I departed from the brief, and why
 

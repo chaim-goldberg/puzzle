@@ -408,7 +408,9 @@ def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backe
                                     "fast_model": cfg.get_path("llm.fast_model")},
         # paths and the exam's own reporting settings don't change what Puzzle does
         "config_sha256": _digest({k: v for k, v in cfg.items() if k not in ("paths", "exam")}),
-        "code_sha256": _digest({str(f.relative_to(SRC)): f.read_text() for f in sorted(SRC.rglob("*.py"))}),
+        # with the data files it reads as it runs (license templates, languages), not what Python or Finder left behind
+        "code_sha256": _digest({f.relative_to(SRC).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(SRC.rglob("*"))
+                                if f.is_file() and "__pycache__" not in f.parts and not f.name.startswith(".")}),
     }
 
 
