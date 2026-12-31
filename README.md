@@ -1,166 +1,166 @@
 # Puzzle
 
-Give Puzzle a plan. For each piece of it, Puzzle searches GitHub, judges which
-candidates are trustworthy, reads just enough of them, and recommends one of
-**depend · copy · adapt · reference · build**, with the license consequence and a
-provenance ledger. Then it hands back an assembly plan.
+A lot of what you're about to build already exists on GitHub. Puzzle helps you find it.
 
-First prototype, Dec 2026. Design and rationale: [docs/DESIGN.md](docs/DESIGN.md).
-Build status and how to resume: [PROGRESS.md](PROGRESS.md).
+Give it a plan for an app or a tool. It splits the plan into pieces, searches GitHub for each one, checks what
+turns up, and tells you whether to use a library, borrow some code or write it yourself. You also get the license
+terms for each pick and a plan for putting it all together.
 
-## Quick start
+Here's part of [a real run](runs/20261216-002136-traps/REPORT.md), on some pieces we picked to trip it up:
+
+- Fuzzy-match artist names in Python: **depend** on `rapidfuzz/RapidFuzz`. It's MIT, maintained and does the whole job.
+- Parse and format dates in a JavaScript web app: **depend** on `iamkun/dayjs`. The famous one, Moment, is in
+  maintenance mode.
+- Left-pad a string with spaces in JavaScript: **build** it. The language already does this.
+
+It's an early prototype, started in December 2026. It works, but check its picks before you rely on them.
+
+## Try it
+
+You need [uv](https://docs.astral.sh/uv/), the [GitHub CLI](https://cli.github.com/) logged in, and
+[Claude Code](https://code.claude.com/docs) logged in for the parts that use an LLM.
 
 ```bash
+git clone https://github.com/chaim-goldberg/puzzle
+cd puzzle
 uv sync
-uv run puzzle check                                   # gh login, rate limits, headless Claude
-uv run puzzle run examples/plans/music-mapper.md      # full pipeline, LLM decompose
-uv run puzzle open                                    # board.html of the latest run
+uv run puzzle check                          # is everything logged in?
+uv run puzzle run examples/plans/doc-qa.md   # or your own plan, in plain markdown
+uv run puzzle open                           # see the result in your browser
 ```
 
-No LLM? Write the pieces yourself:
+A first run can take ten minutes, mostly waiting on GitHub's search limit. Reruns are quicker.
+
+No LLM? List the pieces yourself. The picks are weaker this way:
 
 ```bash
-uv run puzzle run --pieces examples/pieces/music-mapper.yaml --no-llm
+uv run puzzle run --pieces examples/pieces/doc-qa.yaml --no-llm
 ```
 
-Each run writes a folder in `runs/` with one JSON file per stage plus
-`REPORT.md`, `ASSEMBLY.md`, `VERIFY.md`, `board.html`, `puzzle-ledger.json` and
-`THIRD_PARTY_NOTICES.md`. `VERIFY.md` is the assembly check: do the depend picks resolve
-together (uv, wheels only) and what licenses do they pull in transitively (deps.dev).
-A pick whose package isn't actually published is downgraded from depend.
-Nothing third-party is installed or run. Any stage can be rerun from saved output:
+## What you get
+
+Every piece gets one of five answers:
+
+| Answer | Meaning |
+|---|---|
+| **depend** | install the package |
+| **copy** | take the code as it is |
+| **adapt** | take the code and change it |
+| **reference** | read it, then write your own |
+| **build** | nothing fits, or it's too small to bother |
+
+Each run is a folder in `runs/`. Start with `board.html` or `REPORT.md`. `ASSEMBLY.md` has the steps in order,
+`VERIFY.md` says whether the Python packages fit together and what licenses come along with the picks, and
+`puzzle-ledger.json` and `THIRD_PARTY_NOTICES.md` keep track of where everything came from.
+
+If a pick looks odd, ask why. You can also redo one stage without starting over:
 
 ```bash
-uv run puzzle score --run runs/<id>      # also: search, read, decide, verify, report
-uv run puzzle explain 2c --run runs/<id> # why piece 2c got its decision
-uv run puzzle eval-run --run runs/<id>   # compare decisions with docs/test-set.md
+uv run puzzle explain <piece> --run runs/<id>  # piece ids are in REPORT.md
+uv run puzzle score --run runs/<id>            # also: search, read, decide, verify, report
 ```
 
-## Skills for a role
+Puzzle assumes your project is public and MIT. If it isn't, change `policy` in a small YAML file and put
+`--config <file>` right after `puzzle`. Every other setting is in [config/puzzle.yaml](config/puzzle.yaml).
 
-The same question one level down: which published agent skills should this role install,
-adapt, study, or write?
+## Use it from your coding agent
 
-```bash
-uv run puzzle skills "Product marketing lead at a B2B SaaS: launches, positioning, newsletter"
-uv run puzzle skills --capabilities examples/roles/indie-mac-dev.yaml --no-llm
-```
+### Ask from any agent session (MCP)
 
-It indexes curated lists (ComposioHQ/awesome-claude-skills and others), skill collections
-(anthropics/skills, obra/superpowers, ...) and `filename:SKILL.md` code search, then per
-capability: matches, reads the top skill folders (license from the folder's own LICENSE
-first, never from a list's README), scans SKILL.md and scripts for risky instructions, and
-writes `SKILLS_REPORT.md`, `skills-ledger.json` and `kit/` (pinned install steps, plus
-original SKILL.md drafts for gaps). Puzzle never runs the install steps.
-
-## Evaluation
-
-```bash
-uv run puzzle eval --label mine                     # search strategies vs the 30-piece test set
-uv run puzzle eval --blind --label blind            # LLM writes the queries from the piece title only
-uv run puzzle eval-compare evals/<a> evals/<b>
-uv run puzzle run --pieces examples/pieces/traps.yaml                     # objective traps
-uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yaml
-```
-
-The trap set has answers that aren't judgement calls: deprecated or sabotaged packages
-that must not be picked, and trivial pieces that should be built.
-
-The number that counts comes from a held-out exam nobody tunes to. Its pieces stay in a git-ignored folder;
-the repo gets its SHA-256 and totals only (`evals/exam/`). Puzzle writes its own queries for it. An exam can't use
-a repo that any file under `examples/` or `tests/fixtures/` names, and a copy of its seal stays beside it.
-
-```bash
-uv run puzzle exam seal --exam private/holdout/exam-v1.yaml             # check it, freeze it, once
-uv run puzzle exam run --exam private/holdout/exam-v1.yaml --label base # also: --no-llm, --search-only
-uv run puzzle exam compare base my-change                               # better, worse or noise (sign test)
-```
-
-A run needs a working LLM unless you say `--no-llm`. If the LLM, GitHub or a package registry stops answering, it
-stops without a score (exit code 75); repeat the command with `--resume`. The same goes for Ctrl-C, and when Puzzle
-breaks on three pieces in the same way. A piece they never answered about is listed as not graded, never as a miss.
-Each result names the exact models that answered, and `compare` gives no verdict when they differ. Warnings and
-errors go to `log.txt` beside the exam file.
-
-To grade decisions by hand, `puzzle marks export --run runs/<id> --out private/marks.csv` makes a sheet with an empty mark column
-(right, wrong or unsure), and `puzzle marks summary` counts it.
-
-## The evidence store
-
-```bash
-uv run puzzle db summary
-uv run puzzle db repo prisma/prisma      # old names resolve; every fact shows source + date
-uv run puzzle db export repos --fmt csv
-```
-
-## Watch for changes
-
-Stars, licenses and releases move after a run. Track what a run recommended and see what changed:
-
-```bash
-uv run puzzle watch add --run runs/<id>        # every pick and runner-up; or: add owner/name ...
-uv run puzzle watch snapshot                   # two GitHub calls per repo (three the first time), one per old name
-uv run puzzle watch report --out report.md     # since the last report, or look back with --since 2026-12-16
-```
-
-The report puts the serious changes first (gone, archived, license, new owner, went quiet, new major
-release, unusual stars) and names the piece each one touches: [an example](docs/examples/watch-report.md).
-A report starts where the last one ended, so no change falls in between. A call that fails is listed
-as not read, never as a change. Thresholds are under `watch:` in `config/puzzle.yaml`.
-
-Underneath is a general store for anything counted over time (`src/puzzle/series.py`), with CSV in and
-out. Columns: `subject,metric,at,kind,value,source`, where `kind` is `number`, `text` or `none`:
-
-```python
-Series(db).record([Obs("topic:retry-libraries", "mentions_per_week", "2026-12-21", 4, "my-feed")])
-```
-
-## Use it from another project
-
-The `/puzzle` Claude Code skill lives in `.claude/skills/puzzle/SKILL.md`. Copy
-that folder to `~/.claude/skills/puzzle/` to use it anywhere; it drives this CLI with
-`uv run --project ~/puzzle puzzle ...`.
-
-## Ask from any agent session (MCP)
-
-`puzzle mcp` lets any agent ask "is there something for this piece?" mid-task, without a run:
+This lets an agent ask about one piece or one repo while it works, without a full run. In Claude Code, with Puzzle
+cloned to `~/puzzle`:
 
 ```bash
 claude mcp add --scope user puzzle -- uv run --project ~/puzzle --extra mcp puzzle mcp
 ```
 
-or, for one project, in its `.mcp.json` (absolute path: `~` isn't expanded there):
+| Tool | Question it answers |
+|---|---|
+| `find_piece` | is there something for this piece, and should I use it? |
+| `check_repo` | is this repo safe to depend on or copy from? |
+| `explain_piece` | why did a saved run decide that? |
+
+The agent judges how well something fits, and Puzzle brings the evidence. A new lookup can take up to 45 seconds. If it
+couldn't check something, it says "unknown" and what's missing. It checks packages on npm, PyPI, crates.io, Go and
+Swift, so for other languages it can't tell you to depend on one.
+
+<details>
+<summary>Setup for one project, with <code>.mcp.json</code></summary>
+
+Use the full path, because `~` doesn't work here:
 
 ```json
 {"mcpServers": {"puzzle": {"command": "uv",
   "args": ["run", "--project", "/path/to/puzzle", "--extra", "mcp", "puzzle", "mcp"]}}}
 ```
 
-| Tool | Answers |
-|---|---|
-| `find_piece` | the best candidates for one piece, what the license allows in this project, and depend / copy / adapt / reference / build |
-| `check_repo` | is this one repo safe to depend on or copy from: license and its source, deprecation, staleness, bought stars, advisories, obligations |
-| `explain_piece` | why a saved run decided what it did, by run id |
+</details>
 
-The caller is an LLM, so it writes the search words and judges fit; Puzzle calls no other model unless
-`mcp.llm` is on. New lookups take up to `mcp.time_budget_seconds` (45), repeated ones about a second. Nothing that
-decides yes or no is older than `mcp.max_age_hours` (24), so the first repeat after a day takes longer; `as_of` dates
-the oldest fact. When anything goes unanswered (time, rate limits, a refusal, a locked store), the answer says "unknown"
-and what is missing instead of guessing. Packages are checked for npm, PyPI, crates.io, Go and Swift only: for other
-languages `depend` is unknown and the answer names the registry to look in. Private repos never appear, although your
-GitHub login can open them. The tools only read, apart from Puzzle's own evidence store. For a project that isn't public and MIT, the caller passes `project_license` and
-`distribution`, or put `--config puzzle-policy.yaml` before `mcp`.
+### As a Claude Code skill
 
-## Tests
+Copy `.claude/skills/puzzle/` to `~/.claude/skills/puzzle/` and type `/puzzle` in any project. It expects Puzzle in
+`~/puzzle`.
+
+## Other things it does
+
+**Find skills for a role.** Same idea, for published agent skills. Puzzle reads each skill's license, looks for risky
+instructions, and writes install steps for you to go through. It never runs them.
 
 ```bash
-uv run pytest -q                          # offline: recorded GitHub responses + LLM fixtures
-PUZZLE_LIVE=1 uv run pytest -q -m live    # opt-in live checks
+uv run puzzle skills "Product marketing lead at a B2B SaaS: launches, positioning, newsletter"
 ```
 
-## Contributing and license
+**Watch your picks.** Repos get archived, change owners and change licenses. This tells you what changed since last time
+([example](docs/examples/watch-report.md)). Nothing runs on a schedule, so take a snapshot when you want one.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs lint and the offline test suite on every push and pull request.
+```bash
+uv run puzzle watch add --run runs/<id>
+uv run puzzle watch snapshot
+uv run puzzle watch report --out report.md
+```
 
-MIT, see [LICENSE](LICENSE). Puzzle's own source contains no third-party code; runs under `runs/`
-quote repository metadata (names, descriptions, license IDs) as evidence.
+**Look things up later.** Everything Puzzle learns about a repo is kept, with its source and date.
+
+```bash
+uv run puzzle db repo prisma/prisma
+```
+
+## Off by default
+
+Two newer parts are switched off in [config/puzzle.yaml](config/puzzle.yaml):
+
+- **Shared dependencies** (`merge`): use one library for two pieces when it does both jobs. It stays off until we've
+  measured whether it helps.
+- **Test sandbox** (`prove`): install the picks and try them on throwaway GitHub machines. Python and npm packages
+  only for now. [How it works](prover/README.md).
+
+Either way, Puzzle never runs other people's code on your machine. It only reads it.
+
+## How good is it?
+
+We don't really know yet. Here's what we have:
+
+- **Search:** on 30 test pieces, a repo we'd expect was in the top five for 24
+  ([Dec 28](evals/20261228-185547-takestock-live/SUMMARY.md)). The search words came with the test. When Puzzle had to
+  come up with its own, it was 19 ([Dec 15](evals/20261215-221546-blind/SUMMARY.md)).
+- **Traps:** it got all [7 of 7](runs/20261216-002136-traps/EXPECT_CHECK.md) pieces where the popular answer is
+  deprecated or broken, or the job is too small for a package.
+- **Not measured:** we tuned Puzzle on those 30 pieces, and an AI picked 26 of the 30 expected answers. The fair test
+  is a separate exam that nobody tunes to. The code for it is there, but it hasn't been run.
+
+To run the checks yourself:
+
+```bash
+uv run puzzle eval --label mine                         # search, on the 30 pieces
+uv run puzzle run --pieces examples/pieces/traps.yaml   # the traps
+uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yaml
+```
+
+## More
+
+- [docs/DESIGN.md](docs/DESIGN.md): how it works, and why
+- [PROGRESS.md](PROGRESS.md): where the build is
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help. The tests run offline with `uv run pytest -q`
+
+MIT, see [LICENSE](LICENSE). There's no third-party code in Puzzle's own source. The saved runs quote public repo details,
+like names, descriptions and licenses.
