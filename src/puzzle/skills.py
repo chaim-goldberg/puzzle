@@ -620,34 +620,30 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
     best = cands[0]
     margin = float(scfg.get("close_fit_margin", 0.12))
     swap_note = ""
-    if not _reusable(inspections[best.key], policy):
-        # same rule as the repo pipeline: a reusable runner-up this close beats an unlicensed
-        # top match (lists often host unlicensed copies of skills published elsewhere)
-        alt = next((m for m in cands[1:] if m.fit >= best.fit - margin and _reusable(inspections[m.key], policy)), None)
+    if _licensed_mode(inspections[best.key], best.fit, strong, policy) == "reference":
+        # same rule as the repo pipeline: a reusable runner-up this close beats a top match that may
+        # only be read (lists often host unlicensed copies of skills published elsewhere)
+        alt = next((m for m in cands[1:] if m.fit >= best.fit - margin
+                    and _licensed_mode(inspections[m.key], m.fit, strong, policy) != "reference"), None)
         if alt is not None:
-            swap_note = (f" The top match, {best.key} ({best.fit:.2f}), has no license that allows reuse; "
-                         f"this one is within {margin:g}.")
+            why = ("may be used only unchanged by Puzzle's license rules, and it isn't close enough for that"
+                   if _unchanged_ok(inspections[best.key], policy) else "has no license that allows reuse")
+            swap_note = f" The top match, {best.key} ({best.fit:.2f}), {why}; this one is within {margin:g}."
             cands.remove(alt)
             cands.insert(0, alt)
             best = alt
     ins, entry = inspections[best.key], entries[best.key]
-    lc = ins.license_class
-    modes, _ = license_modes(lc, policy)
+    unchanged_ok = _unchanged_ok(ins, policy)
     rating = f"LLM {best.llm_rating:g}/3, " if best.llm_rating is not None else ""
     evidence = (f"{best.key} fits {best.fit:.2f} ({rating}lexical {best.lexical:.2f}); "
-                f"license {ins.license_spdx or lc.value} from {ins.license_source}; "
+                f"license {ins.license_spdx or ins.license_class.value} from {ins.license_source}; "
                 f"{ins.stars:,} stars on {entry.repo}, risk {ins.risk_level}")
     risks = list(ins.risks)
     if ins.archived:
         risks.append("repo archived")
-    if Mode.COPY in modes or Mode.DEPEND in modes:
-        mode = "install" if best.fit >= strong else "adapt"
-    elif Mode.ADAPT in modes:
-        mode = "adapt"
-    else:
-        mode = "reference"
+    mode = _licensed_mode(ins, best.fit, strong, policy)
     note = ""
-    if mode in ("install", "adapt") and ins.needs_account and free_only:
+    if unchanged_ok and ins.needs_account and free_only:
         note = f" It needs an account or key ({', '.join(ins.needs_account)}), and the policy is free tools only."
         mode = "reference"
     if mode == "install":
@@ -656,8 +652,9 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
         reason = (f"Install, then edit the SKILL.md for this role: {evidence}."
                   + (" It is close but not exact." if best.fit < strong else ""))
     else:
-        reason = (f"Read it and write your own SKILL.md: {evidence}. "
-                  + ("Its license does not allow copying it into your setup." if not note else "") + note)
+        note = note or ("By Puzzle's license rules it may be used only unchanged, and it isn't close enough for that." if unchanged_ok
+                        else "Its license does not allow copying it into your setup.")
+        reason = f"Read it and write your own SKILL.md: {evidence}. {note}"
     consequence = ("; ".join(obligations(ins.license_spdx, Mode.COPY if mode != "reference" else Mode.REFERENCE))
                    if ins.license_spdx else "No license found: all rights reserved, so read only.")
     runner = next((m.key for m in cands[1:]), None)
@@ -667,9 +664,16 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
                          license_consequence=consequence, risks=risks)
 
 
-def _reusable(ins: SkillInspection, policy: dict) -> bool:
-    modes, _ = license_modes(ins.license_class, policy)
-    return any(m in modes for m in (Mode.COPY, Mode.ADAPT, Mode.DEPEND))
+def _unchanged_ok(ins: SkillInspection, policy: dict) -> bool:
+    """May it be used as it is? A weak-copyleft or unknown license allows that and no edited copy."""
+    return Mode.DEPEND in license_modes(ins.license_class, policy)[0]
+
+
+def _licensed_mode(ins: SkillInspection, fit: float, strong: float, policy: dict) -> str:
+    """install, adapt or reference: what the license allows for a skill that fits this well."""
+    if fit >= strong and _unchanged_ok(ins, policy):
+        return "install"
+    return "adapt" if Mode.ADAPT in license_modes(ins.license_class, policy)[0] else "reference"
 
 
 DRAFT_OF = "draft of "

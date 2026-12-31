@@ -176,6 +176,52 @@ def test_licensed_runner_up_beats_unlicensed_copy():
     assert d.pick == e2.key and d.mode == "install" and "no license that allows reuse" in d.reason
 
 
+WEAK = {"lc": LicenseClass.WEAK_COPYLEFT, "spdx": "MPL-2.0"}
+UNKNOWN = {"lc": LicenseClass.UNKNOWN, "spdx": "OFL-1.1"}
+
+
+@pytest.mark.parametrize("lic", [WEAK, UNKNOWN], ids=["mpl", "unknown"])
+def test_no_edited_copy_when_the_license_rules_only_allow_using_it_unchanged(lic):
+    d = decide_capability(CAP, *_setup(0.55, **lic), POLICY, SCFG)
+    assert d.mode == "reference" and d.install == []
+    assert "unchanged" in d.reason and "does not allow copying" not in d.reason
+    d = decide_capability(CAP, *_setup(0.9, **lic), POLICY, SCFG)  # close enough to use unchanged
+    assert d.mode == "install" and d.install
+    d = decide_capability(CAP, *_setup(0.55, accounts=["api key"], **lic), POLICY, SCFG)
+    assert d.mode == "reference" and "free tools only" in d.reason
+
+
+def _second(cm, ins, ent, fit, lc=LicenseClass.PERMISSIVE, spdx="MIT"):
+    """Adds a runner-up."""
+    e = SkillEntry(repo="w/dev-skills", path="tests-first", name="tests-first")
+    ins[e.key] = SkillInspection(key=e.key, repo=e.repo, path=e.path, skill_md="x", license_spdx=spdx, license_class=lc,
+                                 license_source="repo LICENSE")
+    ent[e.key] = e
+    cm.matches.append(SkillMatch(key=e.key, name=e.name, lexical=0.4, fit=fit))
+    return cm, ins, ent
+
+
+@pytest.mark.parametrize("lic", [WEAK, UNKNOWN], ids=["mpl", "unknown"])
+def test_a_close_editable_runner_up_beats_a_match_that_may_only_be_read(lic):
+    d = decide_capability(CAP, *_second(*_setup(0.6, **lic), fit=0.52), POLICY, SCFG)
+    assert d.pick == "w/dev-skills:tests-first" and d.mode == "adapt" and d.install
+    assert "o/skills:skills/tdd (0.60)" in d.reason and "unchanged" in d.reason and "no license" not in d.reason
+    # too far behind, or no better off itself: the top match stays
+    for runner in ({"fit": 0.45}, {"fit": 0.55, "lc": LicenseClass.WEAK_COPYLEFT, "spdx": "MPL-2.0"}):
+        d = decide_capability(CAP, *_second(*_setup(0.6, **lic), **runner), POLICY, SCFG)
+        assert d.pick == "o/skills:skills/tdd" and d.mode == "reference"
+    # a strong match is used unchanged, so there is nothing to swap for
+    d = decide_capability(CAP, *_second(*_setup(0.8, **lic), fit=0.75), POLICY, SCFG)
+    assert d.pick == "o/skills:skills/tdd" and d.mode == "install"
+
+
+def test_an_unlicensed_match_is_not_swapped_for_one_that_may_only_be_read_either():
+    d = decide_capability(CAP, *_second(*_setup(0.72, lc=LicenseClass.NONE, spdx=None), fit=0.65, **WEAK), POLICY, SCFG)
+    assert d.pick == "o/skills:skills/tdd" and d.mode == "reference"
+    d = decide_capability(CAP, *_second(*_setup(0.8, lc=LicenseClass.NONE, spdx=None), fit=0.72, **WEAK), POLICY, SCFG)
+    assert d.pick == "w/dev-skills:tests-first" and d.mode == "install" and "no license that allows reuse" in d.reason
+
+
 @pytest.mark.parametrize("claimed,text,spdx,cls", [
     ("MIT", OWNER + stored("MIT"), "MIT", LicenseClass.PERMISSIVE),
     (None, OWNER + stored("MIT"), "MIT", LicenseClass.PERMISSIVE),
