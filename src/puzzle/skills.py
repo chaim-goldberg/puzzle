@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import posixpath
 import re
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +113,8 @@ class SkillInspection(BaseModel):
     license_spdx: str | None = None
     license_source: str = ""
     license_class: LicenseClass = LicenseClass.UNKNOWN
+    bring: dict[str, str] = Field(default_factory=dict)  # license and NOTICE files outside the folder -> their name in the copy
+    license_by_hand: str = ""  # a license file outside the folder that the install steps can't copy
     stars: int = 0
     pushed_at: str | None = None
     archived: bool = False
@@ -512,9 +515,10 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     ins.stars, ins.pushed_at, ins.archived = repo.stars, repo.pushed_at, repo.archived
     branch = repo.default_branch or "main"
     if entry.repo not in trees:
-        tree, _ = ctx.gh.tree(entry.repo, branch)
-        trees[entry.repo] = (ctx.gh.head_sha(entry.repo, branch), tree)
+        sha = ctx.gh.head_sha(entry.repo, branch)
+        trees[entry.repo] = (sha, ctx.gh.tree(entry.repo, sha or branch)[0])
     ins.head_sha, tree = trees[entry.repo]
+    ref = ins.head_sha or branch  # what is read here is what the steps check out
     prefix = f"{entry.path}/" if entry.path else ""
     files = [t["path"][len(prefix):] for t in tree if t["type"] == "blob" and t["path"].startswith(prefix)]
     ins.files = sorted(files)[:200]
@@ -524,7 +528,7 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     text = None
     if skill_md:
         ins.skill_md = prefix + skill_md
-        text = ctx.gh.file_text(entry.repo, ins.skill_md, branch)
+        text = ctx.gh.file_text(entry.repo, ins.skill_md, ref)
         ins.frontmatter = {k: v for k, v in parse_frontmatter(text).items() if isinstance(v, (str, int, float, bool))}
     else:
         ins.errors.append("no SKILL.md found in this folder")
@@ -533,14 +537,16 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     # license: the skill folder's own LICENSE first, then the repo's (GitHub detection, then text)
     lic_files = [f for f in files if "/" not in f and re.match(r"(?i)^(licen[cs]e|copying)(\.\w+)?$", f)]
     if entry.path and lic_files:
-        spdx, conf, _ = read_license_text(ctx.gh.file_text(entry.repo, prefix + lic_files[0], branch) or "")
+        spdx, conf, _ = read_license_text(ctx.gh.file_text(entry.repo, prefix + lic_files[0], ref) or "")
         if spdx and spdx != "NOASSERTION":
             ins.license_spdx, ins.license_source = spdx, f"{prefix}{lic_files[0]} (text match {conf:.2f})"
         else:
             ins.license_spdx, ins.license_source = None, f"{prefix}{lic_files[0]} (unrecognised terms)"
             ins.license_class = LicenseClass.SOURCE_AVAILABLE
+    outside: list[str] = []
     if not ins.license_source:
         info = ctx.gh.license_info(entry.repo) or {}
+        outside = [info["path"]] if info.get("path") else []
         claimed, where = info.get("spdx"), f"repo {info.get('path')}"
         spdx, conf, why = read_license_text(info.get("text") or "", claimed)
         if spdx == "NOASSERTION":
@@ -557,6 +563,17 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
             ins.license_source = "no LICENSE file (README claims are not a license)"
     if ins.license_source and ins.license_class != LicenseClass.SOURCE_AVAILABLE:
         ins.license_class = classify_spdx(ins.license_spdx) if ins.license_spdx else LicenseClass.NONE
+    if entry.path:  # the steps copy this folder alone, so its terms and the repo's notices have to come along
+        blobs = [t["path"] for t in tree if t["type"] == "blob"]
+        ins.license_by_hand = next((p for p in outside if p not in blobs or not _safe_path(p)), "")
+        outside = [p for p in outside if p != ins.license_by_hand] + [p for p in blobs if re.fullmatch(r"(?i)notice(\.\w+)?", p)]
+        taken = {f.split("/")[0].lower() for f in files}  # a Mac takes NOTICE and notice for the same file
+        for p in outside:
+            name = posixpath.basename(p)
+            while name.lower() in taken:
+                name = f"repo-{name}"
+            taken.add(name.lower())
+            ins.bring[p] = name
     return ins
 
 
@@ -586,16 +603,26 @@ def inspect(ctx: Context, matches: list[CapabilityMatches], index: SkillIndex) -
 # ---------------------------------------------------------------------------
 
 
+_SAFE_PART = re.compile(r"[\w .,+@()-]+")
+
+
+def _safe_path(path: str) -> bool:
+    """A path from someone else's repo that may go into a command, quoted: plain names only, none of them . or .."""
+    return all(_SAFE_PART.fullmatch(part) and part not in (".", "..") for part in path.split("/"))
+
+
 def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
     name = re.sub(r"[^\w.-]+", "-", str(ins.frontmatter.get("name") or entry.name)).strip("-").lower()
     if ins.marketplace:
         return [f"/plugin marketplace add {entry.repo}",
                 f"/plugin install <the plugin that contains {entry.path or 'this skill'}>  "
                 f"(names are in {entry.repo}/.claude-plugin/marketplace.json)"]
-    src = f"/tmp/{name}-src/{entry.path}" if entry.path else f"/tmp/{name}-src"
-    sha = f" && git -C /tmp/{name}-src checkout {ins.head_sha[:12]}" if ins.head_sha else ""
-    return [f"git clone https://github.com/{entry.repo}.git /tmp/{name}-src{sha}",
-            f"cp -R {src} ~/.claude/skills/{name}   # keep its LICENSE file with it"]
+    clone, dest = f"/tmp/{name}-src", f"~/.claude/skills/{name}"
+    src = f"{clone}/{entry.path}" if entry.path else clone
+    sha = f" && git -C {clone} checkout {ins.head_sha[:12]}" if ins.head_sha else ""
+    # no comments in here: pasted into zsh, a Mac's shell, they become arguments
+    return [f"git clone https://github.com/{entry.repo}.git {clone}{sha}", f"cp -R {src} {dest}",
+            *(f"cp -n {shlex.quote(f'{clone}/{path}')} {dest}/{shlex.quote(as_name)}" for path, as_name in ins.bring.items())]
 
 
 def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[str, SkillInspection],
@@ -658,9 +685,11 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
     consequence = ("; ".join(obligations(ins.license_spdx, Mode.COPY if mode != "reference" else Mode.REFERENCE))
                    if ins.license_spdx else "No license found: all rights reserved, so read only.")
     runner = next((m.key for m in cands[1:]), None)
+    steps = install_steps(entry, ins) if mode in ("install", "adapt") else []
+    if steps and ins.license_by_hand and not ins.marketplace:
+        risks.append("the steps don't copy its license file: add it by hand")
     return SkillDecision(capability_id=cap.id, mode=mode, pick=best.key, runner_up=runner,
-                         reason=(reason + swap_note).strip(),
-                         install=install_steps(entry, ins) if mode in ("install", "adapt") else [],
+                         reason=(reason + swap_note).strip(), install=steps,
                          license_consequence=consequence, risks=risks)
 
 

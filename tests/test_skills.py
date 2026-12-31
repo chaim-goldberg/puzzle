@@ -1,5 +1,8 @@
 """puzzle skills: list parsing, frontmatter, risk scan and per-capability decisions (all offline)."""
 
+import os
+import shlex
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -238,3 +241,102 @@ def test_a_skills_license_is_read_even_when_github_names_it(claimed, text, spdx,
                          license_info=lambda n: {"spdx": claimed, "path": "LICENSE", "text": text})
     ins = inspect_skill(SimpleNamespace(gh=gh), SkillEntry(repo="a/x", name="x"), {})
     assert (ins.license_spdx, ins.license_class) == (spdx, cls), ins.license_source
+
+
+# --- install steps: the license travels along ----------------------------------
+
+SHA = "5" * 40
+MIT_TEXT = OWNER + stored("MIT")
+
+
+def _repo(files, *, license_path="LICENSE", later=None, sha=SHA):
+    """A stand-in for GitHub: `files` is the repo at the pinned commit, `later` what the branch holds by now."""
+    def at(ref):
+        return files if ref == (sha or "main") else (later or {})
+
+    info = {"spdx": "MIT", "path": license_path, "text": MIT_TEXT} if license_path else None
+    return SimpleNamespace(gh=SimpleNamespace(
+        get_repo=lambda n: Repo(id=1, full_name=n, default_branch="main"), head_sha=lambda n, b: sha,
+        tree=lambda n, ref: ([{"path": p, "type": "blob"} for p in at(ref)], False),
+        file_text=lambda n, p, ref: at(ref).get(p), license_info=lambda n: info))
+
+
+SKILL = {"skills/tdd/SKILL.md": "---\nname: tdd\n---\nWrite the test first."}
+
+
+def _steps(files, path="skills/tdd", **kw):
+    e = SkillEntry(repo="o/skills", path=path, name="tdd")
+    ins = inspect_skill(_repo(files, **kw), e, {})
+    return install_steps(e, ins), ins, e
+
+
+def _installed(tmp_path, files, steps):
+    """Runs the copy steps on a stand-in clone with a throwaway home. Returns {file: text} of the installed skill."""
+    clone, home = tmp_path / "tdd-src", tmp_path / "home"
+    for p, text in files.items():
+        (clone / p).parent.mkdir(parents=True, exist_ok=True)
+        (clone / p).write_text(text)
+    (home / ".claude" / "skills").mkdir(parents=True)
+    for step in steps[1:]:
+        assert "/tmp/tdd-src/" in step
+        subprocess.run(["/bin/sh", "-c", step.replace("/tmp/", f"{tmp_path}/")], check=True, cwd=tmp_path,
+                       env={"HOME": str(home), "PATH": os.defpath})
+    root = home / ".claude" / "skills"
+    assert [p.name for p in root.iterdir()] == ["tdd"]
+    return {str(p.relative_to(root / "tdd")): p.read_text() for p in root.rglob("*") if p.is_file()}
+
+
+def test_a_license_and_notice_at_the_repo_root_travel_along(tmp_path):
+    files = {**SKILL, "LICENSE.md": "the terms", "NOTICE": "the notice", "README.md": "hi", "docs/NOTICE": "other"}
+    steps, _, _ = _steps(files, license_path="LICENSE.md")
+    got = _installed(tmp_path, files, steps)
+    assert got == {"SKILL.md": SKILL["skills/tdd/SKILL.md"], "LICENSE.md": "the terms", "NOTICE": "the notice"}
+
+
+def test_a_file_of_the_skills_own_is_never_overwritten(tmp_path):
+    files = {**SKILL, "skills/tdd/notice": "its own notice", "skills/tdd/UNLICENSE": "its own file", "skills/tdd/repo-UNLICENSE": "too",
+             "UNLICENSE": "the terms", "NOTICE": "the notice"}
+    steps, _, _ = _steps(files, license_path="UNLICENSE")
+    got = _installed(tmp_path, files, steps)
+    assert got == {"SKILL.md": SKILL["skills/tdd/SKILL.md"], "notice": "its own notice", "UNLICENSE": "its own file",
+                   "repo-UNLICENSE": "too", "repo-repo-UNLICENSE": "the terms", "repo-NOTICE": "the notice"}
+
+
+def test_a_skill_with_its_own_license_does_not_get_the_repos(tmp_path):
+    files = {**SKILL, "skills/tdd/LICENSE.txt": MIT_TEXT, "LICENSE": "other terms", "NOTICE.txt": "the notice"}
+    steps, ins, _ = _steps(files)
+    assert ins.license_source.startswith("skills/tdd/LICENSE.txt")
+    assert set(_installed(tmp_path, files, steps)) == {"SKILL.md", "LICENSE.txt", "NOTICE.txt"}
+
+
+def test_a_whole_repo_skill_already_has_its_license():
+    steps, _, _ = _steps({"SKILL.md": "x", "LICENSE": "the terms", "NOTICE": "n"}, path="")
+    assert len(steps) == 2
+
+
+def test_the_names_come_from_the_pinned_commit(tmp_path):
+    then, now = {**SKILL, "LICENSE": "a", "NOTICE": "b"}, {**SKILL, "LICENSE": "a", "NOTICE.md": "c"}
+    steps, ins, _ = _steps(then, later=now)
+    assert SHA[:12] in steps[0] and set(_installed(tmp_path, then, steps)) == {"SKILL.md", "LICENSE", "NOTICE"}
+    # no commit to pin: the clone is the branch as it is, and so are the names
+    steps, ins, _ = _steps(then, sha=None)
+    assert "checkout" not in steps[0] and any(s.endswith("/LICENSE") for s in steps)
+
+
+@pytest.mark.parametrize("path", ["LICENSE", "LICENSE-$(touch x)"])
+def test_a_license_file_the_steps_cannot_copy_is_said(path):
+    files = {**SKILL, **({path: "x"} if "$" in path else {"LICENSE.md": "renamed"})}
+    steps, ins, e = _steps(files, license_path=path)
+    assert len(steps) == 2 and "touch" not in " ".join(steps)
+    cm = CapabilityMatches(capability_id="tdd", matches=[SkillMatch(key=e.key, name="tdd", lexical=0.5, fit=0.9)])
+    d = decide_capability(CAP, cm, {e.key: ins}, {e.key: e}, POLICY, SCFG)
+    assert d.mode == "install" and any("license" in r and "by hand" in r for r in d.risks)
+    ins.marketplace = True  # a plugin is not copied by these steps
+    assert not decide_capability(CAP, cm, {e.key: ins}, {e.key: e}, POLICY, SCFG).risks
+
+
+def test_the_steps_hold_no_comment():
+    """zsh, the shell on a Mac, takes a comment typed after a command as more arguments: cp then fails."""
+    steps, _, _ = _steps({**SKILL, "LICENSE": "x"})
+    assert all("#" not in s for s in steps)
+    assert shlex.split(steps[1]) == ["cp", "-R", "/tmp/tdd-src/skills/tdd", "~/.claude/skills/tdd"]
