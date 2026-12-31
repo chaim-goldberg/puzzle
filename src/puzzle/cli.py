@@ -377,12 +377,12 @@ def db_calls(tag: str | None = None):
 @db_app.command("export")
 def db_export(table: str, fmt: str = typer.Option("csv", help="csv | json"),
               out: Path | None = typer.Option(None)):
-    """Export a table (repos, repo_names, documents, facts, api_calls) to CSV or JSON."""
+    """Export a table (repos, repo_names, documents, facts, api_calls) to CSV or JSON. Only repos known to be public."""
     ctx = ctx_from_state()
     try:
         out = out or PROJECT_ROOT / "data" / "export" / f"{table}.{fmt}"
-        n = ctx.db.export(table, fmt, out)
-        console.print(f"wrote {n} rows to {out}")
+        n, left_out = ctx.db.export(table, fmt, out)
+        console.print(f"wrote {n} rows to {out}" + (f"; left out {left_out} about repos not known to be public" if left_out else ""))
     finally:
         ctx.close()
 

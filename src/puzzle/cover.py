@@ -4,8 +4,8 @@ Maximizes the total value of the choices minus the cost of each distinct repo us
 problem). A repo that fits one piece only is settled at once; branch and bound decides which of the shared
 repos to use.
 
-Meant for plans: 30 pieces and 10 shared repos take hundredths of a second. The worst case is exponential, and
-a random 30 x 30 case takes about a second.
+Meant for plans: 30 pieces and 10 shared repos take hundredths of a second. The worst case is exponential, so a
+caller sets `max_steps`. Steps are counted, not seconds: the same plan ends the same way on every computer.
 """
 
 from __future__ import annotations
@@ -16,7 +16,12 @@ from collections.abc import Mapping
 _EPS = 1e-9
 
 
-def solve_cover(value: Mapping[str, Mapping[str, float]], cost: Mapping[str, float]) -> dict[str, str]:
+class TooManyChoices(ValueError):
+    """The best combination was not found within `max_steps`."""
+
+
+def solve_cover(value: Mapping[str, Mapping[str, float]], cost: Mapping[str, float],
+                max_steps: int | None = None) -> dict[str, str]:
     """`value[piece][repo]` is how well a repo does a piece. Returns piece -> repo.
 
     Every piece with an option gets one, even at a loss. On equal totals the better fit wins (saving a
@@ -45,10 +50,13 @@ def solve_cover(value: Mapping[str, Mapping[str, float]], cost: Mapping[str, flo
                 best = (v - cost[r], v, r)
         alone.append(best)
 
-    best_score, best_used = (-math.inf, -math.inf), frozenset()
+    best_score, best_used, steps = (-math.inf, -math.inf), frozenset(), 0
 
     def search(k: int, net: list[float], fit: list[float], spent: float, used: frozenset[str]) -> None:
-        nonlocal best_score, best_used
+        nonlocal best_score, best_used, steps
+        steps += len(net) + sum(len(fits[r]) for r in shared[k:])  # what the rest of this call looks at
+        if max_steps is not None and steps > max_steps:
+            raise TooManyChoices(f"no answer within {max_steps} steps")
         now = sum(net) - spent
         score = (now, sum(fit))
         if score[0] > best_score[0] + _EPS or (score[0] > best_score[0] - _EPS and score[1] > best_score[1] + _EPS):

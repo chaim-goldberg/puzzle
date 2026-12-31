@@ -1,4 +1,5 @@
 {
+  "note": "Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.",
   "decisions": [
     {
       "piece_id": "1a",
@@ -7,7 +8,7 @@
       "pick_repo_id": 1211139949,
       "runner_up": "ahmedkhaleel2004/gitdiagram",
       "runner_up_repo_id": 903700733,
-      "reason": "archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project, and it is published as npm @tt-a1i/archify-dsh. gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.",
+      "reason": "archify has the best fit (0.85). Its README lists story walkthroughs with 1080p video and diagram generation from codebases, which matches the piece. It is also healthy: pushed today, 114 contributors, a release 10 days ago, and issues closed in about 4 days. The Apache-2.0 license is permissive and compatible with the MIT project (part removed by Puzzle). gitdiagram fits less well (0.72) and is a hosted web app with workers, so it suits reference better than a drop-in dependency.",
       "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
       "risks": [
         "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.",
@@ -65,7 +66,7 @@
         "The repo is a large monorepo (about 84 MB) and its scope is wider than this piece, so we should depend on only the driver or SDK we need.",
         "Its focus is moving toward the Cua Spaces product, which could shift the API.",
         "agent-desktop is a lighter, accessibility-based alternative if cua proves too heavy.",
-        "pypi package `cua-workspace` is not published, so it can't be installed"
+        "its pypi package is not published, so it can't be installed"
       ],
       "install_hint": null,
       "install_note": null,
@@ -89,7 +90,7 @@
         },
         {
           "rule": "verify: unpublished package",
-          "effect": "pypi package `cua-workspace` is not published, so it can't be installed -> adapt"
+          "effect": "its pypi package is not published, so it can't be installed -> adapt"
         }
       ],
       "allowed_modes": [
@@ -157,7 +158,7 @@
       "pick_repo_id": 12052630,
       "runner_up": "remotion-dev/remotion",
       "runner_up_repo_id": 274495425,
-      "reason": "MoviePy does the whole job directly: its README lists concatenation and title insertion, and its fit is 0.79 (LLM 3/3). It has a clear MIT license (0.99 confidence), 813 PyPI dependents and 15k stars, so installing it is the cheapest trustworthy route. Remotion fits slightly better (0.82), but its license came back as NOASSERTION with a license-unclear flag. Its LICENSE.md is likely a custom license rather than true MIT-0, which is a risk for a public MIT project. It also pulls in a heavy React and Chromium toolchain for a small scripted-video task.",
+      "reason": "MoviePy does the whole job directly: its README lists concatenation and title insertion, and its fit is 0.79 (LLM 3/3). It has a clear MIT license (0.99 confidence), 813 PyPI dependents and 15k stars (part removed by Puzzle). Remotion fits slightly better (0.82), but its license came back as NOASSERTION with a license-unclear flag. Its LICENSE.md is likely a custom license rather than true MIT-0, which is a risk for a public MIT project. It also pulls in a heavy React and Chromium toolchain for a small scripted-video task.",
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [
         "MoviePy last push was 112 days ago and issues close slowly (median about 641 days)",
@@ -175,7 +176,7 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "remotion-dev/remotion is permissive -> allowed: depend, copy, adapt, reference"
+          "effect": "remotion-dev/remotion is unknown -> allowed: depend, reference"
         },
         {
           "rule": "3 size class",
@@ -202,12 +203,14 @@
       "pick_repo_id": 1353407,
       "runner_up": "beetbox/beets",
       "runner_up_repo_id": 827590,
-      "reason": "python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. The read step identifies its license as BSD-2-Clause (permissive, 0.99 confidence), so the NOASSERTION flag looks like a tooling artifact, and it is compatible with an MIT public project. At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.",
-      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "reason": "python-musicbrainzngs is a dedicated MusicBrainz /ws/2 binding (fit 0.79, LLM 3/3) and is published on PyPI as musicbrainzngs. [Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.] At about 85 KB it is too big to copy sensibly. It is stale (last push 928 days ago) but the API is stable and the library is finished. beets is a full music manager that only uses MusicBrainz as one component, so it is a poor fit, and it has open vulnerabilities.",
+      "license_consequence": "NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.",
       "risks": [
         "Below the star floor for its size class: niche, verify quality by reading it.",
         "No recent pushes: may be unmaintained; check open issues before relying on it.",
+        "License not identified by tools (NOASSERTION): confirm it by hand before distributing.",
         "License findings disagree (BSD-2-Clause, NOASSERTION): check per-file headers.",
+        "Package `musicbrainzngs` is unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing (look-alike packages).",
         "Stale: last push 928 days ago, so new MusicBrainz API changes may not be supported",
         "No GitHub releases, and the license was flagged NOASSERTION by tooling (the read step found BSD-2-Clause)",
         "Rate limiting and the required user agent must be handled by the caller",
@@ -223,7 +226,7 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "alastair/python-musicbrainzngs is permissive -> allowed: depend, copy, adapt, reference"
+          "effect": "alastair/python-musicbrainzngs is unknown -> allowed: depend, reference"
         },
         {
           "rule": "3 size class",
@@ -236,8 +239,6 @@
       ],
       "allowed_modes": [
         "depend",
-        "copy",
-        "adapt",
         "reference",
         "build"
       ],
@@ -434,12 +435,12 @@
       "pick_repo_id": 827590,
       "runner_up": "metabrainz/picard",
       "runner_up_repo_id": 2218679,
-      "reason": "The piece is a reference design: its stated goal is to learn import, matching-confidence and plugin design before building our own, so installing a package doesn't do the job. beetbox/beets fits best (fit 0.93, MIT, pushed 2 days ago, 821 contributors, 16k stars). Its README shows a similarity-scored import flow, and beetsplug/musicbrainz.py shows its plugin and MusicBrainz structure. Picard is a useful second source on album-oriented matching, but it is GPL-2.0, so reference is its only allowed mode.",
+      "reason": "The piece is a reference design: its stated goal is to learn import, matching-confidence and plugin design before building our own (part removed by Puzzle). beetbox/beets fits best (fit 0.93, MIT, pushed 2 days ago, 821 contributors, 16k stars). Its README shows a similarity-scored import flow, and beetsplug/musicbrainz.py shows its plugin and MusicBrainz structure. Picard is a useful second source on album-oriented matching, but it is GPL-2.0, so reference is its only allowed mode.",
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
       "risks": [
         "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
         "The rules suggested depend, but depending on beets would not teach the design we want to learn.",
-        "beets has a published XSS advisory (CVE-2026-42052), which matters only if we install it or run its web plugin.",
+        "beets has a published XSS advisory (CVE-2026-42052) (part removed by Puzzle).",
         "beets is large (about 1.7 MB of source), so the reading needs to stay focused on the importer, autotagger matching and plugin system.",
         "Reading GPL code from Picard is fine for learning, but we must not copy it."
       ],
@@ -576,10 +577,11 @@
       "pick_repo_id": 274782,
       "runner_up": "chengffei/uptick",
       "runner_up_repo_id": 1439400544,
-      "reason": "Sparkle is the standard macOS update framework for apps shipped outside the App Store. It has fit 0.90, 10,065 stars, 236 contributors, a push today and a release 2d ago, and it ships SwiftPM support, appcast generation and EdDSA signing tools. It does the whole job, so depending on it beats copying from a 1.5 MB mixed ObjC/C codebase. The license reads as BSD-2-Clause (permissive) from the license file, though the API reports NOASSERTION, so check LICENSE by hand. Uptick is a GPL-3.0 app rather than a library, and WinSparkle targets Windows.",
-      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "reason": "Sparkle is the standard macOS update framework for apps shipped outside the App Store. It has fit 0.90, 10,065 stars, 236 contributors, a push today and a release 2d ago, and it ships SwiftPM support, appcast generation and EdDSA signing tools. It does the whole job, so depending on it beats copying from a 1.5 MB mixed ObjC/C codebase. [Corrected 2026-12-29: the license file is not plain BSD-2-Clause, so the license is unconfirmed; check it by hand.] Uptick is a GPL-3.0 app rather than a library, and WinSparkle targets Windows.",
+      "license_consequence": "NOASSERTION (unknown; project license MIT, public). License not identified by tools (NOASSERTION): check by hand before copying; depend or reference meanwhile. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Confirm the license by hand (or with scancode) before distributing.",
       "risks": [
-        "License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers.",
+        "License not identified by tools (NOASSERTION): confirm it by hand before distributing.",
+        "License findings disagree (NOASSERTION, Zlib): check per-file headers.",
         "License detected as NOASSERTION by the API; the license-file match says BSD-2-Clause at only 0.6 confidence. Sparkle's LICENSE also bundles third-party notices, so verify by hand.",
         "OpenSSF scorecard is low (3.8/10).",
         "Requires correct EdDSA key and appcast setup, and sandboxed apps need extra configuration.",
@@ -595,7 +597,7 @@
         },
         {
           "rule": "2 license x policy",
-          "effect": "sparkle-project/Sparkle is permissive -> allowed: depend, copy, adapt, reference"
+          "effect": "sparkle-project/Sparkle is unknown -> allowed: depend, reference"
         },
         {
           "rule": "3 size class",
@@ -608,8 +610,6 @@
       ],
       "allowed_modes": [
         "depend",
-        "copy",
-        "adapt",
         "reference",
         "build"
       ],
@@ -622,7 +622,7 @@
       "pick_repo_id": 262082775,
       "runner_up": "soffes/HotKey",
       "runner_up_repo_id": 97940973,
-      "reason": "sindresorhus/KeyboardShortcuts does the whole job: user-customizable global shortcuts with a recorder UI (SwiftUI and Cocoa), persistence, and conflict handling. It is MIT, installs through Swift Package Manager, and is sandboxed and Mac App Store compatible. Fit is 0.94 and health is good (36 contributors, last push 95 days ago, release 3.1.0), and no flags or vulnerabilities were found. HotKey only registers hotkeys and has no user-facing recorder, and it is stale. KeyboardCowboy is a full app with an unclear license, so it is not a fit as a dependency.",
+      "reason": "sindresorhus/KeyboardShortcuts does the whole job: user-customizable global shortcuts with a recorder UI (SwiftUI and Cocoa), persistence, and conflict handling. It is MIT (part removed by Puzzle). Fit is 0.94 and health is good (36 contributors, last push 95 days ago, release 3.1.0), and no flags or vulnerabilities were found. HotKey only registers hotkeys and has no user-facing recorder, and it is stale. KeyboardCowboy is a full app with an unclear license, so it is not a fit as a dependency.",
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
       "risks": [
         "OpenSSF scorecard is low (3.5/10)",
@@ -667,7 +667,7 @@
       "pick_repo_id": 1451077694,
       "runner_up": "kirtan-shah/nowplaying-cli",
       "runner_up_repo_id": 596442217,
-      "reason": "Needle is MIT-licensed Swift that reads the system Now Playing feed, which includes Apple Music. It does this through a small Objective-C MediaRemote bridge (Bridge/NeedleBridge.m) and a NowPlaying.swift decoder, so it fits the piece closely (fit 0.88) and is actively maintained (last push 4 days ago). The repo is about 194 KB of widget and UI code, well over the 60 KB copy limit, and it has only 5 stars. Copying or adapting a small part would be hard to maintain, so I'd use it as a reference for the MediaRemote approach and write our own code. nowplaying-cli is GPL-3.0, so it is reference-only, and no installable package turned up.",
+      "reason": "Needle is MIT-licensed Swift that reads the system Now Playing feed, which includes Apple Music. It does this through a small Objective-C MediaRemote bridge (Bridge/NeedleBridge.m) and a NowPlaying.swift decoder, so it fits the piece closely (fit 0.88) and is actively maintained (last push 4 days ago). The repo is about 194 KB of widget and UI code, well over the 60 KB copy limit, and it has only 5 stars. Copying or adapting a small part would be hard to maintain, so I'd use it as a reference for the MediaRemote approach and write our own code. nowplaying-cli is GPL-3.0, so it is reference-only (part removed by Puzzle).",
       "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
       "risks": [
         "Below the star floor for its size class: niche, verify quality by reading it.",
@@ -716,6 +716,7 @@
   "stats": {
     "search_calls": 0,
     "code_search_calls": 0,
+    "failed_searches": 0,
     "core_calls": 0,
     "other_calls": 0,
     "cached_calls": 0,

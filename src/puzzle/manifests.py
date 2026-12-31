@@ -26,7 +26,6 @@ MANIFEST_FILES = {
 }
 
 # OSV ecosystem names (https://ossf.github.io/osv-schema/#affectedpackage-field)
-OSV_ECOSYSTEM = {"pypi": "PyPI", "npm": "npm", "cargo": "crates.io", "go": "Go", "swiftpm": "SwiftURL"}
 
 
 def is_manifest_path(path: str) -> bool:
@@ -226,7 +225,8 @@ def manifest_license(manifests: list[Manifest]) -> tuple[str | None, Manifest | 
 # (ASSEMBLY.md: `uv add <name>`), so each must match its registry's name grammar exactly.
 _NAME_RULES = {
     "pypi": re.compile(r"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$"),  # PEP 508 name
-    "npm": re.compile(r"^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$"),
+    # capitals: banned for new names, but old ones such as JSONStream still install
+    "npm": re.compile(r"^(@[a-z0-9-~][a-z0-9-._~]*/)?[A-Za-z0-9-~][A-Za-z0-9-._~]*$"),
     "cargo": re.compile(r"^[A-Za-z0-9_-]+$"),
     # Go module path: host with a dot, then path elements; no shell metacharacters
     "go": re.compile(r"^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(/[A-Za-z0-9_.-]+)+$"),

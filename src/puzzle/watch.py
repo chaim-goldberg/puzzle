@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import re
 import statistics
+import time
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
@@ -247,6 +248,9 @@ def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
         return {"status": status}
     if not isinstance(data, dict) or data.get("id") != repo.repo_id:
         raise _NoAnswer("an answer about another repo")
+    if data.get("private"):  # the user's login can open it, everyone else gets a 404 (decision 76)
+        ctx.db.hide_repo(repo.repo_id)
+        return {"status": 404}
     facts = {metric: data[k] for k, (metric, kind) in _FIELDS.items() if isinstance(data.get(k), kind)}
     if _is_date(data.get("pushed_at")):
         facts["pushed_at"] = data["pushed_at"]
@@ -255,7 +259,7 @@ def _repo_facts(ctx: Context, repo: Tracked) -> dict[str, Any]:
         facts["license"] = None if lic is None else str(lic.get("spdx_id") or "NOASSERTION")
     if facts.keys() >= {"name", "stars", "license", "archived"}:
         try:
-            ctx.db.upsert_repo(trim_repo(data, "github:repo"))
+            ctx.db.upsert_repo(trim_repo(data, "github:repo", time.time()))
         except _UNREADABLE:
             raise _NoAnswer("an answer we can't read") from None
     return {"status": 200} | facts
@@ -266,7 +270,7 @@ def _names_taken(ctx: Context, repo: Tracked, current: str | None) -> dict[str, 
     Costs a call per such name, so nothing for a repo that is still there under its first name."""
     old = [n for n in _known_names(ctx.db, repo.repo_id) if n.lower() != (current or "").lower()]
     answers = [(n, _ask(ctx, f"/repos/{n}", *GONE)[1]) for n in old]
-    taken = [n for n, d in answers if isinstance(d, dict) and d.get("id") not in (None, repo.repo_id)]
+    taken = [n for n, d in answers if isinstance(d, dict) and d.get("id") not in (None, repo.repo_id) and not d.get("private")]
     return {"names_taken": " ".join(taken) or None} if old else {}
 
 

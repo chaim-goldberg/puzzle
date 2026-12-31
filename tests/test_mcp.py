@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 
@@ -25,7 +26,6 @@ from puzzle.mcp_server import INSTRUCTIONS, build_server  # noqa: E402
 @pytest.fixture
 def make(synth_ctx):
     """Opens the synthetic context for each call. The server closes what it opened; the fixture's must outlive that."""
-    synth_ctx.cfg["external"]["osv"] = False
     synth_ctx.cfg["search"]["awesome_lists"] = {"any": []}
 
     def open_ctx():
@@ -123,3 +123,11 @@ def test_without_the_extra_it_says_how_to_get_it(monkeypatch):
     monkeypatch.setitem(sys.modules, "mcp.server.mcpserver", None)
     r = CliRunner().invoke(app, ["mcp"])
     assert r.exit_code == 1 and r.stdout == "" and "--extra mcp" in r.stderr
+
+
+def test_a_store_that_cannot_be_opened_is_said_plainly():
+    def make():
+        raise sqlite3.DatabaseError("file is not a database: /Users/someone")
+
+    _, (r,) = talk(make, ("check_repo", {"repo": "a/b"}))
+    assert r.is_error and "store" in r.content[0].text and "someone" not in r.content[0].text

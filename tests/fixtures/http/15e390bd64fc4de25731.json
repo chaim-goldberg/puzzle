@@ -1,0 +1,8 @@
+{
+ "key": "GET https://api.deps.dev/v3/systems/NPM/packages/%40antv%2Fg6/versions/5.1.1",
+ "status": 200,
+ "headers": {
+  "content-type": "application/json; charset=utf-8"
+ },
+ "body": "{\"versionKey\":{\"system\":\"NPM\",\"name\":\"@antv/g6\",\"version\":\"5.1.1\"},\"publishedAt\":\"2026-05-08T10:44:58Z\",\"isDefault\":true,\"isDeprecated\":false,\"deprecatedReason\":\"\",\"licenses\":[\"MIT\"],\"advisoryKeys\":[],\"links\":[{\"label\":\"HOMEPAGE\",\"url\":\"https://g6.antv.antgroup.com/\"},{\"label\":\"ISSUE_TRACKER\",\"url\":\"https://github.com/antvis/g6/issues\"},{\"label\":\"ORIGIN\",\"url\":\"https://registry.npmjs.org/@antv%2Fg6/5.1.1\"},{\"label\":\"SOURCE_REPO\",\"url\":\"git+https://github.com/antvis/g6.git\"}],\"slsaProvenances\":[],\"attestations\":[],\"registries\":[\"https://registry.npmjs.org/\"],\"relatedProjects\":[{\"projectKey\":{\"id\":\"github.com/antvis/g6\"},\"relationProvenance\":\"UNVERIFIED_METADATA\",\"relationType\":\"ISSUE_TRACKER\"},{\"projectKey\":{\"id\":\"github.com/antvis/g6\"},\"relationProvenance\":\"UNVERIFIED_METADATA\",\"relationType\":\"SOURCE_REPO\"}]}"
+}

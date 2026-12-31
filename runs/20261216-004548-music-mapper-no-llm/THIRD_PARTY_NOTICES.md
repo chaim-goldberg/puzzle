@@ -768,7 +768,7 @@ SOFTWARE.
 - **Source:** [sparkle-project/Sparkle](https://github.com/sparkle-project/Sparkle) (repo id 274782)
 - **Use:** depend · package `swiftpm:https://github.com/sparkle-project/Sparkle`
 - **Commit:** `47be06c373efdab53f7a6325c1a936d0c5b0976e`
-- **License:** BSD-2-Clause (established by license-file-match)
+- **License:** NOASSERTION (established by license-file-match)
 - **Per-file licenses:** `Vendor/ed25519-sparkle/license.txt` Zlib
 - **Copyright:**
   - Copyright (c) 2006-2013 Andy Matuschak.

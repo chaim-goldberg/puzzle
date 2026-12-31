@@ -6,6 +6,7 @@ Context with an in-memory/temp DB, the recorded transport and the fixture LLM.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -27,9 +28,11 @@ class Context:
     root: Path = field(default=PROJECT_ROOT)
     llm_log: LLMLog = field(default_factory=LLMLog)  # the current stage's calls; each stage starts a new one
 
-    def ask(self, prompt: str, schema: dict, *, about: str | None = None, **kw: Any) -> dict:
+    def ask(self, prompt: str, schema: dict, *, about: str | None = None,
+            check: Callable[[dict], str] | None = None, **kw: Any) -> dict:
         """How stages call the LLM. Every call is logged under the piece it is `about`, and a failure is raised
-        as LLMUnavailable with a reason that is safe to save."""
+        as LLMUnavailable with a reason that is safe to save. `check` says what is wrong with an answer, if anything:
+        that is a failure too, and the answer is not kept in the cache."""
         log = self.llm_log
         with log.lock:
             log.asked += 1
@@ -37,6 +40,10 @@ class Context:
             out = self.llm.complete_json(prompt, schema, **kw)
             if not isinstance(out, dict):
                 raise LLMUnavailable(f"the answer was not a JSON object: {out!r}")
+            if check and (wrong := check(out)):
+                if forget := getattr(self.llm, "forget", None):
+                    forget(prompt, schema, system=kw.get("system"), model=kw.get("model"))
+                raise LLMUnavailable(wrong)
         except Exception as e:
             why = clean_error(e if isinstance(e, LLMUnavailable) else f"{type(e).__name__}: {e}")
             with log.lock:

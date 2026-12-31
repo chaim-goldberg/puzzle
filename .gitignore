@@ -15,6 +15,7 @@ dist/
 # never published: team brief, held-out exam, personal notes, raw datasets
 private/
 data/raw/
+data/export/
 
 # agent worktrees
 .claude/worktrees/

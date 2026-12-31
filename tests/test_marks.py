@@ -103,8 +103,8 @@ def test_a_mark_on_an_answer_that_changed_says_so(desk):
     desk.export("r1")
     desk.export("r1")
     row = desk.rows()[0]
-    assert (row["repo"], row["mark"]) == ("o/new", "right")
-    assert row["note"] == "[marked when Puzzle said: depend o/lib]"
+    assert (row["repo"], row["mark"]) == ("o/new", "")
+    assert row["note"] == "[was marked right when Puzzle said: depend o/lib]", "once, not once per export"
 
 
 @pytest.mark.parametrize("text", ["=HYPERLINK(\"http://x\")", "+1+1", "-2", "@SUM(A1)", "\t=1+1", " =1+1"])

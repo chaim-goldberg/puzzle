@@ -7,7 +7,8 @@ runs/<run-id>/
   search.json           SearchResult    (search)
   scores.json           ScoreResult     (score)
   reads.json            ReadResult      (read)
-  decisions.json        DecisionResult  (decide)
+  decisions.json        DecisionResult  (decide; verify and merge change it)
+  merge.json            MergeResult     (merge; counts only while decisions.json names it)
   puzzle-ledger.json    Ledger          (ledger)
   THIRD_PARTY_NOTICES.md, REPORT.md, ASSEMBLY.md, board.html   (report)
 """
@@ -36,8 +37,9 @@ from .models import (
     SearchResult,
     VerifyResult,
 )
+from .prose import Prose, plan_text, repo_names
 
-T = TypeVar("T", bound=BaseModel)
+M = TypeVar("M", bound=BaseModel)
 
 STAGE_FILES: dict[str, tuple[str, type[BaseModel]]] = {
     "pieces": ("pieces.json", PieceSet),
@@ -93,10 +95,21 @@ class RunStore:
     def has(self, stage: str) -> bool:
         return (self.dir / STAGE_FILES[stage][0]).exists()
 
+    def readable(self, obj: M) -> M:
+        """`obj` without install commands in text by a model, a registry or a repo's owner. Everything a run
+        folder takes in or gives out goes through here, so an old or hand-edited file is no way round. The
+        user's plan passes as it is, and what was cleaned once stays the same."""
+        from .identity import prose_for
+
+        reads = obj if isinstance(obj, ReadResult) else self._raw("read") if self.has("read") else ReadResult(reports=[])
+        decisions = obj if isinstance(obj, DecisionResult) else self._raw("decide") if self.has("decide") else DecisionResult(decisions=[])
+        pieces = obj if isinstance(obj, PieceSet) else self._raw("pieces") if self.has("pieces") else PieceSet(plan_title="", pieces=[])
+        languages = {p.id: p.language for p in pieces.pieces}  # type: ignore[attr-defined]
+        return prose_for(reads.reports, decisions.decisions, languages, repo_names(obj), plan_text(pieces)).clean(obj)  # type: ignore[attr-defined]
+
     def save(self, stage: str, obj: BaseModel, stats: CallStats | None = None) -> Path:
         fname, _ = STAGE_FILES[stage]
-        path = self.dir / fname
-        path.write_text(obj.model_dump_json(indent=2))
+        path = self.write_text(fname, self.readable(obj).model_dump_json(indent=2))
         meta = self.meta()
         if stage not in meta.stages_done:
             meta.stages_done.append(stage)
@@ -105,24 +118,38 @@ class RunStore:
         self.save_meta(meta)
         return path
 
-    def load(self, stage: str) -> BaseModel:
+    def _raw(self, stage: str) -> BaseModel:
         fname, model = STAGE_FILES[stage]
         return model.model_validate_json((self.dir / fname).read_text())
+
+    def load(self, stage: str) -> BaseModel:
+        return self.readable(self._raw(stage))
 
     def meta(self) -> RunMeta:
         p = self.dir / "run.json"
         if p.exists():
-            return RunMeta.model_validate_json(p.read_text())
+            return Prose().clean(RunMeta.model_validate_json(p.read_text()))
         return RunMeta(run_id=self.dir.name, plan_title=self.dir.name)
 
     def save_meta(self, meta: RunMeta) -> None:
         self.dir.mkdir(parents=True, exist_ok=True)
-        (self.dir / "run.json").write_text(meta.model_dump_json(indent=2))
+        self.write_text("run.json", Prose().clean(meta).model_dump_json(indent=2))
 
     def write_text(self, name: str, text: str) -> Path:
+        """A run cut off here leaves the old file, never half of the new one."""
         p = self.dir / name
-        p.write_text(text)
+        half = self.dir / f"{name}.part"
+        half.write_text(text)
+        half.replace(p)
         return p
+
+    def merge(self) -> MergeResult | None:
+        """The merge that decisions.json went through. A run cut off between two writes can leave a merge.json about
+        other decisions: that one doesn't count."""
+        if not self.has("merge") or not self.has("decide"):
+            return None
+        result: MergeResult = self.load("merge")  # type: ignore[assignment]
+        return result if result.id == self._raw("decide").merge else None  # type: ignore[attr-defined]
 
 
 def latest_run(runs_root: Path) -> RunStore | None:

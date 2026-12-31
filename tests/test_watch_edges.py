@@ -935,3 +935,34 @@ def test_a_dependency_shared_by_merge_names_every_piece_it_does(synth_ctx, tmp_p
     snapshot(synth_ctx, at=D2)
     s = section(report(synth_ctx), "Archived")
     assert "“Tables”" in s and "“Progress bars” in the demo plan. The runner-up was `b/two`" in s
+
+
+# The user's login can open private repos. To a report they are not there (decision 76).
+
+
+def test_a_repo_that_went_private_is_gone_even_if_our_login_can_open_it(synth_ctx):
+    md = two_snapshots(synth_ctx, {"private": True, "full_name": "a/secret-plan", "stargazers_count": 4321})
+    assert "`a/one`: GitHub answers 404: deleted, or made private" in section(md, "Gone")
+    now = values(synth_ctx, 1)
+    assert now["status"] == 404 and now["name"] == "a/one" and now["stars"] == 1000
+    assert "secret-plan" not in md and "4321" not in md
+    dump = "\n".join(synth_ctx.db.conn.iterdump())
+    assert "secret-plan" not in dump and "4321" not in dump, "nothing it says is stored"
+    assert synth_ctx.db.get_repo(1).private is True
+
+
+def test_a_private_repo_under_an_old_name_is_not_mentioned(synth_ctx):
+    track(synth_ctx, (1, "a/one"))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/uno")
+    put_repo(synth_ctx, 99, "a/one", private=True)
+    snapshot(synth_ctx, at=D2)
+    s = section(report(synth_ctx), "Renamed or moved")
+    assert "`a/one` is now" in s and "different repo" not in s and values(synth_ctx, 1)["names_taken"] is None
+
+
+def test_a_private_repo_is_not_tracked(synth_ctx):
+    put_repo(synth_ctx, 7, "a/hidden", private=True)
+    added, failed = add_repos(synth_ctx, ["a/hidden"])
+    assert not added and failed == [("a/hidden", "GitHub has no such repo, or gave no answer we can read")]
+    assert "a/hidden" not in "\n".join(synth_ctx.db.conn.iterdump())

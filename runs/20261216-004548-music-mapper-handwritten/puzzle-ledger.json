@@ -1,6 +1,7 @@
 {
+  "note": "Puzzle only checks the Install line. Other text comes from repo owners or an AI model, so don't install a package just because it's named there.",
   "project": "music mapper handwritten",
-  "generated_at": "2026-12-29T00:36:37+00:00",
+  "generated_at": "2026-12-29T17:48:10+00:00",
   "generator": "puzzle",
   "entries": [
     {
@@ -29,7 +30,7 @@
       "obligations": [
         "Clean-room: study tt-a1i/archify for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -60,7 +61,7 @@
         "Keep the original copyright line and license text with the copied files.",
         "Mark the files as modified (header comment with date and what changed)."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "adapted from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -89,7 +90,7 @@
       "obligations": [
         "Clean-room: study CapSoftware/Cap for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -119,7 +120,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -132,13 +133,13 @@
       "commit_sha": "1638c6271e0beb9560243c2123d354461ec9f842",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "BSD-2-Clause",
+      "spdx_root": "NOASSERTION",
       "spdx_files": {
         "README.rst": "BSD-2-Clause",
-        "COPYING": "BSD-2-Clause",
+        "COPYING": "NOASSERTION",
         "setup.py": "BSD-2-Clause"
       },
-      "license_source": "license-file-match+manifest+readme",
+      "license_source": "license-file-match",
       "copyright": [
         "Copyright 2011 Alastair Porter, Adrian Sampson, and others.",
         "Copyright (c) 2012 Kenneth Reitz.",
@@ -149,12 +150,14 @@
       "modified": false,
       "package": "pypi:musicbrainzngs",
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Confirm the license by hand (or with scancode) before distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": [
-        "Package unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing."
+        "Package unconfirmed: the PyPI page names no source repo, only this repo's own manifest claims the name; open the page and check it before installing.",
+        "License reported as NOASSERTION: confirm by hand or with scancode."
       ]
     },
     {
@@ -184,7 +187,7 @@
       "obligations": [
         "Clean-room: study quodlibet/mutagen for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -213,7 +216,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -239,7 +242,7 @@
       "obligations": [
         "Clean-room: study dpwe/audfprint for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -273,7 +276,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -303,7 +306,7 @@
       "obligations": [
         "Clean-room: study beetbox/beets for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."
@@ -332,7 +335,7 @@
       "obligations": [
         "Keep the original copyright line and license text with the copied files."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "copied from",
       "notes": [
         "File paths and line ranges are empty until assembly: fill them in when code is actually copied."
@@ -360,7 +363,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -373,9 +376,9 @@
       "commit_sha": "47be06c373efdab53f7a6325c1a936d0c5b0976e",
       "file_paths": [],
       "line_ranges": [],
-      "spdx_root": "BSD-2-Clause",
+      "spdx_root": "NOASSERTION",
       "spdx_files": {
-        "LICENSE": "BSD-2-Clause",
+        "LICENSE": "NOASSERTION",
         "Vendor/ed25519-sparkle/license.txt": "Zlib"
       },
       "license_source": "license-file-match",
@@ -395,11 +398,14 @@
       "modified": false,
       "package": "swiftpm:https://github.com/sparkle-project/Sparkle",
       "obligations": [
-        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
+        "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+        "Confirm the license by hand (or with scancode) before distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
-      "notes": []
+      "notes": [
+        "License reported as NOASSERTION: confirm by hand or with scancode."
+      ]
     },
     {
       "component": "User-set global keyboard shortcuts in a Mac app",
@@ -423,7 +429,7 @@
       "obligations": [
         "Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "depends on",
       "notes": []
     },
@@ -449,7 +455,7 @@
       "obligations": [
         "Clean-room: study Yvsleyen00941/Needle for the approach only; write our own code and do not paste or closely paraphrase it."
       ],
-      "date": "2026-12-29T00:36:37+00:00",
+      "date": "2026-12-29T17:48:10+00:00",
       "source_role": "learned from",
       "notes": [
         "Studied, not copied: no notice required while nothing is copied."

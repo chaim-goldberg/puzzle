@@ -6,8 +6,12 @@ classify_spdx / obligations live here so every stage agrees. Text matching
 
 from __future__ import annotations
 
+import functools
 import re
+from collections.abc import Callable
+from typing import Any
 
+from .license_match import surplus
 from .models import LicenseClass, LicenseFinding, Mode
 
 PERMISSIVE = {
@@ -32,6 +36,39 @@ SOURCE_AVAILABLE = {"BUSL-1.0", "BUSL-1.1", "Elastic-2.0", "SSPL-1.0", "LicenseR
                     "Commons-Clause", "PolyForm-Noncommercial-1.0.0", "PolyForm-Small-Business-1.0.0",
                     "PolyForm-Strict-1.0.0", "PolyForm-Shield-1.0.0", "PolyForm-Perimeter-1.0.0",
                     "PolyForm-Internal-Use-1.0.0", "PolyForm-Free-Trial-1.0.0"}
+
+
+_GNU = re.compile(
+    r"(?:the )?(?:gnu )?(?P<kind>a|affero |l|lesser |library )?(?:gpl|general public licen[cs]e)"
+    r"(?:[ ,-]*(?:version |v\.? ?)?(?P<version>[123](?:\.[01])?))?(?P<then>[ ,-]*(?:\+|or-later|only))?(?: licen[cs]e)?", re.I)
+_OR_LATER = re.compile(r"[ ,-]+or[ -](?:\(at your option\) )?(?:any[ -])?(?:later|newer)(?:[ -]version)?\b", re.I)
+_OPERATOR = re.compile(r"(\s+(?:OR|AND|WITH)\s+|[()])", re.I)
+
+
+def _one_name(name: str) -> str:
+    """The SPDX id for one license as people write it, or the text as it came."""
+    low = name.lower()
+    known = {i.lower(): i for i in _known_ids()}
+    if low in known:
+        return known[low]
+    if m := _GNU.fullmatch(name):
+        kind = {"a": "A", "l": "L"}.get((m["kind"] or "")[:1].lower(), "")
+        version = f"-{m['version']}" + ("" if "." in m["version"] else ".0") if m["version"] else ""
+        then = (m["then"] or "").strip(" ,-").lower()
+        return f"{kind}GPL{version}" + ({"only": "-only"}.get(then, "-or-later") if then and version else "")
+    bare = re.sub(r"^the | licen[cs]e$", "", low)
+    return next((spdx for rx, spdx in _NAME_RE if rx.fullmatch(low) or rx.fullmatch(bare)), name)
+
+
+@functools.lru_cache(maxsize=4096)
+def normalize_spdx(spdx: str | None) -> str | None:
+    """License names as people write them ("GPLv3", "GNU GPL v2 or later", "mit or apache 2.0") as SPDX ids. Every rule
+    below reads its license through this. A name that isn't fully understood stays as it is, so it counts as unknown."""
+    if not spdx:
+        return spdx
+    parts = _OPERATOR.split(_OR_LATER.sub("-or-later", " ".join(spdx.split())))
+    return "".join(f" {x.strip().upper()} " if x.strip().upper() in ("OR", "AND", "WITH") else x if x in ("(", ")") else _one_name(x)
+                   for x in parts)
 
 
 def _is_source_available(s: str) -> bool:
@@ -67,64 +104,67 @@ class _ExprError(ValueError):
     pass
 
 
-def _parse_expr(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """or-expr := and-expr (OR and-expr)* ; OR -> the most permissive option."""
-    lc, i = _parse_and(tokens, i)
-    opts = [lc]
-    while i < len(tokens) and tokens[i].upper() == "OR":
-        lc, i = _parse_and(tokens, i + 1)
-        opts.append(lc)
-    return min(opts, key=_rank), i
+def _parse_expr(tokens: list[str], i: int, atom: Callable, any_of: Callable, all_of: Callable) -> tuple[Any, int]:
+    """or-expr := and-expr (OR and-expr)* ; and-expr := atom (AND atom)*, so AND binds tighter than OR.
+    `atom(id, exception)` values one license, `any_of` and `all_of` join a list of values."""
+    options = []
+    while True:
+        parts = []
+        while True:
+            value, i = _parse_atom(tokens, i, atom, any_of, all_of)
+            parts.append(value)
+            if i >= len(tokens) or tokens[i].upper() != "AND":
+                break
+            i += 1
+        options.append(all_of(parts))
+        if i >= len(tokens) or tokens[i].upper() != "OR":
+            return any_of(options), i
+        i += 1
 
 
-def _parse_and(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """and-expr := atom (AND atom)* ; AND binds tighter than OR; -> the most restrictive."""
-    lc, i = _parse_atom(tokens, i)
-    parts = [lc]
-    while i < len(tokens) and tokens[i].upper() == "AND":
-        lc, i = _parse_atom(tokens, i + 1)
-        parts.append(lc)
-    return max(parts, key=_rank), i
-
-
-def _parse_atom(tokens: list[str], i: int) -> tuple[LicenseClass, int]:
-    """atom := '(' or-expr ')' | id [WITH exception]; "X WITH Y" counts as X (exceptions
-    only grant extra permissions), except Commons Clause, which takes them away."""
+def _parse_atom(tokens: list[str], i: int, atom: Callable, any_of: Callable, all_of: Callable) -> tuple[Any, int]:
+    """atom := '(' or-expr ')' | id [WITH exception]"""
     if i >= len(tokens):
         raise _ExprError("unexpected end")
     t = tokens[i]
     if t == "(":
-        lc, i = _parse_expr(tokens, i + 1)
+        value, i = _parse_expr(tokens, i + 1, atom, any_of, all_of)
         if i >= len(tokens) or tokens[i] != ")":
             raise _ExprError("missing )")
-        return lc, i + 1
+        return value, i + 1
     if t == ")" or t.upper() in ("AND", "OR", "WITH"):
         raise _ExprError(f"unexpected {t}")
-    lc = _classify_id(t)
-    i += 1
-    if i < len(tokens) and tokens[i].upper() == "WITH":
-        if i + 1 >= len(tokens) or tokens[i + 1] in ("(", ")"):
+    if i + 1 < len(tokens) and tokens[i + 1].upper() == "WITH":
+        if i + 2 >= len(tokens) or tokens[i + 2] in ("(", ")"):
             raise _ExprError("WITH without exception")
-        if _is_source_available(tokens[i + 1]):
-            lc = LicenseClass.SOURCE_AVAILABLE
-        i += 2
-    return lc, i
+        return atom(t, tokens[i + 2]), i + 3
+    return atom(t, None), i + 1
+
+
+def _evaluate(tokens: list[str], atom: Callable, any_of: Callable, all_of: Callable) -> Any:
+    value, i = _parse_expr(tokens, 0, atom, any_of, all_of)
+    if i != len(tokens):
+        raise _ExprError("trailing tokens")
+    return value
+
+
+def _class_with(spdx: str, exception: str | None) -> LicenseClass:
+    """"X WITH Y" counts as X (exceptions only grant extra permissions), except Commons Clause, which takes them away."""
+    return LicenseClass.SOURCE_AVAILABLE if exception and _is_source_available(exception) else _classify_id(spdx)
 
 
 def classify_spdx(spdx: str | None) -> LicenseClass:
     """Class of an SPDX id or expression. Expressions are parsed with SPDX precedence:
     parentheses first, AND binds tighter than OR; OR -> the most permissive option,
     AND -> the most restrictive part, "X WITH exception" -> X."""
+    spdx = normalize_spdx(spdx)
     if spdx is None or spdx.strip() == "" or spdx.strip().upper() == "NONE":
         return LicenseClass.NONE
     tokens = _TOKEN.findall(spdx)
     if len(tokens) == 1:
         return _classify_id(tokens[0])
     try:
-        lc, i = _parse_expr(tokens, 0)
-        if i != len(tokens):
-            raise _ExprError("trailing tokens")
-        return lc
+        return _evaluate(tokens, _class_with, lambda opts: min(opts, key=_rank), lambda parts: max(parts, key=_rank))
     except _ExprError:
         return LicenseClass.UNKNOWN  # malformed expression: a license exists, we can't read it
 
@@ -138,13 +178,55 @@ def _rank(c: LicenseClass) -> int:
     return _ORDER.index(c)
 
 
-def license_modes(lc: LicenseClass, policy: dict) -> tuple[list[Mode], str]:
-    """Which modes a license allows for the target project, and why.
+_EVERY_GPL = frozenset({1, 2, 3})
+# Which GPL versions code under these may be combined with, where that isn't all of them (gnu.org/licenses/license-list.html)
+_GPL_FIT = {
+    **dict.fromkeys(("Apache-2.0", "LGPL-3.0", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later",
+                     "CC-BY-SA-4.0"), frozenset({3})),
+    **dict.fromkeys(("MPL-1.1", "EPL-1.0", "EPL-2.0", "CDDL-1.0", "CDDL-1.1", "OSL-3.0", "AFL-3.0", "MS-PL", "MS-RL", "BSD-4-Clause",
+                     "AGPL-1.0"), frozenset())}
+_GPL_ID = re.compile(r"GPL(?:-([123])\.\d(-or-later|\+)?)?(?:-only)?")
+_LINKING_EXCEPTION = re.compile(r"(?:LLVM-exception|(?:Classpath|GCC)-exception-\d\.\d)", re.I)  # written to allow the combination
+_OTHER_EXCEPTION = re.compile(r"(?:Autoconf|Bison|Bootloader|Font|Libtool|Linux-syscall|OCaml-LGPL-linking|OpenJDK-assembly|Qt-L?GPL|Swift|u-boot|WxWindows)"
+                              r"-(?:exception|note)(?:-\d\.\d)?", re.I)
+
+
+def is_known_name(token: str) -> bool:
+    """One word of a license expression that comes from the SPDX list. A repo may write anything else there."""
+    return (token.upper() in ("AND", "OR", "WITH", "NOASSERTION", "NONE", "OTHER") or token in _known_ids()
+            or bool(_LINKING_EXCEPTION.fullmatch(token) or _OTHER_EXCEPTION.fullmatch(token)))
+
+
+def _gpl_fit(spdx: str, exception: str | None = None) -> frozenset[int]:
+    if exception and _LINKING_EXCEPTION.fullmatch(exception):
+        return _EVERY_GPL
+    if (m := _GPL_ID.fullmatch(spdx)) and m[1]:  # without a version, the GPL itself says: any version
+        return frozenset(range(int(m[1]), 4)) if m[2] else frozenset({int(m[1])})
+    return _GPL_FIT.get(spdx, _EVERY_GPL)
+
+
+def gpl_versions(spdx: str | None) -> frozenset[int]:
+    """The GPL versions code under this license may be combined with: GPL-2.0-only {2}, Apache-2.0 {3}, MIT all of them."""
+    tokens = _TOKEN.findall(normalize_spdx(spdx) or "")
+    try:
+        return _evaluate(tokens, _gpl_fit, lambda opts: frozenset().union(*opts), lambda parts: frozenset.intersection(*parts))
+    except _ExprError:
+        return _EVERY_GPL  # not a license we can read: its class says so already
+
+
+def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tuple[list[Mode], str]:
+    """Which modes a license allows for the target project, and why. With `spdx`, a published GPL project is also asked
+    whether its GPL version can be combined with that license.
 
     policy: {project_license, distribution: public|private, allow_gpl_dependencies, allow_agpl}
     """
     public = policy.get("distribution", "public") == "public"
     all_modes = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
+    ours = policy.get("project_license")
+    if (public and spdx and classify_spdx(ours) in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT)
+            and not gpl_versions(ours) & gpl_versions(spdx)):
+        return [Mode.REFERENCE], (f"This license can't be combined with the project's {normalize_spdx(ours)}: no version of the GPL "
+                                  "fits both. Reference only.")
     if lc == LicenseClass.PERMISSIVE:
         return all_modes, "Permissive: depend, copy or adapt, keeping the copyright and license notice."
     if lc == LicenseClass.WEAK_COPYLEFT:
@@ -176,6 +258,7 @@ def license_modes(lc: LicenseClass, policy: dict) -> tuple[list[Mode], str]:
 
 def obligations(spdx: str | None, mode: Mode) -> list[str]:
     """What the project must do if it uses this piece in this mode."""
+    spdx = normalize_spdx(spdx)
     lc = classify_spdx(spdx)
     if mode in (Mode.REFERENCE, Mode.BUILD):
         return ["Write our own code; do not paste or closely paraphrase the source."]
@@ -211,6 +294,7 @@ COPYRIGHT_LINE = re.compile(r"^\s*(?:[#*/;!\-]+\s*|<!--\s*|\"\s*)?(Copyright\b.{
 # Fingerprints: (spdx, required regexes over lowercased, whitespace-collapsed text,
 # forbidden regexes, confidence). Order matters: most specific first. Title lines
 # ("gnu general public license version 3, 29 june 2007") are the strongest signal.
+_MIT_GRANT = r"permission is hereby granted, free of charge, to any person obtaining a copy"
 _FP: list[tuple[str, list[str], list[str], float]] = [
     ("AGPL-3.0", [r"gnu affero general public license\s*version 3"], [], 0.95),
     ("LGPL-3.0", [r"gnu lesser general public license\s*version 3"], [], 0.95),
@@ -242,8 +326,11 @@ _FP: list[tuple[str, list[str], list[str], float]] = [
      [r"provided that the above copyright notice"], 0.9),
     ("ISC", [r"permission to use, copy, modify, and/?or distribute this software for any purpose",
              r"provided that the above copyright notice"], [], 0.9),
-    ("MIT", [r"permission is hereby granted, free of charge", r"the above copyright notice"], [], 0.9),
-    ("MIT-0", [r"permission is hereby granted, free of charge"], [r"the above copyright notice"], 0.85),
+    # the whole grant, not just its first words: paid licenses borrow those ("permission is hereby granted,
+    # free of charge, to any person eligible for the Free License")
+    ("MIT", [_MIT_GRANT, r"the above copyright notice"], [], 0.9),
+    ("MIT-0", [_MIT_GRANT, r"to deal in the software without restriction"],
+     [r"the above copyright notice", r"subject to the following"], 0.85),
     ("Zlib", [r"this software is provided ['‘’]as-is['‘’]", r"altered source versions must be plainly marked"], [], 0.9),
     ("CC-BY-SA-4.0", [r"attribution-sharealike 4\.0 international"], [], 0.9),
     ("CC-BY-4.0", [r"attribution 4\.0 international"], [], 0.85),
@@ -290,6 +377,29 @@ def match_license_text(text: str) -> tuple[str | None, float]:
     if len(found) > 1:
         conf = min(conf, 0.6)
     return spdx, conf
+
+
+def read_license_text(text: str, claimed: str | None = None) -> tuple[str | None, float, str]:
+    """(spdx, confidence, note) for a LICENSE file; `claimed` is what GitHub calls it, if it was asked.
+
+    A permissive license has to be proven: the text is that license and nothing more. Everything else that
+    looks permissive, or like nothing known, is NOASSERTION, and the note says why. (None, 0, "") means the
+    text adds nothing: it is empty, or only GitHub recognised it, as a license that isn't permissive."""
+    if not (text or "").strip():
+        return None, 0.0, ""
+    found = match_license_texts(text)
+    proven = next((s for s in sorted(PERMISSIVE) if surplus(text, s) is None), None)
+    if proven:
+        return proven, dict(found).get(proven, 0.9), ""
+    names = [s for s, _ in found]
+    looks = names[0] if names else claimed
+    if not looks or looks in ("NOASSERTION", "OTHER", "NONE"):
+        return "NOASSERTION", 0.5, "holds terms Puzzle doesn't know"
+    if classify_spdx(looks) in (LicenseClass.PERMISSIVE, LicenseClass.UNKNOWN):
+        return "NOASSERTION", 0.5, f"looks like {' and '.join(names or [looks])} but is not just that license ({surplus(text, looks)})"
+    if not names:
+        return None, 0.0, ""
+    return looks, match_license_text(text)[1], "file also contains: " + ", ".join(names[1:]) if names[1:] else ""
 
 
 def spdx_headers(text: str) -> list[str]:
@@ -501,7 +611,8 @@ def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
     """Combine every finding into one verdict.
 
     - two or more independent sources agree -> high confidence
-    - GitHub says NOASSERTION but the file text matches -> the text wins
+    - a permissive verdict has to be proven by the LICENSE file: when its text holds more than the license,
+      or GitHub can't name it and no text matched, the answer is unknown, whatever a manifest or README claims
     - an expression ("MIT OR Apache-2.0") that contains the other findings' ids wins
       over them (dual-licensed repos often show one id in one place, both in another)
     - disagreement -> the most trusted source wins, confidence drops, notes say why
@@ -517,22 +628,30 @@ def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
             if c not in copyrights:
                 copyrights.append(c)
     root = [f for f in usable if f.source in ROOT_SOURCES]
+    doubt = _unproven(findings)
+
+    def unknown(says: str = "") -> LicenseFinding:
+        assert doubt is not None
+        return LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source=doubt.source, confidence=0.5,
+                              copyright_lines=copyrights[:5], file_path=doubt.file_path,
+                              notes=f"{doubt.file_path or 'the license file'} "
+                                    + (doubt.notes if doubt.source == "license-file-match" and doubt.notes else "was not recognised")
+                                    + (f"; {says}" if says else "") + "; check it by hand")
+
     if not root and usable:
         # only per-file headers: the most common one hints at the project license
         counts: dict[str, int] = {}
         for f in usable:
             counts[f.spdx] = counts.get(f.spdx, 0) + 1  # type: ignore[index]
         best = max(counts, key=counts.get)  # type: ignore[arg-type]
+        if doubt is not None and classify_spdx(best) == LicenseClass.PERMISSIVE:
+            return unknown(f"file headers say {best}")
         return LicenseFinding(spdx=best, license_class=classify_spdx(best), source="spdx-header",
                               confidence=0.4, copyright_lines=copyrights[:5],
                               notes="no root license; inferred from per-file SPDX headers")
     if not root:
-        noassert = [f for f in findings if f.spdx in ("NOASSERTION", "OTHER") and f.source in ROOT_SOURCES]
-        if noassert:
-            f = noassert[0]
-            return LicenseFinding(spdx="NOASSERTION", license_class=LicenseClass.UNKNOWN, source=f.source,
-                                  confidence=0.5, copyright_lines=copyrights[:5], file_path=f.file_path,
-                                  notes="a license file exists but no tool identified it; check by hand")
+        if doubt is not None:
+            return unknown()
         return LicenseFinding(spdx=None, license_class=LicenseClass.NONE, source="none", confidence=0.8,
                               copyright_lines=copyrights[:5],
                               notes="no license file, manifest field or README statement found: all rights reserved")
@@ -601,9 +720,19 @@ def resolve_license(findings: list[LicenseFinding]) -> LicenseFinding:
     gh = [f for f in findings if f.source == "github-api"]
     if gh and gh[0].spdx in ("NOASSERTION", "OTHER") and any(f.source == "license-file-match" for f in sup):
         notes += "; GitHub said NOASSERTION, the license text matched"
+    if doubt is not None and classify_spdx(best) == LicenseClass.PERMISSIVE:
+        return unknown(f"{', '.join(sources)} say {best}")
     return LicenseFinding(spdx=best, license_class=classify_spdx(best), source="+".join(sources),
                           confidence=round(conf, 2), copyright_lines=copyrights[:5], file_path=file_path,
                           notes=notes)
+
+
+def _unproven(findings: list[LicenseFinding]) -> LicenseFinding | None:
+    """The finding that says a LICENSE file is not a plain open license. What GitHub couldn't name still
+    counts as proven when the text itself is a known license and nothing more."""
+    unclear = [f for f in findings if f.source in ROOT_SOURCES and f.spdx in ("NOASSERTION", "OTHER")]
+    read = [f for f in findings if f.source == "license-file-match"]
+    return next((f for f in unclear if f in read), None) or (unclear[0] if unclear and not read else None)
 
 
 # ---------------------------------------------------------------------------

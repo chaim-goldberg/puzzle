@@ -90,7 +90,7 @@ See `src/puzzle/models.py`; it is the single source of truth. Key shapes:
 (README/LICENSE/manifest/tree/repomap text with sha + source + date) · `facts`
 (JSON facts with source + date: contributors, stargazer sample, scorecard,
 dependents, fork parent…) · `http_cache` · `api_calls` (every call, cached or not,
-for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table.
+for cost accounting). `puzzle db` inspects it; `puzzle db export` dumps any table, without repos not known to be public.
 
 ## Stage notes
 
@@ -417,22 +417,64 @@ What changes one level down:
     Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
 67. **The exam publishes totals only, and a published group has at least 5 pieces** (`puzzle exam`). `seal` checks
     the exam and freezes it by hash, and can't replace an earlier seal. It refuses any repo the dev set also uses.
-    Its errors say what kind of problem it is; the details stay in the private folder. `run` works on a copy of the
-    evidence store's answers, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
+    Its errors say what kind of problem it is; the details stay in the private folder. `run` starts its
+    own empty evidence store, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
     `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
     kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
-68. **Pieces can share a dependency, but only if it was already picked** (`merge.py`, `puzzle merge`, off by
-    default). After verify, the LLM rates which of the plan's own dependencies do another piece's *whole* job,
-    three times, with a sentence copied from the README each time. An exact solver then drops a dependency only
-    if that loses less than half a rating step. License, star floor, package and language rules are applied again
-    for the new piece. A failed call means no merges. The old picks are kept in `merge.json`, so any rerun starts
-    from them. It stays off until #3's exit test has run: both Music Mapper plans have nothing to merge, and the
-    test plans need a working LLM. `eval-run` counts a moved piece as *covered* or *moved*, never as a plain pick.
+68. **Pieces can share a dependency, but only one the piece's own search and rules already allow** (`merge.py`,
+    `puzzle merge`, off by default). A piece may move to a library the plan already uses if that library was a
+    candidate for this piece, passes every rule a pick has to pass, and got at least 2 of 3 from the fit judge
+    ("does most of it"). Then the LLM says three times whether it does the *whole* job, with a sentence copied
+    from the README. An exact solver drops a dependency only if that loses less than half a rating step. The
+    first version trusted README claims, and an invented date library took over progress bars and tables. Verify
+    runs before and after, and any finding on the kept library undoes that merge. A failed or malformed answer
+    means no merge. The old picks stay in `merge.json`, tied by hash to the decisions they belong to. `eval-run`
+    grades a moved piece like any pick and lists moves on their own line. Two test plans went from 5 to 4
+    dependencies and Music Mapper kept all of its own. It stays off until it is measured on the held-out exam.
+    Known limit: Rich has a rating of exactly 2, so one lower vote would keep `tqdm`.
 69. **A snapshot says "unknown" when it didn't get an answer, never "no change"** (`puzzle watch`). Growth counts as
     unusual only if it beats the repo's own earlier pace and the median of the tracked group. A report starts where
     the last one ended, so every change is news once. Three failures in a row stop a snapshot; the next one reads
     every repo again. A repo's first snapshot also asks for its past releases; star counts start at the first
-    snapshot. If a name now leads to another repo, the report says so. Nothing runs on a schedule yet.
+    snapshot. If a name now leads to another repo, the report says so. A repo that
+    went private counts as gone, even if the maintainer's login can still open it. Nothing runs on a schedule yet.
+70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
+    versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
+    commands for proven packages are set aside first, and any other sentence about getting a package goes.
+    It costs little: 45 of 3,667 saved descriptions changed. The user's plan is never filtered: an early
+    version erased the title "Yarn pattern designer". No filter on free text is complete, so every report,
+    board and `decisions.json` also says that only the Install line is checked.
+71. **A permissive license is proved word by word** (`license_match.py`). A file that looked like Apache-2.0
+    or BSD used to count as that license, so Sentry, Keygen and Open WebUI, which all restrict use, came out
+    as free to copy. Now the text must be that license and nothing more, or the answer is unknown. A few
+    honest repos turn unknown too (6 in the saved runs). That is the cheaper mistake.
+72. **A check that failed confirms nothing.** If deps.dev, the license call or a LICENSE download fails, the
+    package is shown as unconfirmed or the license as unknown, with the reason, instead of trusting weaker
+    sources. Malware flags count only for the package that would be installed.
+73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
+    printed as the repo's own. The count stays, the name goes.
+74. **An exam piece nobody could answer is not a miss** (`exam_guard.py`). A search that GitHub, a registry or
+    the LLM never answered makes the piece `unanswered`, and it counts in no share. More than 3 of those
+    (`exam.max_ungraded`) means no score is published, and `compare` gives no verdict. A crash in Puzzle still
+    counts as wrong. A rate limit always stops the run, and a partial search result counts as no answer.
+    Everything a run would print about a piece goes to a private log.
+75. **An answer Puzzle didn't get is never an answer** (`lookup.py`). A search counts as answered only when it
+    finished, whatever stopped it. If any request fails while a repo is read, `depend` is unknown, and an
+    unknown answer is never `complete`. Registries Puzzle can't check (Maven, RubyGems, Packagist, NuGet) give
+    unknown too, never yes or no. Facts that decide yes or no are at most 24 hours old, and each answer shows
+    the date of the oldest one. That costs time: a repeated search takes about 23 seconds after a day.
+76. **Private repos are dropped in every run, and never stored or exported.** The GitHub login can see the
+    maintainer's own private repos, so a link from npm could have put one in a public report. A repo whose
+    visibility isn't known counts as private.
+77. **GPL versions have to fit each other.** A GPL-2.0-only project can't take in GPL-3.0, LGPL-3.0 or Apache-2.0
+    code. The table follows gnu.org's list. Nothing changes for MIT, Apache-2.0 or proprietary projects.
+78. **What can stop or spoil an exam run** (`exam.py`, `exam_guard.py`). A full or locked evidence store counts as
+    an outage, like GitHub being down. Three pieces that crash in the same way stop the run
+    (`exam.stop_after_crashes`), and Ctrl-C ends it without printing anything about a piece. Every answer keeps the
+    exact model that gave it, cached ones too, and `compare` gives no verdict between two different models; with
+    and without an LLM can still be compared. `seal` checks the exam's repos against every committed example and
+    fixture file, not only the dev set, and keeps a second copy of the seal beside the exam. Run labels with words
+    from the exam are refused.
 
 ## Where I departed from the brief, and why
 

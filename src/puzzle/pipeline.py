@@ -56,10 +56,12 @@ def _reads(ctx: Context, store: RunStore) -> ReadResult:
 def _correct_commands(store: RunStore, decisions: DecisionResult, reads: ReadResult, pieces: PieceSet | None) -> None:
     """Install commands stored before packages were checked (or edited by hand) are worked out again."""
     from .identity import printable
+    from .prose import plan_text
 
     lang = {p.id: p.language for p in pieces.pieces} if pieces else {}
+    plan = plan_text(pieces) if pieces else []
     by_id = {r.repo_id: r for r in reads.reports}
-    fixed = [printable(d, lang.get(d.piece_id), by_id) for d in decisions.decisions]
+    fixed = [printable(d, lang.get(d.piece_id), by_id, plan=plan) for d in decisions.decisions]
     if fixed != decisions.decisions:
         decisions.decisions = fixed
         store.save("decide", decisions)
@@ -98,8 +100,43 @@ def _recall_llm_use(store: RunStore) -> None:
         store.save_meta(meta)
 
 
+def _undo_merge(store: RunStore) -> None:
+    """Back to the decisions as they were before pieces shared a dependency, and nothing left that is about the merge.
+    decisions.json goes first: until it is written the merge still counts, and after that merge.json is ignored."""
+    from .merge import undo_merges
+
+    if result := store.merge():
+        _drop(store, "verify.json", "VERIFY.md")  # about the merged plan
+        store.save("decide", undo_merges(store.load("decide"), result))  # type: ignore[arg-type]
+    _forget_merge(store)
+
+
+def _forget_merge(store: RunStore) -> None:
+    _drop(store, "merge.json")
+    meta = store.meta()
+    if meta.llm.pop("merge", None):  # a failed call no longer matters
+        store.save_meta(meta)
+
+
+def _drop(store: RunStore, *names: str) -> None:
+    for name in names:
+        store.file(name).unlink(missing_ok=True)
+
+
+def search_warnings(store: RunStore) -> list[str]:
+    """Pieces whose search is missing answers: "nothing found, build it" may only mean the search failed."""
+    if not store.has("search"):
+        return []
+    short = {p.piece_id: p.stats.failed_searches for p in store.load("search").pieces if p.stats.failed_searches}  # type: ignore[attr-defined]
+    if not short:
+        return []
+    return [f"{sum(short.values())} search(es) failed or were cut short, for {', '.join(sorted(short))}: repos may be "
+            f"missing there, so don't read a \"build\" as proof that nothing exists. Run "
+            f"`puzzle run --resume {store.shown_path()} --start-at search`."]
+
+
 def run_warnings(store: RunStore) -> list[str]:
-    return llm_warnings(store.meta(), store.shown_path())
+    return search_warnings(store) + llm_warnings(store.meta(), store.shown_path())
 
 
 def stage_decompose(ctx: Context, store: RunStore, plan_path: str | Path | None = None,
@@ -138,7 +175,7 @@ def stage_score(ctx: Context, store: RunStore) -> ScoreResult:
     # rerunning it is idempotent
     first = store.file(FIRST_PASS)
     if first.exists():
-        sr = SearchResult.model_validate_json(first.read_text())
+        sr = store.readable(SearchResult.model_validate_json(first.read_text()))
     else:
         sr = store.load("search")
         first.write_text(sr.model_dump_json(indent=2))
@@ -182,67 +219,78 @@ def stage_decide(ctx: Context, store: RunStore, use_llm: bool | None = None) -> 
     scores = store.load("score")
     reads = _reads(ctx, store)
     result, stats = _tracked(ctx, lambda: decide(ctx, pieces, scores, reads, use_llm))  # type: ignore[arg-type]
+    _drop(store, "verify.json", "VERIFY.md")  # about the old decisions; rerun verify
     store.save("decide", result, stats)
+    _forget_merge(store)  # last: until the old decisions are gone it holds the picks they replaced
     use = ctx.llm_log.use(p for p, why in ctx.llm_log.about.items() if why)  # one call per piece
     scored = store.meta().llm.get("score")
     use.from_scores = scored.rules_only if scored else []
     _save_llm_use(store, "decide", use)
-    for stale in ("verify.json", "VERIFY.md", "merge.json"):  # about the old decisions; rerun verify
-        store.file(stale).unlink(missing_ok=True)
     return result
 
 
+def _verified(ctx: Context, decisions: DecisionResult, reads: ReadResult, pieces: PieceSet | None) -> tuple[VerifyResult, CallStats]:
+    """Check the decisions together and write what that finds into them; `changes` lists it."""
+    from .verify import apply_verify, verify
+
+    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))
+    changes = apply_verify(decisions, result, ctx.cfg.get("verify", {}) or {})
+    if any(c.after != "depend (review)" for c in changes):  # a pick left depend: check what remains
+        result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))
+        stats = stats.add(more)
+    result.changes = changes
+    return result, stats
+
+
+def _save_verify(store: RunStore, result: VerifyResult, stats: CallStats | None = None) -> None:
+    from .verify import verify_markdown
+
+    store.save("verify", result, stats)
+    store.write_text("VERIFY.md", verify_markdown(store.load("verify")))  # type: ignore[arg-type]
+
+
 def stage_verify(ctx: Context, store: RunStore) -> VerifyResult:
-    from .verify import apply_verify, verify, verify_markdown
-
-    if store.has("merge"):  # start from the decisions as they were before pieces shared a dependency
-        from .merge import undo_merges
-
-        store.save("decide", undo_merges(store.load("decide"), store.load("merge")))  # type: ignore[arg-type]
-        store.file("merge.json").unlink()
-    decisions = store.load("decide")
+    known = store.load("verify").changes if store.has("verify") else []  # type: ignore[attr-defined]
+    _undo_merge(store)
+    decisions: DecisionResult = store.load("decide")  # type: ignore[assignment]
     pieces = store.load("pieces") if store.has("pieces") else None
     reads = _reads(ctx, store)
     _correct_commands(store, decisions, reads, pieces)  # type: ignore[arg-type]
-    result, stats = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
-    earlier = []  # a rerun on decisions verify already corrected keeps the record of those changes
-    if store.has("verify"):
-        marked = {d.piece_id for d in decisions.decisions  # type: ignore[attr-defined]
-                  if any(r.rule.startswith("verify:") for r in d.rule_trace)}
-        earlier = [c for c in store.load("verify").changes if c.piece_id in marked]  # type: ignore[attr-defined]
-    changes = apply_verify(decisions, result, ctx.cfg.get("verify", {}) or {})  # type: ignore[arg-type]
-    if changes:  # the ledger and report that follow read the corrected decisions
-        store.save("decide", decisions)  # type: ignore[arg-type]
-        if any(c.after != "depend (review)" for c in changes):  # a pick left depend: check what remains
-            result, more = _tracked(ctx, lambda: verify(ctx, decisions, reads, pieces))  # type: ignore[arg-type]
-            stats = stats.add(more)
-    result.changes = earlier + changes
-    store.save("verify", result, stats)
-    store.write_text("VERIFY.md", verify_markdown(result))
+    # a rerun on decisions verify already corrected keeps the record of those changes
+    marked = {d.piece_id for d in decisions.decisions if any(r.rule.startswith("verify:") for r in d.rule_trace)}
+    result, stats = _verified(ctx, decisions, reads, pieces)  # type: ignore[arg-type]
+    if result.changes:  # the ledger and report that follow read the corrected decisions
+        store.save("decide", decisions)
+    result.changes = [c for c in known if c.piece_id in marked] + result.changes
+    _save_verify(store, result, stats)
     return result
 
 
 def stage_merge(ctx: Context, store: RunStore) -> MergeResult:
     from .merge import merge_decisions
-    from .verify import verify, verify_markdown
 
-    if store.has("merge"):
-        stage_verify(ctx, store)  # undoes it
+    known = stage_verify(ctx, store).changes  # undoes an earlier merge; only a checked plan is merged
     ctx.llm_log = LLMLog()
     pieces, scores, decisions = store.load("pieces"), store.load("score"), store.load("decide")
     reads = _reads(ctx, store)
-    (merged, result), stats = _tracked(ctx, lambda: merge_decisions(ctx, pieces, scores, reads, decisions))  # type: ignore[arg-type]
-    store.save("merge", result, stats)  # first: with the originals saved, a run cut off here can be undone
+    checks: list[VerifyResult] = []
+
+    def check(plan: DecisionResult):
+        checks.append(_verified(ctx, plan, reads, pieces)[0])  # type: ignore[arg-type]
+        return checks[-1].changes
+
+    (merged, result), stats = _tracked(ctx, lambda: merge_decisions(ctx, pieces, scores, reads, decisions, check))  # type: ignore[arg-type]
+    # in this order a run can be cut off anywhere: merge.json counts from the moment decisions.json names it
+    store.save("merge", result, stats)
     if ctx.llm_log.asked:
         _save_llm_use(store, "merge", ctx.llm_log.use([]))
-    if result.changes:
-        store.save("decide", merged)
-        if store.has("verify"):  # the same packages minus the dropped ones: check what is left
-            earlier = store.load("verify").changes  # type: ignore[attr-defined]
-            checked, more = _tracked(ctx, lambda: verify(ctx, merged, reads, pieces))  # type: ignore[arg-type]
-            checked.changes = earlier
-            store.save("verify", checked, more)
-            store.write_text("VERIFY.md", verify_markdown(checked))
+    if checks:
+        _drop(store, "verify.json", "VERIFY.md")  # about the plan before
+    store.save("decide", merged)
+    if checks:
+        moved = {c.piece_id for c in result.changes}  # what was found about a library that is gone went with it
+        checks[-1].changes = [c for c in known if c.piece_id not in moved] + checks[-1].changes
+        _save_verify(store, checks[-1])  # its calls are in the merge stage's stats
     return result
 
 
@@ -275,10 +323,10 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
 
     repos = load_repos(ctx.db, sr, scores, reads, decisions)  # stars/descriptions for report + board
     report_md = report_markdown(pieces, sr, scores, reads, decisions, ledger, meta, repos=repos)  # type: ignore[arg-type]
-    if store.has("merge"):
+    if merged := store.merge():
         from .merge import merge_markdown
 
-        report_md += "\n" + merge_markdown(store.load("merge"))  # type: ignore[arg-type]
+        report_md += "\n" + merge_markdown(merged)
     if store.has("verify"):
         from .verify import verify_summary
 
@@ -290,6 +338,9 @@ def stage_report(ctx: Context, store: RunStore) -> Ledger:
     banner = rules_only_banner(meta, store.shown_path(), fix)
     if banner:
         report_md = f"{title}\n\n{banner}{body.lstrip()}"
+    if search_warnings(store):
+        title, _, body = report_md.partition("\n")
+        report_md = f"{title}\n\n> **Search incomplete.** {' '.join(search_warnings(store))}\n\n{body.lstrip()}"
     store.write_text("REPORT.md", report_md)
     store.write_text("ASSEMBLY.md", assembly_markdown(pieces, decisions, reads, ledger))  # type: ignore[arg-type]
     store.write_text("board.html", board_html(pieces, sr, scores, reads, decisions, meta, repos=repos,  # type: ignore[arg-type]
@@ -304,7 +355,7 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
     order = STAGE_ORDER[STAGE_ORDER.index(start_at):]
     for stage in order:
         if stage == "merge" and not ctx.cfg.get_path("merge.enabled", False):
-            if store.has("merge"):
+            if store.has("merge") or "merge" in store.meta().llm:
                 stage_verify(ctx, store)  # switched off since: put the original picks back
             continue
         log(f"[puzzle] stage: {stage}")
