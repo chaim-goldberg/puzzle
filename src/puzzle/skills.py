@@ -118,6 +118,7 @@ class SkillInspection(BaseModel):
     bring: dict[str, str] = Field(default_factory=dict)  # license and NOTICE files outside the folder -> their name in the copy
     by_hand: dict[str, str] = Field(default_factory=dict)  # such files the install steps don't copy -> why not
     links: list[str] = Field(default_factory=list)  # links the install steps would copy, wherever they point
+    twins: list[str] = Field(default_factory=list)  # paths a Mac puts in this folder, or over a file in it, on top of `files`
     files_cut: bool = False  # GitHub's list of the repo's files is not complete
     stars: int = 0
     pushed_at: str | None = None
@@ -599,12 +600,20 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     links = {t["path"]: _fold(t["path"]) for t in tree if t.get("mode") == _LINK}
     folder = _fold(entry.path)
     ins.links = [p for p, at in links.items() if not folder or f"{at}/".startswith(f"{folder}/") or folder.startswith(f"{at}/")][:20]
+    at_once: dict[str, set[str]] = {}  # what a Mac takes for one path -> how the repo writes it
+    for t in tree:
+        parts = t["path"].split("/")
+        for i in range(1, len(parts) + 1):
+            p = "/".join(parts[:i])
+            at_once.setdefault(_fold(p), set()).add(p)
+    ins.twins = sorted(p for at, ps in at_once.items() if len(ps) > 1 and (not folder or f"{at}/".startswith(f"{folder}/"))
+                       for p in ps if p != entry.path)[:20]
     if entry.path:  # the steps copy this folder alone, so its terms and the repo's notices have to come along
         blobs = [t["path"] for t in tree if t["type"] == "blob"]
         taken = {_fold(f.split("/")[0]) for f in files}
         for p in [*outside, *(b for b in blobs if re.fullmatch(r"(?i)notice(\.\w+)?", b))]:
             why = ("it is not in the repo at this commit" if p not in blobs else "it is a link" if _fold(p) in links.values()
-                   else "" if _safe_path(p) else "its name isn't safe to paste")
+                   else "another file differs from it only in capitals" if len(at_once[_fold(p)]) > 1 else "" if _safe_path(p) else "its name isn't safe to paste")
             if why:
                 ins.by_hand[p] = why
                 continue
@@ -653,6 +662,8 @@ def why_no_steps(entry: SkillEntry, ins: SkillInspection) -> str:
         return "its repo has a name GitHub doesn't allow"
     if entry.path and not _safe_path(entry.path):
         return "its folder has a name that isn't safe to paste into a shell"
+    if ins.twins:  # what a Mac's git clone makes of it is not what was inspected
+        return f"the repo has files that differ only in capitals or accents ({_shown(', '.join(ins.twins[:3]))}), and a Mac mixes them up"
     if ins.marketplace:  # Claude Code copies a plugin itself, without the links that lead out of the marketplace
         return ""
     name = _install_name(entry, ins)

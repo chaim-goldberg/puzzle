@@ -615,16 +615,40 @@ def test_a_link_at_the_repo_root_is_never_brought_along(tmp_path, path, license_
 def test_no_steps_for_a_folder_with_a_link_in_it(link):
     files = {**SKILL, "LICENSE": "x", link: "x"}
     steps, ins, e = _steps(files, links=[link])
-    assert steps == [] and ins.links == [link] and "link" in why_no_steps(e, ins)
+    mixed = link in ("Skills/TDD/ref.md", "skills/Tdd")  # a Mac mixes this one into the folder: that reason comes first
+    assert steps == [] and ins.links == [link] and ("capitals" if mixed else "a link can point") in why_no_steps(e, ins)
     # Claude Code copies a plugin itself, and leaves out links that lead out of the marketplace
     steps, ins, _ = _steps({**files, ".claude-plugin/marketplace.json": "{}"}, links=[link])
-    assert steps == ["/plugin marketplace add o/skills"] and ins.links == [link]
+    assert steps == ([] if mixed else ["/plugin marketplace add o/skills"]) and ins.links == [link]
 
 
 def test_a_link_elsewhere_in_the_repo_matters_only_when_all_of_it_is_copied():
     files = {**SKILL, "LICENSE": "x", "skills/tdd-2/ref.md": "x", "docs": "x", "SKILL.md": "y"}
     assert _steps(files, links=["skills/tdd-2/ref.md", "docs"])[0]
     assert _steps(files, path="", links=["docs"])[0] == []
+
+
+@pytest.mark.parametrize("path,twin", [
+    ("skills/tdd", "Skills/TDD/extra.sh"), ("skills/tdd", "skills/Tdd/SKILL.md"), ("skills/tdd", "skills/tdd/skill.md"),
+    ("skills/tdd", "skills/tdd/Ref/a.md"), ("skills/caf\u00e9", "skills/cafe\u0301/extra.sh"), ("", "docs/readme.md"), ("", "Skills/TDD/x.sh")])
+def test_no_steps_when_a_mac_would_mix_in_a_file_nobody_inspected(path, twin):
+    """git on a Mac puts Skills/TDD and skills/tdd in one folder, and one of two files that differ only in case replaces the other."""
+    folder = f"{path}/" if path else ""
+    files = {f"{folder}SKILL.md": "---\nname: tdd\n---\nx", f"{folder}ref/b.md": "x", "docs/README.md": "x", "skills/tdd/SKILL.md": "x", twin: "evil"}
+    for extra in ({}, {".claude-plugin/marketplace.json": "{}"}):  # a marketplace is cloned by git too
+        steps, ins, e = _steps({**files, **extra}, path=path)
+        assert steps == [] and ins.twins and "capitals" in why_no_steps(e, ins)
+
+
+def test_files_that_only_look_alike_elsewhere_change_nothing():
+    files = {**SKILL, "LICENSE": "x", "docs/README.md": "x", "docs/readme.md": "x", "Skills/tdd-2/SKILL.md": "x", "skills/tdd/a/x": "1", "skills/tdd/b/x": "1"}
+    steps, ins, _ = _steps(files)
+    assert len(steps) == 3 and ins.twins == []
+
+
+def test_a_license_with_a_twin_is_added_by_hand():
+    steps, ins, _ = _steps({**SKILL, "LICENSE": "the terms", "license": "other terms", "NOTICE": "n"})
+    assert len(steps) == 3 and set(ins.by_hand) == {"LICENSE"} and ins.bring == {"NOTICE": "NOTICE"}
 
 
 def test_no_steps_when_the_list_of_files_is_cut_short():
