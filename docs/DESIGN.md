@@ -475,6 +475,21 @@ What changes one level down:
     and without an LLM can still be compared. `seal` checks the exam's repos against every committed example and
     fixture file, not only the dev set, and keeps a second copy of the seal beside the exam. Run labels with words
     from the exam are refused.
+79. **Picks are tested on GitHub's throwaway machines, never on a developer's Mac** (`prover/`, `puzzle prove`, off
+    by default). The workflow starts only on a push to a `sandbox/` branch or by hand, with a read-only token and no
+    secrets. Three hostile test jobs of our own have to stay locked in before any real pick runs. Swift picks are
+    refused until they get a macOS user of their own: what a `Package.swift` starts can outlive our cleanup.
+80. **A proof counts only for exactly what was tested.** It is tied to the piece's text, the pick, commit, package,
+    versions, images, limits and the runner's own scripts. Anything changed or unknown means "not proven". A failed
+    test lowers confidence and adds a risk, but never changes the pick, and only a failed install of a `depend`
+    pick counts against it. Test code that contains an expected answer is refused.
+81. **A test job goes public, so only a public plan gets one.** The run and every plan file must be in this repo and
+    not ignored by git, unchanged since the run, and every repo named must be public. If git or GitHub can't say, the
+    answer is no. Runs made before this need `puzzle decompose` again.
+82. **Puzzle's AI calls see our prompt and nothing else** (`llm.py`). `claude -p` used to add the user's `CLAUDE.md`,
+    memory and this repo's rules to every call. Their answers end up in public files, and a score that depends on
+    someone's notes can't be repeated. None of it was found in the committed runs. Answers cached before this are
+    not reused.
 
 ## Where I departed from the brief, and why
 
