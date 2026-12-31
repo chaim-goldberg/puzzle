@@ -252,9 +252,12 @@ def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None =
         for chk in checks.get(d.piece_id, []):
             if chk.published is False:
                 blocks[f"its {chk.ecosystem} package is not published, so it can't be installed"] = "verify: unpublished package"
-            if chk.flagged:
-                what = "licenses our GPL version can't take" if any(f"({CLASH} " in f for f in chk.flagged) else "copyleft/source-available"
-                why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} ({what})"
+            clash = [f for f in chk.flagged if f"({CLASH} " in f]
+            for what, deps in (("licenses our GPL version can't take", clash),
+                               ("copyleft/source-available", [f for f in chk.flagged if f not in clash])):
+                if not deps:
+                    continue
+                why = f"pulls in {', '.join(f.split(':')[0] for f in deps[:4])} ({what})"
                 if block_copyleft:
                     blocks[why] = COPYLEFT_RULE
                 elif why not in warnings and not _already_warned(d, why):

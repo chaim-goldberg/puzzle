@@ -124,7 +124,7 @@ def score_restrictions(s: CandidateScore, floor_ratio: float = 0.25) -> dict[Mod
         if far:
             out.setdefault(Mode.DEPEND, f"far below the star floor (under {floor_ratio:g}x), so not as a dependency")
     if "other-language" in s.flags:
-        out[Mode.COPY] = "its source is in another language, so port it or study it"
+        out[Mode.COPY] = "it is written in another language, so port it (adapt) or study it"
     return out
 
 

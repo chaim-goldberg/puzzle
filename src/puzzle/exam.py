@@ -756,7 +756,8 @@ def _publish(cfg: Config, folder: Path, name: str, exam: Exam) -> str:
     says how that piece went, and so do the run's cost, its models and its length."""
     public = json.loads((folder / "results" / f"{name}.json").read_text())
     floor = _floor(cfg)
-    if sum(r["outcome"] not in (UNANSWERED, "not graded") for r in public.pop("rows")) < max(floor, 1):
+    graded = [r for r in public.pop("rows") if r["outcome"] != UNANSWERED and (public["mode"] == "full" or r["kind"] == "known answer")]
+    if len(graded) < max(floor, 1):
         return (f"{NOT_PUBLISHED}: fewer than {floor} pieces were graded, so few that the report would show how single ones went. "
                 "It is with the private results.")
     md = summary_markdown(public, floor)

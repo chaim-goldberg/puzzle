@@ -510,12 +510,14 @@ What changes one level down:
     without those it is "not checked", and the search for the repo's other packages goes on. An older version signed by a
     stranger still counts against the package.
 87. **An exam run with too few graded pieces isn't published at all** (`exam.py`). "1 of 1" says how that piece went, and so
-    do the run's cost, its models and its length. Under `exam.min_cell` graded pieces, only the private results have it. A
-    cut run can also no longer resume after a license template or the language list changed: they decide as much as code does.
+    do the run's cost, its models and its length. Under `exam.min_cell` graded pieces, it stays with the private results,
+    which `exam compare` reads. A cut run can also no longer resume after a license template or the language list changed:
+    they decide as much as code does.
 88. **The GPL-version rule is asked wherever a license decides something** (`licenses.gpl_clash`). A published
     GPL-2.0-only project can't take Apache-2.0 code, although both that and MIT are "permissive". Only the final decision
-    knew; now scores, skill picks, the check of a pick's own dependencies and the watch report do too. Nothing changes for
-    projects that aren't GPL.
+    knew; now scores, skill picks, the check of a pick's own dependencies and the watch report do too. Nothing in this
+    rule changes for projects that aren't GPL. One thing next to it does: code in another language stays off for copying
+    whatever GitHub's label said first (1 of 803 candidates in the saved runs, and not a pick).
 
 ## Where I departed from the brief, and why
 

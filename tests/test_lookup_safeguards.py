@@ -326,3 +326,13 @@ def test_a_forks_original_counts_only_when_github_shows_it(ctx, reply, status):
     ctx.fetcher.retries = 0
     put_fixture(ctx.fx, f"{API}/repositories/9", reply, status=status)
     assert parent_lookup(ctx)(fork) is None
+
+
+def test_a_repo_in_another_language_is_told_once_that_copying_is_off(ctx):
+    """GitHub couldn't name the license and the files say MIT, so the scorer had taken copy away for two reasons."""
+    r = {**DATES, "language": "Go", "license": {"spdx_id": "NOASSERTION"}}
+    put_repo(ctx.fx, r)
+    put_search(ctx.fx, "human dates", [r])
+    out = find(ctx, language="python")
+    c = next(c for c in out["candidates"] if c["repo"] == "good/dateparser")
+    assert "copy" not in c["modes"] and c["modes_why"].count("Copy is off") == 1, c["modes_why"]

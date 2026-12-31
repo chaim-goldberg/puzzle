@@ -641,8 +641,6 @@ class _Call:
             min_license_confidence=float(self.ctx.cfg.get_path("decide.min_license_confidence", 0.6)))
         # the scoring stage takes modes away without a word in `why`: say it here
         limits = score_restrictions(s, floor_ratio)
-        if "other-language" in s.flags:
-            limits[Mode.COPY] = "it is written in another language, so port it (adapt) or study it"
         why += "".join(f" {m.value.capitalize()} is off: {reason}." for m, reason in limits.items()
                        if m not in modes and reason not in why)
         blocked = [g.name for g in s.gates if g.hard and not g.passed] + _held(piece, s, rep)

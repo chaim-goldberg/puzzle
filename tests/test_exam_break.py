@@ -846,6 +846,29 @@ def test_a_run_with_too_few_graded_pieces_is_not_published(lab, flags):
         assert lab.outcomes("few") == EXPECTED
 
 
+@pytest.mark.parametrize("known", [4, 1])
+def test_a_broken_build_piece_does_not_make_a_search_only_run_publishable(lab, monkeypatch, known):
+    """--search-only grades the known answers and nothing else, also when a build piece ends in an error."""
+    from puzzle.search import engine
+
+    def few(d):
+        d["pieces"] = [p for p in d["pieces"] if not p.get("build")][:known] + [p for p in d["pieces"] if p.get("build")][:1]
+        d["plans"] = {k: v for k, v in d["plans"].items() if any(p["plan"] == k for p in d["pieces"])}
+        broken.extend(p["id"] for p in d["pieces"] if p.get("build"))
+
+    broken: list[str] = []
+    lab.edit(few)
+    real = engine.search_piece_full
+    monkeypatch.setattr(engine, "search_piece_full", lambda ctx, p, *a, **k: 1 / 0 if p.id in broken else real(ctx, p, *a, **k))
+    lab.set_config(exam={"min_cell": known + 1})
+    lab.seal()
+    out = lab.run("few", "--search-only")
+    assert lab.outcomes("few")[broken[0]] == "error" and len(lab.outcomes("few")) == known + 1, "enough, if the broken one counted"
+    assert "Not published" in out and "broke" not in out and not list(lab.published.glob("*few*"))
+    lab.set_config(exam={"min_cell": known})
+    assert "Not published" not in lab.run("few", "--search-only", "--resume")
+
+
 def test_only_graded_pieces_count_when_a_run_is_too_few_to_publish(lab):
     lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
     lab.set_config(exam={"min_cell": 11})
