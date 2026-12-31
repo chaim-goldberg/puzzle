@@ -1,0 +1,55 @@
+# Does a repo picked for one piece of a plan also do another piece's whole job?
+#
+# Written Dec 28, 2026, before any merge run, from the projects' own docs. Judged by an AI reading
+# those pages, not by a person: evidence, not truth. testset.yaml is unchanged.
+#   yes     you could drop the other library and lose nothing important in a normal project
+#   partly  some of it, or only in narrow cases
+#   no      it doesn't
+#   unknown the docs weren't checked
+# Used to say whether a merge was sound: only a move marked `yes` is. It is reported next to the piece's
+# grade and never changes it.
+label: ai-docs-read
+plans:
+  "5":
+    Textualize/rich:
+      5a: {covers: "no", url: "https://github.com/Textualize/rich"}
+      5b: {covers: "yes", why: "track() and Progress", url: "https://rich.readthedocs.io/en/stable/progress.html"}
+      5c: {covers: "no", url: "https://github.com/Textualize/rich"}
+      5e: {covers: "no", url: "https://github.com/Textualize/rich"}
+    fastapi/typer:
+      5b: {covers: partly, why: "a simple utility; its docs point to Rich", url: "https://typer.tiangolo.com/tutorial/progressbar/"}
+      5d: {covers: partly, why: "colour but no tables; its docs point to Rich", url: "https://typer.tiangolo.com/tutorial/printing/"}
+    tqdm/tqdm:
+      5d: {covers: "no", why: "bar colour only, no tables", url: "https://github.com/tqdm/tqdm"}
+    jd/tenacity:
+      5a: {covers: "no", url: "https://github.com/jd/tenacity"}
+      5b: {covers: "no", url: "https://github.com/jd/tenacity"}
+      5d: {covers: "no", url: "https://github.com/jd/tenacity"}
+      5e: {covers: "no", url: "https://github.com/jd/tenacity"}
+    scrapinghub/dateparser:
+      5a: {covers: "no", url: "https://github.com/scrapinghub/dateparser"}
+      5b: {covers: "no", url: "https://github.com/scrapinghub/dateparser"}
+      5c: {covers: "no", url: "https://github.com/scrapinghub/dateparser"}
+      5d: {covers: "no", url: "https://github.com/scrapinghub/dateparser"}
+  "6":
+    microsoft/markitdown:
+      6a: {covers: "yes", why: "PDF input with the [pdf] extra", url: "https://github.com/microsoft/markitdown"}
+    docling-project/docling:
+      6a: {covers: "yes", why: "PDF parsing with layout and tables", url: "https://docling-project.github.io/docling/"}
+      6b: {covers: partly, why: "chunks its own document type, not arbitrary text", url: "https://docling-project.github.io/docling/concepts/chunking/"}
+    chroma-core/chroma:
+      6b: {covers: unknown}
+      6d: {covers: "yes", why: "default embedding function runs locally", url: "https://docs.trychroma.com/docs/embeddings/embedding-functions"}
+    qdrant/qdrant:
+      6d: {covers: partly, why: "through fastembed, a separate package", url: "https://github.com/qdrant/fastembed"}
+    pymupdf/PyMuPDF:
+      6b: {covers: partly, why: "chunks PDFs by layout only", url: "https://github.com/pymupdf/pymupdf4llm/blob/main/CHUNKING.md"}
+      6e: {covers: partly, why: "PDF only, no Word or slides", url: "https://pymupdf.readthedocs.io/en/latest/pymupdf4llm"}
+    huggingface/sentence-transformers:
+      6b: {covers: "no", url: "https://sbert.net/"}
+      6c: {covers: "no", url: "https://sbert.net/"}
+    langchain-ai/langchain:
+      6a: {covers: unknown}
+      6c: {covers: unknown}
+      6d: {covers: unknown}
+      6e: {covers: unknown}

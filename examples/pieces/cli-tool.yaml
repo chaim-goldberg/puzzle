@@ -1,0 +1,39 @@
+# Test-set plan 5, copied from tests/fixtures/testset.yaml without its answers. Used to test merging (#3).
+plan: Python command-line data tool
+defaults: {language: python}
+pieces:
+  - id: 5a
+    title: Build a CLI from Python type hints
+    size: small_focused
+    query: cli framework language:python
+    long: cli python type hints language:python
+    alternates: [command line interface, type hints cli, argument parsing]
+    topics: [cli, command-line]
+  - id: 5b
+    title: Progress bars for loops
+    size: commodity
+    query: progress bar language:python
+    long: progress bar language:python
+    alternates: [progress meter, progressbar, loop progress]
+    topics: [progress-bar, progressbar]
+  - id: 5c
+    title: Retry failed calls with backoff
+    size: commodity
+    query: retry language:python
+    long: retry backoff library language:python
+    alternates: [retry backoff, retrying, exponential backoff]
+    topics: [retry, backoff]
+  - id: 5d
+    title: Pretty tables and colored output in the terminal
+    size: commodity
+    query: terminal formatting language:python
+    long: terminal formatting tables color language:python
+    alternates: [terminal colors, pretty print tables, colored output]
+    topics: [terminal, ansi-colors]
+  - id: 5e
+    title: Parse human dates like 'next Tuesday'
+    size: small_focused
+    query: date parser language:python
+    long: parse natural language dates language:python
+    alternates: [natural language dates, date parsing, relative dates]
+    topics: [date-parser, date-parsing]

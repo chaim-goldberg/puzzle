@@ -171,6 +171,15 @@ verify:                      # metadata-only assembly check after decide (verify
   transitive_copyleft: warn  # warn: risk + confidence cap; block: depend -> adapt/reference
   copyleft_confidence_cap: 0.4
 
+merge:                       # one dependency for several pieces (merge.py); `puzzle merge` runs it by hand
+  enabled: false             # its exit test passed (#3); off until it's measured on the held-out exam
+  dependency_cost: 0.15      # under half a rating step (0.33): a rule, not a tuned number
+  min_fit_rating: 2          # of 3, from the scoring stage: 2 = "does most of it", 1 = "a small part". No rating: no merge
+  passes: 3                  # rating passes when the first one finds something
+  readme_chars: 3000
+  max_pieces: 3              # a repo rated high for more other pieces than this is not believed
+  max_steps: 50000000        # how long to look for the best combination (a few seconds); past it nothing is merged
+
 policy:                      # describes the target project; drives license consequences
   project_license: MIT
   distribution: public       # public (shipping/publishing counts as distribution) | private

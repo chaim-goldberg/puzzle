@@ -421,6 +421,17 @@ What changes one level down:
     own empty evidence store, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
     `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
     kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
+68. **Pieces can share a dependency, but only one the piece's own search and rules already allow** (`merge.py`,
+    `puzzle merge`, off by default). A piece may move to a library the plan already uses if that library was a
+    candidate for this piece, passes every rule a pick has to pass, and got at least 2 of 3 from the fit judge
+    ("does most of it"). Then the LLM says three times whether it does the *whole* job, with a sentence copied
+    from the README. An exact solver drops a dependency only if that loses less than half a rating step. The
+    first version trusted README claims, and an invented date library took over progress bars and tables. Verify
+    runs before and after, and any finding on the kept library undoes that merge. A failed or malformed answer
+    means no merge. The old picks stay in `merge.json`, tied by hash to the decisions they belong to. `eval-run`
+    grades a moved piece like any pick and lists moves on their own line. Two test plans went from 5 to 4
+    dependencies and Music Mapper kept all of its own. It stays off until it is measured on the held-out exam.
+    Known limit: Rich has a rating of exactly 2, so one lower vote would keep `tqdm`.
 70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
     versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
     commands for proven packages are set aside first, and any other sentence about getting a package goes.

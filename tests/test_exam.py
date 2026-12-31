@@ -54,7 +54,8 @@ def test_check_run_output_is_unchanged_by_the_shared_grader():
                 return ids.get(name.lower())
 
     md, rows = check_run(Ctx, run, FIX / "testset.yaml")
-    assert md == (run / "TESTSET_CHECK.md").read_text()
+    line = "Distinct dependencies: 11.\n\n"  # added since that check was saved
+    assert line in md and md.replace(line, "") == (run / "TESTSET_CHECK.md").read_text()
     assert len(rows) == 17
 
 

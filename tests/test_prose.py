@@ -172,10 +172,10 @@ def test_the_second_opinion_works():
                                   "dependencies" + " " * 80_000 + "x", "0," * 40_000 + " a", "0." * 40_000 + "k npm", "npm package has " + "1," * 40_000,
                                   "Manifest " * 12_000, "a_" * 40_000 + "@", "(matched " + "a, " * 40_000, "see http://" * 10_000])
 def test_quick_on_hostile_text(text):
-    t0 = time.monotonic()
+    t0 = time.process_time()  # our own work only: a busy machine once made this fail
     p.text(text)
     p.clean(Manifest(path="package.json", ecosystem="npm", dependencies=[text]))  # the rule for lists of names
-    assert time.monotonic() - t0 < 3
+    assert time.process_time() - t0 < 3
 
 
 # ---------------------------------------------------------------------------
@@ -193,6 +193,7 @@ IDENTIFIERS = {
     "Decision.runner_up", "Decision.decided_by", "RuleStep.rule", "RunMeta.run_id", "RunMeta.plan_path", "RunMeta.stages_done", "LLMUse.rules_only",
     "LLMUse.from_scores", "VerifyChange.piece_id", "PackageCheck.piece_id", "PackageCheck.piece_ids", "PackageCheck.ecosystem", "PackageCheck.package",
     "ResolveCheck.ecosystem", "LedgerEntry.piece_id", "Repo.full_name", "DecisionResult.policy",
+    "CoverRating.piece_id", "CoverRating.full_name", "MergeChange.piece_id", "MergeChange.shared_with",
 }
 
 
@@ -272,10 +273,12 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
     verify = models.VerifyResult(notes=["x"], resolves=[models.ResolveCheck(ecosystem="pypi", ok=False, error="x")],
                                  packages=[models.PackageCheck(piece_id="tempo", ecosystem="pypi", package="librosa", flagged=["x"], unknown=["x"])],
                                  changes=[models.VerifyChange(piece_id="tempo", before="depend", after="adapt", why="x")], unproven={"tempo": "x"})
-    for obj in (*loaded.values(), meta, verify):
+    merge = models.MergeResult(notes=["x"], ratings=[models.CoverRating(piece_id="tempo", repo_id=1, full_name="a/b", quote="x", rejected="x")],
+                               changes=[models.MergeChange(piece_id="tempo", before="a/b", after="c/d", shared_with=["tempo"], rating=3, quote="x")])
+    for obj in (*loaded.values(), meta, verify, merge):
         plant(obj, words, seen)
     # a run edited by hand, or saved by an older version: report and board clean what they load
-    for stage, obj in {**loaded, "verify": verify}.items():
+    for stage, obj in {**loaded, "verify": verify, "merge": merge}.items():
         (run / STAGE_FILES[stage][0]).write_text(obj.model_dump_json())
     (run / "run.json").write_text(meta.model_dump_json())
     assert EVIL in (run / "reads.json").read_text() and EVIL in (run / "scores.json").read_text()
@@ -289,7 +292,7 @@ def test_a_command_planted_in_every_field_reaches_no_output(ctx, tmp_path):
     repos = load_repos(ctx.db, sr, sc, rr, dr)
     out = {"report": report_markdown(ps, sr, sc, rr, dr, ledger, meta, repos=repos), "plan": assembly_markdown(ps, dr, rr, ledger),
            "board": board_html(ps, sr, sc, rr, dr, meta, repos=repos)}
-    for stage, obj in {**loaded, "verify": verify, "ledger": ledger}.items():
+    for stage, obj in {**loaded, "verify": verify, "merge": merge, "ledger": ledger}.items():
         store.save(stage, obj)
     store.save_meta(meta)
     out["check"] = verify_markdown(store.load("verify"))
