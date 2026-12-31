@@ -123,12 +123,26 @@ def test_a_package_nobody_could_place_is_told(ctx, monkeypatch):
     def unsure(*a, **kw):
         rep = real(*a, **kw)
         for i in rep.identities:
-            i.status = UNKNOWN
+            i.status, i.source = UNKNOWN, "none"
         return rep
 
     monkeypatch.setattr(lookup, "read_repo", unsure)
     out = check(ctx)
     assert (out["found"], out["depend"], out["install"], out["complete"]) == (True, "unknown", None, False) and out["notes"]
+
+
+def test_a_latest_version_that_only_an_older_signature_speaks_for_is_unknown(ctx):
+    """Neither yes nor no, and not npm's fault either: it answered."""
+    put_repo(ctx.fx, DATES, manifest=("package.json", json.dumps({"name": "dateparser", "private": True})))
+    npm, dd = "https://registry.npmjs.org/dateparser", "https://api.deps.dev/v3/systems/NPM/packages/dateparser"
+    put_fixture(ctx.fx, f"{npm}/latest", {"name": "dateparser", "version": "2.0.0"})
+    put_fixture(ctx.fx, f"{dd}/versions/2.0.0", {}, status=404)
+    put_fixture(ctx.fx, dd, {"versions": [{"versionKey": {"version": "1.0.0"}, "isDefault": True}]})
+    put_fixture(ctx.fx, f"{dd}/versions/1.0.0", {"versionKey": {"version": "1.0.0"}, "attestations": [
+        {"verified": True, "sourceRepository": "https://github.com/good/dateparser"}]})
+    out = check(ctx)
+    assert (out["found"], out["depend"], out["install"], out["complete"]) == (True, "unknown", None, False)
+    assert "older version" in out["why"] and "could not be asked" not in json.dumps(out) and "gave no answer" not in json.dumps(out)
 
 
 def test_a_search_with_a_bug_is_told(ctx, monkeypatch):

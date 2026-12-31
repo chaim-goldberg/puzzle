@@ -572,13 +572,12 @@ def test_github_outage_in_the_later_stages_stops_and_resumes(lab, path):
 def test_an_exam_of_one_piece(lab):
     lab.edit(lambda d: d.update(pieces=d["pieces"][:1], plans={"zplan-loom": d["plans"]["zplan-loom"]}))
     lab.seal()
-    lab.run("one")
-    assert lab.outcomes("one") == {"zq-chart": "pick"}
-    s = lab.public("one")["summary"]
+    assert "Not published" in lab.run("one") and lab.outcomes("one") == {"zq-chart": "pick"}
+    s = lab.private("one")["summary"]
     assert s["pieces"] == 1 and s["by_kind"] == s["by_size"] == s["by_label"] == {}
     assert s["search"] is s["found"] is s["lost"] is s["build"] is s["traps"] is None
-    lab.run("one-search", "--search-only")
-    assert lab.public("one-search")["summary"]["search"] is None
+    assert "Not published" in lab.run("one-search", "--search-only")
+    assert lab.private("one-search")["summary"]["search"] is None and not list(lab.published.glob("*one*"))
 
 
 def test_an_exam_of_build_pieces_only(lab):
@@ -588,8 +587,8 @@ def test_an_exam_of_build_pieces_only(lab):
     assert lab.outcomes("builds") == {k: v for k, v in EXPECTED.items() if v in ("right-build", "forced-pick")}
     s = lab.public("builds")["summary"]
     assert (s["correct"]["k"], s["correct"]["n"]) == (4, 5) and s["search"] is None and s["lost"] is None
-    lab.run("builds-search", "--search-only")
-    assert lab.public("builds-search")["summary"]["correct"] is None
+    assert "Not published" in lab.run("builds-search", "--search-only"), "a search has nothing to grade there"
+    assert lab.private("builds-search")["summary"]["correct"] is None
     out = flat(lab.cli("exam", "compare", "builds-search", "builds-search"))
     assert "won 0, lost 0, unchanged 0" in out and "noise" in out
 

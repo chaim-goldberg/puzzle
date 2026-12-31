@@ -624,7 +624,7 @@ def not_vouched_for(language: str | None, full_name: str | None, read: ReadRepor
     target = install_target(language, full_name, read)
     if target is not None:
         return None if f"{target.ecosystem}:{target.name}" in read.vulns_checked else "nobody checked its package for advisories"
-    if usable(read):
+    if usable(read) or any(i.status == UNKNOWN and not not_answered(i) for i in read.identities or []):
         return why_no_package(language, read)
     if (language or "").lower() not in ECOSYSTEM_BY_LANGUAGE:
         return ("GitHub names no language for it" if not language else f"Puzzle checks no registry for {language}") + \
