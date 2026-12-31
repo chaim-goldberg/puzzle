@@ -42,6 +42,7 @@ from .context import Context
 from .licenses import classify_spdx, license_modes, obligations, read_license_text
 from .llm import LLMLog, llm_warnings, rules_only_banner
 from .llm import available as llm_available
+from .manifests import valid_full_name
 from .models import LicenseClass, Mode, Piece, QuerySet, Repo, SizeClass, now_iso
 from .prose import Prose, plan_text
 from .runstore import RunStore
@@ -152,6 +153,23 @@ _ITEM = re.compile(r"^\s*[-*]\s+\[([^\]]+)\]\(([^)\s]+)\)\s*(?:[-–—:]\s*(.*)
 _HEADING = re.compile(r"^(#{2,4})\s+(.*?)\s*$")
 _BYLINE = re.compile(r"\s*\*?\s*By \[@[^\]]+\]\([^)]*\)\s*\*?\s*$")
 _GH = re.compile(r"^https?://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/(?:tree|blob)/[^/]+(?:/(.*?))?)?/?(?:#.*)?$")
+_SAFE_PART = re.compile(r"[\w .,+@()-]+")
+
+
+def _safe_path(path: str) -> bool:
+    """A path from someone else's repo that may go into a command, quoted: plain names only, none of them . or .."""
+    return all(_SAFE_PART.fullmatch(part) and part not in (".", "..") for part in path.split("/"))
+
+
+def _safe_repo(repo: str) -> bool:
+    return valid_full_name(repo) and _safe_path(repo)
+
+
+def _shown(text: str) -> str:
+    """A stranger's repo, folder or file name in a report: nothing in it can start a new line, code or a link."""
+    return re.sub(r"[^\w .,+@():/-]+", "?", text)
+
+
 DEFAULT_SKIP = (r"contents|table of contents|getting started|creating skills|contributing|resources|"
                 r"community|inspiration|license|quickstart|what are|join|faq|tutorials?|articles?|blogs?")
 
@@ -168,6 +186,8 @@ def parse_github_url(url: str, list_repo: str) -> tuple[str, str] | None:
     if not m:
         return None
     owner, name, path = m.group(1), m.group(2), (m.group(3) or "").rstrip("/")
+    if not _safe_repo(f"{owner}/{name}"):
+        return None
     if path.endswith("SKILL.md"):
         path = posixpath.dirname(path)
     return f"{owner}/{name}", path
@@ -336,6 +356,9 @@ def cap_prompt(role: str, n: int) -> str:
 def load_capabilities(path: str | Path) -> CapabilitySet:
     data = yaml.safe_load(Path(path).read_text()) or {}
     caps = [Capability(**c) for c in data.get("capabilities", [])]
+    for c in caps:
+        if "/" in c.id or not _safe_path(c.id):  # its draft goes into kit/<id>/
+            raise ValueError(f"capability id {c.id!r} can't be a folder name: use letters, digits, - and _")
     return CapabilitySet(role=data.get("role", Path(path).stem), source="yaml", capabilities=caps)
 
 
@@ -539,15 +562,15 @@ def inspect_skill(ctx: Context, entry: SkillEntry, trees: dict[str, tuple[str | 
     if entry.path and lic_files:
         spdx, conf, _ = read_license_text(ctx.gh.file_text(entry.repo, prefix + lic_files[0], ref) or "")
         if spdx and spdx != "NOASSERTION":
-            ins.license_spdx, ins.license_source = spdx, f"{prefix}{lic_files[0]} (text match {conf:.2f})"
+            ins.license_spdx, ins.license_source = spdx, f"{_shown(prefix + lic_files[0])} (text match {conf:.2f})"
         else:
-            ins.license_spdx, ins.license_source = None, f"{prefix}{lic_files[0]} (unrecognised terms)"
+            ins.license_spdx, ins.license_source = None, f"{_shown(prefix + lic_files[0])} (unrecognised terms)"
             ins.license_class = LicenseClass.SOURCE_AVAILABLE
     outside: list[str] = []
     if not ins.license_source:
         info = ctx.gh.license_info(entry.repo) or {}
         outside = [info["path"]] if info.get("path") else []
-        claimed, where = info.get("spdx"), f"repo {info.get('path')}"
+        claimed, where = info.get("spdx"), f"repo {_shown(str(info.get('path')))}"
         spdx, conf, why = read_license_text(info.get("text") or "", claimed)
         if spdx == "NOASSERTION":
             ins.license_source = f"{where} (unrecognised terms: {why})"
@@ -603,16 +626,27 @@ def inspect(ctx: Context, matches: list[CapabilityMatches], index: SkillIndex) -
 # ---------------------------------------------------------------------------
 
 
-_SAFE_PART = re.compile(r"[\w .,+@()-]+")
+def _install_name(entry: SkillEntry, ins: SkillInspection) -> str:
+    return re.sub(r"[^\w.-]+", "-", str(ins.frontmatter.get("name") or entry.name)).strip("-").lower()
 
 
-def _safe_path(path: str) -> bool:
-    """A path from someone else's repo that may go into a command, quoted: plain names only, none of them . or .."""
-    return all(_SAFE_PART.fullmatch(part) and part not in (".", "..") for part in path.split("/"))
+def why_no_steps(entry: SkillEntry, ins: SkillInspection) -> str:
+    """Why this skill gets no install steps; empty when it gets them. Its repo, folder and name are a
+    stranger's words, and the steps are pasted into a shell."""
+    if not _safe_repo(entry.repo):
+        return "its repo has a name GitHub doesn't allow"
+    if entry.path and not _safe_path(entry.path):
+        return "its folder has a name that isn't safe to paste into a shell"
+    name = _install_name(entry, ins)
+    if not ins.marketplace and (not name or name.startswith(".")):  # `..` would be ~/.claude itself
+        return "the name it gives itself can't be a folder name"
+    return ""
 
 
 def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
-    name = re.sub(r"[^\w.-]+", "-", str(ins.frontmatter.get("name") or entry.name)).strip("-").lower()
+    if why_no_steps(entry, ins):
+        return []
+    name = _install_name(entry, ins)
     if ins.marketplace:
         return [f"/plugin marketplace add {entry.repo}",
                 f"/plugin install <the plugin that contains {entry.path or 'this skill'}>  "
@@ -621,7 +655,7 @@ def install_steps(entry: SkillEntry, ins: SkillInspection) -> list[str]:
     src = f"{clone}/{entry.path}" if entry.path else clone
     sha = f" && git -C {clone} checkout {ins.head_sha[:12]}" if ins.head_sha else ""
     # no comments in here: pasted into zsh, a Mac's shell, they become arguments
-    return [f"git clone https://github.com/{entry.repo}.git {clone}{sha}", f"cp -R {src} {dest}",
+    return [f"git clone https://github.com/{entry.repo}.git {clone}{sha}", f"cp -R {shlex.quote(src)} {dest}",
             *(f"cp -n {shlex.quote(f'{clone}/{path}')} {dest}/{shlex.quote(as_name)}" for path, as_name in ins.bring.items())]
 
 
@@ -637,10 +671,10 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
         if risky:
             ins = inspections[risky[0].key]
             return SkillDecision(capability_id=cap.id, mode="avoid", pick=risky[0].key,
-                                 reason=f"The best match, {risky[0].key}, is unsafe ({'; '.join(ins.risks)}); "
+                                 reason=f"The best match, {_shown(risky[0].key)}, is unsafe ({'; '.join(ins.risks)}); "
                                         "write this skill yourself.", risks=ins.risks)
         near = cm.matches[0].key if cm.matches else None
-        why = (f"The closest skill, {near}, fits only {cm.matches[0].fit:.2f} (< {min_fit})." if near
+        why = (f"The closest skill, {_shown(near)}, fits only {cm.matches[0].fit:.2f} (< {min_fit})." if near
                else "No published skill matched.")
         return SkillDecision(capability_id=cap.id, mode="build", runner_up=near,
                              reason=why + " Write a new skill: a draft is in kit/.")
@@ -655,16 +689,16 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
         if alt is not None:
             why = ("may be used only unchanged by Puzzle's license rules, and it isn't close enough for that"
                    if _unchanged_ok(inspections[best.key], policy) else "has no license that allows reuse")
-            swap_note = f" The top match, {best.key} ({best.fit:.2f}), {why}; this one is within {margin:g}."
+            swap_note = f" The top match, {_shown(best.key)} ({best.fit:.2f}), {why}; this one is within {margin:g}."
             cands.remove(alt)
             cands.insert(0, alt)
             best = alt
     ins, entry = inspections[best.key], entries[best.key]
     unchanged_ok = _unchanged_ok(ins, policy)
     rating = f"LLM {best.llm_rating:g}/3, " if best.llm_rating is not None else ""
-    evidence = (f"{best.key} fits {best.fit:.2f} ({rating}lexical {best.lexical:.2f}); "
+    evidence = (f"{_shown(best.key)} fits {best.fit:.2f} ({rating}lexical {best.lexical:.2f}); "
                 f"license {ins.license_spdx or ins.license_class.value} from {ins.license_source}; "
-                f"{ins.stars:,} stars on {entry.repo}, risk {ins.risk_level}")
+                f"{ins.stars:,} stars on {_shown(entry.repo)}, risk {ins.risk_level}")
     risks = list(ins.risks)
     if ins.archived:
         risks.append("repo archived")
@@ -686,6 +720,8 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
                    if ins.license_spdx else "No license found: all rights reserved, so read only.")
     runner = next((m.key for m in cands[1:]), None)
     steps = install_steps(entry, ins) if mode in ("install", "adapt") else []
+    if mode in ("install", "adapt") and not steps:
+        reason += f" No install steps: {why_no_steps(entry, ins)}. Copy it by hand if you trust it."
     if steps and ins.license_by_hand and not ins.marketplace:
         risks.append("the steps don't copy its license file: add it by hand")
     return SkillDecision(capability_id=cap.id, mode=mode, pick=best.key, runner_up=runner,
@@ -754,7 +790,7 @@ def report(caps: CapabilitySet, index: SkillIndex, matches: list[CapabilityMatch
     for d in result.decisions:
         ins = inspections.get(d.pick or "")
         lic = (ins.license_spdx or ins.license_class.value) if ins else "-"
-        lines.append(f"| {by_cap[d.capability_id].title} | **{d.mode}** | {d.pick or '-'} | {lic} | "
+        lines.append(f"| {by_cap[d.capability_id].title} | **{d.mode}** | {_shown(d.pick or '-')} | {lic} | "
                      f"{ins.risk_level if ins else '-'} |")
     lines += ["", "## Per capability", ""]
     for d in result.decisions:
@@ -768,7 +804,7 @@ def report(caps: CapabilitySet, index: SkillIndex, matches: list[CapabilityMatch
             lines += ["Risks: " + "; ".join(d.risks), ""]
         near = [m for m in cm_by[cap.id].matches[:5]]
         if near:
-            lines += ["Candidates: " + "; ".join(f"{m.key} ({m.fit:.2f})" for m in near), ""]
+            lines += ["Candidates: " + "; ".join(f"{_shown(m.key)} ({m.fit:.2f})" for m in near), ""]
         if d.mode == "build":
             lines += [f"Draft: `kit/{cap.id}/SKILL.md`", ""]
     src = ", ".join(f"{k} {v}" for k, v in index.counts.items())
@@ -852,8 +888,9 @@ def run_skills(ctx: Context, role: str, capabilities_file: Path | None = None, u
     store.write_text("skills-ledger.json", _json.dumps(ledger(result, inspections), indent=2))
     kit_lines = ["# Kit", "", "Install steps for the skills to reuse, then drafts for the ones to write.", ""]
     for d in decisions:
-        if d.install:
-            kit_lines += [f"## {d.capability_id}: {d.mode} {d.pick}", "", "```bash", *d.install, "```", ""]
+        if d.mode in ("install", "adapt"):
+            how = ["```bash", *d.install, "```"] if d.install else [d.reason]
+            kit_lines += [f"## {d.capability_id}: {d.mode} {_shown(d.pick or '')}", "", *how, ""]
         elif d.mode in ("build", "avoid"):
             kit_lines += [f"## {d.capability_id}: write it", "", f"Draft: `{d.capability_id}/SKILL.md`", ""]
     (store.file("kit")).mkdir(exist_ok=True)

@@ -3,6 +3,7 @@
 import os
 import shlex
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -21,6 +22,7 @@ from puzzle.skills import (
     fit_prompt,
     inspect_skill,
     install_steps,
+    load_capabilities,
     merge_entries,
     parse_frontmatter,
     parse_github_url,
@@ -389,3 +391,99 @@ def test_a_drafts_name_stays_text(name):
 def test_an_ordinary_draft_reads_as_before():
     draft = draft_skill(SimpleNamespace(llm=None), "r", CAP, use_llm=False)
     assert draft.startswith("---\nname: tdd\ndescription: Use when write tests first.\n---\n\n# Write tests first\n")
+
+
+# --- a stranger's folder and skill names -------------------------------------------
+
+EVIL_PATHS = ["$(touch x)", "a;id", "../../x", "skills/../../x", "skills/..", "a/./b", "/etc", "a//b", "a/", "a\nid", "a\rid", "a`id`", "```", "a|id",
+              "a&id", "a>b", "a<b", "~", "*", "a'b", 'a"b', "a\\b", "a\x00b", "a\u202eb", "a\u2028id", "#x", "!x", "{a,b}", "[x](y)", "\n```\n\n# Owned\n"]
+
+
+def _pick(path="skills/tdd", *, marketplace=False, name="tdd", repo="o/skills", lc=LicenseClass.PERMISSIVE, fit=0.9, risk="low"):
+    e = SkillEntry(repo=repo, path=path, name="tdd")
+    ins = SkillInspection(key=e.key, repo=repo, path=path, skill_md="SKILL.md", frontmatter={"name": name}, license_spdx="MIT", license_class=lc,
+                          license_source="repo LICENSE", risk_level=risk, marketplace=marketplace, head_sha=SHA)
+    cm = CapabilityMatches(capability_id="tdd", matches=[SkillMatch(key=e.key, name="tdd", lexical=0.5, fit=fit)])
+    return cm, {e.key: ins}, {e.key: e}
+
+
+@pytest.mark.parametrize("marketplace", [False, True])
+@pytest.mark.parametrize("path", EVIL_PATHS)
+def test_no_steps_for_a_folder_that_is_unsafe_to_name_in_a_command(path, marketplace):
+    d = decide_capability(CAP, *_pick(path, marketplace=marketplace), POLICY, SCFG)
+    assert d.mode == "install" and d.install == [] and "No install steps" in d.reason and "folder" in d.reason
+    assert d.pick == f"o/skills:{path}"  # the key itself stays as it is: it's looked up by it
+
+
+@pytest.mark.parametrize("name", ["..", ".", "...", ".git", "../x", "---", " ", "$()"])
+def test_no_steps_for_a_skill_whose_name_is_no_folder_name(name):
+    d = decide_capability(CAP, *_pick(name=name), POLICY, SCFG)
+    assert d.install == [] and "No install steps" in d.reason and "name" in d.reason
+    assert decide_capability(CAP, *_pick(name=name, marketplace=True), POLICY, SCFG).install  # a plugin's name is not used
+
+
+@pytest.mark.parametrize("repo", ["o/r;id", "../user", "o/..", "o/.", "o", "o/r/x", "o/r\n", "$(id)/r"])
+def test_no_steps_and_no_request_for_what_is_no_repo_name(repo):
+    d = decide_capability(CAP, *_pick(repo=repo), POLICY, SCFG)
+    assert d.install == [] and "No install steps" in d.reason
+    if "\n" not in repo and repo.count("/") == 1:
+        assert parse_github_url(f"https://github.com/{repo}/tree/main/x", LIST) is None
+
+
+def test_an_unusual_but_harmless_folder_is_quoted(tmp_path):
+    path = "my skills (new)/\u6280\u80fd, v2.1 @work"
+    files = {f"{path}/SKILL.md": "---\nname: tdd\n---\nx", "LICENSE": "the terms"}
+    steps, _, _ = _steps(files, path=path)
+    assert shlex.split(steps[1]) == ["cp", "-R", f"/tmp/tdd-src/{path}", "~/.claude/skills/tdd"]
+    assert set(_installed(tmp_path, files, steps)) == {"SKILL.md", "LICENSE"}
+
+
+def test_an_ordinary_skill_gets_the_steps_it_always_got():
+    d = decide_capability(CAP, *_pick(), POLICY, SCFG)
+    assert d.install == [f"git clone https://github.com/o/skills.git /tmp/tdd-src && git -C /tmp/tdd-src checkout {SHA[:12]}",
+                         "cp -R /tmp/tdd-src/skills/tdd ~/.claude/skills/tdd"]
+    d = decide_capability(CAP, *_pick(marketplace=True), POLICY, SCFG)
+    assert d.install == ["/plugin marketplace add o/skills", "/plugin install <the plugin that contains skills/tdd>  "
+                                                             "(names are in o/skills/.claude-plugin/marketplace.json)"]
+
+
+@pytest.mark.parametrize("kind", [{}, {"marketplace": True}, {"lc": LicenseClass.NONE}, {"fit": 0.2}, {"risk": "high"}])
+def test_a_folder_name_cannot_write_into_the_report_or_the_kit(synth_ctx, tmp_path, monkeypatch, kind):
+    from puzzle import skills as sk
+
+    path = "\n```\n\n# Owned\n\n`x` | <img src=x> [a](http://e.example)\n"
+    cm, ins, ent = _pick(path, **kind)
+    caps = tmp_path / "caps.yaml"
+    caps.write_text("role: tester\ncapabilities:\n  - id: tdd\n    title: Write tests first\n")
+    monkeypatch.setattr(sk, "build_index", lambda ctx, caps: sk.SkillIndex(entries=list(ent.values())))
+    monkeypatch.setattr(sk, "match", lambda *a, **k: [cm])
+    monkeypatch.setattr(sk, "inspect", lambda *a: list(ins.values()))
+    store = sk.run_skills(synth_ctx, "", caps, use_llm=False, runs_root=tmp_path / "runs", log=lambda _: None)
+    for name in ("SKILLS_REPORT.md", "kit/README.md"):
+        text = store.file(name).read_text()
+        assert "# Owned" not in text.splitlines() and "```" not in text and "<img" not in text and "](http" not in text, name
+    rows = [ln for ln in store.file("SKILLS_REPORT.md").read_text().splitlines() if ln.startswith("| Write tests first")]
+    assert len(rows) == 1 and rows[0].count("|") == 6
+    if not kind.get("lc") and "fit" not in kind and "risk" not in kind:  # the kit says why there is nothing to paste
+        assert "No install steps" in store.file("kit/README.md").read_text()
+
+
+def test_a_license_file_is_named_safely_in_the_report():
+    files = {"a`b\n# c/SKILL.md": "x", "a`b\n# c/LICENSE": MIT_TEXT}
+    ins = inspect_skill(_repo(files), SkillEntry(repo="o/r", path="a`b\n# c", name="x"), {})
+    assert ins.license_spdx == "MIT" and not set("`\n#") & set(ins.license_source)
+    ins = inspect_skill(_repo({"SKILL.md": "x"}, license_path="LICENSE-`x`\n# c"), SkillEntry(repo="o/r", name="x"), {})
+    assert ins.license_spdx == "MIT" and not set("`\n#") & set(ins.license_source)
+
+
+@pytest.mark.parametrize("cid", ["../../x", "..", ".", "/etc/x", "a/b", "", "a\nb", "a`b", "$(id)"])
+def test_a_capability_id_must_be_a_folder_name(tmp_path, cid):
+    f = tmp_path / "caps.yaml"
+    f.write_text(yaml.safe_dump({"role": "r", "capabilities": [{"id": cid, "title": "T"}]}))
+    with pytest.raises(ValueError, match="folder name"):
+        load_capabilities(f)
+
+
+def test_the_example_roles_still_load():
+    roles = sorted((Path(__file__).parent.parent / "examples" / "roles").glob("*.yaml"))
+    assert roles and all(load_capabilities(f).capabilities for f in roles)
