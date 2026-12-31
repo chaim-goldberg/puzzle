@@ -415,6 +415,12 @@ What changes one level down:
     nothing fits, the answer is "unknown", never "build it". Searches are limited to public repos,
     because the GitHub login can see private ones. A repo's own words appear only under `repo_says`.
     Without a judge the ranking is weaker: a well-known Rust progress-bar library missed the top 5.
+67. **The exam publishes totals only, and a published group has at least 5 pieces** (`puzzle exam`). `seal` checks
+    the exam and freezes it by hash, and can't replace an earlier seal. It refuses any repo the dev set also uses.
+    Its errors say what kind of problem it is; the details stay in the private folder. `run` starts its
+    own empty evidence store, can be resumed, and refuses to resume if the code, config, exam or LLM changed.
+    `compare` uses a paired test. Building our own on a piece that has a good answer counts as a miss of its own
+    kind (`built`). Known limit: cached LLM answers hide run-to-run noise unless the run uses `--no-cache`.
 70. **Text by others is judged by what Puzzle can prove, not by a list of bad commands** (`prose.py`). Two
     versions listed the ways to write an install command, and each review found new ones. Now Puzzle's own
     commands for proven packages are set aside first, and any other sentence about getting a package goes.
@@ -430,6 +436,11 @@ What changes one level down:
     sources. Malware flags count only for the package that would be installed.
 73. **Adoption numbers never name a package.** deps.dev lists strangers' packages under a repo, and one was
     printed as the repo's own. The count stays, the name goes. (66 to 69 belong to branches stacked on this one.)
+74. **An exam piece nobody could answer is not a miss** (`exam_guard.py`). A search that GitHub, a registry or
+    the LLM never answered makes the piece `unanswered`, and it counts in no share. More than 3 of those
+    (`exam.max_ungraded`) means no score is published, and `compare` gives no verdict. A crash in Puzzle still
+    counts as wrong. A rate limit always stops the run, and a partial search result counts as no answer.
+    Everything a run would print about a piece goes to a private log.
 75. **An answer Puzzle didn't get is never an answer** (`lookup.py`). A search counts as answered only when it
     finished, whatever stopped it. If any request fails while a repo is read, `depend` is unknown, and an
     unknown answer is never `complete`. Registries Puzzle can't check (Maven, RubyGems, Packagist, NuGet) give
@@ -440,7 +451,13 @@ What changes one level down:
     visibility isn't known counts as private.
 77. **GPL versions have to fit each other.** A GPL-2.0-only project can't take in GPL-3.0, LGPL-3.0 or Apache-2.0
     code. The table follows gnu.org's list. Nothing changes for MIT, Apache-2.0 or proprietary projects.
-    (74 belongs to the exam branch.)
+78. **What can stop or spoil an exam run** (`exam.py`, `exam_guard.py`). A full or locked evidence store counts as
+    an outage, like GitHub being down. Three pieces that crash in the same way stop the run
+    (`exam.stop_after_crashes`), and Ctrl-C ends it without printing anything about a piece. Every answer keeps the
+    exact model that gave it, cached ones too, and `compare` gives no verdict between two different models; with
+    and without an LLM can still be compared. `seal` checks the exam's repos against every committed example and
+    fixture file, not only the dev set, and keeps a second copy of the seal beside the exam. Run labels with words
+    from the exam are refused.
 
 ## Where I departed from the brief, and why
 

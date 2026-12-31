@@ -105,9 +105,17 @@ def rules_only_banner(meta: RunMeta, run: str, fix: str) -> str:
             f"are weaker than usual. {fix}\n" + "".join(f">\n> - {md(w)}\n" for w in llm_warnings(meta, run)) + "\n")
 
 
+class LatestAnswer(threading.local):
+    """Which exact models gave this thread's latest answer: "sonnet" means a new one every few months.
+    Empty when the backend didn't say."""
+
+    models: tuple[str, ...] = ()
+
+
 class LLM(Protocol):
     name: str
     stats: CallStats
+    latest: LatestAnswer
 
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
                       model: str | None = None, tag: str | None = None) -> dict: ...
@@ -123,7 +131,7 @@ class NoLLM:
     name = "none"
 
     def __init__(self) -> None:
-        self.stats = CallStats()
+        self.stats, self.latest = CallStats(), LatestAnswer()
 
     def complete_json(self, prompt: str, schema: dict, **kw: Any) -> dict:
         raise LLMUnavailable("LLM backend is 'none'")
@@ -136,7 +144,7 @@ class ClaudeCLI:
         self.model = model
         self.timeout = timeout
         self.binary = binary
-        self.stats = CallStats()
+        self.stats, self.latest = CallStats(), LatestAnswer()
         self._lock = threading.Lock()
 
     def complete_json(self, prompt: str, schema: dict, *, system: str | None = None,
@@ -188,6 +196,8 @@ class ClaudeCLI:
                 except json.JSONDecodeError:
                     last_err = "no structured output"
                     continue
+            used = out.get("modelUsage")
+            self.latest.models = tuple(sorted(used)) if isinstance(used, dict) else ()
             return result
         raise LLMUnavailable(f"claude-cli failed: {last_err}")
 
@@ -200,7 +210,7 @@ class FixtureLLM:
     def __init__(self, directory: str | Path, inner: LLM | None = None):
         self.dir = Path(directory)
         self.inner = inner
-        self.stats = CallStats()
+        self.stats, self.latest = CallStats(), LatestAnswer()
 
     def _path(self, prompt: str, tag: str | None) -> Path:
         key = tag or hashlib.sha1(prompt.encode()).hexdigest()[:20]
@@ -233,6 +243,7 @@ class CachedLLM:
         self.ttl = ttl_hours
         self.name = inner.name
         self.default_model = model
+        self.latest = LatestAnswer()
 
     @property
     def stats(self) -> CallStats:  # type: ignore[override]
@@ -245,12 +256,15 @@ class CachedLLM:
         hit = self.db.cache_get(key)
         if hit is not None:
             self.inner.stats.cached_calls += 1
+            self.latest.models = tuple(hit["headers"].get("models", ()))
             return json.loads(hit["body"])
         result = self.inner.complete_json(prompt, schema, system=system, model=model, tag=tag)
+        self.latest.models = getattr(self.inner, "latest", LatestAnswer).models
         # cache only well-formed answers: a malformed one would otherwise repeat for the TTL
         required = schema.get("required", []) if isinstance(schema, dict) else []
         if isinstance(result, dict) and all(k in result for k in required):
-            self.db.cache_put(key, f"llm://{self.name}/{tag or ''}", 200, {}, json.dumps(result), self.ttl)
+            self.db.cache_put(key, f"llm://{self.name}/{tag or ''}", 200, {"models": self.latest.models},
+                              json.dumps(result), self.ttl)
         return result
 
     def forget(self, prompt: str, schema: dict, *, system: str | None = None, model: str | None = None) -> None:
