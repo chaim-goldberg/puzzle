@@ -175,3 +175,46 @@ def _markdown(store: RunStore, rows: list[dict], plan_ids: set | None) -> str:
                      f"{r['search_rank'] or '–'} | {r['score_rank'] or '–'} | {r['why'].replace('|', '/')} |")
     lines.append("")
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Expectation checks: objective outcomes (traps to avoid, pieces to build)
+# ---------------------------------------------------------------------------
+
+
+def check_expectations(ctx: Context, run_dir: str | Path, expect_path: str | Path) -> tuple[str, list[dict]]:
+    """Grade a run's decisions against an expect file (see examples/pieces/traps.expect.yaml).
+
+    A piece passes when its pick is none of `avoid` (a `reference` decision is not a pick:
+    studying a deprecated repo is fine) and, if `mode` is given, the decision has that mode.
+    Repo names are resolved to ids, so renames and case differences don't matter.
+    """
+    import yaml
+
+    store = RunStore(run_dir)
+    expect = yaml.safe_load(Path(expect_path).read_text()) or {}
+    decisions = {d.piece_id: d for d in store.load("decide").decisions}  # type: ignore[attr-defined]
+    rows: list[dict] = []
+    for pid, e in expect.items():
+        d = decisions.get(str(pid))
+        if d is None:
+            rows.append({"piece": pid, "outcome": "missing", "decision": "-", "why": e.get("why", "")})
+            continue
+        mode = d.mode.value if hasattr(d.mode, "value") else str(d.mode)
+        avoid_ids = {i for i in (ctx.gh.resolve_id(n) for n in e.get("avoid", []) or []) if i}
+        avoid_names = {n.lower() for n in e.get("avoid", []) or []}
+        picked_trap = mode != "reference" and d.pick and (
+            d.pick.lower() in avoid_names or (d.pick_repo_id and d.pick_repo_id in avoid_ids))
+        wrong_mode = bool(e.get("mode")) and mode != e["mode"]
+        outcome = "fail: picked a trap" if picked_trap else ("fail: wrong mode" if wrong_mode else "pass")
+        rows.append({"piece": pid, "outcome": outcome, "decision": f"{mode} {d.pick or ''}".strip(),
+                     "expected": (f"mode {e['mode']}; " if e.get("mode") else "") + "avoid " +
+                                 ", ".join(e.get("avoid", []) or ["-"]),
+                     "why": e.get("why", "")})
+    n_pass = sum(r["outcome"] == "pass" for r in rows)
+    lines = [f"# Expectation check: `{store.run_id}`", "",
+             f"Expect file: `{Path(expect_path).name}`. **{n_pass} of {len(rows)} pass.**", "",
+             "| Piece | Decision | Expected | Outcome | Why |", "|---|---|---|---|---|"]
+    for r in rows:
+        lines.append(f"| `{r['piece']}` | {r['decision']} | {r.get('expected', '')} | **{r['outcome']}** | {r['why']} |")
+    return "\n".join(lines) + "\n", rows

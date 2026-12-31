@@ -1,0 +1,74 @@
+[
+  {
+    "capability": "competitive-battlecard",
+    "mode": "install",
+    "repo": "About-Intelligence/awesome-marketing-skills",
+    "path": "skills/competitive-battlecard",
+    "commit": "7d7baca1e1447cba65ac3ecdf6b8f2cd055bcbe4",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  },
+  {
+    "capability": "positioning-messaging-doc",
+    "mode": "adapt",
+    "repo": "asgard-ai-platform/skills",
+    "path": "biz-stp",
+    "commit": "4e7f4f8e389847757a5a4236c2f1ed9813359179",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  },
+  {
+    "capability": "weekly-newsletter-draft",
+    "mode": "adapt",
+    "repo": "humbertobellor/henterprise",
+    "path": "marketing/newsletter-writer",
+    "commit": "01d625e8d9dd35f00e3faf232f9b9a47a4019dda",
+    "license": "MIT",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  },
+  {
+    "capability": "sales-enablement-kit",
+    "mode": "adapt",
+    "repo": "Fully-Powered-AI/sales-workflow-templates",
+    "path": "objection-answers-and-sales-one-pager",
+    "commit": "b83b45ec734602c9fc3164756912e894a533c7ee",
+    "license": "MIT",
+    "license_source": "objection-answers-and-sales-one-pager/LICENSE (text match 0.90)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  },
+  {
+    "capability": "release-notes-to-copy",
+    "mode": "reference",
+    "repo": "ComposioHQ/awesome-claude-skills",
+    "path": "changelog-generator",
+    "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
+    "license": null,
+    "license_source": "no LICENSE file (README claims are not a license)",
+    "license_class": "none",
+    "obligations": "No license found: all rights reserved, so read only.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  },
+  {
+    "capability": "customer-proof-collector",
+    "mode": "adapt",
+    "repo": "vijayphd/ai-for-educators",
+    "path": "skills/case-study-writer",
+    "commit": "47af0dcaef51f55a7e52eb26dc6a6e22747e7d30",
+    "license": "CC-BY-4.0",
+    "license_source": "repo LICENSE (GitHub)",
+    "license_class": "permissive",
+    "obligations": "Keep the original copyright line and license text with the copied files.",
+    "fetched_at": "2026-12-16T05:47:17+00:00"
+  }
+]

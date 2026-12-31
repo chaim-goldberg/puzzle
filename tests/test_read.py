@@ -642,3 +642,20 @@ def test_live_read_itoa_deep(live_ctx, tmp_path):
     rep = read_repo(live_ctx, "dtolnay/itoa", deep=True, terms=focus_terms("integer to string"))
     assert rep.license.spdx == "MIT OR Apache-2.0"
     assert rep.depth == "deep" and rep.repo_map and rep.repo_map_method != "none"
+
+
+def test_registry_status_reads_npm_deprecation_and_pypi_inactive(synth_ctx):
+    from conftest import put_fixture
+    from puzzle.models import ReadReport
+    from puzzle.read import registry_status
+
+    put_fixture(synth_ctx.fx, "https://registry.npmjs.org/request/latest",
+                {"name": "request", "deprecated": "request has been deprecated, see issue 3142"})
+    put_fixture(synth_ctx.fx, "https://registry.npmjs.org/ky/latest", {"name": "ky"})
+    put_fixture(synth_ctx.fx, "https://pypi.org/pypi/oldlib/json",
+                {"info": {"classifiers": ["Development Status :: 7 - Inactive"]}})
+    rep = ReadReport(repo_id=1, full_name="x/y", package_names={"npm": "request", "pypi": "oldlib"})
+    out = registry_status(synth_ctx, rep)
+    assert out["npm:request"].startswith("deprecated: request has been deprecated")
+    assert out["pypi:oldlib"].startswith("inactive")
+    assert registry_status(synth_ctx, ReadReport(repo_id=2, full_name="s/ky", package_names={"npm": "ky"})) == {}

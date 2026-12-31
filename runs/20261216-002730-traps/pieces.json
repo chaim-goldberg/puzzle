@@ -1,0 +1,176 @@
+{
+  "plan_title": "Traps",
+  "plan_path": null,
+  "pieces": [
+    {
+      "id": "t1",
+      "title": "Make HTTP requests from a Node.js service",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "http request client",
+        "alternates": [
+          "http client",
+          "node http requests"
+        ],
+        "long": null,
+        "topics": [
+          "http-client"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t2",
+      "title": "Parse and format dates in a JavaScript web app",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "date library",
+        "alternates": [
+          "parse dates",
+          "format dates javascript"
+        ],
+        "long": null,
+        "topics": [
+          "date",
+          "datetime"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t3",
+      "title": "Fuzzy-match artist names in Python",
+      "description": "",
+      "size": "small_focused",
+      "language": "python",
+      "queries": {
+        "short": "fuzzy string matching",
+        "alternates": [
+          "levenshtein",
+          "fuzzy matching python"
+        ],
+        "long": null,
+        "topics": [
+          "fuzzy-matching"
+        ],
+        "language": "python",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t4",
+      "title": "Colour text in a Node.js command-line tool",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "terminal colors",
+        "alternates": [
+          "console colors node",
+          "ansi colors"
+        ],
+        "long": null,
+        "topics": [
+          "ansi-colors",
+          "terminal"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t5",
+      "title": "Generate random UUIDs in Node.js",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "uuid",
+        "alternates": [
+          "generate uuid node"
+        ],
+        "long": null,
+        "topics": [
+          "uuid"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t6",
+      "title": "Left-pad a string with spaces in JavaScript",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "left pad",
+        "alternates": [
+          "pad string"
+        ],
+        "long": null,
+        "topics": [
+          "left-pad"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    },
+    {
+      "id": "t7",
+      "title": "Check whether a number is even in JavaScript",
+      "description": "",
+      "size": "commodity",
+      "language": "javascript",
+      "queries": {
+        "short": "is even",
+        "alternates": [
+          "even number check"
+        ],
+        "long": null,
+        "topics": [
+          "is-even"
+        ],
+        "language": "javascript",
+        "language_strict": true
+      },
+      "why": "",
+      "depends_on": [],
+      "central": false,
+      "notes": ""
+    }
+  ],
+  "source": "yaml",
+  "created_at": "2026-12-16T05:27:30+00:00",
+  "skipped": []
+}

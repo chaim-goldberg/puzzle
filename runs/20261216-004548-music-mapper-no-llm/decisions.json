@@ -1,0 +1,575 @@
+{
+  "decisions": [
+    {
+      "piece_id": "1a",
+      "mode": "reference",
+      "pick": "tt-a1i/archify",
+      "pick_repo_id": 1211139949,
+      "runner_up": "ahmedkhaleel2004/gitdiagram",
+      "runner_up_repo_id": 903700733,
+      "reason": "Reference tt-a1i/archify (score 0.61, fit 0.78) for a big, unusual piece (few direct matches). Rule: big unusual -> reference: study the top 2+ repos, then build our own. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 < 0.6), so copy/adapt wait until it is confirmed by hand. Study tt-a1i/archify and ahmedkhaleel2004/gitdiagram side by side before designing ours. Runner-up: ahmedkhaleel2004/gitdiagram (0.55).",
+      "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match, manifest, readme say Apache-2.0; license-file-match says MIT; NOTICE file(s): N): confirm it by hand before copying or adapting.",
+        "License findings disagree (Apache-2.0, MIT): check per-file headers.",
+        "Reading the repo was incomplete (1 error(s)); evidence is partial."
+      ],
+      "install_hint": null,
+      "confidence": 0.69,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "tt-a1i/archify: fit 0.78 >= 0.35, total 0.61 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "tt-a1i/archify is permissive -> allowed: depend, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big unusual -> reference: study the top 2+ repos, then build our own; order: reference, adapt, build"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "1b",
+      "mode": "depend",
+      "pick": "vercel-labs/agent-desktop",
+      "pick_repo_id": 1161958643,
+      "runner_up": "trycua/cua",
+      "runner_up_repo_id": 925270205,
+      "reason": "Depend on vercel-labs/agent-desktop (score 0.56, fit 0.76) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i agent-desktop. Runner-up: trycua/cua (0.50).",
+      "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [],
+      "install_hint": "npm i agent-desktop",
+      "confidence": 0.66,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "vercel-labs/agent-desktop: fit 0.76 >= 0.35, total 0.56 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "vercel-labs/agent-desktop is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "1c",
+      "mode": "reference",
+      "pick": "NickeManarin/ScreenToGif",
+      "pick_repo_id": 64713769,
+      "runner_up": "alyssaxuu/screenity",
+      "runner_up_repo_id": 309123651,
+      "reason": "Reference NickeManarin/ScreenToGif (score 0.39, fit 0.62) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. Depend is off: no installable package was found for it. Runner-up: alyssaxuu/screenity (0.34).",
+      "license_consequence": "MS-PL (weak_copyleft; project license MIT, public). Weak copyleft (LGPL/MPL): fine as a dependency; copying its code in pulls those files under its terms, so copy/adapt is off by default. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [],
+      "install_hint": null,
+      "confidence": 0.58,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "NickeManarin/ScreenToGif: fit 0.62 >= 0.35, total 0.39 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "NickeManarin/ScreenToGif is weak_copyleft -> allowed: reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "fallback",
+          "effect": "depend not allowed for NickeManarin/ScreenToGif -> reference"
+        }
+      ],
+      "allowed_modes": [
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "1d",
+      "mode": "depend",
+      "pick": "nexu-io/html-video",
+      "pick_repo_id": 1250822765,
+      "runner_up": "dmtrKovalenko/fframes",
+      "runner_up_repo_id": 430744346,
+      "reason": "Depend on nexu-io/html-video (score 0.35, fit 0.60) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i html-video-monorepo. Runner-up: dmtrKovalenko/fframes (0.34).",
+      "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [],
+      "install_hint": "npm i html-video-monorepo",
+      "confidence": 0.51,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "nexu-io/html-video: fit 0.60 >= 0.35, total 0.35 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "nexu-io/html-video is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2a",
+      "mode": "depend",
+      "pick": "beetbox/beets",
+      "pick_repo_id": 827590,
+      "runner_up": "metabrainz/picard",
+      "runner_up_repo_id": 2218679,
+      "reason": "Depend on beetbox/beets (score 0.49, fit 0.66) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.27).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.",
+      "risks": [
+        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
+        "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
+      ],
+      "install_hint": "uv add beets",
+      "confidence": 0.4,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "beetbox/beets: fit 0.66 >= 0.35, total 0.49 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "beetbox/beets is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "verify: transitive copyleft",
+          "effect": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available); confidence capped at 0.4"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2b",
+      "mode": "depend",
+      "pick": "tinytag/tinytag",
+      "pick_repo_id": 16282952,
+      "runner_up": "quodlibet/mutagen",
+      "runner_up_repo_id": 55713112,
+      "reason": "Depend on tinytag/tinytag (score 0.58, fit 0.75) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add tinytag. Runner-up: quodlibet/mutagen (0.55).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Known vulnerabilities (OSV): pypi:tinytag GHSA-24cc-9352-h2pg / CVE-2026-104266: tinytag: Infinite loop when parsing ce, pypi:tinytag PYSEC-2026-3386 / CVE-2026-32889: Denial of service via non-terminating SYLT , pypi:tinytag GHSA-f4rq-2259-hv29 / CVE-2026-32889: Denial of service via non-terminating S"
+      ],
+      "install_hint": "uv add tinytag",
+      "confidence": 0.63,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "tinytag/tinytag: fit 0.75 >= 0.35, total 0.58 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "tinytag/tinytag is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2c",
+      "mode": "depend",
+      "pick": "librosa/librosa",
+      "pick_repo_id": 6309729,
+      "runner_up": "ultralytics/ultralytics",
+      "runner_up_repo_id": 535360445,
+      "reason": "Depend on librosa/librosa (score 0.48, fit 0.69) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add librosa. Runner-up: ultralytics/ultralytics (0.27).",
+      "license_consequence": "ISC (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": "uv add librosa",
+      "confidence": 0.77,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "librosa/librosa: fit 0.69 >= 0.35, total 0.48 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "librosa/librosa is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2d",
+      "mode": "reference",
+      "pick": "worldveil/dejavu",
+      "pick_repo_id": 14512299,
+      "runner_up": "AddictedCS/soundfingerprinting",
+      "runner_up_repo_id": 2796453,
+      "reason": "Reference worldveil/dejavu (score 0.31, fit 0.64) for a big, unusual piece (few direct matches). Rule: big unusual -> reference: study the top 2+ repos, then build our own; central/novel piece -> lean reference: own the core, learn from others. Permissive: depend, copy or adapt, keeping the copyright and license notice. Depend is off: no installable package was found for it. Study worldveil/dejavu and AddictedCS/soundfingerprinting side by side before designing ours. Runner-up: AddictedCS/soundfingerprinting (0.25).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we reference: Write our own code; do not paste or closely paraphrase the source.",
+      "risks": [
+        "No recent pushes: may be unmaintained; check open issues before relying on it."
+      ],
+      "install_hint": null,
+      "confidence": 0.55,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "worldveil/dejavu: fit 0.64 >= 0.35, total 0.31 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "worldveil/dejavu is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big unusual -> reference: study the top 2+ repos, then build our own; central/novel piece -> lean reference: own the core, learn from others; order: reference, adapt, build"
+        }
+      ],
+      "allowed_modes": [
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2e",
+      "mode": "depend",
+      "pick": "rapidfuzz/RapidFuzz",
+      "pick_repo_id": 243985373,
+      "runner_up": "seatgeek/thefuzz",
+      "runner_up_repo_id": 344908284,
+      "reason": "Depend on rapidfuzz/RapidFuzz (score 0.60, fit 0.77) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add RapidFuzz. Runner-up: seatgeek/thefuzz (0.33).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": "uv add RapidFuzz",
+      "confidence": 0.82,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "rapidfuzz/RapidFuzz: fit 0.77 >= 0.35, total 0.60 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "rapidfuzz/RapidFuzz is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "2f",
+      "mode": "depend",
+      "pick": "beetbox/beets",
+      "pick_repo_id": 827590,
+      "runner_up": "metabrainz/picard",
+      "runner_up_repo_id": 2218679,
+      "reason": "Depend on beetbox/beets (score 0.60, fit 0.79) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add beets. Runner-up: metabrainz/picard (0.25).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Transitively pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available): check these before distributing.",
+      "risks": [
+        "Known vulnerabilities (OSV): pypi:beets PYSEC-2026-2397 / CVE-2026-42052: beets has a Cross-site Scripting vulnerabilit, pypi:beets GHSA-3gxm-wfjx-m847 / CVE-2026-42052: beets has a Cross-site Scripting vulnerab",
+        "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available)"
+      ],
+      "install_hint": "uv add beets",
+      "confidence": 0.4,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "beetbox/beets: fit 0.79 >= 0.35, total 0.60 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "beetbox/beets is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        },
+        {
+          "rule": "verify: transitive copyleft",
+          "effect": "pulls in mutagen 1.48.1, unidecode 1.4.0 (copyleft/source-available); confidence capped at 0.4"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "3a",
+      "mode": "depend",
+      "pick": "Achno/gowall",
+      "pick_repo_id": 832211416,
+      "runner_up": "pixelogik/ColorCube",
+      "runner_up_repo_id": 19838428,
+      "reason": "Depend on Achno/gowall (score 0.44, fit 0.65) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: go get github.com/Achno/gowall. Runner-up: pixelogik/ColorCube (0.38).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": "go get github.com/Achno/gowall",
+      "confidence": 0.61,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "Achno/gowall: fit 0.65 >= 0.35, total 0.44 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "Achno/gowall is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "3b",
+      "mode": "depend",
+      "pick": "cosmosgl/graph",
+      "pick_repo_id": 481427289,
+      "runner_up": "vasturiano/3d-force-graph",
+      "runner_up_repo_id": 83266972,
+      "reason": "Depend on cosmosgl/graph (score 0.44, fit 0.74) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i @cosmos.gl/graph. Runner-up: vasturiano/3d-force-graph (0.34).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Below the star floor for its size class: niche, verify quality by reading it."
+      ],
+      "install_hint": "npm i @cosmos.gl/graph",
+      "confidence": 0.65,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "cosmosgl/graph: fit 0.74 >= 0.35, total 0.44 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "cosmosgl/graph is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "3c",
+      "mode": "depend",
+      "pick": "sparkle-project/Sparkle",
+      "pick_repo_id": 274782,
+      "runner_up": "electron-userland/electron-builder",
+      "runner_up_repo_id": 35998691,
+      "reason": "Depend on sparkle-project/Sparkle (score 0.44, fit 0.71) for a big, standard piece (an obvious leader usually exists). Rule: big standard -> depend on the leader whole; copying parts out drags tied-together code. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\"). Runner-up: electron-userland/electron-builder (0.28).",
+      "license_consequence": "BSD-2-Clause (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "License findings disagree (BSD-2-Clause, NOASSERTION, Zlib): check per-file headers."
+      ],
+      "install_hint": ".package(url: \"https://github.com/sparkle-project/Sparkle\", from: \"<latest release tag>\")",
+      "confidence": 0.72,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "sparkle-project/Sparkle: fit 0.71 >= 0.35, total 0.44 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "sparkle-project/Sparkle is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "big standard -> depend on the leader whole; copying parts out drags tied-together code; order: depend, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "3d",
+      "mode": "depend",
+      "pick": "sindresorhus/KeyboardShortcuts",
+      "pick_repo_id": 262082775,
+      "runner_up": "soffes/HotKey",
+      "runner_up_repo_id": 97940973,
+      "reason": "Depend on sindresorhus/KeyboardShortcuts (score 0.59, fit 0.82) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: .package(url: \"https://github.com/sindresorhus/KeyboardShortcuts\", from: \"<latest release tag>\"). Runner-up: soffes/HotKey (0.25).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": ".package(url: \"https://github.com/sindresorhus/KeyboardShortcuts\", from: \"<latest release tag>\")",
+      "confidence": 0.81,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "sindresorhus/KeyboardShortcuts: fit 0.82 >= 0.35, total 0.59 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "sindresorhus/KeyboardShortcuts is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "3e",
+      "mode": "depend",
+      "pick": "elysia395/dsh-wallpaper-engine",
+      "pick_repo_id": 1336114531,
+      "runner_up": "HarshilShah/DeckTransition",
+      "runner_up_repo_id": 71269236,
+      "reason": "Depend on elysia395/dsh-wallpaper-engine (score 0.49, fit 0.65) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i dsh-plugin-wallpaper-engine. Runner-up: HarshilShah/DeckTransition (0.42).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "Install name 'dsh-plugin-wallpaper-engine' (npm) differs from the repo name 'elysia395/dsh-wallpaper-engine': check the registry page links back to this repo (look-alike packages)."
+      ],
+      "install_hint": "npm i dsh-plugin-wallpaper-engine",
+      "confidence": 0.64,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "elysia395/dsh-wallpaper-engine: fit 0.65 >= 0.35, total 0.49 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "elysia395/dsh-wallpaper-engine is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    }
+  ],
+  "policy": {
+    "project_license": "MIT",
+    "distribution": "public",
+    "allow_gpl_dependencies": false,
+    "allow_agpl": false
+  },
+  "created_at": "2026-12-16T05:46:06+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.0
+  }
+}

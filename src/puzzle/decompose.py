@@ -6,7 +6,7 @@ Two ways in:
                              so search/eval never depend on an LLM.
 
 The LLM prompt carries what the research found (docs/search-run-1.md, the
-area-6 size table in docs/github-research-plan.md, the LEGO paper's
+area-6 size table in docs/history/research-plan.md, the LEGO paper's
 capability-sized requirements). Whatever the model answers is post-validated
 here: ids deduped, enums fixed, search queries clamped to 1-3 plain words,
 language qualifiers moved out of the query text into QuerySet.language.

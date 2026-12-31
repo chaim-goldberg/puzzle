@@ -1,0 +1,28 @@
+role: >
+  Product marketing lead at a 30-person B2B SaaS company: launches, competitive positioning,
+  sales enablement, and the weekly customer newsletter.
+capabilities:
+  - id: competitor-research
+    title: Track competitors' positioning and ads
+    description: Collect competitors' messaging, pricing pages and ad copy into a comparison.
+    queries: [competitive analysis, competitor ads, market research]
+  - id: brand-voice
+    title: Keep all copy on brand
+    description: Apply the company's brand guidelines (voice, colours, type) to documents and slides.
+    queries: [brand guidelines, brand voice]
+  - id: launch-deck
+    title: Build launch and sales decks
+    description: Turn a launch brief into a slide deck with speaker notes.
+    queries: [pptx, slide deck, presentation]
+  - id: newsletter
+    title: Write the weekly customer newsletter
+    description: Summarise releases, wins and tips into a short email newsletter.
+    queries: [newsletter, internal comms, email writing]
+  - id: case-study
+    title: Turn customer interviews into case studies
+    description: Extract quotes and outcomes from call transcripts into a one-page case study.
+    queries: [meeting insights, case study, interview analysis]
+  - id: lead-research
+    title: Research target accounts before outreach
+    description: Find and qualify target companies and contacts from public sources.
+    queries: [lead research, prospecting]

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+import urllib.parse
 
 from .context import Context
 from .licenses import (
@@ -235,6 +236,13 @@ def read_repo(ctx: Context, full_name: str, *, repo_id: int | None = None, deep:
         if vulns is not None:
             rep.vulns = vulns
             ctx.db.put_fact(repo.id, "osv_vulns", vulns, "osv.dev")
+
+    # 6. package registry status: maintainers can deprecate a package without archiving the repo
+    if (ctx.cfg.get("external", {}) or {}).get("registry_status", True) and rep.package_names:
+        status = steps.run("registry", registry_status, ctx, rep)
+        if status:
+            rep.registry = status
+            ctx.db.put_fact(repo.id, "registry_status", status, "registry")
 
     rep.tokens_estimate = len(rep.model_dump_json(exclude={"tokens_estimate", "fetched_at"})) // 4
     return rep
@@ -484,6 +492,28 @@ def clean_readme(text: str, limit: int = 6000) -> str:
 # ---------------------------------------------------------------------------
 # OSV
 # ---------------------------------------------------------------------------
+
+
+def registry_status(ctx: Context, rep: ReadReport) -> dict[str, str]:
+    """Deprecation straight from the package registry (free, no key).
+
+    npm: the latest version's `deprecated` message (request/request: deprecated in 2020 while
+    the repo stayed unarchived). PyPI: the "Development Status :: 7 - Inactive" classifier.
+    """
+    out: dict[str, str] = {}
+    for eco, name in rep.package_names.items():
+        if eco == "npm":
+            data = ctx.fetcher.get_json(f"https://registry.npmjs.org/{urllib.parse.quote(name, safe='@')}/latest",
+                                        cache_kind="other")
+            msg = (data or {}).get("deprecated")
+            if msg:
+                out[f"npm:{name}"] = f"deprecated: {str(msg)[:200]}"
+        elif eco == "pypi":
+            data = ctx.fetcher.get_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/json", cache_kind="other")
+            classifiers = ((data or {}).get("info") or {}).get("classifiers") or []
+            if any("Development Status :: 7 - Inactive" in c for c in classifiers):
+                out[f"pypi:{name}"] = "inactive: classifier 'Development Status :: 7 - Inactive'"
+    return out
 
 
 def osv_vulns(ctx: Context, rep: ReadReport, limit: int = 8) -> list[str]:

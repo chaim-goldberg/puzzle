@@ -1,0 +1,31 @@
+# Kit
+
+Install steps for the skills to reuse, then drafts for the ones to write.
+
+## tdd: adapt mattpocock/skills:skills/engineering/tdd
+
+```bash
+/plugin marketplace add mattpocock/skills
+/plugin install <the plugin that contains skills/engineering/tdd>  (names are in mattpocock/skills/.claude-plugin/marketplace.json)
+```
+
+## debugging: adapt addyosmani/agent-skills:skills/debugging-and-error-recovery
+
+```bash
+/plugin marketplace add addyosmani/agent-skills
+/plugin install <the plugin that contains skills/debugging-and-error-recovery>  (names are in addyosmani/agent-skills/.claude-plugin/marketplace.json)
+```
+
+## web-testing: adapt anthropics/skills:skills/webapp-testing
+
+```bash
+/plugin marketplace add anthropics/skills
+/plugin install <the plugin that contains skills/webapp-testing>  (names are in anthropics/skills/.claude-plugin/marketplace.json)
+```
+
+## mcp-server: adapt anthropics/skills:skills/mcp-builder
+
+```bash
+/plugin marketplace add anthropics/skills
+/plugin install <the plugin that contains skills/mcp-builder>  (names are in anthropics/skills/.claude-plugin/marketplace.json)
+```

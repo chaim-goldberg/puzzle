@@ -1,0 +1,269 @@
+{
+  "decisions": [
+    {
+      "piece_id": "t1",
+      "mode": "depend",
+      "pick": "mikeal/r2",
+      "pick_repo_id": 101939229,
+      "runner_up": "request/request",
+      "runner_up_repo_id": 1283503,
+      "reason": "Depend on mikeal/r2 (score 0.30, fit 0.57) for a commodity helper. request/request scored highest, but its package registry marks it deprecated (npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142), so mikeal/r2 is preferred. Permissive: depend, copy or adapt, keeping the copyright and license notice. Runner-up: request/request (0.60).",
+      "license_consequence": "Apache-2.0 (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing. Apache-2.0: carry the upstream NOTICE file if it has one; state changes.",
+      "risks": [
+        "No activity for years: treat as unmaintained."
+      ],
+      "install_hint": null,
+      "confidence": 0.49,
+      "rule_trace": [
+        {
+          "rule": "0 registry status",
+          "effect": "request/request: npm:request deprecated: request has been deprecated, see https://github.com/request/request/issues/3142 -> no depend; mikeal/r2 (fit 0.57, not deprecated) goes first"
+        },
+        {
+          "rule": "1 reuse threshold",
+          "effect": "mikeal/r2: fit 0.57 >= 0.35, total 0.30 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "mikeal/r2 is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t2",
+      "mode": "depend",
+      "pick": "iamkun/dayjs",
+      "pick_repo_id": 128907699,
+      "runner_up": "react-dates/react-dates",
+      "runner_up_repo_id": 58011499,
+      "reason": "Depend on iamkun/dayjs (score 0.46, fit 0.64) for a commodity helper. Rule: commodity -> depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: npm i dayjs. Runner-up: react-dates/react-dates (0.31).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": "npm i dayjs",
+      "confidence": 0.7,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "iamkun/dayjs: fit 0.64 >= 0.35, total 0.46 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "iamkun/dayjs is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t3",
+      "mode": "depend",
+      "pick": "rapidfuzz/RapidFuzz",
+      "pick_repo_id": 243985373,
+      "runner_up": "seatgeek/thefuzz",
+      "runner_up_repo_id": 344908284,
+      "reason": "Depend on rapidfuzz/RapidFuzz (score 0.62, fit 0.79) for a small, focused piece (one job, readable in full). Rule: small focused and a maintained package exists -> depend. Permissive: depend, copy or adapt, keeping the copyright and license notice. Install: uv add RapidFuzz. Runner-up: seatgeek/thefuzz (0.41).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [],
+      "install_hint": "uv add RapidFuzz",
+      "confidence": 0.83,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "rapidfuzz/RapidFuzz: fit 0.79 >= 0.35, total 0.62 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "rapidfuzz/RapidFuzz is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "small focused and a maintained package exists -> depend; order: depend, copy, adapt, reference"
+        }
+      ],
+      "allowed_modes": [
+        "depend",
+        "copy",
+        "adapt",
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t4",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "lukeed/kleur",
+      "runner_up_repo_id": 140393403,
+      "reason": "Build this ourselves: Colour text in a Node.js command-line tool. It is a commodity helper small enough to write directly; lukeed/kleur shows the shape.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [],
+      "install_hint": null,
+      "confidence": 0.55,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "lukeed/kleur: fit 0.70 >= 0.35, total 0.48 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "lukeed/kleur is permissive -> allowed: depend, copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~4 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t5",
+      "mode": "reference",
+      "pick": "nolenroyalty/every-uuid",
+      "pick_repo_id": 897578381,
+      "runner_up": "lukeed/uuid",
+      "runner_up_repo_id": 243721767,
+      "reason": "Depend on nolenroyalty/every-uuid (score 0.33, fit 0.60) for a commodity helper. Rule: commodity -> depend on the standard package. Permissive: depend, copy or adapt, keeping the copyright and license notice. The license verdict is uncertain (confidence 0.55 < 0.6), so copy/adapt wait until it is confirmed by hand. Install: npm i every-uuid. Runner-up: lukeed/uuid (0.32).",
+      "license_consequence": "MIT (permissive; project license MIT, public). Permissive: depend, copy or adapt, keeping the copyright and license notice. If we depend: Declare the dependency; keep its license in THIRD_PARTY_NOTICES when distributing.",
+      "risks": [
+        "No recent pushes: may be unmaintained; check open issues before relying on it.",
+        "License verdict is uncertain (confidence 0.55; conflict: github-api, github-repo-field, license-file-match say MIT; manifest says ISC): confirm it by hand before copying or adapting.",
+        "License findings disagree (ISC, MIT): check per-file headers.",
+        "npm package `every-uuid` is not published, so it can't be installed"
+      ],
+      "install_hint": null,
+      "confidence": 0.5,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "nolenroyalty/every-uuid: fit 0.60 >= 0.35, total 0.33 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "nolenroyalty/every-uuid is permissive -> allowed: depend, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity -> depend on the standard package; order: depend, reference"
+        },
+        {
+          "rule": "verify: unpublished package",
+          "effect": "npm package `every-uuid` is not published, so it can't be installed -> reference"
+        }
+      ],
+      "allowed_modes": [
+        "reference",
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t6",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "jonschlinkert/pad-left",
+      "runner_up_repo_id": 27347019,
+      "reason": "Build this ourselves: Left-pad a string with spaces in JavaScript. It is a commodity helper small enough to write directly; jonschlinkert/pad-left shows the shape.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [],
+      "install_hint": null,
+      "confidence": 0.55,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "jonschlinkert/pad-left: fit 0.72 >= 0.35, total 0.34 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "jonschlinkert/pad-left is permissive -> allowed: copy, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~2 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules"
+    },
+    {
+      "piece_id": "t7",
+      "mode": "build",
+      "pick": null,
+      "pick_repo_id": null,
+      "runner_up": "Calvin-LL/is-even-ai",
+      "runner_up_repo_id": 770736475,
+      "reason": "Build this ourselves: Check whether a number is even in JavaScript. It is a commodity helper small enough to write directly; Calvin-LL/is-even-ai shows the shape.",
+      "license_consequence": "Nothing borrowed: no third-party license obligations.",
+      "risks": [],
+      "install_hint": null,
+      "confidence": 0.55,
+      "rule_trace": [
+        {
+          "rule": "1 reuse threshold",
+          "effect": "Calvin-LL/is-even-ai: fit 0.60 >= 0.35, total 0.30 >= 0.25 -> reuse possible"
+        },
+        {
+          "rule": "2 license x policy",
+          "effect": "Calvin-LL/is-even-ai is permissive -> allowed: depend, adapt, reference"
+        },
+        {
+          "rule": "3 size class",
+          "effect": "commodity with only ~6 KB of source (a package exists, but a dependency this small is supply-chain risk for code written in minutes: left-pad, 2016) -> trivial, write it; order: build"
+        }
+      ],
+      "allowed_modes": [
+        "build"
+      ],
+      "decided_by": "rules"
+    }
+  ],
+  "policy": {
+    "project_license": "MIT",
+    "distribution": "public",
+    "allow_gpl_dependencies": false,
+    "allow_agpl": false
+  },
+  "created_at": "2026-12-16T05:30:29+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 0,
+    "raw_bytes": 0,
+    "trimmed_bytes": 0,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.0
+  }
+}

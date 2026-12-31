@@ -1,6 +1,6 @@
 ---
 name: puzzle
-description: Find what to reuse before building. Use when starting a new project or feature from a plan, or when asked "is there a library/repo for X", "what can we reuse", "depend, copy or build". Breaks a plan into pieces, searches GitHub per piece, scores and reads candidates, and recommends depend / copy / adapt / reference / build for each, with a license ledger and an assembly plan.
+description: Find what to reuse before building. Use when starting a new project or feature from a plan, or when asked "is there a library/repo for X", "what can we reuse", "depend, copy or build"; also when asked which agent skills to set up for a role ("skills for a product marketer", "kit me out for this job"). Breaks a plan (or a role) into pieces, searches GitHub per piece, scores and reads candidates, and recommends depend / copy / adapt / reference / build for each (install / adapt / reference / build for skills), with a license ledger and an assembly plan.
 ---
 
 # Puzzle: reuse before you build
@@ -80,6 +80,22 @@ Explain one piece in detail: `uv run --project "$P" puzzle explain <piece-id> --
   code without pasting or closely paraphrasing it.
 - Never run code from Puzzle's `sandbox/` folder, and never install a cloned repo's
   dependencies outside the project venv.
+
+## Skills for a role
+
+To assemble agent skills for a role instead of code for a plan:
+
+```bash
+uv run --project "$P" puzzle skills "Product marketing lead at a B2B SaaS: launches, positioning, newsletter" --runs-dir puzzle-runs
+uv run --project "$P" puzzle skills --capabilities "$P/examples/roles/indie-mac-dev.yaml" --no-llm   # no LLM
+```
+
+It indexes curated skill lists, skill collections and `filename:SKILL.md` code search,
+matches each capability of the role, reads the top skills' folders (license from the
+folder's own LICENSE first, risk scan of SKILL.md and scripts), and writes
+`SKILLS_REPORT.md`, `skills-ledger.json` and `kit/` (install steps, plus original drafts for
+capabilities nothing published covers). Show the user the table and every risk; never run
+the install steps for them without asking, and read a skill's scripts before installing it.
 
 ## Rules
 

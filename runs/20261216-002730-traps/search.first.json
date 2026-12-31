@@ -1,0 +1,1701 @@
+{
+  "pieces": [
+    {
+      "piece_id": "t1",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 1283503,
+          "full_name": "request/request",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http request client language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "http request client language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:http request client",
+              "rank": 1,
+              "via": 66355330
+            }
+          ],
+          "fused_score": 0.45,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 13330259,
+          "full_name": "request/request-promise",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http request client language:javascript",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "http request client language:javascript stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285714,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 101939229,
+          "full_name": "mikeal/r2",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http request client language:javascript",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "http request client language:javascript stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.25,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 23088740,
+          "full_name": "axios/axios",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:http-client language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.233333,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 103761921,
+          "full_name": "wendux/fly",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http request client language:javascript",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "http request client language:javascript stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.222222,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 58234416,
+          "full_name": "request/request-promise-native",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "http request client language:javascript",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "http request client language:javascript stars:>=500",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.190909,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 172099953,
+          "full_name": "sindresorhus/ky-universal",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:http-client language:javascript",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.145833,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 133092972,
+          "full_name": "nodejs/undici",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 29849956,
+          "full_name": "node-fetch/node-fetch",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:http-client language:javascript",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.124786,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1607357,
+          "full_name": "forwardemail/superagent",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 66355330,
+          "full_name": "postmanlabs/postman-request",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:http request client",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 0,
+          "dropped": "fork of request/request"
+        },
+        {
+          "repo_id": 219061541,
+          "full_name": "cypress-io/request",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:http request client",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 0,
+          "dropped": "fork of request/request"
+        },
+        {
+          "repo_id": 751218357,
+          "full_name": "Sealights/request",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:http request client",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.077778,
+          "rank": 0,
+          "dropped": "fork of request/request"
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 27,
+        "raw_bytes": 0,
+        "trimmed_bytes": 5260,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.028161048889160156
+      }
+    },
+    {
+      "piece_id": "t2",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 128907699,
+          "full_name": "iamkun/dayjs",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:date language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:datetime language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.375,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 58011499,
+          "full_name": "react-dates/react-dates",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.309524,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 2204760,
+          "full_name": "arshaw/xdate",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:date library",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.279004,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 612606,
+          "full_name": "datejs/Datejs",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.267857,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 151880553,
+          "full_name": "marnusw/date-fns-tz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:date language:javascript",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.227778,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 44402648,
+          "full_name": "js-joda/js-joda",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:date language:javascript",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.213675,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 231639586,
+          "full_name": "hernansartorio/react-nice-dates",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.167832,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 9746386,
+          "full_name": "babakhani/PersianDate",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "date library language:javascript",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "date library language:javascript stars:>=500",
+              "rank": 10,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 670800780,
+          "full_name": "formkit/tempo",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 47109235,
+          "full_name": "SamVerschueren/tz-format",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 10,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 20,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7944,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.024169921875
+      }
+    },
+    {
+      "piece_id": "t3",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 243985373,
+          "full_name": "rapidfuzz/RapidFuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy string matching language:python stars:>=500",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "levenshtein language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy matching python language:python",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.500496,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 2019626,
+          "full_name": "seatgeek/fuzzywuzzy",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy string matching language:python stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy matching python language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.391667,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 344908284,
+          "full_name": "seatgeek/thefuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy string matching language:python stars:>=500",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "alt",
+              "query": "fuzzy matching python language:python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.317857,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 314748658,
+          "full_name": "MaartenGr/PolyFuzz",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "fuzzy string matching language:python stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.222222,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 734244,
+          "full_name": "pallets/markupsafe",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:vinta/awesome-python",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 11397957,
+          "full_name": "czarina/Fuzzy-String-Matching",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 448306459,
+          "full_name": "OlivierBinette/StringCompare",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 6,
+              "via": null
+            }
+          ],
+          "fused_score": 0.090909,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 223420284,
+          "full_name": "moj-analytical-services/splink",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:fuzzy-matching language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 32485031,
+          "full_name": "nfscan/fuzzy_cnpj_matcher",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 7191177,
+          "full_name": "nadvornix/python-fizzle",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "fuzzy string matching language:python",
+              "rank": 8,
+              "via": null
+            }
+          ],
+          "fused_score": 0.076923,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 9456338,
+          "full_name": "lanl/pyxDamerauLevenshtein",
+          "hits": [
+            {
+              "strategy": "alt",
+              "query": "levenshtein language:python",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.058333,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 8,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7286,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.015545129776000977
+      }
+    },
+    {
+      "piece_id": "t4",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 141910081,
+          "full_name": "faressoft/terminalizer",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "terminal colors language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:terminal language:javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.364583,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 140393403,
+          "full_name": "lukeed/kleur",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "terminal colors language:javascript stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.253968,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 63508378,
+          "full_name": "sindresorhus/hyper-snazzy",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "terminal colors language:javascript stars:>=500",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.242857,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 410740124,
+          "full_name": "alexeyraspopov/picocolors",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "terminal colors language:javascript stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.225,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 34648097,
+          "full_name": "jorgebucaran/colorette",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "terminal colors language:javascript stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.20202,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 97616950,
+          "full_name": "bokub/gradient-string",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 40721875,
+          "full_name": "sindresorhus/ansi-escapes",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 47135420,
+          "full_name": "doowb/ansi-colors",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:ansi-colors language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 119848204,
+          "full_name": "Glitchbone/vscode-base16-term",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "terminal colors language:javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 16241015,
+          "full_name": "tinganho/terminal-colors",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:terminal colors",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 80276391,
+          "full_name": "GitSquared/edex-ui",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:terminal language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.041667,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 20,
+        "raw_bytes": 0,
+        "trimmed_bytes": 7572,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.023437023162841797
+      }
+    },
+    {
+      "piece_id": "t5",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 897578381,
+          "full_name": "nolenroyalty/every-uuid",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "uuid language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.291667,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 60438149,
+          "full_name": "oculus42/short-uuid",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "uuid language:javascript stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.215909,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 216767616,
+          "full_name": "nordicsemi/bluetooth-numbers-database",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "uuid language:javascript stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.211111,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 243721767,
+          "full_name": "lukeed/uuid",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 4,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:uuid",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.188889,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 767607,
+          "full_name": "LiosK/UUID.js",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.166667,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 403175773,
+          "full_name": "LiosK/uuidv7",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 8,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:uuid language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.160256,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 29849956,
+          "full_name": "node-fetch/node-fetch",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 52131522,
+          "full_name": "jchook/uuid-random",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:uuid language:javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.145833,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 194767425,
+          "full_name": "netnr/uuid",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "uuid language:javascript",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1347829965,
+          "full_name": "PAICNI/CFBox",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "uuid language:javascript stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.142857,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 1203139,
+          "full_name": "uuidjs/uuid",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:uuid",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.116667,
+          "rank": 11,
+          "dropped": null
+        },
+        {
+          "repo_id": 75768048,
+          "full_name": "zefferus/uuid-parse",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:uuid",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 0,
+          "dropped": "fork of uuidjs/uuid"
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 20,
+        "raw_bytes": 0,
+        "trimmed_bytes": 4763,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.019737958908081055
+      }
+    },
+    {
+      "piece_id": "t6",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 17740831,
+          "full_name": "left-pad/left-pad",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "left pad language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:left-pad language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.416667,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 27347019,
+          "full_name": "jonschlinkert/pad-left",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:left pad",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.259524,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 8843739,
+          "full_name": "sindresorhus/lpad",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 6,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:left pad",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.178409,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 25116836,
+          "full_name": "sindresorhus/camelcase",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 25249579,
+          "full_name": "kevva/lpad-align",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 9,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:left pad",
+              "rank": 5,
+              "via": null
+            }
+          ],
+          "fused_score": 0.141429,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 101564032,
+          "full_name": "faas-and-furious/faas-leftpad",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 10,
+              "via": null
+            },
+            {
+              "strategy": "topic",
+              "query": "topic:left-pad language:javascript",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.138095,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 29809848,
+          "full_name": "sindresorhus/pad-stream",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 66739796,
+          "full_name": "sindresorhus/cat-pad",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 1379367209,
+          "full_name": "f/jev-leftpad",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "left pad language:javascript",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 376837126,
+          "full_name": "stdlib-js/string-left-pad",
+          "hits": [
+            {
+              "strategy": "npm",
+              "query": "npm:left pad",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1,
+          "rank": 10,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 13,
+        "raw_bytes": 0,
+        "trimmed_bytes": 2339,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.014938831329345703
+      }
+    },
+    {
+      "piece_id": "t7",
+      "strategies": [
+        "D",
+        "E-scaled",
+        "alt",
+        "topic",
+        "awesome",
+        "npm"
+      ],
+      "candidates": [
+        {
+          "repo_id": 2242185,
+          "full_name": "dominictarr/event-stream",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 2,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "is even language:javascript stars:>=500",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.285714,
+          "rank": 1,
+          "dropped": null
+        },
+        {
+          "repo_id": 31246963,
+          "full_name": "i-voted-for-trump/is-even",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 1,
+              "via": null
+            },
+            {
+              "strategy": "npm",
+              "query": "npm:is even",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.283333,
+          "rank": 2,
+          "dropped": null
+        },
+        {
+          "repo_id": 31844869,
+          "full_name": "peterramsing/lost",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 7,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "is even language:javascript stars:>=500",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.25,
+          "rank": 3,
+          "dropped": null
+        },
+        {
+          "repo_id": 17551505,
+          "full_name": "thieman/github-selfies",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 3,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "is even language:javascript stars:>=500",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.236111,
+          "rank": 4,
+          "dropped": null
+        },
+        {
+          "repo_id": 15337722,
+          "full_name": "kadirahq/fast-render",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 5,
+              "via": null
+            },
+            {
+              "strategy": "E-scaled",
+              "query": "is even language:javascript stars:>=500",
+              "rank": 7,
+              "via": null
+            }
+          ],
+          "fused_score": 0.183333,
+          "rank": 5,
+          "dropped": null
+        },
+        {
+          "repo_id": 23266209,
+          "full_name": "sindresorhus/is-up",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.15,
+          "rank": 6,
+          "dropped": null
+        },
+        {
+          "repo_id": 109383955,
+          "full_name": "sindresorhus/move-file",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 2,
+              "via": null
+            }
+          ],
+          "fused_score": 0.128571,
+          "rank": 7,
+          "dropped": null
+        },
+        {
+          "repo_id": 30653977,
+          "full_name": "arqex/freezer",
+          "hits": [
+            {
+              "strategy": "E-scaled",
+              "query": "is even language:javascript stars:>=500",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.125,
+          "rank": 8,
+          "dropped": null
+        },
+        {
+          "repo_id": 2808651,
+          "full_name": "leongersen/noUiSlider",
+          "hits": [
+            {
+              "strategy": "awesome",
+              "query": "awesome:sindresorhus/awesome-nodejs,sorrycc/awesome-javascript",
+              "rank": 3,
+              "via": null
+            }
+          ],
+          "fused_score": 0.1125,
+          "rank": 9,
+          "dropped": null
+        },
+        {
+          "repo_id": 1017839315,
+          "full_name": "SandeepVashishtha/Eventra",
+          "hits": [
+            {
+              "strategy": "D",
+              "query": "is even language:javascript",
+              "rank": 4,
+              "via": null
+            }
+          ],
+          "fused_score": 0.111111,
+          "rank": 10,
+          "dropped": null
+        },
+        {
+          "repo_id": 505616434,
+          "full_name": "ascpixi/is-odd",
+          "hits": [
+            {
+              "strategy": "topic",
+              "query": "topic:is-even language:javascript",
+              "rank": 1,
+              "via": null
+            }
+          ],
+          "fused_score": 0.083333,
+          "rank": 11,
+          "dropped": null
+        }
+      ],
+      "stats": {
+        "search_calls": 0,
+        "code_search_calls": 0,
+        "core_calls": 0,
+        "other_calls": 0,
+        "cached_calls": 16,
+        "raw_bytes": 0,
+        "trimmed_bytes": 4720,
+        "llm_calls": 0,
+        "llm_input_tokens": 0,
+        "llm_output_tokens": 0,
+        "seconds": 0.016387939453125
+      }
+    }
+  ],
+  "strategy_set": "puzzle",
+  "created_at": "2026-12-16T05:27:31+00:00",
+  "stats": {
+    "search_calls": 0,
+    "code_search_calls": 0,
+    "core_calls": 0,
+    "other_calls": 0,
+    "cached_calls": 124,
+    "raw_bytes": 0,
+    "trimmed_bytes": 39884,
+    "llm_calls": 0,
+    "llm_input_tokens": 0,
+    "llm_output_tokens": 0,
+    "seconds": 0.1423778533935547
+  }
+}

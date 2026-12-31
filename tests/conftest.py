@@ -9,6 +9,7 @@ Live tests are opt-in: `PUZZLE_LIVE=1 uv run pytest -m live`.
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import pytest
 
 from puzzle.config import load_config
 from puzzle.context import make_context
+from puzzle.net import fixture_key, fixture_name
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -50,5 +52,27 @@ def ctx(tmp_path):
 def live_ctx(tmp_path):
     cfg = load_config()
     c = make_context(cfg, transport="http", llm_backend="none", db_path=tmp_path / "live.sqlite")
+    yield c
+    c.close()
+
+
+def put_fixture(d, url, body, status=200, accept="", link=None):
+    """Write one synthetic recorded response (for tests that build their own HTTP world)."""
+    headers = {"Accept": accept} if accept else {}
+    key = fixture_key("GET", url, headers, None)
+    hdr = {"link": link} if link else {}
+    (d / fixture_name(key)).write_text(json.dumps({"key": key, "status": status, "headers": hdr,
+                                                   "body": body if isinstance(body, str) else json.dumps(body)}))
+
+
+@pytest.fixture
+def synth_ctx(tmp_path):
+    """Offline context over an empty fixture dir that the test fills with put_fixture."""
+    fx = tmp_path / "http"
+    fx.mkdir()
+    cfg = load_config(overrides={"llm": {"backend": "none"}})
+    c = make_context(cfg, transport="recorded", llm_backend="none", db_path=tmp_path / "s.sqlite",
+                     fixture_dir=fx, rate_limit=False)
+    c.fx = fx  # type: ignore[attr-defined]
     yield c
     c.close()

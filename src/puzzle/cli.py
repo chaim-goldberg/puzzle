@@ -98,6 +98,36 @@ def run(
 
 
 @app.command()
+def skills(
+    role: str = typer.Argument("", help="The role, as text or a path to a text/markdown file"),
+    capabilities: Path | None = typer.Option(None, help="Capabilities YAML instead of the LLM (see examples/roles)"),
+    no_llm: bool = typer.Option(False, help="Lexical matching only, template drafts (needs --capabilities)"),
+    runs_dir: Path | None = typer.Option(None, help="Where to create the run folder"),
+):
+    """Role -> capabilities -> published agent skills -> install / adapt / reference / build."""
+    from .skills import run_skills
+
+    if role and Path(role).exists():
+        role = Path(role).read_text()
+    if not role and not capabilities:
+        console.print("[red]Give a role (text or file) or --capabilities.[/red]")
+        raise typer.Exit(1)
+    if no_llm and not capabilities:
+        console.print("[red]--no-llm needs --capabilities (the LLM breaks a role into capabilities).[/red]")
+        raise typer.Exit(1)
+    ctx = ctx_from_state(tag="skills", llm="none" if no_llm else None)
+    try:
+        store = run_skills(ctx, role, capabilities, use_llm=not no_llm, runs_root=runs_dir,
+                           log=lambda m: console.print(m))
+    except (RuntimeError, ValueError) as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1) from None
+    finally:
+        ctx.close()
+    console.print(f"Done: {store.dir}\n  report: {store.file('SKILLS_REPORT.md')}\n  kit:    {store.file('kit')}")
+
+
+@app.command()
 def decompose(
     plan: Path | None = typer.Argument(None, help="Markdown plan"),
     pieces: Path | None = typer.Option(None, help="Load pieces from YAML instead of the LLM"),
@@ -141,6 +171,9 @@ def _stage_cmd(name: str):
                 pipeline.stage_read(ctx, store)
             elif name == "decide":
                 pipeline.stage_decide(ctx, store, False if no_llm else None)
+            elif name == "verify":
+                pipeline.stage_verify(ctx, store)
+                pipeline.stage_report(ctx, store)  # the report carries the verify summary
             elif name == "report":
                 pipeline.stage_report(ctx, store)
         finally:
@@ -150,7 +183,7 @@ def _stage_cmd(name: str):
     return cmd
 
 
-for _name in ("search", "score", "read", "decide", "report"):
+for _name in ("search", "score", "read", "decide", "verify", "report"):
     app.command(name=_name)(_stage_cmd(_name))
 
 
@@ -230,17 +263,19 @@ def eval_cmd(
 
 @app.command(name="eval-run")
 def eval_run(run: Path | None = typer.Option(None, help="Run folder (default: latest)"),
-             fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML")):
+             fixture: Path = typer.Option(PROJECT_ROOT / "tests/fixtures/testset.yaml", help="Test set YAML"),
+             expect: Path | None = typer.Option(None, help="Expect file (traps to avoid, pieces to build) "
+                                                           "instead of the test set; writes EXPECT_CHECK.md")):
     """Check a run's final decisions against the test set; writes TESTSET_CHECK.md into the run."""
-    from .runeval import check_run
+    from .runeval import check_expectations, check_run
 
     store = resolve_run(run)
     ctx = ctx_from_state(tag=f"eval-run-{store.run_id}", llm="none")
     try:
-        md, _ = check_run(ctx, store.dir, fixture)
+        md, _ = check_expectations(ctx, store.dir, expect) if expect else check_run(ctx, store.dir, fixture)
     finally:
         ctx.close()
-    store.write_text("TESTSET_CHECK.md", md)
+    store.write_text("EXPECT_CHECK.md" if expect else "TESTSET_CHECK.md", md)
     console.print(md)
 
 

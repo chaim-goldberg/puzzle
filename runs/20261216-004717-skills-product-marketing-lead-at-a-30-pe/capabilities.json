@@ -1,0 +1,91 @@
+{
+  "role": "Product marketing lead at a 30-person B2B SaaS company: launches, competitive positioning, sales enablement, and the weekly customer newsletter.",
+  "source": "llm:claude-cli",
+  "capabilities": [
+    {
+      "id": "launch-plan-builder",
+      "title": "Product launch plan builder",
+      "description": "Turn a feature brief or roadmap item into a tiered launch plan: launch tier, audience segments, channels, owners, timeline, checklist, and success metrics, with a day-by-day run of show.",
+      "queries": [
+        "launch plan generator",
+        "product launch checklist",
+        "go-to-market planner",
+        "launch brief template"
+      ],
+      "why": "Without a repeatable plan, launches at a 30-person company slip, miss channels, and depend on whoever remembers the steps."
+    },
+    {
+      "id": "competitive-battlecard",
+      "title": "Competitive battlecard builder",
+      "description": "Research a competitor's site, pricing, changelog, reviews, and positioning, then produce a battlecard with strengths, weaknesses, landmines, objection handling, and win/loss themes.",
+      "queries": [
+        "competitive battlecard",
+        "competitor analysis",
+        "competitor research brief",
+        "win loss summary"
+      ],
+      "why": "Sales loses deals to stale or missing competitive intel when no one has time to keep battlecards current."
+    },
+    {
+      "id": "positioning-messaging-doc",
+      "title": "Positioning and messaging framework",
+      "description": "Draft and maintain positioning statements, value props, personas, and message hierarchies from customer interviews, product docs, and market research, and check copy for consistency against them.",
+      "queries": [
+        "positioning statement",
+        "messaging framework",
+        "value proposition writer",
+        "brand voice checker"
+      ],
+      "why": "Inconsistent messaging across site, sales decks, and launches dilutes the story and confuses buyers."
+    },
+    {
+      "id": "weekly-newsletter-draft",
+      "title": "Weekly customer newsletter assembler",
+      "description": "Collect the week's product updates, content, and customer news from sources like changelogs, tickets, and docs, then draft the newsletter in brand voice with subject line options, and run a pre-send QA of links and formatting.",
+      "queries": [
+        "newsletter writer",
+        "email newsletter draft",
+        "subject line tester",
+        "email QA checklist"
+      ],
+      "why": "A weekly deadline eats hours of scramble every week, and quality or consistency drops when it's rushed."
+    },
+    {
+      "id": "sales-enablement-kit",
+      "title": "Sales enablement asset creator",
+      "description": "Convert a launch or product change into sales-ready assets: one-pager, talk track, pitch deck slides, FAQ, demo script, and email templates, formatted to house templates.",
+      "queries": [
+        "sales one-pager",
+        "pitch deck generator",
+        "sales talk track",
+        "sales FAQ builder"
+      ],
+      "why": "If reps don't get clear, timely materials, new features go unsold and sales invents its own off-message pitch."
+    },
+    {
+      "id": "release-notes-to-copy",
+      "title": "Release notes to marketing copy",
+      "description": "Translate engineering release notes, tickets, and PRs into customer-facing benefit-led announcements, blog posts, changelog entries, in-app messages, and social posts.",
+      "queries": [
+        "changelog generator",
+        "release notes writer",
+        "feature announcement copy",
+        "blog post from release notes"
+      ],
+      "why": "Engineering output stays invisible or arrives as jargon, so customers never learn what shipped or why it matters."
+    },
+    {
+      "id": "customer-proof-collector",
+      "title": "Customer story and proof builder",
+      "description": "Turn call transcripts, survey responses, and reviews into case studies, quotes, and proof points, with approval-request emails and tagging for reuse in launches and sales decks.",
+      "queries": [
+        "case study writer",
+        "customer quote extractor",
+        "call transcript summarizer",
+        "testimonial request email"
+      ],
+      "why": "Without a steady supply of credible customer proof, positioning and sales claims lack evidence."
+    }
+  ],
+  "created_at": "2026-12-16T05:47:17+00:00"
+}

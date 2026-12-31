@@ -227,10 +227,13 @@ def size_preferences(piece: Piece, best: CandidateScore, read: ReadReport | None
         why = "big standard -> depend on the leader whole; copying parts out drags tied-together code"
     elif size == SizeClass.COMMODITY:
         trivial = _cfg(ctx, "trivial_source_kb", 8)
-        if read is not None and not pkg and kb is not None and kb <= trivial:
+        tiny_pkg_ok = not _cfg(ctx, "build_tiny_even_if_packaged", True)
+        if read is not None and kb is not None and kb <= trivial and (not pkg or not tiny_pkg_ok):
             prefs = [Mode.BUILD]
-            why = (f"commodity with no published package and only ~{kb} KB of source -> "
-                   "trivial, write it (a dependency costs more than the code)")
+            why = (f"commodity with only ~{kb} KB of source"
+                   + (" (a package exists, but a dependency this small is supply-chain risk for code "
+                      "written in minutes: left-pad, 2016)" if pkg else " and no published package")
+                   + " -> trivial, write it")
         else:
             prefs = [Mode.DEPEND, Mode.REFERENCE]
             why = "commodity -> depend on the standard package"
@@ -298,6 +301,26 @@ def apply_rules(ctx: Context, piece: Piece, scores: list[CandidateScore],
     for s in cands:
         plan.allowed[s.repo_id], plan.license_why[s.repo_id] = allowed_modes_for(
             s, reads.get(s.repo_id), policy, piece=piece, floor_ratio=floor_ratio, min_license_confidence=min_conf)
+
+    # Rule 0: the package registry says the package is deprecated -> no new dependency on it,
+    # and a healthy candidate that clears the reuse bar goes first
+    deprecated = {s.repo_id: "; ".join(f"{k} {v}" for k, v in reads[s.repo_id].registry.items())
+                  for s in cands if reads.get(s.repo_id) is not None and reads[s.repo_id].registry}
+    for rid in deprecated:
+        if Mode.DEPEND in plan.allowed[rid]:
+            plan.allowed[rid].remove(Mode.DEPEND)
+    if cands and cands[0].repo_id in deprecated:
+        top = cands[0]
+        alt = next((s for s in cands[1:] if s.repo_id not in deprecated and fit_of(s) >= min_fit
+                    and s.total >= min_total), None)
+        effect = f"{top.full_name}: {deprecated[top.repo_id]} -> no depend"
+        if alt is not None:
+            cands.remove(alt)
+            cands.insert(0, alt)
+            effect += f"; {alt.full_name} (fit {fit_of(alt):.2f}, not deprecated) goes first"
+            plan.notes.append(f"{top.full_name} scored highest, but its package registry marks it "
+                              f"deprecated ({deprecated[top.repo_id][:120]}), so {alt.full_name} is preferred.")
+        plan.trace.append(RuleStep(rule="0 registry status", effect=effect))
 
     # Rule 1: reuse threshold
     if not cands:
@@ -590,7 +613,10 @@ allows (license x project policy, size class); you must choose a mode from the c
 allowed list, or build with pick null. Prefer the cheapest trustworthy option. Adapted pieces \
 beat code shown only as context and code copied unchanged (LEGO, arXiv 2610.09079), but \
 depending on a maintained package beats both when it does the whole job. Weigh fit to the \
-piece first, then health, license and risk flags. The reason is one paragraph of 2-4 \
+piece first, then health, license and risk flags. Choose build when the job is a few lines \
+or the language's standard library already does it (Array.prototype.flat, Python's \
+itertools.batched, Go's slices.Contains): a dependency or a reference repo then adds risk and nothing else, \
+and a joke or parody repo is never a pick. The reason is one paragraph of 2-4 \
 sentences that names the evidence. Answer only with JSON matching the schema.\
 """
 
