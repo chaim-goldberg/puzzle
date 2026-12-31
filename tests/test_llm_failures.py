@@ -443,5 +443,9 @@ def test_probe_tells_working_from_broken(monkeypatch):
     ok = json.dumps({"structured_output": {"ok": True}, "usage": {}})
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, ok, ""))
     assert probe(ClaudeCLI()) is None
+    for wrong in ([], [True], "ok", 1, True, {}, {"ok": "yes"}, {"answer": True}):  # the stages would turn these down too
+        out = json.dumps({"structured_output": wrong, "usage": {}})
+        monkeypatch.setattr(subprocess, "run", lambda *a, _out=out, **k: subprocess.CompletedProcess(a, 0, _out, ""))
+        assert "not the JSON" in (probe(ClaudeCLI()) or "it says the LLM works"), wrong
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError("claude")))
     assert "claude" in probe(ClaudeCLI()), "a missing binary is a failure with a reason, not a crash"

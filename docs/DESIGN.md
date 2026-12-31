@@ -504,6 +504,10 @@ What changes one level down:
 85. **A skill is edited only when the license rules allow an edited copy, and its terms travel with it.** A weak-copyleft
     or unknown license with a middling fit is now `reference`, or gives way to a close runner-up that is usable. A license
     or NOTICE at the repo root is copied along, from the pinned commit that was inspected, and never over the skill's own.
+86. **A signed build proves the version it is on, not the next one** (`identity.py`). When deps.dev hasn't seen the
+    registry's latest version, an older version's attestation used to confirm the package, although the latest is what
+    gets installed and the package may have changed hands. Now the latest is judged by its page and the repo's manifest;
+    without those it is "not checked". An older version signed by a stranger still counts against the package.
 
 ## Where I departed from the brief, and why
 

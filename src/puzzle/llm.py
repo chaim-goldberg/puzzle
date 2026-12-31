@@ -301,9 +301,11 @@ def probe(llm: LLM) -> str | None:
     inner = getattr(llm, "inner", None) or llm  # past the cache: a cached answer proves nothing
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
     try:
-        inner.complete_json('Reply {"ok": true}.', schema, tag="probe")
+        out = inner.complete_json('Reply {"ok": true}.', schema, tag="probe")
     except LLMUnavailable as e:
         return clean_error(str(e).removeprefix("claude-cli failed: "))
+    if not (isinstance(out, dict) and isinstance(out.get("ok"), bool)):  # it answers, but no stage could use it
+        return clean_error(f"the answer was not the JSON that was asked for: {str(out)[:80]}")
     return None
 
 

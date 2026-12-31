@@ -335,6 +335,36 @@ def test_an_unanswered_signature_check_confirms_nothing(net):
     assert install_target("javascript", "acme/famous", report({"name": NAME}, identities=[identify(net, "npm", NAME, report({"name": NAME}))])) is None
 
 
+def _only_an_older_release_is_known(net, signed_by, claims=None):
+    """The registry's latest is 2.0.0; deps.dev has seen no more than 1.0.0, which `signed_by` built."""
+    base = f"https://api.deps.dev/v3/systems/NPM/packages/{NAME}"
+    put_fixture(net.fx, f"{base}/versions/2.0.0", {}, status=404)
+    put_fixture(net.fx, base, {"versions": [{"versionKey": {"version": "1.0.0"}, "isDefault": True}]})
+    provenance(net, signed_by, extra={"relatedProjects": [{"projectKey": {"id": claims}, "relationProvenance": "UNVERIFIED_METADATA",
+                                                           "relationType": "SOURCE_REPO"}]} if claims else None)
+
+
+@pytest.mark.parametrize(("page", "manifest", "status"), [
+    ("https://github.com/mallory/other", None, WRONG), ("https://github.com/mallory/other", {"name": NAME}, WRONG),
+    (None, None, UNKNOWN), (None, {"name": NAME, "private": True}, UNKNOWN), (None, {"name": NAME}, UNCONFIRMED),
+    (FAMOUS, None, UNKNOWN), (FAMOUS, {"name": NAME}, CONFIRMED)])
+def test_an_older_releases_signature_does_not_prove_the_latest(net, page, manifest, status):
+    """`npm i` brings 2.0.0. That this repo built 1.0.0 says nothing about who published 2.0.0: the package may have
+    changed hands since. Without a signature of its own, 2.0.0 is judged by its page and the repo's manifest."""
+    npm_entry(net, repository=page, version="2.0.0")
+    _only_an_older_release_is_known(net, "acme/famous", claims="github.com/acme/famous")
+    i = identify(net, "npm", NAME, report(manifest))
+    assert i.status == status and i.version == "2.0.0" and i.source != "attestation"
+    if status in (UNKNOWN, UNCONFIRMED):
+        assert any("older" in e for e in i.evidence), "the reader is told why"
+
+
+def test_a_strangers_signature_on_an_older_release_still_counts_against_it(net):
+    npm_entry(net, repository=FAMOUS, version="2.0.0")
+    _only_an_older_release_is_known(net, "mallory/other")
+    assert identify(net, "npm", NAME, report({"name": NAME})).status == WRONG
+
+
 def test_a_signature_from_the_same_name_on_another_host_is_a_strangers(net):
     npm_entry(net, repository=FAMOUS)
     provenance(net, extra={"attestations": [{"type": "x", "verified": True, "sourceRepository": "https://gitlab.com/acme/famous"}]})
