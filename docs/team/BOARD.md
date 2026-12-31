@@ -17,13 +17,14 @@ In merge order. Each branch sits on the one above it.
 | Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | runner in [PR #17](https://github.com/chaim-goldberg/puzzle/pull/17), ready to merge after #15; the answers wait for the maintainer to start the sealing and baseline session |
 | Choose across pieces: share a dependency when one repo does both jobs | [#3](https://github.com/chaim-goldberg/puzzle/issues/3) | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18), off by default, reviewed twice; both test plans went from 5 to 4 dependencies; ready to merge after #17 |
 | Watch over time: snapshots and a what-changed report | [#8](https://github.com/chaim-goldberg/puzzle/issues/8) | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19), reviewed twice, ready to merge after #18 |
-| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | second review's fixes running; the escape tests wait for the maintainer's yes to their first run on GitHub |
+| Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | [PR #21](https://github.com/chaim-goldberg/puzzle/pull/21), off by default, reviewed three times, ready to merge after #19; the escape tests wait for the maintainer's yes to their first run on GitHub |
 
 ## Next
 
 | What | Where | Needs |
 |---|---|---|
 | Install lines name the package extra a piece needs, like `markitdown[pdf]` | [#16](https://github.com/chaim-goldberg/puzzle/issues/16) | #4 |
+| Test Swift picks as a separate macOS user | [#20](https://github.com/chaim-goldberg/puzzle/issues/20) | the sandbox's first run |
 | Find the part inside the repo | [#5](https://github.com/chaim-goldberg/puzzle/issues/5) | scout first |
 | One plan to working code, against a from-scratch build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) | #3, #4 |
 | Dataset of real dependency choices, then models | [#9](https://github.com/chaim-goldberg/puzzle/issues/9) | data and model lab, its own session |
@@ -44,6 +45,8 @@ Nothing. The headless `claude` login works again.
 | Then the exam runner | [PR #17](https://github.com/chaim-goldberg/puzzle/pull/17) |
 | Then shared dependencies | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18) |
 | Then snapshots | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19) |
+| Then the test sandbox | [PR #21](https://github.com/chaim-goldberg/puzzle/pull/21) |
+| Say yes to the sandbox's first run on GitHub | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) |
 | Start the session that seals the exam and runs the baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) |
 
 ## Done

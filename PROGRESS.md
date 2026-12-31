@@ -8,15 +8,15 @@ Live status, one line per task: `docs/team/BOARD.md`. Rules for every session: `
 
 ## Wave 1, running again since Dec 29, 2026
 
-Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19. Each sits on the one before.
+Merge order: PR #1, #10, #13, #14, #15, #17, #18, #19, #21. Each sits on the one before.
 
 | Piece | Branch | State |
 |---|---|---|
 | Lookup server (#7) | `feat/mcp` | PR #15 |
-| Held-out exam (#2) | `feat/exam` | runner in PR #17. Sealing and the first baseline run on commit `341dc23`: keep that commit, `--resume` refuses other code |
+| Held-out exam (#2) | `feat/exam` | runner in PR #17. Sealing and the first baseline run on commit `cf0dfb8`: keep that commit, `--resume` refuses other code |
 | Shared dependencies (#3) | `feat/merge` | PR #18, off by default until it's measured on the exam |
 | Snapshots (#8) | `feat/watch` | PR #19 |
-| Test sandbox and `puzzle prove` (#4) | `feat/prove` | local only; review fixes running on `feat/prove-2` |
+| Test sandbox and `puzzle prove` (#4) | `feat/prove` | PR #21, off by default; nothing has run on GitHub yet |
 
 Known wrong until PR #14 lands: saved reports read Remotion's paid company license as MIT-0.
 
