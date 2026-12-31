@@ -14,7 +14,12 @@ READ_ONLY_GH = {"pr": {"view", "list", "diff", "checks", "status"}, "issue": {"v
                 "repo": {"view", "list"}, "release": {"view", "list"}, "label": {"list"},
                 "auth": {"status"}, "search": None, "status": None, "version": None, "help": None}
 KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "time", "exec", "command", "builtin"}
-WRAPPERS = {"env", "sudo", "timeout", "gtimeout", "xargs", "nohup", "nice", "caffeinate", "script", "stdbuf"}
+# These only read or print their arguments. Any other program may start the command it is given (uv run, npx, env, xargs,
+# find -exec...), so what follows it is checked too: a launcher missing from a list must not be a way around this guard.
+NOT_LAUNCHERS = {"echo", "printf", "cat", "ls", "head", "tail", "less", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "wc", "sort", "uniq",
+                 "cut", "tr", "diff", "cd", "mkdir", "rmdir", "touch", "cp", "mv", "rm", "ln", "test", "[", "which", "type", "man", "for", "case",
+                 "select", "export", "read", "true", "false", "sleep"}
+PROGRAMS = {"git", "gh", "curl", "wget"}
 SHELLS = {"bash", "sh", "zsh", "dash", "eval"}
 GIT_VALUE_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 OPERATORS = set("();<>|&\n")
@@ -37,18 +42,16 @@ def _segments(command: str) -> list[list[str]]:
     return [s for s in out if s]
 
 
-def _program(words: list[str]) -> list[str]:
-    """Drop assignments, shell keywords and wrappers (with their arguments) in front of git, gh or curl."""
-    wrapped = False
-    for i, w in enumerate(words):
-        name = w.rsplit("/", 1)[-1]
-        if name in {"git", "gh", "curl", "wget"} | SHELLS:
-            return [name, *words[i + 1:]]
-        if name in WRAPPERS:
-            wrapped = True
-        elif not (wrapped or name in KEYWORDS or re.fullmatch(r"\w+=.*", w, re.S)):
-            return []
-    return []
+def _programs(words: list[str]) -> list[list[str]]:
+    """Every git, gh, curl or shell this simple command may start, with its arguments. Assignments and shell keywords in
+    front are dropped."""
+    names = [w.rsplit("/", 1)[-1] for w in words]
+    start = next((i for i, w in enumerate(words) if names[i] not in KEYWORDS and not re.fullmatch(r"\w+=.*", w, re.S)), len(words))
+    if start == len(words) or names[start] in NOT_LAUNCHERS:
+        return []
+    if names[start] in PROGRAMS | SHELLS:
+        return [[names[start], *words[start + 1:]]]
+    return [[names[i], *words[i + 1:]] for i in range(start + 1, len(words)) if names[i] in PROGRAMS | SHELLS]
 
 
 def _method(args: list[str], default: str) -> str:
@@ -70,11 +73,7 @@ def blocked(command: str) -> str | None:
         why = blocked(inner[0] or inner[1]) if (inner[0] or inner[1]) != command else None
         if why:
             return why
-    for words in _segments(command):
-        prog = _program(words)
-        if not prog:
-            continue
-        tool, args = prog[0], prog[1:]
+    for tool, *args in (prog for words in _segments(command) for prog in _programs(words)):
         if tool in SHELLS:
             for a in args:
                 why = blocked(a) if " " in a else None
