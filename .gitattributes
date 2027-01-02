@@ -1,0 +1,2 @@
+# saved runs are output, not source: keep their HTML out of the language bar
+runs/** linguist-documentation

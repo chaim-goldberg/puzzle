@@ -46,7 +46,7 @@ uv run --project "$P" puzzle run docs/plan.md --title "my project" --runs-dir pu
 
 Stages: decompose (LLM) → search (GitHub, ~2–8 searches per piece, rate-limited,
 cached) → score → read → decide (rules, then LLM within the rules) → report.
-A 10-piece plan takes a few minutes, mostly waiting on GitHub's 30 searches/min.
+A first run of a 10-piece plan takes about ten minutes, mostly waiting on GitHub's 30 searches/min.
 
 No LLM available, or the user wants control over the pieces? Write pieces by hand
 (see `$P/examples/pieces/music-mapper.yaml` for the format) and run:
