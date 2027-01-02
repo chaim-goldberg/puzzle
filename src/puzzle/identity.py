@@ -209,38 +209,39 @@ def _registry_links(ecosystem: str, data: dict) -> tuple[str | None, list[list[o
 _VERIFIED = re.compile(r"ATTESTATION")  # SLSA_ATTESTATION, PYPI_PUBLISH_ATTESTATION...; not UNVERIFIED_METADATA
 
 
-def _deps_dev(ctx: Context, ecosystem: str, name: str, version: str | None) -> dict | None:
-    """deps.dev's record of the current version, or of its newest known one when it lags behind
-    the registry. {} when it knows nothing; None when it couldn't be asked."""
+def _deps_dev(ctx: Context, ecosystem: str, name: str, version: str | None) -> tuple[dict | None, bool]:
+    """(deps.dev's record, is it of `version` itself?). When it lags behind the registry, the record is of
+    the newest version it knows. {} when it knows nothing; None when it couldn't be asked."""
     base = f"{DEPS_DEV}/{DEPS_DEV_SYSTEM[ecosystem]}/packages/{_q(name)}"
     try:
         if version:
             resp = ctx.fetcher.request(f"{base}/versions/{_q(version)}", cache_kind="other")
             if resp.ok:
-                return resp.json() or {}
+                return resp.json() or {}, True
             if resp.status != 404:
-                return None
+                return None, True
         resp = ctx.fetcher.request(base, cache_kind="other")
         if not resp.ok:
-            return {} if resp.status == 404 else None
+            return ({} if resp.status == 404 else None), True
         versions = (resp.json() or {}).get("versions") or []
         known = next((v for v in versions if v.get("isDefault")), versions[-1] if versions else {})
         known_version = (known.get("versionKey") or {}).get("version")
         if not known_version or known_version == version:
-            return {}
+            return {}, True
         resp = ctx.fetcher.request(f"{base}/versions/{_q(known_version)}", cache_kind="other")
-        return (resp.json() or {}) if resp.ok else ({} if resp.status == 404 else None)
+        return ((resp.json() or {}) if resp.ok else ({} if resp.status == 404 else None)), False
     except Exception:  # noqa: BLE001
-        return None
+        return None, True
 
 
 def _provenance(ctx: Context, ecosystem: str, name: str, version: str | None, read: ReadReport
                 ) -> tuple[tuple[str, str], bool]:
     """((verdict, repo) of verified build attestations, does deps.dev relate the package to this
-    repo on the publisher's word alone)."""
+    repo on the publisher's word alone). An attestation covers one version. The latest is what gets installed, so when
+    only an older one is known, its attestation from this repo is "older": no proof. A stranger's still counts against."""
     if not (ctx.cfg.get_path("identity.attestations", True) and ctx.cfg.get_path("external.deps_dev", True)):
         return ("none", ""), False
-    data = _deps_dev(ctx, ecosystem, name, version)
+    data, current = _deps_dev(ctx, ecosystem, name, version)
     if data is None:
         return ("error", ""), False
     signed = [a.get("sourceRepository") for a in [*(data.get("attestations") or []), *(data.get("slsaProvenances") or [])]
@@ -251,7 +252,10 @@ def _provenance(ctx: Context, ecosystem: str, name: str, version: str | None, re
             continue
         url = "https://" + str((p.get("projectKey") or {}).get("id") or "")
         (signed if _VERIFIED.search(str(p.get("relationProvenance"))) else claimed).append(url)
-    return _match(ctx, read, signed), _match(ctx, read, claimed)[0] == "this"
+    verdict = _match(ctx, read, signed)
+    if not current:
+        return (("older", verdict[1]) if verdict[0] == "this" else verdict), False
+    return verdict, _match(ctx, read, claimed)[0] == "this"
 
 
 # ---------------------------------------------------------------------------
@@ -264,6 +268,11 @@ def _declaring(read: ReadReport, ecosystem: str, name: str) -> list[Manifest]:
     found = [m for m in read.manifests if m.ecosystem == ecosystem and m.package_name
              and normalize(ecosystem, m.package_name) == want]
     return sorted(found, key=lambda m: (m.path.count("/"), m.path))
+
+
+def not_answered(i: PackageIdentity) -> bool:
+    """Not known because someone didn't answer. The other way: the registry did, and the proof is on an older version."""
+    return i.status == UNKNOWN and i.source == "none"
 
 
 def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> PackageIdentity:
@@ -333,12 +342,15 @@ def identify(ctx: Context, ecosystem: str, name: str, read: ReadReport) -> Packa
         return result(WRONG, "attestation", f"a verified build attestation names {builder}", says, declares)
     if link == "other":
         return result(WRONG, "registry", says, declares)
+    older = ["an attestation names this repo, but for an older version than the latest"] if signed == "older" else []
+    if older and not public:
+        return result(UNKNOWN, "registry", says, declares, *older)
     if link == "error" or signed == "error" and not public:
         return result(UNKNOWN, "none", says, declares, *(["deps.dev could not be asked"] if signed == "error" else []))
     if public:  # the registry page names no repo
         if claimed:
             return result(CONFIRMED, "registry+manifest", "deps.dev relates it to this repo", declares)
-        return result(UNCONFIRMED, "manifest", says, declares)
+        return result(UNCONFIRMED, "manifest", says, declares, *older)
     if not any(m.private for m in manifests) and any(m.private is None for m in manifests):
         return result(UNKNOWN, "none", says, "the manifest could not be re-read to see if it is private")
     return result(WRONG, "registry", says, declares)
@@ -470,7 +482,7 @@ def published_names(ctx: Context, read: ReadReport) -> list[PackageIdentity]:
         return next(x for x in read.manifests if x.path == path)
 
     def down(eco: str) -> bool:  # don't keep asking a registry that isn't answering
-        return any(i.ecosystem == eco and i.status == UNKNOWN for i in out.values())
+        return any(i.ecosystem == eco and not_answered(i) for i in out.values())
 
     def settle(eco: str) -> None:
         for m in public(eco):
@@ -612,7 +624,7 @@ def not_vouched_for(language: str | None, full_name: str | None, read: ReadRepor
     target = install_target(language, full_name, read)
     if target is not None:
         return None if f"{target.ecosystem}:{target.name}" in read.vulns_checked else "nobody checked its package for advisories"
-    if usable(read):
+    if usable(read) or any(i.status == UNKNOWN and not not_answered(i) for i in read.identities or []):
         return why_no_package(language, read)
     if (language or "").lower() not in ECOSYSTEM_BY_LANGUAGE:
         return ("GitHub names no language for it" if not language else f"Puzzle checks no registry for {language}") + \
@@ -652,9 +664,13 @@ def why_no_package(language: str | None, read: ReadReport | None) -> str:
                 "but this is not a full list and the main one may be missing: look on the repo's own page")
     if registry := unchecked_registry(language):
         return f"Puzzle does not check {registry} packages: find the name on the repo's own page"
-    unknown = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if i.status == UNKNOWN})
+    unknown = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if not_answered(i)})
     if unknown:
         return f"its package was not checked ({', '.join(unknown)} could not be asked); rerun from read"
+    older = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities if i.status == UNKNOWN})
+    if older:
+        return (f"nothing proves that the latest version on {', '.join(older)} is this repo's: only an older version is signed as "
+                "built here. Look for the install line on the repo's own page")
     named = sorted({REGISTRY.get(i.ecosystem, i.ecosystem) for i in read.identities})
     if named:
         return (f"no installable package was found for it: the name(s) it uses are private, unpublished, too general or "

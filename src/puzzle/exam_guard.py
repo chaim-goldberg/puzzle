@@ -19,7 +19,7 @@ from typing import Any
 
 from .context import Context
 from .exam_quiet import STOPPING
-from .llm import CachedLLM, LatestAnswer, LLMUnavailable, available, clean_error
+from .llm import CachedLLM, LatestAnswer, LLMUnavailable, available, clean_error, not_ok
 from .models import CallStats
 from .net import Response, classify
 
@@ -269,12 +269,14 @@ class Guard:
         """Ask each model for something tiny: they have separate usage limits."""
         for model in self._models if self._llm is not None else []:
             try:
-                self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=model, tag="exam-ping")
+                out = self._llm.complete_json('Answer {"ok": true}.', PING_SCHEMA, model=model, tag="exam-ping")
             except Exception as e:  # noqa: BLE001 - an expired login, a usage limit, no `claude` binary
                 self._log.warning("the LLM does not answer: %s: %s", type(e).__name__, e)
                 why = clean_error(f"{type(e).__name__}: {e}")
                 quotes = any(s in str(e).lower() for s in self.secrets)
                 return f"the LLM does not answer: {type(e).__name__ if quotes else why}"
+            if why := not_ok(out):
+                return f"the LLM does not work: {why}"
         return None
 
 

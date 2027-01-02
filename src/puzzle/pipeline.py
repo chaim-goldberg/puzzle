@@ -482,7 +482,7 @@ def run_all(ctx: Context, store: RunStore, *, plan_path: str | Path | None = Non
             flagged = sum(len(p.flagged) for p in vr.packages)
             res = ", ".join(f"{r.ecosystem} {'ok' if r.ok else 'FAILS' if r.ok is False else 'skipped'}"
                             for r in vr.resolves) or "no resolve"
-            log(f"  {res}; {len(vr.packages)} packages audited, {flagged} copyleft/source-available deps")
+            log(f"  {res}; {len(vr.packages)} packages audited, {flagged} deps flagged for their license")
         elif stage == "merge":
             mr = stage_merge(ctx, store)
             log(f"  {mr.dependencies_before} dependencies -> {mr.dependencies_after}")

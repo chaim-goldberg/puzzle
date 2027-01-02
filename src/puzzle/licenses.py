@@ -214,6 +214,16 @@ def gpl_versions(spdx: str | None) -> frozenset[int]:
         return _EVERY_GPL  # not a license we can read: its class says so already
 
 
+def gpl_clash(spdx: str | None, policy: dict) -> str | None:
+    """The project's own license, when it is a published GPL project whose GPL version can't be combined with `spdx`."""
+    ours = policy.get("project_license")
+    if (spdx and policy.get("distribution", "public") == "public"
+            and classify_spdx(ours) in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT)
+            and not gpl_versions(ours) & gpl_versions(spdx)):
+        return normalize_spdx(ours)
+    return None
+
+
 def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tuple[list[Mode], str]:
     """Which modes a license allows for the target project, and why. With `spdx`, a published GPL project is also asked
     whether its GPL version can be combined with that license.
@@ -222,10 +232,8 @@ def license_modes(lc: LicenseClass, policy: dict, spdx: str | None = None) -> tu
     """
     public = policy.get("distribution", "public") == "public"
     all_modes = [Mode.DEPEND, Mode.COPY, Mode.ADAPT, Mode.REFERENCE]
-    ours = policy.get("project_license")
-    if (public and spdx and classify_spdx(ours) in (LicenseClass.STRONG_COPYLEFT, LicenseClass.NETWORK_COPYLEFT)
-            and not gpl_versions(ours) & gpl_versions(spdx)):
-        return [Mode.REFERENCE], (f"This license can't be combined with the project's {normalize_spdx(ours)}: no version of the GPL "
+    if ours := gpl_clash(spdx, policy):
+        return [Mode.REFERENCE], (f"This license can't be combined with the project's {ours}: no version of the GPL "
                                   "fits both. Reference only.")
     if lc == LicenseClass.PERMISSIVE:
         return all_modes, "Permissive: depend, copy or adapt, keeping the copyright and license notice."

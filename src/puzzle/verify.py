@@ -33,7 +33,7 @@ import urllib.parse
 from .context import Context
 from .identity import DEPS_DEV, can_depend, primary, registry_url, why_no_package
 from .identity import DEPS_DEV_SYSTEM as SYSTEMS
-from .licenses import classify_spdx
+from .licenses import classify_spdx, gpl_clash
 from .llm import clean_error
 from .models import (
     Decision,
@@ -129,6 +129,9 @@ def is_published(ctx: Context, eco: str, name: str) -> bool | None:
     return True if resp.ok else None
 
 
+CLASH = "can't be combined with"  # how a flagged dependency says that our own GPL version is the problem
+
+
 def audit_package(ctx: Context, piece_id: str, eco: str, name: str, policy: dict,
                   max_nodes: int = 80) -> PackageCheck:
     system = SYSTEMS[eco]
@@ -164,7 +167,9 @@ def audit_package(ctx: Context, piece_id: str, eco: str, name: str, policy: dict
             continue
         expr = " AND ".join(f"({x})" if " " in x else x for x in lic)  # several declared: assume all apply
         lc = classify_spdx(expr)
-        if (lc == LicenseClass.STRONG_COPYLEFT and not allow_gpl) or \
+        if ours := gpl_clash(expr, policy):
+            chk.flagged.append(f"{dep} {ver}: {', '.join(lic)} ({CLASH} {ours})")
+        elif (lc == LicenseClass.STRONG_COPYLEFT and not allow_gpl) or \
            (lc == LicenseClass.NETWORK_COPYLEFT and not allow_agpl) or lc == LicenseClass.SOURCE_AVAILABLE:
             chk.flagged.append(f"{dep} {ver}: {', '.join(lic)} ({lc.value})")
     if len(nodes) > max_nodes:
@@ -247,8 +252,12 @@ def apply_verify(decisions: DecisionResult, v: VerifyResult, vcfg: dict | None =
         for chk in checks.get(d.piece_id, []):
             if chk.published is False:
                 blocks[f"its {chk.ecosystem} package is not published, so it can't be installed"] = "verify: unpublished package"
-            if chk.flagged:
-                why = f"pulls in {', '.join(f.split(':')[0] for f in chk.flagged[:4])} (copyleft/source-available)"
+            clash = [f for f in chk.flagged if f"({CLASH} " in f]
+            for what, deps in (("licenses our GPL version can't take", clash),
+                               ("copyleft/source-available", [f for f in chk.flagged if f not in clash])):
+                if not deps:
+                    continue
+                why = f"pulls in {', '.join(f.split(':')[0] for f in deps[:4])} ({what})"
                 if block_copyleft:
                     blocks[why] = COPYLEFT_RULE
                 elif why not in warnings and not _already_warned(d, why):

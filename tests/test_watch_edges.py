@@ -893,6 +893,19 @@ def test_a_license_that_forbids_what_the_run_chose_says_so(synth_ctx, tmp_path):
     assert "under the old license" not in s  # GitHub never saw one
 
 
+def test_a_license_our_gpl_version_cannot_take_is_not_the_same_rules(synth_ctx, tmp_path):
+    """MIT and Apache-2.0 are both permissive, but a published GPL-2.0-only project can't take Apache code."""
+    synth_ctx.cfg["policy"] = {"project_license": "GPL-2.0-only", "distribution": "public"}
+    put_repo(synth_ctx, 1, "a/one")
+    add_run(synth_ctx, make_run(synth_ctx, tmp_path, [("t", "Estimate BPM", Mode.DEPEND, (1, "a/one"), None)]))
+    snapshot(synth_ctx, at=D1)
+    put_repo(synth_ctx, 1, "a/one", license={"spdx_id": "Apache-2.0"})
+    snapshot(synth_ctx, at=D2)
+    s = section(report(synth_ctx), "License changed")
+    assert "stay the same" not in s and "can't be combined with the project's GPL-2.0-only" in s
+    assert "chose depend, which our policy no longer allows" in s and "normally stay under it" in s
+
+
 @pytest.mark.parametrize("label", [None, {"spdx_id": "NOASSERTION"}])
 def test_a_label_github_lost_asks_for_a_look_and_does_not_claim_a_breach(synth_ctx, tmp_path, label):
     put_repo(synth_ctx, 1, "a/one")

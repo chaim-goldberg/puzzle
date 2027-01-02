@@ -408,7 +408,9 @@ def setup_facts(cfg: Config, sha: str, *, search_only: bool, no_llm: bool, backe
                                     "fast_model": cfg.get_path("llm.fast_model")},
         # paths and the exam's own reporting settings don't change what Puzzle does
         "config_sha256": _digest({k: v for k, v in cfg.items() if k not in ("paths", "exam")}),
-        "code_sha256": _digest({str(f.relative_to(SRC)): f.read_text() for f in sorted(SRC.rglob("*.py"))}),
+        # with the data files it reads as it runs (license templates, languages), not what Python or Finder left behind
+        "code_sha256": _digest({f.relative_to(SRC).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(SRC.rglob("*"))
+                                if f.is_file() and "__pycache__" not in f.parts and not f.name.startswith(".")}),
     }
 
 
@@ -667,7 +669,7 @@ def _check_same_setup(old: dict, new: dict) -> None:
 
 def run_exam(cfg: Config, exam_path: Path, label: str, *, search_only: bool = False, no_llm: bool = False,
              resume: bool = False, say: Callable[[str], None] = print, **ctx_kw: Any) -> str:
-    """Run Puzzle on the sealed exam, grade it, publish aggregates. Returns the published markdown."""
+    """Run Puzzle on the sealed exam, grade it, publish aggregates. Returns the published markdown, or why there is none."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,39}", label):
         raise ExamError("a label is 1-40 letters, digits, dots, dashes or underscores")
     folder = require_private(exam_path)
@@ -746,11 +748,19 @@ def _locked(run_dir: Path):
                 run_dir.rmdir()
 
 
+NOT_PUBLISHED = "Not published"
+
+
 def _publish(cfg: Config, folder: Path, name: str, exam: Exam) -> str:
-    """Write the published half of a private result, all but its rows."""
+    """Write the published half of a private result, all but its rows. Nothing at all when few pieces were graded: "1 of 1"
+    says how that piece went, and so do the run's cost, its models and its length."""
     public = json.loads((folder / "results" / f"{name}.json").read_text())
-    del public["rows"]
-    md = summary_markdown(public, _floor(cfg))
+    floor = _floor(cfg)
+    graded = [r for r in public.pop("rows") if r["outcome"] != UNANSWERED and (public["mode"] == "full" or r["kind"] == "known answer")]
+    if len(graded) < max(floor, 1):
+        return (f"{NOT_PUBLISHED}: fewer than {floor} pieces were graded, so few that the report would show how single ones went. "
+                "It is with the private results.")
+    md = summary_markdown(public, floor)
     if _giveaways(exam, json.dumps(public, ensure_ascii=False) + md):
         raise ExamError("not published: the summary would contain words from the exam. It is with the private results.")
     write_json(published_dir(cfg) / f"{name}.json", public)
@@ -839,7 +849,8 @@ def run_cmd(
         cfg, kw = _cli_setup()
         md = run_exam(cfg, exam, label, search_only=search_only, no_llm=no_llm, resume=resume, say=console.print, **kw)
         console.print(md)
-        console.print(f"[green]published[/green] {rel_path(published_dir(cfg))}")
+        if not md.startswith(NOT_PUBLISHED):
+            console.print(f"[green]published[/green] {rel_path(published_dir(cfg))}")
 
 
 @exam_app.command("compare")

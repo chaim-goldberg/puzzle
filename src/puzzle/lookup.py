@@ -55,6 +55,7 @@ from .identity import (
     ECOSYSTEMS,
     install_command,
     install_target,
+    not_answered,
     not_vouched_for,
     primary,
     printable,
@@ -71,7 +72,6 @@ from .models import (
     LicenseClass,
     LicenseFinding,
     Mode,
-    PackageStatus,
     Piece,
     PieceSearch,
     PieceSet,
@@ -617,7 +617,7 @@ class _Call:
         if len(self.fetcher.problems) == before:  # a step can also fail after its request was answered
             for e in raw.errors:
                 self.failed(f"{s.full_name}: {e}", "package" if e.startswith(about_package) else "core")
-            if any(i.status == PackageStatus.UNKNOWN for i in raw.identities or []):
+            if any(not_answered(i) for i in raw.identities or []):
                 self.failed(f"{s.full_name}: package identity", "package")
         lost = self.fetcher.problems[before:]
         if any(resource in ("core", "store") for _, resource, _ in lost):  # any file may hold other license terms
@@ -641,8 +641,6 @@ class _Call:
             min_license_confidence=float(self.ctx.cfg.get_path("decide.min_license_confidence", 0.6)))
         # the scoring stage takes modes away without a word in `why`: say it here
         limits = score_restrictions(s, floor_ratio)
-        if "other-language" in s.flags:
-            limits[Mode.COPY] = "it is written in another language, so port it (adapt) or study it"
         why += "".join(f" {m.value.capitalize()} is off: {reason}." for m, reason in limits.items()
                        if m not in modes and reason not in why)
         blocked = [g.name for g in s.gates if g.hard and not g.passed] + _held(piece, s, rep)

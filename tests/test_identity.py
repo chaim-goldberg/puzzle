@@ -367,6 +367,28 @@ def test_monorepo_with_several_packages_and_no_obvious_one_prints_no_command(net
     assert "npm i" not in out["ASSEMBLY.md"]
 
 
+@pytest.mark.parametrize("published", [True, False])
+def test_an_older_signature_does_not_end_the_search_for_the_real_package(net, published):
+    """npm answered about `famous`; only the signature on its latest version is missing. That is no outage."""
+    tree(net, {"packages/web/package.json": {"name": "@acme/web"}})
+    npm_entry(net, "@acme/web", repository="https://github.com/acme/famous" if published else None, status=200 if published else 404)
+    npm_entry(net, "famous", version="2.0.0")
+    base = f"{DD}/NPM/packages/famous"
+    put_fixture(net.fx, f"{base}/versions/2.0.0", {}, status=404)
+    put_fixture(net.fx, base, {"versions": [{"versionKey": {"version": "1.0.0"}, "isDefault": True}]})
+    provenance(net, "acme/famous", name="famous")
+    rep = report({"name": "famous", "private": True})
+    attach(net, rep)
+    found = {i.name: i.status for i in rep.identities}
+    assert found["famous"] == UNKNOWN and found["@acme/web"] == (CONFIRMED if published else WRONG)
+    d, _ = outputs(net, rep)
+    if published:
+        assert d.install_hint == "npm i @acme/web"
+    else:
+        why = identity.why_no_package("javascript", rep)
+        assert d.mode != Mode.DEPEND and "older version" in why and "could not be asked" not in why and "rerun" not in why
+
+
 @pytest.mark.parametrize("repo", ["acme/famous.js", "acme/famous-js", "acme/node-famous"])
 def test_language_suffix_on_the_repo_name_does_not_hide_the_main_package(net, repo):
     net.db.upsert_repo(Repo(id=7, full_name=repo))

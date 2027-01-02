@@ -572,13 +572,12 @@ def test_github_outage_in_the_later_stages_stops_and_resumes(lab, path):
 def test_an_exam_of_one_piece(lab):
     lab.edit(lambda d: d.update(pieces=d["pieces"][:1], plans={"zplan-loom": d["plans"]["zplan-loom"]}))
     lab.seal()
-    lab.run("one")
-    assert lab.outcomes("one") == {"zq-chart": "pick"}
-    s = lab.public("one")["summary"]
+    assert "Not published" in lab.run("one") and lab.outcomes("one") == {"zq-chart": "pick"}
+    s = lab.private("one")["summary"]
     assert s["pieces"] == 1 and s["by_kind"] == s["by_size"] == s["by_label"] == {}
     assert s["search"] is s["found"] is s["lost"] is s["build"] is s["traps"] is None
-    lab.run("one-search", "--search-only")
-    assert lab.public("one-search")["summary"]["search"] is None
+    assert "Not published" in lab.run("one-search", "--search-only")
+    assert lab.private("one-search")["summary"]["search"] is None and not list(lab.published.glob("*one*"))
 
 
 def test_an_exam_of_build_pieces_only(lab):
@@ -588,8 +587,8 @@ def test_an_exam_of_build_pieces_only(lab):
     assert lab.outcomes("builds") == {k: v for k, v in EXPECTED.items() if v in ("right-build", "forced-pick")}
     s = lab.public("builds")["summary"]
     assert (s["correct"]["k"], s["correct"]["n"]) == (4, 5) and s["search"] is None and s["lost"] is None
-    lab.run("builds-search", "--search-only")
-    assert lab.public("builds-search")["summary"]["correct"] is None
+    assert "Not published" in lab.run("builds-search", "--search-only"), "a search has nothing to grade there"
+    assert lab.private("builds-search")["summary"]["correct"] is None
     out = flat(lab.cli("exam", "compare", "builds-search", "builds-search"))
     assert "won 0, lost 0, unchanged 0" in out and "noise" in out
 
@@ -830,6 +829,88 @@ def test_what_a_real_report_says_is_in_the_made_up_ones(lab, monkeypatch):
         said = words(next(lab.published.glob(f"*-{label}.md")).read_text())
         said = {w for w in said if not re.search(f"Held-out exam: {label}|commit `|LLM \\(|Models that answered", w)}
         assert said <= known, said - known
+
+
+@pytest.mark.parametrize("flags", [(), ("--search-only",), ("--no-llm",)])
+def test_a_run_with_too_few_graded_pieces_is_not_published(lab, flags):
+    """"1 of 1" says how that piece went, and so do its cost, the models that were asked and how long it took."""
+    lab.set_config(exam={"min_cell": 50})
+    lab.seal()
+    for resume in ((), ("--resume",)):
+        out = flat(lab.run("few", *flags, *resume))
+        assert "Not published: fewer than 50 pieces were graded" in out and "published /" not in out and "evals" not in out
+        assert not re.search(r"correct|broke|request|token|\bof (?!2 plans)\d|%", out.lower()), out
+    assert not list(lab.published.glob("*few*")), "no file at all"
+    assert len(lab.private("few")["rows"]) == 11 and lab.private("few")["summary"]["cost"], "all of it is with the private results"
+    if not flags:
+        assert lab.outcomes("few") == EXPECTED
+
+
+@pytest.mark.parametrize("known", [4, 1])
+def test_a_broken_build_piece_does_not_make_a_search_only_run_publishable(lab, monkeypatch, known):
+    """--search-only grades the known answers and nothing else, also when a build piece ends in an error."""
+    from puzzle.search import engine
+
+    def few(d):
+        d["pieces"] = [p for p in d["pieces"] if not p.get("build")][:known] + [p for p in d["pieces"] if p.get("build")][:1]
+        d["plans"] = {k: v for k, v in d["plans"].items() if any(p["plan"] == k for p in d["pieces"])}
+        broken.extend(p["id"] for p in d["pieces"] if p.get("build"))
+
+    broken: list[str] = []
+    lab.edit(few)
+    real = engine.search_piece_full
+    monkeypatch.setattr(engine, "search_piece_full", lambda ctx, p, *a, **k: 1 / 0 if p.id in broken else real(ctx, p, *a, **k))
+    lab.set_config(exam={"min_cell": known + 1})
+    lab.seal()
+    out = lab.run("few", "--search-only")
+    assert lab.outcomes("few")[broken[0]] == "error" and len(lab.outcomes("few")) == known + 1, "enough, if the broken one counted"
+    assert "Not published" in out and "broke" not in out and not list(lab.published.glob("*few*"))
+    lab.set_config(exam={"min_cell": known})
+    assert "Not published" not in lab.run("few", "--search-only", "--resume")
+
+
+def test_only_graded_pieces_count_when_a_run_is_too_few_to_publish(lab):
+    lab.llm.broken["decide-zq-ruler"] = lambda: (_ for _ in ()).throw(LLMUnavailable("no"))
+    lab.set_config(exam={"min_cell": 11})
+    lab.seal()
+    assert "Not published" in lab.run("ten") and lab.outcomes("ten")["zq-ruler"] == "unanswered"
+    lab.set_config(exam={"min_cell": 10})
+    lab.run("ten", "--resume")
+    assert lab.public("ten")["summary"]["correct"]["n"] == 10
+
+
+@pytest.mark.parametrize("answer", [[], "ok", {}, {"ok": "yes"}])
+def test_a_model_that_answers_but_not_json_starts_no_run(lab, answer):
+    lab.seal()
+    lab.llm.broken["exam-ping"] = answer
+    out = flat(lab.run("odd", code=1))
+    assert "not started" in out and "not the JSON" in out and not list(lab.published.glob("*odd*"))
+
+
+def test_a_changed_data_file_is_a_different_setup(tmp_path, monkeypatch):
+    """The license templates and the language list decide as much as the code does."""
+    import shutil
+
+    from puzzle import exam
+
+    copy = tmp_path / "puzzle"
+    shutil.copytree(exam.SRC, copy)
+    monkeypatch.setattr(exam, "SRC", copy)
+
+    def fingerprint():
+        return exam.setup_facts(load_config(None), "0" * 64, search_only=False, no_llm=True, backend="x")["code_sha256"]
+
+    seen = [fingerprint()]
+    for f in ("license_texts/MIT.txt", "languages.txt", "exam.py"):
+        (copy / f).write_text((copy / f).read_text() + "\n")
+        seen.append(fingerprint())
+    (copy / "license_texts" / "New-1.0.txt").write_text("x")
+    seen.append(fingerprint())
+    assert len(set(seen)) == 5
+    (copy / "__pycache__").mkdir(exist_ok=True)
+    (copy / "__pycache__" / "exam.cpython-312.pyc").write_bytes(b"\xff\x00")
+    (copy / ".DS_Store").write_bytes(b"\xff\x00")
+    assert fingerprint() == seen[-1], "what Python and Finder leave behind is no change"
 
 
 def test_a_label_that_names_a_piece_is_refused_before_the_run(lab):

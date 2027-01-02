@@ -54,6 +54,29 @@ def test_audit_flags_gpl_dependency_of_mit_library(synth_ctx):
     assert audit_package(synth_ctx, "p", "pypi", "mitlib", {"allow_gpl_dependencies": True}).flagged == []
 
 
+def test_audit_flags_a_dependency_our_gpl_version_cannot_take(synth_ctx):
+    _graph(synth_ctx.fx)
+    put_fixture(synth_ctx.fx, f"{DD}/PYPI/packages/okdep/versions/3.0", {"licenses": ["Apache-2.0"]})
+    ours = {"project_license": "GPL-2.0-only", "distribution": "public", "allow_gpl_dependencies": True}
+    flagged = audit_package(synth_ctx, "p", "pypi", "mitlib", ours).flagged
+    assert flagged == [f"{x} (can't be combined with GPL-2.0-only)" for x in ("gpldep 2.0: GPL-3.0-only", "okdep 3.0: Apache-2.0")]
+    assert audit_package(synth_ctx, "p", "pypi", "mitlib", {**ours, "distribution": "private"}).flagged == []
+    rr = ReadResult(reports=[ReadReport(repo_id=1, full_name="o/r1", **proven({"pypi": "mitlib"}))])
+    ours_too = {**ours, "allow_gpl_dependencies": False}
+    copyleft, clash = "(copyleft/source-available)", "(licenses our GPL version can't take)"
+    for gpl, policy, says in (("GPL-3.0-only", {"project_license": "MIT"}, [f"pulls in gpldep 2.0 {copyleft}"]),
+                              ("GPL-3.0-only", ours, [f"pulls in gpldep 2.0, okdep 3.0 {clash}"]),
+                              ("GPL-2.0-only", ours_too, [f"pulls in okdep 3.0 {clash}", f"pulls in gpldep 2.0 {copyleft}"])):
+        put_fixture(synth_ctx.fx, f"{DD}/PYPI/packages/gpldep/versions/2.0", {"licenses": [gpl]})
+        synth_ctx.db.clear_cache()
+        synth_ctx.cfg["policy"] = policy
+        dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1)])
+        checked = verify(synth_ctx, dr, rr)
+        assert apply_verify(dr, checked) and not apply_verify(dr, checked), "a second look adds nothing"
+        said = dr.decisions[0].license_consequence
+        assert all(s in said for s in says) and said.count("pulls in") == len(says), "each is blamed for its own license only"
+
+
 def test_verify_offline_skips_resolution_and_reports(synth_ctx):
     _graph(synth_ctx.fx)
     dr = DecisionResult(decisions=[_dec("a", Mode.DEPEND, 1), _dec("b", Mode.DEPEND, 2)])

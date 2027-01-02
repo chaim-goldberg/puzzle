@@ -122,6 +122,15 @@ POLICY = {"project_license": "MIT", "distribution": "public", "allow_gpl_depende
 SCFG = {"min_fit": 0.35, "strong_fit": 0.7, "free_only": True}
 
 
+def test_a_skill_our_gpl_version_cannot_take_is_only_a_reference():
+    ours = {**POLICY, "project_license": "GPL-2.0-only"}
+    for fit in (0.9, 0.55):
+        d = decide_capability(CAP, *_setup(fit, spdx="Apache-2.0"), ours, SCFG)
+        assert d.mode == "reference" and not d.install, fit
+    assert decide_capability(CAP, *_setup(0.9), ours, SCFG).mode == "install", "MIT fits every GPL"
+    assert decide_capability(CAP, *_setup(0.9, spdx="Apache-2.0"), {**ours, "distribution": "private"}, SCFG).mode == "install"
+
+
 def _setup(fit, lc=LicenseClass.PERMISSIVE, spdx="MIT", risk="low", accounts=(), marketplace=False, rating=3):
     e = SkillEntry(repo="o/skills", path="skills/tdd", name="tdd", description="test driven development")
     ins = SkillInspection(key=e.key, repo=e.repo, path=e.path, skill_md="skills/tdd/SKILL.md", license_spdx=spdx,

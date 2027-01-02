@@ -530,7 +530,7 @@ class _Report:
         change = v.changed("license")
         if not change:
             return None
-        (old_modes, _), (modes, why) = (license_modes(classify_spdx(x), self.policy) for x in change)
+        (old_modes, _), (modes, why) = (license_modes(classify_spdx(x), self.policy, x) for x in change)
         old, new = (("no license" if x is None else "a license GitHub can't identify" if x == "NOASSERTION"
                      else _code(x)) for x in change)
         # a run reads the license files itself, so it may have chosen more than GitHub's old label allows

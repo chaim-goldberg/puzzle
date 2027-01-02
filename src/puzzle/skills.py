@@ -786,14 +786,14 @@ def decide_capability(cap: Capability, cm: CapabilityMatches, inspections: dict[
 
 def _unchanged_ok(ins: SkillInspection, policy: dict) -> bool:
     """May it be used as it is? A weak-copyleft or unknown license allows that and no edited copy."""
-    return Mode.DEPEND in license_modes(ins.license_class, policy)[0]
+    return Mode.DEPEND in license_modes(ins.license_class, policy, ins.license_spdx)[0]
 
 
 def _licensed_mode(ins: SkillInspection, fit: float, strong: float, policy: dict) -> str:
     """install, adapt or reference: what the license allows for a skill that fits this well."""
     if fit >= strong and _unchanged_ok(ins, policy):
         return "install"
-    return "adapt" if Mode.ADAPT in license_modes(ins.license_class, policy)[0] else "reference"
+    return "adapt" if Mode.ADAPT in license_modes(ins.license_class, policy, ins.license_spdx)[0] else "reference"
 
 
 DRAFT_OF = "draft of "
