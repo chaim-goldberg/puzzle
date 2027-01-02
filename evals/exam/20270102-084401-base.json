@@ -1,0 +1,173 @@
+{
+ "label": "base",
+ "started_at": "2027-01-02T13:44:01+00:00",
+ "finished_at": "2027-01-02T15:29:56+00:00",
+ "commit": "370d94e78716faa6b633a5e4841fbee80db0e929",
+ "commits": [
+  "370d94e78716faa6b633a5e4841fbee80db0e929"
+ ],
+ "dirty": false,
+ "exam_sha256": "1efd100aa690390109724144925a5590d3bb645ef14dc0f882a8f93127916365",
+ "mode": "full",
+ "graded_by": "llm",
+ "llm": {
+  "backend": "claude-cli",
+  "model": "sonnet",
+  "fast_model": "haiku"
+ },
+ "config_sha256": "4bb3cfd6da30f61360133dfd4a5e4604bcbdb355d83ad21b3fcb7aa640159201",
+ "code_sha256": "1e0d2606e4a4f6af37dc9ef8b697993e0d9546fb20aeaa628cc24441f9fd523d",
+ "models": {
+  "queries": {
+   "claude-sonnet-5-6": 78
+  },
+  "ratings": {
+   "claude-haiku-5-5": 333
+  },
+  "decisions": {
+   "claude-sonnet-5-6": 78
+  }
+ },
+ "summary": {
+  "pieces": 78,
+  "unanswered": 0,
+  "errors": 0,
+  "correct": {
+   "k": 60,
+   "n": 78,
+   "rate": 0.7692,
+   "low": 0.6644,
+   "high": 0.8487
+  },
+  "by_kind": {
+   "known answer": {
+    "k": 48,
+    "n": 65,
+    "rate": 0.7385,
+    "low": 0.6205,
+    "high": 0.8298
+   },
+   "build": {
+    "k": 12,
+    "n": 13,
+    "rate": 0.9231,
+    "low": 0.6669,
+    "high": 0.9863
+   }
+  },
+  "by_size": {
+   "big_standard": {
+    "k": 15,
+    "n": 22,
+    "rate": 0.6818,
+    "low": 0.4732,
+    "high": 0.8364
+   },
+   "small_focused": {
+    "k": 30,
+    "n": 34,
+    "rate": 0.8824,
+    "low": 0.7338,
+    "high": 0.9533
+   },
+   "commodity": {
+    "k": 12,
+    "n": 13,
+    "rate": 0.9231,
+    "low": 0.6669,
+    "high": 0.9863
+   },
+   "big_unusual": {
+    "k": 3,
+    "n": 9,
+    "rate": 0.3333,
+    "low": 0.1206,
+    "high": 0.6458
+   }
+  },
+  "by_label": {
+   "project-fact": {
+    "k": 44,
+    "n": 60,
+    "rate": 0.7333,
+    "low": 0.6099,
+    "high": 0.8287
+   },
+   "objective": {
+    "k": 12,
+    "n": 12,
+    "rate": 1.0,
+    "low": 0.7575,
+    "high": 1.0
+   },
+   "ai-pick": {
+    "k": 4,
+    "n": 6,
+    "rate": 0.6667,
+    "low": 0.3,
+    "high": 0.9032
+   }
+  },
+  "found": {
+   "pick": 31,
+   "acceptable": 17,
+   "of these, decided as reference": 5
+  },
+  "lost": {
+   "not-found": 7,
+   "gated": "<5",
+   "outranked": "<5",
+   "decided-away": "<5",
+   "built": 9
+  },
+  "build": {
+   "reference-only": "<5",
+   "forced-pick": "<5"
+  },
+  "traps": {
+   "k": 7,
+   "n": 7,
+   "rate": 1.0,
+   "low": 0.6457,
+   "high": 1.0
+  },
+  "search": {
+   "top1": {
+    "k": 14,
+    "n": 65,
+    "rate": 0.2154,
+    "low": 0.1329,
+    "high": 0.3297
+   },
+   "top5": {
+    "k": 20,
+    "n": 65,
+    "rate": 0.3077,
+    "low": 0.2089,
+    "high": 0.428
+   },
+   "top10": {
+    "k": 24,
+    "n": 65,
+    "rate": 0.3692,
+    "low": 0.2623,
+    "high": 0.4908
+   }
+  },
+  "cost": {
+   "requests": 5975,
+   "live_requests": 5403,
+   "cached_requests": 572,
+   "search_requests": 622,
+   "llm_calls": 466,
+   "llm_calls_cached": 23,
+   "llm_input_tokens": 1650442,
+   "llm_output_tokens": 614915,
+   "seconds": 5250.5
+  },
+  "llm_calls_failed": 0,
+  "github_requests_failed": 0,
+  "registry_requests_failed": 0,
+  "store_errors": 0
+ }
+}

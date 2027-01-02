@@ -518,6 +518,15 @@ What changes one level down:
     knew; now scores, skill picks, the check of a pick's own dependencies and the watch report do too. Nothing in this
     rule changes for projects that aren't GPL. One thing next to it does: code in another language stays off for copying
     whatever GitHub's label said first (1 of 803 candidates in the saved runs, and not a pick).
+89. **The first held-out score is 60 of 78, and later changes are measured from there** (`evals/exam/`, #2). One run, on
+    `370d94e`. A restart of the machine interrupted it once; finished answers were kept and none was asked again. Lookups
+    left over from writing the exam were set aside first, so the store started empty. The same kind of search that put the
+    expected repo in the top five for 19 of 30 tuning pieces did so for 20 of 65 here: the tuning pieces flattered it.
+    The totals may say where to look (#26), but a fix is built and compared on other pieces, never on the exam's.
+90. **Puzzle informs and warns, the person decides** (the maintainer's rule, Jan 2, 2027). A check says what it found and why it
+    matters; it doesn't refuse. Parts that are off by default run when someone asks for them, on the pieces and repos they
+    choose (#25). Two things aren't up for choice: outside code runs only on throwaway machines, and nothing private gets
+    published without the person saying so.
 
 ## Where I departed from the brief, and why
 

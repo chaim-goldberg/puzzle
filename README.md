@@ -138,20 +138,25 @@ Either way, Puzzle never runs other people's code on your machine. It only reads
 
 ## How good is it?
 
-We don't really know yet. Here's what we have:
+On plans it had never seen, it got **60 of 78 pieces right**, or 77% ([Jan 2](evals/exam/20270102-084401-base.md)). Right means
+it picked the repo we expected or a good alternative, or said to build when nothing fits. With 78 pieces, the real figure
+could be anywhere from 66% to 85%.
 
-- **Search:** on 30 test pieces, a repo we'd expect was in the top five for 24
-  ([Dec 28](evals/20261228-185547-takestock-live/SUMMARY.md)). The search words came with the test. When Puzzle had to
-  come up with its own, it was 19 ([Dec 15](evals/20261215-221546-blind/SUMMARY.md)).
-- **Traps:** it got all [7 of 7](runs/20261216-002136-traps/EXPECT_CHECK.md) pieces where the popular answer is
-  deprecated or broken, or the job is too small for a package.
-- **Not measured:** we tuned Puzzle on those 30 pieces, and an AI picked 26 of the 30 expected answers. The fair test
-  is a separate exam that nobody tunes to. The code for it is there, but it hasn't been run.
+- **Good at:** small jobs and everyday ones, 42 of 47. It also avoided all 7 traps, where the popular answer is broken or
+  the job is too small for a package.
+- **Not so good at:** big, unusual pieces, 3 of 9. And it gives up too easily: 9 of its 18 misses were "build it yourself"
+  when something good was out there.
+- **Search is the weak spot:** the first search had the expected repo in its top five for only 20 of 65. Later steps make up
+  for a lot of that. On the [30 pieces we tuned on](evals/20261215-221546-blind/SUMMARY.md) it was 19 of 30, so those made it
+  look better than it is. That's [on the list](https://github.com/chaim-goldberg/puzzle/issues/26).
+
+The exam is private, so nobody can tune to it, and only its totals are published. It was one run, and AI sessions wrote and
+checked the answers.
 
 To run the checks yourself:
 
 ```bash
-uv run puzzle eval --label mine                         # search, on the 30 pieces
+uv run puzzle eval --label mine                         # search, on the 30 we tuned on
 uv run puzzle run --pieces examples/pieces/traps.yaml   # the traps
 uv run puzzle eval-run --run runs/<id> --expect examples/pieces/traps.expect.yaml
 ```

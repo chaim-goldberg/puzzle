@@ -3,22 +3,22 @@
 The one shared status file. Only the team lead edits it; other sessions report through their PR
 description or a comment on their issue. Public, so nothing private here. Rules: [AGENTS.md](../../AGENTS.md).
 
-Updated: Dec 31, 2026 · Wave 1 is in `main` · one session at a time. How to resume: [PROGRESS.md](../../PROGRESS.md)
+Updated: Jan 2, 2027 · First fair score: 60 of 78 · one session at a time. How to resume: [PROGRESS.md](../../PROGRESS.md)
 
 ## Now
 
 | What | Where | State |
 |---|---|---|
-| Fixes from Codex's review of wave 1: seven comments, all right | [PR #23](https://github.com/chaim-goldberg/puzzle/pull/23) | reviewed twice, ready to merge |
-| Held-out exam: 78 pieces, frozen, new baseline | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) | the runner is in `main`; sealing and the baseline wait for the maintainer, and for the fixes above |
-| Landing page: README and the About text | no issue | being polished in its own session |
+| First fair score: 60 of 78 on the held-out exam | [#2](https://github.com/chaim-goldberg/puzzle/issues/2), [PR #27](https://github.com/chaim-goldberg/puzzle/pull/27) | sealed and run; ready to merge |
+| Install lines name the package extra a piece needs, like `markitdown[pdf]` | [#16](https://github.com/chaim-goldberg/puzzle/issues/16) | built and reviewed once; five fixes in progress |
 | Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | in `main`, off by default; the escape tests wait for the maintainer's yes to their first run on GitHub |
 
 ## Next
 
 | What | Where | Needs |
 |---|---|---|
-| Install lines name the package extra a piece needs, like `markitdown[pdf]` | [#16](https://github.com/chaim-goldberg/puzzle/issues/16) | nothing: next up |
+| Let the person choose whether `puzzle prove` runs, and on which repos | [#25](https://github.com/chaim-goldberg/puzzle/issues/25) | #16 first |
+| Search misses good repos on new plans, and says build too often | [#26](https://github.com/chaim-goldberg/puzzle/issues/26) | new practice pieces first |
 | Test Swift picks as a separate macOS user | [#20](https://github.com/chaim-goldberg/puzzle/issues/20) | the sandbox's first run |
 | Find the part inside the repo | [#5](https://github.com/chaim-goldberg/puzzle/issues/5) | scout first |
 | One plan to working code, against a from-scratch build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) | the maintainer picks the project |
@@ -32,8 +32,7 @@ Nothing. The headless `claude` login works again.
 
 | What | Where |
 |---|---|
-| Merge the fixes from Codex's review of wave 1 | [PR #23](https://github.com/chaim-goldberg/puzzle/pull/23) |
-| Start the session that seals the exam and runs the baseline, after that merge | [#2](https://github.com/chaim-goldberg/puzzle/issues/2) |
+| Merge the first fair score | [PR #27](https://github.com/chaim-goldberg/puzzle/pull/27) |
 | Say yes to the sandbox's first run on GitHub | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) |
 | Pick the project for the first full build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) |
 
@@ -50,6 +49,8 @@ Nothing. The headless `claude` login works again.
 | Choose across pieces: share a dependency when one repo does both jobs (#3). Off by default until the exam measures it | [PR #18](https://github.com/chaim-goldberg/puzzle/pull/18) |
 | Watch over time: snapshots and a what-changed report (#8) | [PR #19](https://github.com/chaim-goldberg/puzzle/pull/19) |
 | Test sandbox and `puzzle prove` (part of #4). Off by default | [PR #21](https://github.com/chaim-goldberg/puzzle/pull/21) |
+| Codex's review of wave 1: seven comments | [PR #23](https://github.com/chaim-goldberg/puzzle/pull/23) |
+| Landing page: a shorter README, About text and topics | [PR #24](https://github.com/chaim-goldberg/puzzle/pull/24) |
 | Codex's review of PR #1: package checks, skill licenses, safe install steps | [PR #22](https://github.com/chaim-goldberg/puzzle/pull/22) |
 
 ## Backlog (no issue yet)
@@ -74,7 +75,7 @@ Nothing. The headless `claude` login works again.
 - Skills: a folder's own `UNLICENSE` or `LICENSE-MIT` isn't recognised as its license, so the repo's is used.
 - After verify downgrades a pick, its license text still reads as if it were a dependency.
 - Strangers' skill descriptions go into the fit prompt with only a length limit.
-- TypeScript searches miss libraries GitHub lists as JavaScript, such as Fuse.js. Measure on the exam's baseline first.
+- TypeScript searches miss libraries GitHub lists as JavaScript, such as Fuse.js. Part of #26.
 - A cached search answer can overwrite newer facts about a repo.
 - Two runs that create a new evidence store at the same moment can hit "database is locked".
 - Normal runs save a failed GitHub call as a fact for 72 hours.

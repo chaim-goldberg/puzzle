@@ -750,7 +750,9 @@ def test_every_committed_expectation_is_in_a_file_the_seal_checks():
     checked = set(dev_repos().values())
     for name in names:
         text = (ROOT / name).read_text()
-        if name.startswith("evals/") and name.endswith(".json"):  # its answers are those of its fixture
+        if name.startswith("evals/exam/"):  # the seal and the totals: no repo is named there at all
+            assert not re.search(r"[\w.-]+/[\w.-]+", text), name
+        elif name.startswith("evals/") and name.endswith(".json"):  # its answers are those of its fixture
             assert json.loads(text)["fixture"] in checked
         elif field.search(text):
             assert name in checked, name
