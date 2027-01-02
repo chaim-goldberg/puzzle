@@ -9,7 +9,7 @@ Updated: Jan 2, 2027 · First fair score: 60 of 78 · one session at a time. How
 
 | What | Where | State |
 |---|---|---|
-| First fair score: 60 of 78 on the held-out exam | [#2](https://github.com/chaim-goldberg/puzzle/issues/2), @PR@ | sealed and run; ready to merge |
+| First fair score: 60 of 78 on the held-out exam | [#2](https://github.com/chaim-goldberg/puzzle/issues/2), [PR #27](https://github.com/chaim-goldberg/puzzle/pull/27) | sealed and run; ready to merge |
 | Install lines name the package extra a piece needs, like `markitdown[pdf]` | [#16](https://github.com/chaim-goldberg/puzzle/issues/16) | built and reviewed once; five fixes in progress |
 | Prove the pick works, in an isolated sandbox | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) | in `main`, off by default; the escape tests wait for the maintainer's yes to their first run on GitHub |
 
@@ -32,7 +32,7 @@ Nothing. The headless `claude` login works again.
 
 | What | Where |
 |---|---|
-| Merge the first fair score | @PR@ |
+| Merge the first fair score | [PR #27](https://github.com/chaim-goldberg/puzzle/pull/27) |
 | Say yes to the sandbox's first run on GitHub | [#4](https://github.com/chaim-goldberg/puzzle/issues/4) |
 | Pick the project for the first full build | [#6](https://github.com/chaim-goldberg/puzzle/issues/6) |
 
