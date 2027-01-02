@@ -1,0 +1,20 @@
+{
+ "version": 1,
+ "sha256": "1efd100aa690390109724144925a5590d3bb645ef14dc0f882a8f93127916365",
+ "sealed_at": "2027-01-02T13:43:05+00:00",
+ "pieces": 78,
+ "plans": 8,
+ "by_size": {
+  "big_standard": 22,
+  "big_unusual": 9,
+  "small_focused": 34,
+  "commodity": 13
+ },
+ "by_label": {
+  "project-fact": 60,
+  "objective": 12,
+  "ai-pick": 6
+ },
+ "build": 13,
+ "traps": 7
+}
