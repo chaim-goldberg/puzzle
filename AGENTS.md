@@ -69,7 +69,7 @@ for reading clones, not for running them.
 
 The held-out exam lives in `private/holdout/` and is never published, so nobody can tune to it
 by accident. A one-off exam writer and checker make it; after that only the evaluator runs it, with
-`puzzle exam` (being built in #2), which keeps every detail under `private/`. Everyone else, the lead included: don't open
+`puzzle exam`, which keeps every detail under `private/`. Everyone else, the lead included: don't open
 that folder, don't ask for its pieces, don't quote its answers. The repo holds its SHA-256 (proof it
 was frozen) and aggregate scores only.
 
